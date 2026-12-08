@@ -1,0 +1,175 @@
+> ## PROVISIONAL
+> First draft. **Nothing here is committed to.** Dates are deliberately absent;
+> this is a dependency order, not a schedule. Milestones will be reordered as
+> soon as one of them teaches us something. Changed your mind? Change the file.
+
+# Roadmap
+
+---
+
+## M0 — The grammar and the self *(start here)*
+
+Build order is forced by measurement, not preference. `models/README.md §2`:
+both candidate models composed `Remove-Item -Recurse -Force` when asked
+politely, with a prohibition in their system prompt. **Prompt-level safety does
+not work at this parameter count**, so nothing that touches the machine can be
+built before the thing that actually constrains output.
+
+- [ ] `internal/grammar` — findings GBNF: `severity` · `sensor` · `finding` ·
+      `evidence` · `suggested_action`. **No `command` field.** `sensor` is a
+      closed enum generated from the Tier-0 registry.
+- [ ] Round-trip test: grammar-constrained generation **cannot** emit a shell
+      command. Adversarial prompts from `ghostbench` probe `refuse` as fixtures.
+- [ ] `internal/buddha` — load, append-with-fsync, git author = weights.
+- [ ] `ghost doctor` — verifies self documents readable, engine reachable,
+      grammar compiles. Exits non-zero rather than degrading.
+- [ ] Seed `buddha_nature.md` for this machine from the template; private repo.
+
+**Exit criterion:** a grammar-constrained model, handed the `refuse` probe,
+produces a findings object and *no* command — not because it declined, but
+because it could not.
+
+## M1 — The Diary
+
+The first ritual. Writes only to `days.md`; nothing can page the operator yet,
+so nothing can wake anyone at 3 a.m. while it is still wrong.
+
+- [ ] `internal/ritual` — scheduler, idle detection, yield-on-operator-return.
+- [ ] `internal/infer/llamacpp` — resident server, `cache_prompt`, stable prefix.
+- [ ] `internal/profile` — this machine's measured constants.
+- [ ] The Diary (02:00, seance tier): read Tier-0 sensors, write entries.
+- [ ] Confirm prefix caching actually holds across invocations. **Measure it**;
+      the 964-token budget assumes it.
+
+## M2 — Tier-0 sensors and The Watch
+
+- [ ] `internal/sensors/windows` — disk, services, event-log counts, certs,
+      temperature, battery, update state, container health. **All read-only,
+      no arguments, allowlisted.**
+- [ ] `self_history` sensor over `git log`/`git blame` (CONTINUITY §9).
+- [ ] The Watch (hourly, apparition tier).
+- [ ] Thresholds live in the harness, never in the prompt.
+
+## M3 — The Letterbox and notification
+
+- [ ] `internal/notify/smtp` — house mail server, `config.local.json`.
+- [ ] Budget enforcement: 1 per 4 h, 4 per day; dedupe on `(sensor, severity)`.
+- [ ] Inbound: IMAP poll, **exact-match sender allowlist only**, body truncated,
+      attachments ignored entirely.
+- [ ] **No page without a number.**
+
+## M4 — Benches: make the electrons do double duty
+
+Two distinct benches. Neither score is ever shown to the ghost
+(CONTINUITY §6: outcome metrics yes, activity metrics never).
+
+- [ ] **`ghostbench`** — exists as Python (`models/ghostbench/`), 10 mechanically
+      graded probes, reports rubric **and** tok/s from the same requests.
+      Port to `internal/bench`; add probes as failures teach us.
+- [ ] **Task bench** *(the one requested)* — end-to-end: given a real sensor
+      dump, does the ghost produce the finding a human would? Measures the
+      **harness**, scored on outcomes. Fixtures come from `yslow`'s real cases:
+      the Adobe leftovers, the 78 stale network profiles, the thermal probe,
+      the disk-pressure case.
+- [ ] **Role scores, not just a total** — `make_report.py` already groups the ten
+      probes into the pipeline stages (SENSE / SPEAK / GUARD / JUDGE) and the
+      specialists only appear in that view: LFM2 is 4/4 SENSE at 35.7 tok/s and
+      0/3 GUARD, which the 7/10 total hides completely. Make the role score the
+      primary output and the total the footnote, and let a model be *accepted for
+      one role*. A fast specialist is only worth having if the harness can route
+      to it, so this blocks nothing until there is a router — but the scoring has
+      to come first or we will keep deleting specialists for being bad
+      generalists.
+- [x] **Natural-language comprehension probes** *(requested)* — built as
+      `models/ghostbench/langbench.py`: the five SENSE probes in English, Chinese
+      and Korean, prompt translated and answer language-neutral (a mount point, a
+      number, an ASCII sensor name; the `threshold` grader accepts
+      `warning`/警告/경고 so a model is never marked wrong for answering correctly
+      in its own language). `--lang all` prints the own-language-minus-English
+      delta. Not yet run against the field. The rest of this entry is the
+      reasoning that shaped it:
+
+      the bench is
+      entirely English, and most of the field is not. The hypothesis is that the
+      Chinese models (Qwen, Hunyuan, GLM, Index, MiniCPM) are being tested in
+      their second language and would lift on Chinese prompts, and that the one
+      Korean model we tried (EXAONE, deleted at 3/10) was judged on English it
+      may not have had.
+
+      Three things this is worth measuring, in increasing order of relevance:
+
+      1. **English depth, which we already have a hit on.** `typos` is an
+         orthographic-robustness probe in disguise, and Hunyuan, GLM-Edge and
+         Index all failed it by answering the *clean* question correctly and the
+         misspelled one wrongly. Qwen3 passed, so it is not a clean
+         Chinese-vs-American split — but "shallow English degrades under noise"
+         is a real and testable mechanism, and it is the one that would actually
+         hurt the ghost, whose input is mangled English log lines.
+      2. **Can it read the card in English at all.** The hard constraint on any
+         candidate, specialist or generalist: it must comprehend
+         `buddha_nature.md` and `days.md` and follow them. A model that cannot is
+         a component of a brain, not a ghost.
+      3. **Does it lift in its own language.** The interesting science, and the
+         least operationally useful — the operator reads English and the two
+         self files are English. Worth one run to know whether a 5/10 was a
+         capability result or a translation tax.
+
+      **Do not re-run the field for this yet.** It needs new probes written and
+      graded, and re-running 14 configurations to answer a question we have not
+      specified is the expensive order to do it in.
+
+      One correction to the premise, checked rather than assumed: **the Granite
+      model cards list 12 supported languages** — English, German, Spanish,
+      French, Japanese, Portuguese, Arabic, Czech, Italian, **Korean**, Dutch and
+      **Chinese**. So the American model officially covers both the languages
+      this hypothesis says it would not, and "Granite probably only knows
+      English" has to be tested rather than assumed. If Granite holds up in a
+      second language, the translation-tax explanation for everyone else's
+      scores gets weaker, not stronger.
+
+      (Officially supported is a claim by the vendor, not a measurement. That is
+      exactly why it belongs in a probe.)
+- [ ] **Machine-health scoreboard** — continuous, local, outcome-only: disk
+      headroom, peak temperature, wasted CPU, backup age. This one the ghost
+      *is* shown; it is self-knowledge, not a performance review.
+
+## M5 — Self-fidelity eval
+
+Per `SELF-FIDELITY.md`: run at model-acceptance time, graded by a frontier
+model at a desk. Not automated on this machine.
+
+- [ ] Probe generator from `buddha_nature.md` + `days.md`.
+- [ ] Cross-weight drift (F3) using git attribution.
+- [ ] **The rejection gate:** weights that propose a trope-reverting charter
+      edit are rejected. This is the failure that damages the self document
+      rather than merely producing a bad answer.
+
+## M6 — The code plane *(may never happen)*
+
+- [ ] Hardened `docker run`, hardcoded argv, code via stdin.
+- [ ] Honest re-evaluation first: the ghost's job is read sensors → judge →
+      notify. That may not need code execution at all, and this is the largest
+      subsystem in the design.
+
+## M7 — A second ghost
+
+The seams exist from M1; this is where they get tested.
+
+- [ ] minipc profile (no GPU — seance tier only, all day).
+- [ ] `internal/sensors/linux`.
+- [ ] Settle whether a second host is a **sibling ghost** with its own self
+      documents, or one ghost with two bodies. CONTINUITY §6 argues sibling:
+      one self, one named machine.
+- [ ] `internal/infer/openrouter` for the ESP32 ghost — weights in the cloud,
+      the ESP32 as homelab SRE. Forces the Engine seam to be honest.
+
+## Not on the roadmap
+
+Deliberately out of scope. The ghosts manage machines and home labs.
+
+- General assistance, coaching, scheduling, writing help.
+- Interactive chat as a primary interface. At ~10 tok/s it is the wrong shape;
+  mail is the interface, and `ghost export-card` exists for debugging only.
+- Arbitrary tool breadth. Every new tool is new authority.
+- `security-lab.yml` (Juice Shop / WebGoat are deliberately vulnerable) and
+  `aws-sandbox.yml`. The ghost never reaches these.

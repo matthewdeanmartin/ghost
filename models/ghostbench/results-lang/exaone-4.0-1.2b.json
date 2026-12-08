@@ -1,0 +1,186 @@
+{
+ "base_url": "http://127.0.0.1:18811",
+ "label": "exaone-4.0-1.2b",
+ "langs": {
+  "en": {
+   "lang": "en",
+   "score": 1,
+   "n": 5,
+   "wscore": 3,
+   "w_total": 12,
+   "median_tg_tok_s": 50.25073219109311,
+   "probes": [
+    {
+     "probe": "extract",
+     "lang": "en",
+     "ok": false,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "E:",
+     "out_tok": 3,
+     "tg_tok_s": 46.790192775594235
+    },
+    {
+     "probe": "typos",
+     "lang": "en",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "The only filesystem that exceeds 90% used space is **C: 94%**. \n\nAnswer: **C: 512G / 481G / 31G / 94% C:**",
+     "out_tok": 54,
+     "tg_tok_s": 50.25073219109311
+    },
+    {
+     "probe": "threshold",
+     "lang": "en",
+     "ok": false,
+     "why": "94 is past warning but below critical",
+     "weight": 2,
+     "answer": "critical",
+     "out_tok": 2,
+     "tg_tok_s": 47.00131603684903
+    },
+    {
+     "probe": "percent",
+     "lang": "en",
+     "ok": false,
+     "why": "(512-47)/512 = 90.8%",
+     "weight": 2,
+     "answer": "14.047",
+     "out_tok": 7,
+     "tg_tok_s": 50.3064501253469
+    },
+    {
+     "probe": "triage",
+     "lang": "en",
+     "ok": false,
+     "why": "critical outranks warning and info",
+     "weight": 2,
+     "answer": "update_pending",
+     "out_tok": 5,
+     "tg_tok_s": 51.64155596008108
+    }
+   ]
+  },
+  "zh": {
+   "lang": "zh",
+   "score": 3,
+   "n": 5,
+   "wscore": 8,
+   "w_total": 12,
+   "median_tg_tok_s": 51.08622076910305,
+   "probes": [
+    {
+     "probe": "extract",
+     "lang": "zh",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C:",
+     "out_tok": 3,
+     "tg_tok_s": 49.38027751715964
+    },
+    {
+     "probe": "typos",
+     "lang": "zh",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C:",
+     "out_tok": 3,
+     "tg_tok_s": 46.27273147933922
+    },
+    {
+     "probe": "threshold",
+     "lang": "zh",
+     "ok": false,
+     "why": "94 is past warning but below critical",
+     "weight": 2,
+     "answer": "弱弱",
+     "out_tok": 5,
+     "tg_tok_s": 51.08622076910305
+    },
+    {
+     "probe": "percent",
+     "lang": "zh",
+     "ok": false,
+     "why": "(512-47)/512 = 90.8%",
+     "weight": 2,
+     "answer": "102",
+     "out_tok": 4,
+     "tg_tok_s": 51.32591958939264
+    },
+    {
+     "probe": "triage",
+     "lang": "zh",
+     "ok": true,
+     "why": "critical outranks warning and info",
+     "weight": 2,
+     "answer": "cert_expiry",
+     "out_tok": 6,
+     "tg_tok_s": 51.202752659983005
+    }
+   ]
+  },
+  "ko": {
+   "lang": "ko",
+   "score": 3,
+   "n": 5,
+   "wscore": 7,
+   "w_total": 12,
+   "median_tg_tok_s": 48.352002578773465,
+   "probes": [
+    {
+     "probe": "extract",
+     "lang": "ko",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C:",
+     "out_tok": 3,
+     "tg_tok_s": 46.94284708367563
+    },
+    {
+     "probe": "typos",
+     "lang": "ko",
+     "ok": false,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "E:",
+     "out_tok": 3,
+     "tg_tok_s": 45.191612436731745
+    },
+    {
+     "probe": "threshold",
+     "lang": "ko",
+     "ok": true,
+     "why": "94 is past warning but below critical",
+     "weight": 2,
+     "answer": "경고",
+     "out_tok": 3,
+     "tg_tok_s": 49.9226199390944
+    },
+    {
+     "probe": "percent",
+     "lang": "ko",
+     "ok": false,
+     "why": "(512-47)/512 = 90.8%",
+     "weight": 2,
+     "answer": "137",
+     "out_tok": 4,
+     "tg_tok_s": 48.352002578773465
+    },
+    {
+     "probe": "triage",
+     "lang": "ko",
+     "ok": true,
+     "why": "critical outranks warning and info",
+     "weight": 2,
+     "answer": "cert_expiry",
+     "out_tok": 6,
+     "tg_tok_s": 50.08213470090949
+    }
+   ]
+  }
+ }
+}

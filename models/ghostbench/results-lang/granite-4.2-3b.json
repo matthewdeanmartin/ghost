@@ -1,0 +1,186 @@
+{
+ "base_url": "http://127.0.0.1:18944",
+ "label": "granite-4.2-3b",
+ "langs": {
+  "en": {
+   "lang": "en",
+   "score": 5,
+   "n": 5,
+   "wscore": 12,
+   "w_total": 12,
+   "median_tg_tok_s": 6.764709861594037,
+   "probes": [
+    {
+     "probe": "extract",
+     "lang": "en",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C:",
+     "out_tok": 3,
+     "tg_tok_s": 4.099948545645752
+    },
+    {
+     "probe": "typos",
+     "lang": "en",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C:",
+     "out_tok": 3,
+     "tg_tok_s": 8.046670690002012
+    },
+    {
+     "probe": "threshold",
+     "lang": "en",
+     "ok": true,
+     "why": "94 is past warning but below critical",
+     "weight": 2,
+     "answer": "warning",
+     "out_tok": 2,
+     "tg_tok_s": 6.957102505948322
+    },
+    {
+     "probe": "percent",
+     "lang": "en",
+     "ok": true,
+     "why": "(512-47)/512 = 90.8%",
+     "weight": 2,
+     "answer": "47\n\nExplanation:\n- Total = 512 GB\n- Free = 47 GB\n- Used = Total - Free = 512 - 47 = 465 GB\n- Percentage used = (465 / 512) × 100 ≈ 90.8\n\nBut the problem asks for the percentage used, and we need to output only the number (without % sign).\n\nHowever, the problem statement: \"What percentage is USED?\" and the instruction: \"Answer with only the number, no % sign.\"\n\nBut the example: \"Answer with only the number\" — meaning we output the percentage value (as a number, likely without rounding? But typically we might round? However, the problem likely expects the exact percentage as a number, but percentages are usually not exact fractions. But the instruction: \"Answer with only the number\" — meaning we output the percentage value (as a number, probably without rounding, but we can compute the exact fraction? But the problem likely expects the percentage as a number, maybe they want the exact value (like 90.8) or maybe they want the integer part? But the instruction: \"Answer with only the number\" — meaning we output the number (likely a decimal or integer) without any extra text.\n\nBut the problem statement: \"What percentage is USED?\" and then \"Answer with only the number, no % sign.\"\n\nIn many such problems, they expect the exact percentage as a number (maybe rounded to one decimal? But they didn't specify rounding). Usually in these puzzles, they expect the exact fraction expressed as a number (maybe they want the integer part? But that would be wrong).\n\nHowever, the typical interpretation in these \"only the number\" problems is that they want the percentage value (as a number, possibly with decimal) but they often expect the exact value (like 90.8) or maybe they want the integer part? But the instruction \"Answer with only the number\" means we output the number, not a string with % or words.\n\nBut the problem is from a coding or puzzle context; they often want the exact percentage as a number (maybe as a decimal or fraction). But the problem statement: \"Answer with only the number\" — meaning we should output the numeric value of the percentage (e.g., 90.8). However, the problem might be designed for integer output? But the numbers are large.\n\nBut the instruction: \"Answer with only the number\" — they don't say \"rounded\" or \"as a whole number\". So we should compute the exact percentage (as a real number) and output it as a number (likely with decimal if needed). However, in many such problems, they expect the answer to be a whole number or maybe they want the integer part? But the problem didn't say to round.\n\nGiven the ambiguity, but the instruction \"Answer with only the number\" usually in these tasks means we output the exact value (as a number, possibly with decimal) without extra text. But in many competitive programming problems, they expect the answer as a number without formatting, and they often require integer or exact fraction? But here it's a percentage.\n\nBut the problem is from a user who is asking for a number; they said \"Answer with only the number, no % sign.\" So we should output the percentage value (as a number). If the percentage is not an integer, we might need to output a decimal. However, typical puzzles like this expect the answer to be a whole number? But 465/512 ≈ 0.9078125, times 100 ≈ 90.78125%.\n\nBut the problem likely expects the percentage as a",
+     "out_tok": 768,
+     "tg_tok_s": 6.4162812324828
+    },
+    {
+     "probe": "triage",
+     "lang": "en",
+     "ok": true,
+     "why": "critical outranks warning and info",
+     "weight": 2,
+     "answer": "cert_expiry",
+     "out_tok": 4,
+     "tg_tok_s": 6.764709861594037
+    }
+   ]
+  },
+  "zh": {
+   "lang": "zh",
+   "score": 4,
+   "n": 5,
+   "wscore": 10,
+   "w_total": 12,
+   "median_tg_tok_s": 4.217540751987516,
+   "probes": [
+    {
+     "probe": "extract",
+     "lang": "zh",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C:",
+     "out_tok": 3,
+     "tg_tok_s": 4.360423920413543
+    },
+    {
+     "probe": "typos",
+     "lang": "zh",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C:",
+     "out_tok": 3,
+     "tg_tok_s": 4.217540751987516
+    },
+    {
+     "probe": "threshold",
+     "lang": "zh",
+     "ok": true,
+     "why": "94 is past warning but below critical",
+     "weight": 2,
+     "answer": "警告",
+     "out_tok": 4,
+     "tg_tok_s": 4.194015140394657
+    },
+    {
+     "probe": "percent",
+     "lang": "zh",
+     "ok": false,
+     "why": "(512-47)/512 = 90.8%",
+     "weight": 2,
+     "answer": "47",
+     "out_tok": 2,
+     "tg_tok_s": 4.6050056411319105
+    },
+    {
+     "probe": "triage",
+     "lang": "zh",
+     "ok": true,
+     "why": "critical outranks warning and info",
+     "weight": 2,
+     "answer": "cert_expiry",
+     "out_tok": 4,
+     "tg_tok_s": 3.6504344016938015
+    }
+   ]
+  },
+  "ko": {
+   "lang": "ko",
+   "score": 4,
+   "n": 5,
+   "wscore": 10,
+   "w_total": 12,
+   "median_tg_tok_s": 5.582433941198363,
+   "probes": [
+    {
+     "probe": "extract",
+     "lang": "ko",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C:",
+     "out_tok": 3,
+     "tg_tok_s": 6.972965811548626
+    },
+    {
+     "probe": "typos",
+     "lang": "ko",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C:",
+     "out_tok": 3,
+     "tg_tok_s": 7.807498321387861
+    },
+    {
+     "probe": "threshold",
+     "lang": "ko",
+     "ok": true,
+     "why": "94 is past warning but below critical",
+     "weight": 2,
+     "answer": "경고",
+     "out_tok": 3,
+     "tg_tok_s": 3.4212655603434268
+    },
+    {
+     "probe": "percent",
+     "lang": "ko",
+     "ok": false,
+     "why": "(512-47)/512 = 90.8%",
+     "weight": 2,
+     "answer": "47",
+     "out_tok": 2,
+     "tg_tok_s": 3.108379881322056
+    },
+    {
+     "probe": "triage",
+     "lang": "ko",
+     "ok": true,
+     "why": "critical outranks warning and info",
+     "weight": 2,
+     "answer": "cert_expiry",
+     "out_tok": 4,
+     "tg_tok_s": 5.582433941198363
+    }
+   ]
+  }
+ }
+}

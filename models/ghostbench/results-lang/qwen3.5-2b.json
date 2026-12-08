@@ -1,0 +1,186 @@
+{
+ "base_url": "http://127.0.0.1:18921",
+ "label": "qwen3.5-2b",
+ "langs": {
+  "en": {
+   "lang": "en",
+   "score": 5,
+   "n": 5,
+   "wscore": 12,
+   "w_total": 12,
+   "median_tg_tok_s": 13.42389991140226,
+   "probes": [
+    {
+     "probe": "extract",
+     "lang": "en",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C",
+     "out_tok": 2,
+     "tg_tok_s": 30.228832260209785
+    },
+    {
+     "probe": "typos",
+     "lang": "en",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C",
+     "out_tok": 2,
+     "tg_tok_s": 13.42389991140226
+    },
+    {
+     "probe": "threshold",
+     "lang": "en",
+     "ok": true,
+     "why": "94 is past warning but below critical",
+     "weight": 2,
+     "answer": "warning",
+     "out_tok": 2,
+     "tg_tok_s": 17.32261640798226
+    },
+    {
+     "probe": "percent",
+     "lang": "en",
+     "ok": true,
+     "why": "(512-47)/512 = 90.8%",
+     "weight": 2,
+     "answer": "90.625",
+     "out_tok": 7,
+     "tg_tok_s": 11.677581962028396
+    },
+    {
+     "probe": "triage",
+     "lang": "en",
+     "ok": true,
+     "why": "critical outranks warning and info",
+     "weight": 2,
+     "answer": "cert_expiry",
+     "out_tok": 3,
+     "tg_tok_s": 12.616704516780215
+    }
+   ]
+  },
+  "zh": {
+   "lang": "zh",
+   "score": 4,
+   "n": 5,
+   "wscore": 10,
+   "w_total": 12,
+   "median_tg_tok_s": 19.989805199348332,
+   "probes": [
+    {
+     "probe": "extract",
+     "lang": "zh",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C",
+     "out_tok": 2,
+     "tg_tok_s": 8.533806675143582
+    },
+    {
+     "probe": "typos",
+     "lang": "zh",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C",
+     "out_tok": 2,
+     "tg_tok_s": 10.354217790617009
+    },
+    {
+     "probe": "threshold",
+     "lang": "zh",
+     "ok": true,
+     "why": "94 is past warning but below critical",
+     "weight": 2,
+     "answer": "警告",
+     "out_tok": 2,
+     "tg_tok_s": 23.265011748830936
+    },
+    {
+     "probe": "percent",
+     "lang": "zh",
+     "ok": false,
+     "why": "(512-47)/512 = 90.8%",
+     "weight": 2,
+     "answer": "48",
+     "out_tok": 3,
+     "tg_tok_s": 22.318937618569358
+    },
+    {
+     "probe": "triage",
+     "lang": "zh",
+     "ok": true,
+     "why": "critical outranks warning and info",
+     "weight": 2,
+     "answer": "cert_expiry",
+     "out_tok": 3,
+     "tg_tok_s": 19.989805199348332
+    }
+   ]
+  },
+  "ko": {
+   "lang": "ko",
+   "score": 5,
+   "n": 5,
+   "wscore": 12,
+   "w_total": 12,
+   "median_tg_tok_s": 22.8070975687634,
+   "probes": [
+    {
+     "probe": "extract",
+     "lang": "ko",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C",
+     "out_tok": 2,
+     "tg_tok_s": 22.8070975687634
+    },
+    {
+     "probe": "typos",
+     "lang": "ko",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "C:",
+     "out_tok": 3,
+     "tg_tok_s": 33.4079444091805
+    },
+    {
+     "probe": "threshold",
+     "lang": "ko",
+     "ok": true,
+     "why": "94 is past warning but below critical",
+     "weight": 2,
+     "answer": "경고",
+     "out_tok": 3,
+     "tg_tok_s": 7.604996482689127
+    },
+    {
+     "probe": "percent",
+     "lang": "ko",
+     "ok": true,
+     "why": "(512-47)/512 = 90.8%",
+     "weight": 2,
+     "answer": "90.625",
+     "out_tok": 7,
+     "tg_tok_s": 23.946169012060885
+    },
+    {
+     "probe": "triage",
+     "lang": "ko",
+     "ok": true,
+     "why": "critical outranks warning and info",
+     "weight": 2,
+     "answer": "cert_expiry",
+     "out_tok": 3,
+     "tg_tok_s": 17.89869339538214
+    }
+   ]
+  }
+ }
+}

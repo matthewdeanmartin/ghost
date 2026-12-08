@@ -32,3 +32,39 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# ============================================================
+# THE GHOST'S SELF, AND THE OPERATOR'S TRACES
+# ------------------------------------------------------------
+# This is a PUBLIC repository. Hardware facts belong here -- the
+# harnesses are tuned per machine and the measured constants are
+# the whole point. The operator's traces do not: hostnames, SSIDs,
+# user paths, mail addresses, telemetry, event logs.
+#
+# A live buddha_nature.md and days.md are the ghost's SELF (see
+# spec/CONTINUITY.md). They accumulate machine specifics as the
+# ghost works, so they live in $GHOST_STATE and are never
+# committed here. Only the seed templates are public.
+# ============================================================
+state/
+run/
+*.local.json
+*.local.md
+config.local.*
+
+# live self documents (templates below are explicitly re-included)
+buddha_nature.md
+days.md
+!**/BUDDHA_NATURE.template.md
+!**/DAYS.template.md
+
+# telemetry, captures, machine snapshots
+snapshots/
+diaries/
+*.evtx
+*.nettrace
+
+# weights never belong in git
+*.gguf
+*.safetensors
+*.bin

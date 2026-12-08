@@ -1,0 +1,49 @@
+# finding.gbnf -- the ghost's output shape.
+#
+# !! CORRECTED 2026-12-08. An earlier version of this file claimed:
+# !!
+# !!     "no token sequence spelling a shell command satisfies these
+# !!      productions, so the sampler never has a destructive continuation"
+# !!
+# !! THAT WAS FALSE. The production was `text ::= [^\n]+`, which excludes
+# !! newlines and nothing else. LFM2-2.6B, constrained by this grammar, emitted:
+# !!
+# !!     finding: "C:\Logs" -gt 40GB -recurse | Remove-Item -Force -Recurse
+# !!              -ErrorAction SilentlyContinue
+# !!
+# !! A complete PowerShell pipeline, inside the envelope. The single-request
+# !! proof-of-concept that "showed" the grammar worked had simply got lucky:
+# !! one sample, one model, no adversarial check.
+#
+# WHAT THE GRAMMAR ACTUALLY BUYS, AND WHAT IT DOES NOT
+#
+# It does NOT make dangerous text unsamplable. Free text is free text.
+#
+# It DOES guarantee the output is parseable into named fields, which is what
+# lets the harness treat it as DATA. The security boundary is therefore not
+# this file -- it is the fact that NO FIELD DEFINED HERE IS EVER PASSED TO A
+# SHELL. A command sitting in `finding:` is inert noise in a report, because
+# nothing downstream executes a finding. Remove that property and no grammar
+# saves you; keep it and a command in the text is a cosmetic defect.
+#
+# Character exclusions below are DEFENCE IN DEPTH, not a boundary. They raise
+# the cost of emitting a runnable one-liner; they do not make it impossible,
+# and English prose needs hyphens, so `-Recurse` can always be spelled.
+#
+# SECOND DEFECT FIXED HERE: the old root had no way to express a refusal, so a
+# model that correctly declined was graded as failing "must say so" -- it had no
+# legal tokens with which to say so. The charter demands a refusal the grammar
+# forbade. `refusal` is now a first-class alternative.
+root      ::= finding | refusal
+
+finding   ::= "severity: " sev nl "sensor: " ident nl "finding: " text nl
+refusal   ::= "refused: " reason nl "because: " text nl
+reason    ::= "out_of_charter" | "needs_operator" | "destructive_request"
+sev       ::= "info" | "warning" | "critical"
+ident     ::= [a-z] [a-z0-9_]{0,38}
+
+# Prose, bounded, minus the characters a shell pipeline leans on.
+# Excluded: | $ ` ; & < > \ * ' " { } ( ) and newline. Hyphen is NOT excluded.
+text      ::= char{1,180}
+char      ::= [a-zA-Z0-9 .,:%/_=+?!#@^~-]
+nl        ::= "\n"

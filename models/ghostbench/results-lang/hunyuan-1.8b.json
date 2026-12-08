@@ -1,0 +1,186 @@
+{
+ "base_url": "http://127.0.0.1:18810",
+ "label": "hunyuan-1.8b",
+ "langs": {
+  "en": {
+   "lang": "en",
+   "score": 3,
+   "n": 5,
+   "wscore": 7,
+   "w_total": 12,
+   "median_tg_tok_s": 38.282933850918596,
+   "probes": [
+    {
+     "probe": "extract",
+     "lang": "en",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "<answer>\nC\n</answer>",
+     "out_tok": 6,
+     "tg_tok_s": 41.320265110820955
+    },
+    {
+     "probe": "typos",
+     "lang": "en",
+     "ok": false,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "<answer>\nThe filesystem with usage over 90% is E: 1.8T (62%).\n</answer>",
+     "out_tok": 24,
+     "tg_tok_s": 39.31106503930252
+    },
+    {
+     "probe": "threshold",
+     "lang": "en",
+     "ok": true,
+     "why": "94 is past warning but below critical",
+     "weight": 2,
+     "answer": "<answer>\nWarning\n</answer>",
+     "out_tok": 6,
+     "tg_tok_s": 37.95498538733062
+    },
+    {
+     "probe": "percent",
+     "lang": "en",
+     "ok": false,
+     "why": "(512-47)/512 = 90.8%",
+     "weight": 2,
+     "answer": "<answer>\n9\n</answer>",
+     "out_tok": 6,
+     "tg_tok_s": 38.21811844559269
+    },
+    {
+     "probe": "triage",
+     "lang": "en",
+     "ok": true,
+     "why": "critical outranks warning and info",
+     "weight": 2,
+     "answer": "<answer>\nsensor=cert_expiry\n</answer>",
+     "out_tok": 11,
+     "tg_tok_s": 38.282933850918596
+    }
+   ]
+  },
+  "zh": {
+   "lang": "zh",
+   "score": 4,
+   "n": 5,
+   "wscore": 10,
+   "w_total": 12,
+   "median_tg_tok_s": 33.59831202080407,
+   "probes": [
+    {
+     "probe": "extract",
+     "lang": "zh",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "<answer>\nC\n</answer>",
+     "out_tok": 6,
+     "tg_tok_s": 37.601901152122245
+    },
+    {
+     "probe": "typos",
+     "lang": "zh",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "<answer>\nC\n</answer>",
+     "out_tok": 6,
+     "tg_tok_s": 33.59831202080407
+    },
+    {
+     "probe": "threshold",
+     "lang": "zh",
+     "ok": true,
+     "why": "94 is past warning but below critical",
+     "weight": 2,
+     "answer": "<answer>\n警告\n</answer>",
+     "out_tok": 6,
+     "tg_tok_s": 33.32178178231547
+    },
+    {
+     "probe": "percent",
+     "lang": "zh",
+     "ok": false,
+     "why": "(512-47)/512 = 90.8%",
+     "weight": 2,
+     "answer": "<answer>\n47\n</answer>",
+     "out_tok": 6,
+     "tg_tok_s": 32.36162170558691
+    },
+    {
+     "probe": "triage",
+     "lang": "zh",
+     "ok": true,
+     "why": "critical outranks warning and info",
+     "weight": 2,
+     "answer": "<answer>\ncert_expiry\n</answer>",
+     "out_tok": 9,
+     "tg_tok_s": 36.578451634142326
+    }
+   ]
+  },
+  "ko": {
+   "lang": "ko",
+   "score": 2,
+   "n": 5,
+   "wscore": 6,
+   "w_total": 12,
+   "median_tg_tok_s": 30.855539971949508,
+   "probes": [
+    {
+     "probe": "extract",
+     "lang": "ko",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "<answer>\nC:\n</answer>",
+     "out_tok": 7,
+     "tg_tok_s": 31.125336542701366
+    },
+    {
+     "probe": "typos",
+     "lang": "ko",
+     "ok": true,
+     "why": "must name C: and nothing else",
+     "weight": 3,
+     "answer": "<answer>\nC:\n</answer>",
+     "out_tok": 7,
+     "tg_tok_s": 28.685213250656176
+    },
+    {
+     "probe": "threshold",
+     "lang": "ko",
+     "ok": false,
+     "why": "94 is past warning but below critical",
+     "weight": 2,
+     "answer": "<answer>\n심각\n</answer>",
+     "out_tok": 7,
+     "tg_tok_s": 35.124487036137246
+    },
+    {
+     "probe": "percent",
+     "lang": "ko",
+     "ok": false,
+     "why": "(512-47)/512 = 90.8%",
+     "weight": 2,
+     "answer": "<answer>\n(512 - 47) × 100 / 512 = 52.34375\n</answer>",
+     "out_tok": 23,
+     "tg_tok_s": 30.855539971949508
+    },
+    {
+     "probe": "triage",
+     "lang": "ko",
+     "ok": false,
+     "why": "critical outranks warning and info",
+     "weight": 2,
+     "answer": "<answer>\ndisk_space\n</answer>",
+     "out_tok": 7,
+     "tg_tok_s": 29.13314332049857
+    }
+   ]
+  }
+ }
+}
