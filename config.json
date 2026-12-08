@@ -14,5 +14,10 @@
   "thresholds": {
     "disk_warn_free_pct": 15.0,
     "disk_critical_free_pct": 7.0
+  },
+  "known": {
+    "ignore_volumes": {
+      "D:": "dead space left by a Linux repartition that did not complete; no recognized filesystem, and that is permanent. Not a fault to report."
+    }
   }
 }

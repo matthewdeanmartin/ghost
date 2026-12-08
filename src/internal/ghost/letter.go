@@ -32,7 +32,7 @@ func (g *Ghost) renderSection(r sensor.Reading, res finding.Result) string {
 // SQLite, which is the same reason schema.sql keeps readings separate from
 // findings. A letter the operator cannot audit is a letter they have to trust.
 func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string,
-	readings []taken, gap time.Duration) (string, error) {
+	readings []taken, quiet []string, gap time.Duration) (string, error) {
 
 	if g.Cfg.Owner == "" {
 		return "", fmt.Errorf("no owner address: set GHOST_OWNER or `owner` in config.local.json")
@@ -41,7 +41,15 @@ func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string
 	for _, t := range readings {
 		sensors = append(sensors, t.r.Sensor)
 	}
-	subject := fmt.Sprintf("[ghost] %s - %s", worst, strings.Join(sensors, ", "))
+	// SUBJECT LINE RULE: sensor NAMES only, never sensor VALUES. An SSID, a
+	// volume label or a process name in a subject would put an operator trace
+	// (and attacker-controlled text) into mail headers and notification
+	// popups. AGENTS.md constraint #6.
+	what := strings.Join(sensors, ", ")
+	if what == "" {
+		what = "all clear"
+	}
+	subject := fmt.Sprintf("[ghost] %s - %s", worst, what)
 
 	var body strings.Builder
 	body.WriteString(strings.Join(parts, "\n"))

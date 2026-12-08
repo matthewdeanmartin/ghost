@@ -77,6 +77,7 @@ func run() int {
 	case "run":
 		return cmdRun(ctx, cfg)
 	case "probe":
+		configureSensors(cfg, nil)
 		return cmdProbe(ctx)
 	case "doctor":
 		return cmdDoctor(ctx, cfg, cfgDir)
@@ -235,6 +236,7 @@ func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	configureSensors(cfg, st)
 	mc := model.New(cfg.Model.BaseURL, cfg.Model.Name, cfg.Model.MaxTokens,
 		cfg.Model.Temp, time.Duration(cfg.Model.TimeoutS)*time.Second)
 	lg, err := runlog.Open(cfg.RunDir(), true)
@@ -249,4 +251,40 @@ func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
 		Log:    lg.Logf,
 	}
 	return g, func() { lg.Close(); st.Close() }, nil
+}
+
+// configureSensors pushes operator settings into the sensor registry BEFORE
+// anything reads. Sensors never pull from config (see sensor.Settings).
+//
+// EVERY entry point that reads a sensor must call this -- probe and doctor
+// included. An earlier version configured only the run path, so `ghost probe
+// disk` reported a volume the operator had declared dead, which is exactly the
+// nagging this setting exists to stop.
+func configureSensors(cfg *config.Config, st *store.Store) {
+	s := sensor.Settings{
+		IgnoreVolumes:   cfg.Known.IgnoreVolumes,
+		DiskWarnFreePct: cfg.Thresholds.DiskWarnFreePct,
+		DiskCritFreePct: cfg.Thresholds.DiskCriticalFreePct,
+		LabDir:          cfg.LabDir,
+	}
+	if st != nil {
+		s.DiskHistory = diskHistory(st)
+	}
+	sensor.Configure(s)
+}
+
+// diskHistory adapts the store to what the derived disk_growth sensor needs,
+// so the sensor package never imports the store.
+func diskHistory(st *store.Store) func(context.Context, int) ([]sensor.DiskSample, error) {
+	return func(ctx context.Context, n int) ([]sensor.DiskSample, error) {
+		rows, err := st.DiskHistory(ctx, n)
+		if err != nil {
+			return nil, err
+		}
+		out := make([]sensor.DiskSample, 0, len(rows))
+		for _, r := range rows {
+			out = append(out, sensor.DiskSample{At: r.At, UsedPct: r.UsedPct})
+		}
+		return out, nil
+	}
 }

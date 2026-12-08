@@ -131,3 +131,97 @@ twenty. Threshold logic is Go's job; judgement and phrasing are the model's.
 
 Any state change. Installing tooling (smartmontools, HWiNFO64). BIOS updates.
 Remediation workflows. Alert escalation.
+
+---
+
+## 8. DELIVERED — and what the first live run changed
+
+All 16 sensors are implemented. 14 read successfully on the operator's machine;
+`docker_state` and `docker_disk` report `OK=false` with the daemon stopped,
+which is the designed behaviour.
+
+Four things only showed up once a real model read real data. Each is a
+correction to this sprint's own design, not a bug in the implementation of it.
+
+### 8.1 Severity belongs to Go, not the model
+
+The original design let the model ESCALATE above the Go-computed floor, on the
+theory it might notice something a threshold missed. On the first live run Go
+computed `info` for both `lab_drift` and `uptime`; the model returned `warning`
+for both, because prose about a pending reboot sounds warning-ish.
+
+**Inflation is as damaging as suppression.** A ghost whose every letter says
+WARNING has no way left to say that something matters. Severity is threshold
+arithmetic over measurements, which is exactly what `FINDINGS.md` says not to
+trust a 2B model with. Go now decides outright; the model only phrases.
+
+A disagreement is logged rather than discarded: a model that *consistently*
+disagrees is evidence the THRESHOLD is wrong, which is worth knowing.
+
+### 8.2 Never make the model choose which measurement matters
+
+The first disk prompt listed every volume and left the model to work out which
+one mattered. It picked **E:** — healthy, at 50% free — described it as over the
+threshold, and never mentioned **C:** at 9.2% free. A factually wrong finding of
+exactly the class the bench weights heaviest.
+
+The fix was not a better instruction. Go already knows which volumes crossed, so
+Go names them, first, explicitly, and tells the model not to write about any
+other volume. **If Go can compute it, Go computes it** — the same rule that
+already applied to arithmetic now applies to selection.
+
+### 8.3 Internal notes do not belong in prompts
+
+Several payloads carry a `note` field for the operator and the audit trail
+("recommendation only: the operator performs all upgrades"). Passing those to
+the model gave it instruction-shaped text to echo, and it duly returned one as a
+finding. The notes still reach the operator — they are in the letter's raw
+measurements footer. **Only measurements go in a prompt.**
+
+### 8.4 Prompt echo and repetition, and the cascade between them
+
+On `winget_outdated` the model wrote one true sentence and then continued into
+the system prompt, cut off mid-word at exactly 180 characters — the grammar's
+`text` limit.
+
+That output looks like a grammar failure and is not one. **The grammar worked
+exactly as specified**; a direct test confirmed the sampler honours it. Do not
+"fix" the grammar. The model drifted, and at 2B on a reading containing a list,
+instruction text is apparently a likely continuation.
+
+Echo is an ENVELOPE failure, so it is legitimately retryable — the model is not
+disagreeing about the machine, it has spilled its instructions into the answer.
+Detection is a 40-character verbatim overlap with the prompt.
+
+**Then fixing it exposed the next failure.** Pushed up the temperature ladder to
+escape the echo, the model landed in a repetition loop: *"No action is required.
+No action is required. No action is required."* A hotter sample escapes one
+degenerate mode into another. Both are now in the same validator.
+
+When all three attempts still echo, the finding is **dropped** and the reading
+kept. Mailing the operator a copy of the prompt is worse than saying nothing
+about one sensor.
+
+### 8.5 Known remaining weakness
+
+`winget_outdated` currently produces no usable prose on this machine — all three
+attempts echo. The reading is stored and the raw count reaches the operator in
+the footer. The likely cause is the length of the system prompt relative to a
+list-shaped reading; shortening the system prompt is the obvious next
+experiment, and is deliberately not attempted here because it changes every
+sensor's prompt at once and would need re-checking across all 16.
+
+### 8.6 Also delivered, outside the original scope
+
+- **`runLiteral` reports why it failed.** It returned bare `exit status 1`,
+  which is useless in a letter and worse in a bug report. It now includes
+  stderr, distinguishes "not on PATH" and "timed out", and caps the message.
+- **Known-dead volumes.** `D:` on this laptop is dead space from a Linux
+  repartition that did not complete — no filesystem, permanently. The disk
+  sensor reported it as an error on every run. `config.known.ignore_volumes`
+  now skips it and records the reason in the payload, so it is visibly a
+  deliberate omission rather than a vanished volume. **A ghost that reports the
+  same unfixable thing every six hours trains the operator to ignore it, which
+  is the same as not running.**
+- **`configureSensors` on every entry point.** Settings were originally pushed
+  only on the run path, so `ghost probe disk` still nagged about `D:`.

@@ -45,11 +45,11 @@ who has not read the rest of this conversation.
 
 | sprint | delivers | status |
 | --- | --- | --- |
-| [S1](S1-spine.md) | **The spine** — SQLite + one real tool + one Maildir letter, end to end | next |
-| [S2](S2-scheduler.md) | Task Scheduler registration, run locking, missed-run policy | after S1 |
-| [S3](S3-tools.md) | The tool catalogue — health, lab, laptop management | after S1 |
-| [S4](S4-simulated-tools.md) | Recorded fixtures + replay, and the calculator tool | parallel with S3 |
-| [S5](S5-admin-site.md) | Angular + Python read-only admin site | after S1 |
+| [S1](S1-spine.md) | **The spine** — SQLite + one real tool + one Maildir letter, end to end | **done** |
+| [S2](S2-scheduler.md) | Task Scheduler registration, run locking, missed-run policy | **done** (task not registered: operator's call) |
+| [S3](S3-tools.md) | The tool catalogue — health, lab, laptop management | **done** — 16 sensors; see S3 §8 |
+| [S4](S4-simulated-tools.md) | Recorded fixtures + replay, and the calculator tool | next |
+| [S5](S5-admin-site.md) | Angular + Python admin site: see what the ghost is up to, and approve things | after S4 |
 
 S1 is first because it is a thin vertical slice: it proves the spine — sensor →
 store → model → grammar → letter — before anything gets built wide. Everything

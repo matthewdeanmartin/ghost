@@ -44,6 +44,13 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 	// local const, or a path this program itself produced. The allowlist is
 	// explicit so a new call site has to be justified here.
 	allowed := map[string][]string{
+		// internal/sensor/docker.go holds runLiteral, the ONE helper every
+		// sensor subprocess goes through. Its own exec.CommandContext takes a
+		// caller-supplied name and args; callers pass only literals, which is
+		// what TestSensorCommandsAreLiteral verifies.
+		"internal/sensor/docker.go": {
+			"exec.CommandContext(cctx, name, args...)",
+		},
 		"cmd/ghost/schedule.go": {
 			`exec.Command("schtasks", "/create", "/TN", taskName,`,
 			`exec.Command("schtasks", "/query", "/TN", taskName,`,
@@ -140,6 +147,78 @@ func TestNoHostnameInCommittedCode(t *testing.T) {
 		if strings.Contains(src, "os.Hostname()") {
 			t.Errorf("%s calls os.Hostname(); a hostname is an operator trace "+
 				"and this repo is public", path)
+		}
+	}
+}
+
+// Every call into runLiteral must pass only string literals.
+//
+// runLiteral is the single funnel for sensor subprocesses, so this is the one
+// place to check. A sensor that interpolated a model-produced string into an
+// argument would be the exact failure AGENTS.md constraint #1 forbids, and it
+// would be invisible in a diff without this test.
+func TestSensorCommandsAreLiteral(t *testing.T) {
+	reCall := regexp.MustCompile(`runLiteral\(ctx,\s*(.*)`)
+	reStr := regexp.MustCompile(`"[^"]*"`)
+	for path, src := range goFiles(t) {
+		if !strings.HasPrefix(path, "internal/sensor/") || strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		for i, line := range strings.Split(src, "\n") {
+			m := reCall.FindStringSubmatch(line)
+			if m == nil {
+				continue
+			}
+			args := m[1]
+			// Permitted: double-quoted literals, the `script` const, commas,
+			// whitespace. Anything else -- a variable, a +, a Sprintf -- fails.
+			residue := reStr.ReplaceAllString(args, "")
+			residue = strings.NewReplacer(",", "", " ", "", ")", "",
+				"script", "", "\t", "").Replace(residue)
+			if residue != "" {
+				t.Errorf("%s:%d: runLiteral argument is not a literal: %q (residue %q)",
+					path, i+1, strings.TrimSpace(args), residue)
+			}
+		}
+	}
+}
+
+// No sensor may read the CONTENTS of a lab file. Counting whether a stack runs,
+// and reading its mtime, is the entire permitted interaction with the
+// deliberately-vulnerable stacks.
+func TestSensorsDoNotReadFileContents(t *testing.T) {
+	for path, src := range goFiles(t) {
+		if !strings.HasPrefix(path, "internal/sensor/") || strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		for _, bad := range []string{"os.ReadFile", "ioutil.ReadFile", "os.Open("} {
+			if strings.Contains(src, bad) {
+				t.Errorf("%s calls %s: sensors read metadata, never stack contents", path, bad)
+			}
+		}
+	}
+}
+
+// An SSID must never reach a letter subject. It is simultaneously an operator
+// trace and attacker-controlled text.
+func TestSubjectCarriesSensorNamesNotValues(t *testing.T) {
+	src, ok := goFiles(t)["internal/ghost/letter.go"]
+	if !ok {
+		t.Skip("letter.go not found")
+	}
+	i := strings.Index(src, "subject := ")
+	if i < 0 {
+		t.Fatal("no subject construction found")
+	}
+	line := src[i:]
+	if j := strings.Index(line, "\n"); j > 0 {
+		line = line[:j]
+	}
+	// The subject may interpolate severity and the joined sensor NAME list.
+	// Any other variable is suspect.
+	for _, banned := range []string{"ssid", "SSID", "Profiles", "payload", "Payload", "Body"} {
+		if strings.Contains(line, banned) {
+			t.Errorf("subject line interpolates %q: %s", banned, line)
 		}
 	}
 }

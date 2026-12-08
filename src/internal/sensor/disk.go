@@ -8,7 +8,6 @@ import (
 	"math"
 	"strings"
 	"syscall"
-	"time"
 	"unsafe"
 )
 
@@ -31,9 +30,33 @@ type Volume struct {
 
 type DiskPayload struct {
 	Volumes []Volume `json:"volumes"`
+	// Skipped records volumes deliberately not measured, mount -> reason.
+	Skipped map[string]string `json:"skipped,omitempty"`
 }
 
-type Disk struct{}
+type Disk struct {
+	// Skip holds mounts the operator has declared known-dead, mount -> reason.
+	// Set by Configure(); empty in the default registered instance so `ghost
+	// probe disk` with no config still shows everything.
+	Skip map[string]string
+	// Thresholds, pushed in by Configure. Zero means use the built-in default,
+	// so a Disk{} built in a test is still useful.
+	WarnFreePct float64
+	CritFreePct float64
+}
+
+func (d Disk) warn() float64 {
+	if d.WarnFreePct == 0 {
+		return 15
+	}
+	return d.WarnFreePct
+}
+func (d Disk) crit() float64 {
+	if d.CritFreePct == 0 {
+		return 7
+	}
+	return d.CritFreePct
+}
 
 func (Disk) Name() string { return "disk" }
 func (Disk) Tier() Tier   { return Tier0 }
@@ -52,11 +75,19 @@ func (d Disk) Read(ctx context.Context) Reading {
 	if err != nil {
 		return Fail(d.Name(), err)
 	}
-	p := DiskPayload{Volumes: []Volume{}}
+	p := DiskPayload{Volumes: []Volume{}, Skipped: map[string]string{}}
 	var firstErr error
 	for _, m := range mounts {
 		if ctx.Err() != nil {
 			return Fail(d.Name(), ctx.Err())
+		}
+		letter := strings.TrimSuffix(m, `\`)
+		if why, ok := d.Skip[letter]; ok {
+			// Recorded, not silently dropped: the operator should be able to
+			// see in the raw payload that a volume was deliberately skipped,
+			// rather than wonder why D: vanished from the report.
+			p.Skipped[letter] = why
+			continue
 		}
 		free, total, err := diskFreeSpace(m)
 		if err != nil {
@@ -83,7 +114,8 @@ func (d Disk) Read(ctx context.Context) Reading {
 			UsedPct: pct(used), FreePct: pct(free),
 		})
 	}
-	r := Reading{Sensor: d.Name(), TakenAt: time.Now().UTC(), OK: true, Payload: p}
+	sev, below := p.Classify(d.warn(), d.crit())
+	r := ok(d.Name(), p, sev, len(below) > 0)
 	if len(p.Volumes) == 0 {
 		return Fail(d.Name(), fmt.Errorf("no readable fixed volumes (%v)", firstErr))
 	}

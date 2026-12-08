@@ -35,8 +35,21 @@ type Config struct {
 		DiskCriticalFreePct float64 `json:"disk_critical_free_pct"`
 	} `json:"thresholds"`
 
+	// Known is for machine facts the ghost would otherwise rediscover as a
+	// problem on every single run. A ghost that reports the same unfixable
+	// thing every six hours trains the operator to ignore it, which is the
+	// same as not running at all.
+	Known struct {
+		// IgnoreVolumes are drive letters to skip entirely, with a reason.
+		// On this laptop D: is dead space left by a Linux repartition that
+		// did not work out: it has no recognized filesystem and never will.
+		// That is not a fault to report, it is the shape of the disk.
+		IgnoreVolumes map[string]string `json:"ignore_volumes"`
+	} `json:"known"`
+
 	// Local settings. Never commit values for these.
 	Owner    string `json:"owner"`     // mail address; $GHOST_OWNER
+	LabDir   string `json:"lab_dir"`   // where the compose stacks live
 	StateDir string `json:"state_dir"` // $GHOST_STATE
 }
 
@@ -54,6 +67,7 @@ func Default() *Config {
 	c.Schedule.ExecLimitMinutes = 30
 	c.Thresholds.DiskWarnFreePct = 15.0
 	c.Thresholds.DiskCriticalFreePct = 7.0
+	c.Known.IgnoreVolumes = map[string]string{}
 	return &c
 }
 
@@ -107,6 +121,21 @@ func (c *Config) validate() error {
 			c.Thresholds.DiskCriticalFreePct, c.Thresholds.DiskWarnFreePct)
 	}
 	return nil
+}
+
+// VolumeIgnored reports whether a mount is a known non-issue, and why.
+func (c *Config) VolumeIgnored(mount string) (string, bool) {
+	if c.Known.IgnoreVolumes == nil {
+		return "", false
+	}
+	// Accept "D:", "D", "d:" -- the operator should not have to guess the form.
+	for _, k := range []string{mount, strings.TrimSuffix(mount, ":"),
+		strings.ToUpper(mount), strings.ToUpper(mount) + ":"} {
+		if why, ok := c.Known.IgnoreVolumes[k]; ok {
+			return why, true
+		}
+	}
+	return "", false
 }
 
 func (c *Config) DBPath() string      { return filepath.Join(c.StateDir, "ghost.db") }

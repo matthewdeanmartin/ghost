@@ -94,6 +94,7 @@ func cmdDoctor(ctx context.Context, cfg *config.Config, cfgDir string) int {
 	}
 
 	// --- sensors
+	configureSensors(cfg, nil)
 	names := sensor.Names()
 	add("sensors registered", len(names) > 0, fmt.Sprintf("%v", names))
 	for _, s := range sensor.All() {

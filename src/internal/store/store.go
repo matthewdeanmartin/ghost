@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	_ "embed"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -226,4 +227,67 @@ func (s *Store) Stats(ctx context.Context) (Stats, error) {
 		}
 	}
 	return st, nil
+}
+
+// DiskHistory returns used_pct per mount for the last n REAL disk readings,
+// newest first. Simulated runs are excluded explicitly: a derived sensor
+// silently reading fixture history would be a nasty, quiet bug (S4).
+func (s *Store) DiskHistory(ctx context.Context, n int) ([]DiskSample, error) {
+	rows, err := s.db.QueryContext(ctx, `
+	  SELECT r.taken_at, r.payload
+	    FROM reading r JOIN run ON run.run_id = r.run_id
+	   WHERE r.sensor = 'disk' AND r.ok = 1 AND run.trigger <> 'sim'
+	   ORDER BY r.taken_at DESC LIMIT ?`, n)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []DiskSample
+	for rows.Next() {
+		var ts, payload string
+		if err := rows.Scan(&ts, &payload); err != nil {
+			return nil, err
+		}
+		var p struct {
+			Volumes []struct {
+				Mount   string  `json:"mount"`
+				UsedPct float64 `json:"used_pct"`
+			} `json:"volumes"`
+		}
+		if json.Unmarshal([]byte(payload), &p) != nil {
+			continue
+		}
+		at, err := time.Parse(timeFmt, ts)
+		if err != nil {
+			continue
+		}
+		smp := DiskSample{At: at, UsedPct: map[string]float64{}}
+		for _, v := range p.Volumes {
+			smp.UsedPct[v.Mount] = v.UsedPct
+		}
+		out = append(out, smp)
+	}
+	return out, rows.Err()
+}
+
+// DiskSample mirrors sensor.DiskSample without importing it: the store must not
+// depend on the sensor package, or a sensor could not be tested against a
+// handwritten store.
+type DiskSample struct {
+	At      time.Time
+	UsedPct map[string]float64
+}
+
+// RunsToday counts scheduled runs started since local midnight. Backs tier
+// cadence; sim and manual runs are excluded so poking at the ghost by hand
+// does not shift the schedule's idea of what is due.
+func (s *Store) RunsToday(ctx context.Context) (int, error) {
+	now := time.Now().Local()
+	midnight := time.Date(now.Year(), now.Month(), now.Day(),
+		0, 0, 0, 0, now.Location()).UTC().Format(timeFmt)
+	var n int
+	err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM run WHERE trigger='schedule' AND started_at >= ?`,
+		midnight).Scan(&n)
+	return n, err
 }

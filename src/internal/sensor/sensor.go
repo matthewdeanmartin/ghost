@@ -31,6 +31,20 @@ type Reading struct {
 	OK      bool      `json:"ok"`
 	Err     string    `json:"err,omitempty"`
 	Payload any       `json:"payload"`
+
+	// Severity is the floor computed IN GO from the measurement, before any
+	// model sees it. The model may escalate but never talk it down: a model
+	// that goes haywire must not be able to suppress a real alert.
+	Severity string `json:"severity"`
+
+	// Interesting is whether this reading is worth a model call at all.
+	//
+	// With fourteen sensors, judging every reading separately would mean
+	// fourteen generations per wake-up at ~36 tok/s -- minutes of GPU for a
+	// letter saying everything is fine. Go decides what is worth saying; the
+	// model only judges and phrases what Go flagged. A quiet sensor is still
+	// RECORDED in full, it just does not get prose.
+	Interesting bool `json:"interesting"`
 }
 
 func (r Reading) PayloadJSON() string {
@@ -59,33 +73,47 @@ type Sensor interface {
 }
 
 // Fail is the conventional way for a sensor to report its own failure.
+//
+// A failed sensor is Interesting only if it USED to work: a sensor that has
+// never been able to run on this machine (smart without smartmontools, thermal
+// without elevation) is a known gap, and reporting it every six hours is noise.
+// Callers that know better can override.
 func Fail(name string, err error) Reading {
 	msg := "unknown error"
 	if err != nil {
 		msg = err.Error()
 	}
 	return Reading{Sensor: name, TakenAt: time.Now().UTC(), OK: false,
-		Err: msg, Payload: map[string]any{}}
+		Err: msg, Payload: map[string]any{}, Severity: "info"}
+}
+
+// ok builds a successful reading with its Go-computed severity floor.
+func ok(name string, payload any, severity string, interesting bool) Reading {
+	if severity == "" {
+		severity = "info"
+	}
+	return Reading{Sensor: name, TakenAt: time.Now().UTC(), OK: true,
+		Payload: payload, Severity: severity, Interesting: interesting}
 }
 
 // ---------------------------------------------------------------- registry
 
 var (
-	mu       sync.RWMutex
-	registry = map[string]Sensor{}
+	mu  sync.RWMutex
+	reg = map[string]Sensor{}
 )
 
 // Register adds a sensor. Called from each sensor file's init().
 func Register(s Sensor) {
 	mu.Lock()
 	defer mu.Unlock()
-	registry[s.Name()] = s
+	reg[s.Name()] = s
 }
 
 func Get(name string) (Sensor, bool) {
 	mu.RLock()
 	defer mu.RUnlock()
-	s, ok := registry[name]
+	s, ok := reg[name]
 	return s, ok
 }
 
@@ -95,8 +123,8 @@ func Get(name string) (Sensor, bool) {
 func All() []Sensor {
 	mu.RLock()
 	defer mu.RUnlock()
-	out := make([]Sensor, 0, len(registry))
-	for _, s := range registry {
+	out := make([]Sensor, 0, len(reg))
+	for _, s := range reg {
 		out = append(out, s)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name() < out[j].Name() })
@@ -124,3 +152,38 @@ func (liveSource) Sensors() []Sensor { return All() }
 
 // Live returns the real registry.
 func Live() Source { return liveSource{} }
+
+// Settings is what the ghost pushes into the registry before a run.
+//
+// Sensors deliberately do not import config: a sensor that reaches into global
+// configuration cannot be tested in isolation, and S4's fixtures depend on
+// constructing them freely. Settings are pushed in, never pulled.
+type Settings struct {
+	IgnoreVolumes map[string]string
+	// LabDir is where the docker-compose stacks live. An operator trace (it
+	// contains a username), so it arrives from gitignored config.
+	LabDir          string
+	DiskWarnFreePct float64
+	DiskCritFreePct float64
+	// DiskHistory backs the derived disk_growth sensor. When nil, disk_growth
+	// is not registered at all -- better absent than present and always failing.
+	DiskHistory func(ctx context.Context, n int) ([]DiskSample, error)
+}
+
+// Configure applies operator settings to registered sensors.
+func Configure(st Settings) {
+	mu.Lock()
+	defer mu.Unlock()
+	if d, ok := reg["disk"].(Disk); ok {
+		d.Skip = st.IgnoreVolumes
+		d.WarnFreePct = st.DiskWarnFreePct
+		d.CritFreePct = st.DiskCritFreePct
+		reg["disk"] = d
+	}
+	if st.LabDir != "" {
+		reg["lab_drift"] = LabDrift{LabDir: st.LabDir}
+	}
+	if st.DiskHistory != nil {
+		reg["disk_growth"] = DiskGrowth{History: st.DiskHistory}
+	}
+}

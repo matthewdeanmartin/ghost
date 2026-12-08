@@ -41,6 +41,7 @@ type Outcome struct {
 	Readings   int
 	Findings   int
 	Letters    int
+	Quiet      int
 	Voids      int
 	SensorFail int
 	Status     string // ok | partial | failed
@@ -69,14 +70,20 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	gap := g.observationGap(ctx, out.RunID)
 
 	// ---- sense
+	//
+	// Everything registered for this run's tiers is read and STORED. Only the
+	// readings Go flags as interesting go on to the model: fourteen sensors
+	// times one generation each would be minutes of GPU for a letter saying
+	// nothing happened. A quiet sensor is recorded in full, it just gets no
+	// prose.
 	sensors := g.Source.Sensors()
 	var readings []taken
-	for _, s := range sensors {
-		if s.Tier() != sensor.Tier0 && trigger != "manual" {
-			// Tier routing lives here. S3 widens this; S1 has only Tier 0.
+	var quiet []string
+	for _, sn := range sensors {
+		if !g.tierDue(sn.Tier(), trigger) {
 			continue
 		}
-		r := s.Read(ctx)
+		r := sn.Read(ctx)
 		id, err := g.Store.InsertReading(ctx, store.Reading{
 			RunID: out.RunID, Sensor: r.Sensor, TakenAt: r.TakenAt,
 			OK: r.OK, Err: r.Err, Payload: r.PayloadJSON(),
@@ -88,14 +95,18 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		if !r.OK {
 			out.SensorFail++
 			g.logf("sensor %s FAILED: %s", r.Sensor, r.Err)
-			// A failed sensor is recorded but not sent to the model: there is
-			// nothing to judge, and asking the model to comment on absent data
-			// is an invitation to confabulate.
+			// Recorded but not judged: there is nothing to interpret, and
+			// asking the model to comment on absent data invites confabulation.
+			continue
+		}
+		if !r.Interesting {
+			quiet = append(quiet, r.Sensor)
 			continue
 		}
 		readings = append(readings, taken{id, r})
 	}
-	if len(readings) == 0 {
+	out.Quiet = len(quiet)
+	if out.Readings == 0 {
 		out.Note = "no sensor produced a usable reading"
 		return out, errors.New(out.Note)
 	}
@@ -132,13 +143,21 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		worst = worseOf(worst, sev)
 		letterParts = append(letterParts, g.renderSection(t.r, res))
 	}
-	if out.Findings == 0 {
+	// An all-quiet run is a SUCCESS, not a failure: nothing crossed a
+	// threshold. It still gets a letter, because silence from the ghost is
+	// indistinguishable from the ghost being broken.
+	if out.Findings == 0 && len(readings) > 0 {
 		out.Note = "no finding survived judging"
 		return out, errors.New(out.Note)
 	}
+	if out.Findings == 0 {
+		letterParts = append(letterParts,
+			fmt.Sprintf("Nothing crossed a threshold. %d sensors read clean: %s\n",
+				len(quiet), strings.Join(quiet, ", ")))
+	}
 
 	// ---- write
-	path, err := g.deliver(ctx, out.RunID, worst, letterParts, readings, gap)
+	path, err := g.deliver(ctx, out.RunID, worst, letterParts, readings, quiet, gap)
 	if err != nil {
 		out.Note = strings.TrimSpace(out.Note + " letter failed: " + err.Error())
 		out.Status = "partial"
@@ -179,4 +198,40 @@ func (g *Ghost) logf(format string, a ...any) {
 	if g.Log != nil {
 		g.Log(format, a...)
 	}
+}
+
+// tierDue decides whether a tier runs this wake-up.
+//
+// Tier 0 every run keeps letters timely. Tier 2 at most daily keeps them short,
+// which is a real constraint and not tidiness: the chosen model fails a brevity
+// probe at 60 output tokens, so a twenty-sensor dump cannot be summarised well
+// no matter how good the prompt is.
+//
+// A manual run does everything, because that is what a human asking for it
+// wants to see.
+func (g *Ghost) tierDue(t sensor.Tier, trigger string) bool {
+	if trigger == "manual" {
+		return true
+	}
+	switch t {
+	case sensor.Tier0:
+		return true
+	case sensor.Tier1:
+		// Roughly every other scheduled run.
+		return g.runsSinceMidnight()%2 == 0
+	default:
+		// Once a day: the first scheduled run after midnight.
+		return g.runsSinceMidnight() == 0
+	}
+}
+
+// runsSinceMidnight counts today's completed scheduled runs. Cheap, and good
+// enough: the cost of an extra Tier-2 pass is a few seconds, and the cost of
+// getting it wrong in the other direction is a sensor that never runs.
+func (g *Ghost) runsSinceMidnight() int {
+	n, err := g.Store.RunsToday(context.Background())
+	if err != nil {
+		return 0
+	}
+	return n
 }

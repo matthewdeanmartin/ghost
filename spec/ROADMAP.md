@@ -163,6 +163,35 @@ The seams exist from M1; this is where they get tested.
 - [ ] `internal/infer/openrouter` for the ESP32 ghost — weights in the cloud,
       the ESP32 as homelab SRE. Forces the Engine seam to be honest.
 
+## TODO — deferred, with the reason
+
+Small things that are worth doing but are nobody's sprint yet.
+
+- [ ] **Configure Thunderbird automatically.** The Maildir store must be
+      selected BEFORE the local account is created, which currently makes the
+      operator edit a hidden pref by hand. It is almost certainly scriptable:
+      the setting lives in `prefs.js` in the Thunderbird profile directory as
+      `user_pref("mail.serverDefaultStoreContractID", "@mozilla.org/msgstore/maildirstore;1");`
+      and a `user.js` in the same directory is applied on next start and is the
+      documented, supported way to seed prefs. The account itself is defined by
+      `mail.account*` / `mail.server*` prefs in the same file, so a Local
+      Folders account pointing at `$GHOST_STATE/mail` may be seedable too.
+      Writing to a live profile is unsafe, so: `ghost mail setup` should find
+      the profile via `profiles.ini`, refuse to run while thunderbird.exe is
+      running, back up `prefs.js` first, and write `user.js` rather than
+      editing `prefs.js` in place. Reported working on another machine, so
+      treat "it cannot be done" as disproven.
+- [ ] **Encourage tool use for arithmetic in the harness.** Deferred
+      deliberately; S4 adds the calculator, but the prompt side -- teaching the
+      model to reach for it instead of guessing -- is untouched. See
+      `models/FINDINGS.md` section 1.
+- [ ] **Re-run the full bench with langbench included** for every model in the
+      frontier, so the language columns are not a separate table. The bench is
+      frozen, so this is a measurement job, not a design one.
+- [ ] `report.html` in the repo root is stale and predates the weighted score.
+      Either regenerate it or delete it; a stale page that looks current is
+      worse than no page.
+
 ## Not on the roadmap
 
 Deliberately out of scope. The ghosts manage machines and home labs.
