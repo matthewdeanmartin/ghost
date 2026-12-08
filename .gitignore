@@ -64,6 +64,53 @@ diaries/
 *.evtx
 *.nettrace
 
+# ============================================================
+# PYTHON
+# ------------------------------------------------------------
+# models/ghostbench/ is stdlib-only Python (no packaging, no deps),
+# so most of the standard template is inapplicable -- but the
+# bytecode cache is real and two .pyc files got committed once.
+# ============================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# virtual environments
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# test / type / lint caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+.hypothesis/
+
+# packaging, if admin/api ever grows a build
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# notebooks
+.ipynb_checkpoints/
+
+# ============================================================
+# NODE / ANGULAR (the admin site, S5)
+# ============================================================
+node_modules/
+npm-debug.log*
+.angular/
+
 # weights never belong in git
 *.gguf
 *.safetensors

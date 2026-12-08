@@ -1,0 +1,252 @@
+// Command ghost is the laptop's ghost: it wakes, looks around, and writes.
+//
+// Exit codes are part of the contract -- Windows Task Scheduler surfaces them
+// as LastTaskResult, which is how a silently broken scheduled run gets noticed.
+//
+//	0  ok, or nothing to do (including "another run holds the lock")
+//	1  partial: something was stored, something failed
+//	2  failed before anything useful was stored
+//	3  misconfiguration -- `ghost doctor` would have caught it
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/config"
+	"github.com/matthewdeanmartin/ghost/internal/ghost"
+	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/runlock"
+	"github.com/matthewdeanmartin/ghost/internal/runlog"
+	"github.com/matthewdeanmartin/ghost/internal/sensor"
+	"github.com/matthewdeanmartin/ghost/internal/store"
+)
+
+const (
+	exitOK      = 0
+	exitPartial = 1
+	exitFailed  = 2
+	exitConfig  = 3
+)
+
+func main() {
+	os.Exit(run())
+}
+
+func usage() {
+	fmt.Fprint(os.Stderr, `ghost -- the laptop's ghost
+
+  ghost run [--once]        one wake-up. --once marks it manual (runs all tiers).
+  ghost probe <sensor>      run one sensor, print JSON, store nothing
+  ghost probe --all         run every sensor, print JSON, store nothing
+  ghost doctor              check everything a run depends on
+  ghost letters [--last N]  recent letters from the store
+  ghost schedule <install|status|remove>
+
+Config: config.json (committed) + config.local.json (gitignored).
+Env:    GHOST_OWNER, GHOST_STATE, GHOST_MODEL_URL
+`)
+}
+
+func run() int {
+	if len(os.Args) < 2 {
+		usage()
+		return exitConfig
+	}
+	// Ctrl-C must leave the store readable and the run row marked incomplete,
+	// which the deferred EndRun in ghost.Run handles.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
+	cfgDir := configDir()
+	cfg, err := config.Load(cfgDir)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "config:", err)
+		return exitConfig
+	}
+
+	switch os.Args[1] {
+	case "run":
+		return cmdRun(ctx, cfg)
+	case "probe":
+		return cmdProbe(ctx)
+	case "doctor":
+		return cmdDoctor(ctx, cfg, cfgDir)
+	case "letters":
+		return cmdLetters(ctx, cfg)
+	case "schedule":
+		return cmdSchedule(cfg)
+	case "-h", "--help", "help":
+		usage()
+		return exitOK
+	default:
+		fmt.Fprintf(os.Stderr, "unknown command %q\n", os.Args[1])
+		usage()
+		return exitConfig
+	}
+}
+
+// configDir looks beside the executable first so a scheduled task finds the
+// config regardless of its working directory, which Task Scheduler does not
+// set the way a shell would.
+func configDir() string {
+	if exe, err := os.Executable(); err == nil {
+		d := filepath.Dir(exe)
+		if _, err := os.Stat(filepath.Join(d, "config.json")); err == nil {
+			return d
+		}
+	}
+	wd, _ := os.Getwd()
+	return wd
+}
+
+func cmdRun(ctx context.Context, cfg *config.Config) int {
+	fs := flag.NewFlagSet("run", flag.ExitOnError)
+	once := fs.Bool("once", false, "manual run: all tiers, trigger=manual")
+	fs.Parse(os.Args[2:])
+
+	lock, err := runlock.Acquire(cfg.RunDir())
+	if errors.Is(err, runlock.ErrHeld) {
+		// Not a failure. The scheduler overlapping itself is normal.
+		fmt.Println("another ghost run is in progress; nothing to do")
+		return exitOK
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "lock:", err)
+		return exitFailed
+	}
+	defer lock.Release()
+
+	g, cleanup, err := build(cfg)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return exitConfig
+	}
+	defer cleanup()
+
+	trigger := "schedule"
+	if *once {
+		trigger = "manual"
+	}
+	out, err := g.Run(ctx, trigger)
+	fmt.Printf("run %s: %d readings, %d findings, %d letters",
+		out.RunID, out.Readings, out.Findings, out.Letters)
+	if out.Voids > 0 {
+		fmt.Printf(", %d VOID", out.Voids)
+	}
+	if out.SensorFail > 0 {
+		fmt.Printf(", %d sensor failures", out.SensorFail)
+	}
+	fmt.Printf(" [%s]\n", out.Status)
+
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		if out.Voids > 0 {
+			fmt.Fprintln(os.Stderr,
+				"hint: VOID means the model spent its budget thinking and returned nothing.\n"+
+					"      Start llama-server with --chat-template-kwargs '{\"enable_thinking\":false}'\n"+
+					"      and confirm with `ghost doctor`.")
+		}
+		if out.Readings > 0 {
+			return exitPartial
+		}
+		return exitFailed
+	}
+	if out.Status == "partial" {
+		return exitPartial
+	}
+	return exitOK
+}
+
+func cmdProbe(ctx context.Context) int {
+	fs := flag.NewFlagSet("probe", flag.ExitOnError)
+	all := fs.Bool("all", false, "every registered sensor")
+	fs.Parse(os.Args[2:])
+
+	var list []sensor.Sensor
+	switch {
+	case *all:
+		list = sensor.All()
+	case fs.NArg() == 1:
+		s, ok := sensor.Get(fs.Arg(0))
+		if !ok {
+			fmt.Fprintf(os.Stderr, "unknown sensor %q; have: %s\n",
+				fs.Arg(0), strings.Join(sensor.Names(), ", "))
+			return exitConfig
+		}
+		list = []sensor.Sensor{s}
+	default:
+		fmt.Fprintf(os.Stderr, "usage: ghost probe <sensor>|--all   (have: %s)\n",
+			strings.Join(sensor.Names(), ", "))
+		return exitConfig
+	}
+	bad := false
+	for _, s := range list {
+		r := s.Read(ctx)
+		b, _ := json.MarshalIndent(r, "", "  ")
+		fmt.Println(string(b))
+		if !r.OK {
+			bad = true
+		}
+	}
+	if bad {
+		return exitPartial
+	}
+	return exitOK
+}
+
+func cmdLetters(ctx context.Context, cfg *config.Config) int {
+	fs := flag.NewFlagSet("letters", flag.ExitOnError)
+	last := fs.Int("last", 10, "how many")
+	fs.Parse(os.Args[2:])
+
+	st, err := store.Open(cfg.DBPath())
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return exitFailed
+	}
+	defer st.Close()
+	ls, err := st.RecentLetters(ctx, *last)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return exitFailed
+	}
+	if len(ls) == 0 {
+		fmt.Println("no letters yet")
+		return exitOK
+	}
+	for _, l := range ls {
+		fmt.Printf("%s  %s\n    %s\n",
+			l.CreatedAt.Local().Format("2006-01-02 15:04"), l.Subject, l.Path)
+	}
+	return exitOK
+}
+
+func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
+	st, err := store.Open(cfg.DBPath())
+	if err != nil {
+		return nil, nil, err
+	}
+	mc := model.New(cfg.Model.BaseURL, cfg.Model.Name, cfg.Model.MaxTokens,
+		cfg.Model.Temp, time.Duration(cfg.Model.TimeoutS)*time.Second)
+	lg, err := runlog.Open(cfg.RunDir(), true)
+	if err != nil {
+		st.Close()
+		return nil, nil, err
+	}
+	g := &ghost.Ghost{
+		Cfg: cfg, Store: st, Model: mc,
+		Mail:   newMaildir(cfg),
+		Source: sensor.Live(),
+		Log:    lg.Logf,
+	}
+	return g, func() { lg.Close(); st.Close() }, nil
+}

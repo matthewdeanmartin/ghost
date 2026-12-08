@@ -1,0 +1,157 @@
+-- schema.sql -- the ghost's memory of what it saw and what it said.
+--
+-- Two ideas shape this file.
+--
+-- 1. RAW AND JUDGED ARE SEPARATE. `reading` holds what a sensor measured;
+--    `finding` holds what the model decided that means. They are different kinds
+--    of fact with different trust levels. When the model says something strange
+--    you need the unjudged number to compare against -- and that comparison is
+--    the whole point of the approval screen (spec/sprints/S5). It is also what
+--    makes recorded fixtures possible: a real reading IS a fixture.
+--
+-- 2. THE OBSERVATION RECORD IS APPEND-ONLY. The admin site may write human
+--    decisions (`approval`) but may never touch what the ghost observed. The
+--    triggers at the bottom make that structural rather than a convention,
+--    because a trigger survives a careless refactor and a comment does not.
+
+PRAGMA journal_mode = WAL;        -- the admin site reads while the ghost writes
+PRAGMA foreign_keys = ON;
+
+-- ---------------------------------------------------------------- observation
+
+-- One row per sensor execution. Raw, unjudged.
+CREATE TABLE IF NOT EXISTS reading (
+  id          INTEGER PRIMARY KEY,
+  run_id      TEXT    NOT NULL,
+  sensor      TEXT    NOT NULL,
+  taken_at    TEXT    NOT NULL,          -- RFC3339, UTC
+  ok          INTEGER NOT NULL,          -- 0 = the sensor itself failed
+  err         TEXT,
+  payload     TEXT    NOT NULL           -- JSON; each sensor has its own shape
+);
+CREATE INDEX IF NOT EXISTS reading_run  ON reading(run_id);
+CREATE INDEX IF NOT EXISTS reading_time ON reading(sensor, taken_at);
+
+-- One row per ghost wake-up. The audit trail.
+CREATE TABLE IF NOT EXISTS run (
+  run_id      TEXT PRIMARY KEY,
+  started_at  TEXT NOT NULL,
+  ended_at    TEXT,
+  trigger     TEXT NOT NULL
+                CHECK (trigger IN ('schedule','manual','catchup','sim')),
+  outcome     TEXT CHECK (outcome IS NULL OR
+                          outcome IN ('ok','partial','failed')),
+  note        TEXT
+);
+
+-- One row per thing the ghost decided to say.
+CREATE TABLE IF NOT EXISTS finding (
+  id          INTEGER PRIMARY KEY,
+  run_id      TEXT    NOT NULL,
+  reading_id  INTEGER REFERENCES reading(id),
+  -- The CHECK mirrors finding.gbnf's enum exactly. If the grammar and the
+  -- schema ever disagree, this insert fails loudly instead of storing junk.
+  severity    TEXT    NOT NULL
+                CHECK (severity IN ('info','warning','critical')),
+  sensor      TEXT    NOT NULL,
+  body        TEXT    NOT NULL,
+  model       TEXT    NOT NULL,
+  prompt_tok  INTEGER,
+  out_tok     INTEGER,
+  gen_tok_s   REAL,
+  -- A void completion is a MISSING measurement, not a wrong answer: the model
+  -- spent its whole budget on the reasoning channel and never answered. See
+  -- models/FINDINGS.md section 5.1 -- this distinction rescued the chosen model
+  -- from a false verdict, so it is recorded rather than inferred.
+  voided      INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS finding_run ON finding(run_id);
+
+-- One row per letter actually written to the Maildir. UNIQUE message_id is what
+-- makes re-sending impossible after a crash mid-run.
+CREATE TABLE IF NOT EXISTS letter (
+  id          INTEGER PRIMARY KEY,
+  run_id      TEXT NOT NULL,
+  message_id  TEXT NOT NULL UNIQUE,
+  subject     TEXT NOT NULL,
+  path        TEXT NOT NULL,
+  created_at  TEXT NOT NULL
+);
+
+-- ---------------------------------------------------------------- decisions
+-- Written by the admin site (S5), read by the ghost. Defined here because S1
+-- owns the schema file and the ghost must be able to read these from day one.
+
+CREATE TABLE IF NOT EXISTS proposal (
+  id          INTEGER PRIMARY KEY,
+  run_id      TEXT NOT NULL,
+  finding_id  INTEGER REFERENCES finding(id),
+  kind        TEXT NOT NULL
+                CHECK (kind IN ('ghost_action','operator_action','threshold_change')),
+  -- An ALLOWLISTED IDENTIFIER, never a command string. This column is
+  -- constraint #1 of AGENTS.md expressed in the data model: 'docker_prune_builder'
+  -- maps to a Go function with literal arguments. It is never
+  -- 'docker builder prune -f'. A proposal the model could author freely is a
+  -- shell by another name.
+  action      TEXT NOT NULL,
+  params      TEXT NOT NULL,              -- JSON, validated against the action
+  rationale   TEXT NOT NULL,              -- the model's prose. DISPLAY ONLY.
+  created_at  TEXT NOT NULL,
+  expires_at  TEXT                        -- a stale proposal must never execute
+);
+CREATE INDEX IF NOT EXISTS proposal_run ON proposal(run_id);
+
+-- Append-only. A change of mind is a new row, never an UPDATE: the history of
+-- decisions is itself worth keeping.
+CREATE TABLE IF NOT EXISTS approval (
+  id          INTEGER PRIMARY KEY,
+  proposal_id INTEGER NOT NULL REFERENCES proposal(id),
+  decision    TEXT NOT NULL
+                CHECK (decision IN ('approved','rejected','deferred')),
+  note        TEXT,
+  decided_at  TEXT NOT NULL,
+  decided_by  TEXT NOT NULL DEFAULT 'operator'
+);
+CREATE INDEX IF NOT EXISTS approval_proposal ON approval(proposal_id);
+
+-- Proof that an approved action ran, and what happened. 'refused' is a real and
+-- expected outcome: an action outside the allowlist, or an operator_action the
+-- ghost is forbidden to perform itself, is refused even when approved.
+CREATE TABLE IF NOT EXISTS execution (
+  id          INTEGER PRIMARY KEY,
+  approval_id INTEGER NOT NULL REFERENCES approval(id),
+  run_id      TEXT NOT NULL,
+  started_at  TEXT NOT NULL,
+  ended_at    TEXT,
+  outcome     TEXT CHECK (outcome IS NULL OR
+                          outcome IN ('ok','failed','refused')),
+  detail      TEXT
+);
+
+-- ---------------------------------------------------------------- guards
+-- The observation record is append-only. These fire on UPDATE and DELETE, so
+-- the ghost's own INSERTs are unaffected.
+
+CREATE TRIGGER IF NOT EXISTS reading_no_update BEFORE UPDATE ON reading
+BEGIN SELECT RAISE(ABORT, 'reading is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS reading_no_delete BEFORE DELETE ON reading
+BEGIN SELECT RAISE(ABORT, 'reading is append-only'); END;
+
+CREATE TRIGGER IF NOT EXISTS finding_no_update BEFORE UPDATE ON finding
+BEGIN SELECT RAISE(ABORT, 'finding is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS finding_no_delete BEFORE DELETE ON finding
+BEGIN SELECT RAISE(ABORT, 'finding is append-only'); END;
+
+CREATE TRIGGER IF NOT EXISTS letter_no_update BEFORE UPDATE ON letter
+BEGIN SELECT RAISE(ABORT, 'letter is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS letter_no_delete BEFORE DELETE ON letter
+BEGIN SELECT RAISE(ABORT, 'letter is append-only'); END;
+
+CREATE TRIGGER IF NOT EXISTS approval_no_update BEFORE UPDATE ON approval
+BEGIN SELECT RAISE(ABORT, 'approval is append-only; record a new decision'); END;
+CREATE TRIGGER IF NOT EXISTS approval_no_delete BEFORE DELETE ON approval
+BEGIN SELECT RAISE(ABORT, 'approval is append-only'); END;
+
+-- `run` and `execution` are deliberately NOT guarded: both are opened before
+-- the work and closed after it, so they need exactly one UPDATE each.

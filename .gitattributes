@@ -1,0 +1,18 @@
+# Normalize line endings in the repo, check out native on Windows.
+* text=auto
+
+# Go tooling and gofmt assume LF; a CRLF .go file in the index makes every
+# diff noisy and `gofmt -l` disagree with CI.
+*.go   text eol=lf
+*.sql  text eol=lf
+*.gbnf text eol=lf
+*.md   text eol=lf
+*.json text eol=lf
+*.yml  text eol=lf
+*.py   text eol=lf
+
+# Generated pages are committed so the GitHub Page works from a clean clone.
+*.html text eol=lf
+
+*.gguf binary
+*.png  binary

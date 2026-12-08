@@ -1,0 +1,114 @@
+// Package config loads the ghost's settings from two files.
+//
+// config.json        committed. thresholds, cadence, model endpoint.
+// config.local.json  GITIGNORED. the operator's mail address, state dir.
+//
+// The split exists because this repository is public (AGENTS.md). Anything
+// identifying the operator goes in the local file and never in git.
+package config
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+type Config struct {
+	// Public settings.
+	Model struct {
+		BaseURL   string  `json:"base_url"`
+		Name      string  `json:"name"`
+		MaxTokens int     `json:"max_tokens"`
+		Temp      float64 `json:"temperature"`
+		TimeoutS  int     `json:"timeout_seconds"`
+	} `json:"model"`
+	Schedule struct {
+		EveryHours       int  `json:"every_hours"`
+		SkipOnBattery    bool `json:"skip_on_battery"`
+		ExecLimitMinutes int  `json:"execution_limit_minutes"`
+	} `json:"schedule"`
+	Thresholds struct {
+		// Disk free percentages at which a volume becomes interesting.
+		DiskWarnFreePct     float64 `json:"disk_warn_free_pct"`
+		DiskCriticalFreePct float64 `json:"disk_critical_free_pct"`
+	} `json:"thresholds"`
+
+	// Local settings. Never commit values for these.
+	Owner    string `json:"owner"`     // mail address; $GHOST_OWNER
+	StateDir string `json:"state_dir"` // $GHOST_STATE
+}
+
+func Default() *Config {
+	var c Config
+	c.Model.BaseURL = "http://127.0.0.1:18800"
+	c.Model.Name = "MiniCPM5-2B-Q4_K_M"
+	// 768 not 256. ghostbench measured models whose answers were truncated at
+	// 256 and scored as wrong -- see models/FINDINGS.md section 5.
+	c.Model.MaxTokens = 768
+	c.Model.Temp = 0.0
+	c.Model.TimeoutS = 180
+	c.Schedule.EveryHours = 6
+	c.Schedule.SkipOnBattery = true
+	c.Schedule.ExecLimitMinutes = 30
+	c.Thresholds.DiskWarnFreePct = 15.0
+	c.Thresholds.DiskCriticalFreePct = 7.0
+	return &c
+}
+
+// Load merges defaults, config.json, config.local.json, then the environment.
+// Later sources win. A missing file is not an error; a malformed one is.
+func Load(dir string) (*Config, error) {
+	c := Default()
+	for _, name := range []string{"config.json", "config.local.json"} {
+		p := filepath.Join(dir, name)
+		b, err := os.ReadFile(p)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("config: %s: %w", name, err)
+		}
+		// Unmarshal onto the existing struct so absent keys keep their value.
+		if err := json.Unmarshal(b, c); err != nil {
+			return nil, fmt.Errorf("config: %s: %w", name, err)
+		}
+	}
+	if v := os.Getenv("GHOST_OWNER"); v != "" {
+		c.Owner = v
+	}
+	if v := os.Getenv("GHOST_STATE"); v != "" {
+		c.StateDir = v
+	}
+	if c.StateDir == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil, fmt.Errorf("config: no state dir and no home: %w", err)
+		}
+		c.StateDir = filepath.Join(home, ".ghost")
+	}
+	if v := os.Getenv("GHOST_MODEL_URL"); v != "" {
+		c.Model.BaseURL = v
+	}
+	return c, c.validate()
+}
+
+func (c *Config) validate() error {
+	// Constraint #3 of AGENTS.md, checked rather than trusted. A model endpoint
+	// on a non-loopback host would mean prompts (which contain machine details)
+	// crossing a network the operator may not control.
+	u := c.Model.BaseURL
+	if !strings.HasPrefix(u, "http://127.0.0.1") && !strings.HasPrefix(u, "http://localhost") {
+		return fmt.Errorf("config: model base_url must be loopback, got %q", u)
+	}
+	if c.Thresholds.DiskCriticalFreePct >= c.Thresholds.DiskWarnFreePct {
+		return fmt.Errorf("config: disk_critical_free_pct (%.1f) must be below disk_warn_free_pct (%.1f)",
+			c.Thresholds.DiskCriticalFreePct, c.Thresholds.DiskWarnFreePct)
+	}
+	return nil
+}
+
+func (c *Config) DBPath() string      { return filepath.Join(c.StateDir, "ghost.db") }
+func (c *Config) MaildirPath() string { return filepath.Join(c.StateDir, "mail") }
+func (c *Config) RunDir() string      { return filepath.Join(c.StateDir, "run") }

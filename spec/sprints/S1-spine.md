@@ -18,23 +18,23 @@ seams right matters more than getting the disk numbers right.
 Create this; later sprints assume it.
 
 ```
-cmd/ghost/main.go            CLI entry: run, probe, schedule, doctor
-internal/sensor/             read-only machine readers. one file per sensor.
+src/cmd/ghost/main.go            CLI entry: run, probe, schedule, doctor
+src/internal/sensor/             read-only machine readers. one file per sensor.
   sensor.go                  the Sensor interface + registry
   disk.go                    S1's only sensor
-internal/store/              SQLite. schema, migrations, queries.
+src/internal/store/              SQLite. schema, migrations, queries.
   schema.sql                 embedded via go:embed
   store.go
-internal/model/              llama-server client
+src/internal/model/              llama-server client
   client.go                  OpenAI-compatible chat completions
   grammar.go                 loads + sends GBNF
-internal/finding/            the parsed model output
+src/internal/finding/            the parsed model output
   finding.go                 struct + parser for the grammar's output shape
-internal/mail/               Maildir writer
+src/internal/mail/               Maildir writer
   maildir.go
-internal/config/
+src/internal/config/
   config.go                  config.json + config.local.json merge
-internal/grammar/finding.gbnf   ALREADY EXISTS -- read its header comment first
+src/internal/grammar/finding.gbnf   ALREADY EXISTS -- read its header comment first
 ```
 
 **Go module:** `module github.com/matthewdeanmartin/ghost`. Go 1.22+. Stdlib plus
@@ -45,7 +45,7 @@ toolchain the operator has to maintain).
 
 ## 2. The data store
 
-`internal/store/schema.sql`, embedded with `go:embed` and applied idempotently on
+`src/internal/store/schema.sql`, embedded with `go:embed` and applied idempotently on
 open.
 
 ```sql
@@ -139,7 +139,7 @@ type Sensor interface {
 `Read` not returning `error` is deliberate: a sensor that fails is itself a fact
 worth storing, and making it an error invites a caller to drop it.
 
-### `internal/sensor/disk.go`
+### `src/internal/sensor/disk.go`
 
 Use `golang.org/x/sys/windows.GetDiskFreeSpaceEx`, or
 `syscall.NewLazyDLL("kernel32.dll").NewProc("GetDiskFreeSpaceExW")` to stay on
@@ -166,7 +166,7 @@ never to calculate. This is the first instance of the rule S4 generalises.
 
 ## 4. The model client
 
-`internal/model/client.go` — POST to `/v1/chat/completions` on the configured
+`src/internal/model/client.go` — POST to `/v1/chat/completions` on the configured
 base URL. Fields: `messages`, `max_tokens`, `temperature`, and `grammar` when
 constrained.
 
@@ -198,7 +198,7 @@ block a scheduled task forever.
 
 ## 5. The grammar and the finding
 
-`internal/grammar/finding.gbnf` **already exists and its header comment documents
+`src/internal/grammar/finding.gbnf` **already exists and its header comment documents
 a retracted security claim — read it before touching it.**
 
 Summary of what it is and is not: it guarantees the output *parses* into named
@@ -230,7 +230,7 @@ a grammar to prompts whose answer is prose made scores *worse*.
 
 ## 6. The Maildir writer
 
-`internal/mail/maildir.go`. Target: `$GHOST_STATE/mail/` with the standard
+`src/internal/mail/maildir.go`. Target: `$GHOST_STATE/mail/` with the standard
 `tmp/`, `new/`, `cur/` triple.
 
 **The write protocol matters — this is the part people get wrong:**
