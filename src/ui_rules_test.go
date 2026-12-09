@@ -20,7 +20,8 @@ func uiSources(t *testing.T) map[string]string {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || !(strings.HasSuffix(p, ".ts") || strings.HasSuffix(p, ".html")) || strings.HasSuffix(p, ".spec.ts") {
+		if d.IsDir() || !(strings.HasSuffix(p, ".ts") || strings.HasSuffix(p, ".html")) || strings.HasSuffix(p, ".spec.ts") ||
+			strings.HasSuffix(filepath.ToSlash(p), "app/testing.ts") { // test helpers, never in the bundle
 			return nil
 		}
 		b, err := os.ReadFile(p)

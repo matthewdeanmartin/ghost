@@ -29,7 +29,7 @@ describe('Overview', () => {
       ...empty,
       findings: [{
         id: 1, runId: 'r', trigger: 'schedule', sensor: 'disk', severity: 'warning',
-        body: 'C: is low <b>really</b>', because: '', response: '', model: 'm', temp: 0, attempt: 1,
+        body: 'C: is low <b>really</b>', because: '', stance: '', response: '', model: 'm', temp: 0, attempt: 1,
         voice: 'v3', wakingId: 11, voided: false, createdAt: '2026-12-09T15:20:36Z', label: '',
       }],
     }));

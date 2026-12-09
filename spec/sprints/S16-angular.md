@@ -78,8 +78,13 @@ being done now, before the endpoints multiply.
   raw popup, the `goMap` pipe; **the overview is ported**. The UI's safety rules
   are Go tests (`src/ui_rules_test.go`): only `goMap` may bypass the sanitizer,
   and only `api.ts` may make requests.
-- [ ] **4. Pages**: wakings, waking, run, diary, mail, tasks, findings, runs,
-  sensors, approvals, memory, self.
+- [x] **4. Pages**: all twelve ported. Every page loaded in headless Edge on
+  production data with no CSP or Trusted Types violation; the Go-drawn maps
+  and Go-rendered Markdown display, and Angular sanitises the Markdown a
+  second time (`waking.spec.ts` feeds it a script and an `onerror`). The
+  writes send the displayed rationale hash and show the server's refusal
+  (`approvals.spec.ts`). The disk chart gained a hover value per point and a
+  "show the numbers" table.
 - [ ] **5. Delete** `templates.go` and the classic routes.
 
 ## Done when

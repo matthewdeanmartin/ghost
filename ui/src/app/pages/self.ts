@@ -1,0 +1,113 @@
+import { Component } from '@angular/core';
+import { KeyValuePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { read } from '../api/api';
+import { Err, Raw } from '../shared/parts';
+import { ShortTimePipe } from '../shared/pipes';
+
+/** The charter, buddha_nature.md. */
+@Component({
+  selector: 'g-self',
+  imports: [Err, Raw],
+  template: `
+<h1>self</h1>
+<g-err [error]="r.error()" what="the charter" />
+@if (r.hasValue()) {
+  @let t = r.value();
+  @if (t.missing) {
+    <p class="note">No <code>buddha_nature.md</code> yet at <code>{{ t.path }}</code>.<br><br>
+      Copy the repository's BUDDHA_NATURE.template.md here to give reflection a charter.</p>
+  } @else {
+    <p class="note">Ghost reads this charter when it reflects on a run.
+      <code>{{ t.path }}</code> · {{ t.bytes }} bytes.</p>
+    <div class="md"><g-raw [text]="t.text" /><div [innerHTML]="t.html"></div></div>
+  }
+}`,
+})
+export class SelfPage {
+  protected r = read.self();
+}
+
+@Component({
+  selector: 'g-diary',
+  imports: [RouterLink, Err, Raw, ShortTimePipe],
+  template: `
+<h1>diary</h1>
+<g-err [error]="r.error()" what="the diary" />
+@if (r.hasValue()) {
+  @let d = r.value();
+  <p class="note"><code>{{ d.path }}</code> · append-only, never trimmed.<br>
+    Ghost writes for its next waking, including on quiet days. An entry starting
+    <b>Ghost (model, t=…)</b> was written by that model in reflection; one starting
+    <b>Go record</b> was written by code, when reflection was unavailable or disabled.
+    Entries starting just <b>Ghost:</b> predate bylines.
+    Read the context and reply in <a routerLink="/wakings">wakings</a>.</p>
+  @if (!d.entries.length) {<p class="note">Nothing recorded yet.</p>}
+  @for (e of d.entries; track $index) {
+    <div class="entry">
+      <div class="entry-h">{{ e.at ? (e.at | shortTime) : '(undated)' }}</div>
+      <div class="md"><g-raw [text]="e.body" /><div [innerHTML]="e.html"></div></div>
+    </div>
+  }
+}`,
+})
+export class DiaryPage {
+  protected r = read.diary();
+}
+
+@Component({
+  selector: 'g-memory',
+  imports: [RouterLink, Err, ShortTimePipe, KeyValuePipe],
+  template: `
+<h1>memory</h1>
+<g-err [error]="r.error()" what="the memory" />
+@if (r.hasValue()) {
+  @let m = r.value();
+  <p class="note">A memory here is something that <b>changes future behaviour</b>: not the
+    machine's past, which is on <a routerLink="/runs">runs</a>, and not the ghost's own
+    narration, which is on <a routerLink="/diary">diary</a>.<br><br>
+    <b>labels</b> are the operator saying a finding mattered or did not, which moves the
+    thresholds and the priors. <b>decisions</b> are proposals approved, declined or deferred:
+    standing instruction about what may happen again. <b>suggestions</b> are things already
+    offered, which must not be offered again until the cooldown expires.<br><br>
+    All three come from the existing append-only tables. There is no separate memory file,
+    deliberately: "what does it remember" should be answerable from what actually constrains
+    it, not from a second store that could disagree.
+    @for (c of m.counts | keyvalue; track c.key) { <code>{{ c.key }}×{{ c.value }}</code>}</p>
+  <table><tr><th>when</th><th>kind</th><th>what</th><th>who</th></tr>
+    @for (x of m.memories; track $index) {<tr>
+      <td class="dim">{{ x.when | shortTime }}</td><td>{{ x.kind }}</td><td>{{ x.what }}</td><td class="dim">{{ x.who }}</td>
+    </tr>}
+  </table>
+  @if (!m.memories.length) {<p class="note">Nothing remembered yet. Label a finding or decide a
+    proposal and it appears here.</p>}
+}`,
+})
+export class MemoryPage {
+  protected r = read.memory();
+}
+
+@Component({
+  selector: 'g-mail',
+  imports: [Err, Raw, ShortTimePipe],
+  template: `
+<h1>mail</h1>
+<g-err [error]="r.error()" what="the mail" />
+@if (r.hasValue()) {
+  @let m = r.value();
+  <p class="note"><code>{{ m.dir }}</code> · read-only, newest first, no threading and no search.
+    Thunderbird reads the same Maildir and does all of that better; a second writer to one spool
+    is how a Maildir gets corrupted.</p>
+  @for (l of m.letters; track l.file) {
+    <div class="entry">
+      <div class="entry-h">{{ l.date | shortTime }} · <b>{{ l.subject }}</b> <span class="dim">· {{ l.folder }}</span></div>
+      <div class="md"><g-raw [text]="l.body" /><div [innerHTML]="l.html"></div></div>
+    </div>
+  }
+  @if (!m.letters.length) {<p class="note">No letters. Either nothing has needed saying, or the
+    Maildir is elsewhere.</p>}
+}`,
+})
+export class MailPage {
+  protected r = read.mail();
+}

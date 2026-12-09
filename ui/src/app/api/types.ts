@@ -67,6 +67,7 @@ export interface Finding {
   severity: string;
   body: string;
   because: string;
+  stance: string;
   response: string;
   model: string;
   temp: number;

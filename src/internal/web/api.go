@@ -61,6 +61,7 @@ type Finding struct {
 	Severity  string  `json:"severity"`
 	Body      string  `json:"body"`
 	Because   string  `json:"because"`
+	Stance    string  `json:"stance"`
 	Response  string  `json:"response"`
 	Model     string  `json:"model"`
 	Temp      float64 `json:"temp"`
@@ -326,7 +327,7 @@ func toFindings(fs []store.FindingRow) []Finding {
 	out := make([]Finding, 0, len(fs))
 	for _, f := range fs {
 		out = append(out, Finding{ID: f.ID, RunID: f.RunID, Trigger: f.Trigger, Sensor: f.Sensor,
-			Severity: f.Severity, Body: f.Body, Because: f.Because, Response: f.Response,
+			Severity: f.Severity, Body: f.Body, Because: f.Because, Stance: f.Stance, Response: f.Response,
 			Model: f.Model, Temp: f.Temp, Attempt: f.Attempt, Voice: f.Voice, WakingID: f.WakingID,
 			Voided: f.Voided, CreatedAt: f.CreatedAt, Label: f.Label})
 	}
