@@ -185,6 +185,7 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	trigger := "schedule"
 	if *once {
 		trigger = "manual"
+		g.AllTiers = true
 	}
 	// THE ONLY DIFFERENCE between a simulated run and a real one: which Source
 	// was constructed. Everything downstream is identical code -- model call,
@@ -198,6 +199,10 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 		}
 		g.Source = fixture.NewSource(d)
 		g.Simulated = d.Manifest
+		// A replay serves the whole fixture regardless of how it was invoked:
+		// the recording defines the sensor set, and filtering it by today's
+		// schedule would replay a different observation than the one recorded.
+		g.AllTiers = true
 		trigger = "sim"
 		fmt.Printf("REPLAYING fixture %q (%s)\n", d.Manifest.Name, d.Manifest.Source)
 	}

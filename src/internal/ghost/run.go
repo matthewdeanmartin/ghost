@@ -29,6 +29,13 @@ type Ghost struct {
 	Book   *runbook.Book
 	Log    func(string, ...any)
 
+	// AllTiers bypasses tier scheduling: read every registered sensor.
+	//
+	// Set for a manual run (the operator asked for everything) and for a
+	// replay (the fixture defines the sensor set). Deliberately NOT derived
+	// from the trigger string -- see tierDue.
+	AllTiers bool
+
 	// Simulated is set when replaying a fixture. Its presence watermarks the
 	// letter subject, so a simulated letter can never be mistaken for an
 	// observation -- the same discipline as the void/fail distinction.
@@ -164,12 +171,50 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		out.Note = "no finding survived judging"
 		return out, errors.New(out.Note)
 	}
+
+	// AN ALL-CALM RUN SENDS NOTHING, UNLESS IT HAS SOMETHING TO SAY.
+	//
+	// The operator's point: "if everything about the computer says everything
+	// is fine, maybe we don't even tell the bot 'hey 100% of everything is
+	// fine' because it isn't actionable, unless they got a quiet time task."
+	//
+	// The model is ALREADY not consulted on a calm sensor -- an uninteresting
+	// reading is recorded and skipped above, never sent. What remained was a
+	// letter reading "Nothing crossed a threshold. 17 sensors read clean",
+	// which costs the operator an interruption and tells them nothing they
+	// could act on. Worse, it trains them to stop opening the ghost's mail,
+	// so the one letter that matters arrives in a folder they skim.
+	//
+	// So a calm run with no suggestion writes NO letter. The run is still
+	// recorded and visible in the admin site, which is where "it is working
+	// and nothing is wrong" belongs -- a page you visit, not a message you
+	// receive.
+	//
+	// THE HEARTBEAT EXISTS BECAUSE SILENCE IS AMBIGUOUS. A channel quiet for
+	// weeks is indistinguishable from a channel that broke, and the operator
+	// should not have to check whether the watchdog is alive. So after
+	// heartbeat_days of silence one letter goes out regardless, saying only
+	// that nothing has happened and when it last looked.
+	if out.Findings == 0 {
+		due, since := g.heartbeatDue(ctx)
+		if !due {
+			out.Status = "ok"
+			out.Note = fmt.Sprintf("all calm, no letter (last letter %.1fh ago)", since.Hours())
+			g.logf("all calm: %d sensors clean, nothing to say, no letter sent", len(quiet))
+			return out, nil
+		}
+		g.logf("all calm but %.0f days since the last letter: sending a heartbeat", since.Hours()/24)
+		letterParts = append(letterParts, g.heartbeatNote(since, len(quiet)))
+	}
+
+	// Reached only when a letter IS going out on an otherwise calm run --
+	// i.e. the heartbeat above decided silence had gone on too long. The
+	// summary of clean sensors is useful context THERE, and noise on its own.
 	if out.Findings == 0 {
 		letterParts = append(letterParts,
 			fmt.Sprintf("Nothing crossed a threshold. %d sensors read clean: %s\n",
 				len(quiet), strings.Join(quiet, ", ")))
 	}
-
 	// ---- write
 	path, err := g.deliver(ctx, out.RunID, worst, letterParts, readings, quiet, gap)
 	if err != nil {
@@ -235,7 +280,21 @@ func (g *Ghost) logf(format string, a ...any) {
 // A manual run does everything, because that is what a human asking for it
 // wants to see.
 func (g *Ghost) tierDue(t sensor.Tier, trigger string) bool {
-	if trigger == "manual" {
+	// AllTiers, not a string comparison.
+	//
+	// THE BUG THIS FIXES. This used to read `if trigger == "manual"`. Replaying
+	// a fixture sets trigger to "sim" for the audit record, so the manual
+	// bypass stopped applying and tier gating kicked in: a replay served 4 of
+	// 16 recorded sensors and reported success. A simulated run was testing a
+	// quarter of the fixture.
+	//
+	// The cause was one string doing two jobs -- labelling the run for the
+	// record AND selecting policy. Those are now separate: trigger is only
+	// ever a label, and AllTiers is the policy. A replay must serve everything
+	// the fixture holds, because the fixture IS the definition of what this
+	// run observes; filtering it by a schedule that has nothing to do with the
+	// recording makes the simulation meaningless.
+	if g.AllTiers {
 		return true
 	}
 	switch t {
@@ -259,4 +318,42 @@ func (g *Ghost) runsSinceMidnight() int {
 		return 0
 	}
 	return n
+}
+
+// heartbeatDue reports whether silence has gone on long enough to be
+// ambiguous, and how long it has been.
+func (g *Ghost) heartbeatDue(ctx context.Context) (bool, time.Duration) {
+	days := g.Cfg.Schedule.HeartbeatDays
+	if days <= 0 {
+		days = 7
+	}
+	last, ok, err := g.Store.LastLetterAt(ctx)
+	if err != nil || !ok {
+		// Never sent one. The first run should introduce itself, so that a
+		// freshly installed ghost is not silently indistinguishable from a
+		// broken one.
+		return true, 0
+	}
+	since := time.Since(last)
+	return since >= time.Duration(days)*24*time.Hour, since
+}
+
+// heartbeatNote is written by Go, not the model.
+//
+// There is nothing here to interpret: it is a statement that nothing happened.
+// Asking a model to phrase that invites it to invent significance, which is
+// the confabulation risk at its purest -- and it would cost a generation to
+// say less than this sentence.
+func (g *Ghost) heartbeatNote(since time.Duration, quiet int) string {
+	if since == 0 {
+		return fmt.Sprintf(
+			"The ghost is now watching. %d sensors read clean on this first run,\n"+
+				"and nothing crossed a threshold. You will hear from it when something\n"+
+				"does, or once a week to confirm it is still here.\n", quiet)
+	}
+	return fmt.Sprintf(
+		"Still watching. Nothing has crossed a threshold in the %.0f days since\n"+
+			"the last letter, across %d sensors reading clean. This note exists only\n"+
+			"so that silence is not mistaken for a broken watchdog.\n",
+		since.Hours()/24, quiet)
 }

@@ -40,6 +40,11 @@ type Config struct {
 		// allows battery runs and the ghost makes the call itself.
 		MinBatteryPct int `json:"min_battery_pct"`
 
+		// HeartbeatDays is how long the ghost may stay silent before sending
+		// one letter purely to prove it is alive. Silence is otherwise
+		// ambiguous: a quiet watchdog and a dead one look identical.
+		HeartbeatDays int `json:"heartbeat_days"`
+
 		ExecLimitMinutes int `json:"execution_limit_minutes"`
 	} `json:"schedule"`
 	Thresholds struct {
@@ -89,6 +94,7 @@ func Default() *Config {
 	c.Model.TimeoutS = 180
 	c.Schedule.EveryHours = 6
 	c.Schedule.MinBatteryPct = 40
+	c.Schedule.HeartbeatDays = 7
 	c.Schedule.ExecLimitMinutes = 30
 	c.Thresholds.DiskWarnFreePct = 15.0
 	c.Thresholds.DiskCriticalFreePct = 7.0

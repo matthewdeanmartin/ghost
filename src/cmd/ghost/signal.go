@@ -109,6 +109,47 @@ func signalReport(ctx context.Context, cfg *config.Config) int {
 	fmt.Printf("    accuracy           %s\n", num(rep.Accuracy))
 	fmt.Printf("    a ghost that NEVER ALERTS scores %s on that same metric\n",
 		num(1-rep.BaseRate))
+	// PRIORS, AND WHETHER THE DATA HAS MOVED THEM YET.
+	//
+	// This section is the answer to "what do we do while real data is scarce".
+	// Each line shows a stated belief, the labels gathered against it, and a
+	// credible interval -- so a guess is visibly a guess until it stops being
+	// one. The frequentist Wilson interval sits beside it as a cross-check:
+	// when the two disagree the prior is doing the work, and that is worth
+	// seeing rather than hiding behind a single number.
+	fmt.Println("  priors, and whether labels have moved them")
+	for _, pr := range signal.AllPriors() {
+		var mattered, total int
+		for _, o := range outcomes {
+			if o.Sensor == pr.Sensor {
+				total++
+				if o.Mattered {
+					mattered++
+				}
+			}
+		}
+		post := signal.Posterior(pr.Prior, mattered, total)
+		side := "above"
+		if pr.Below {
+			side = "below"
+		}
+		fmt.Printf("    %s %s %s %g\n", pr.Sensor, pr.Field, side, pr.At)
+		fmt.Printf("      %s\n", post.Describe())
+		fmt.Printf("      why: %s\n", pr.Why)
+	}
+	fmt.Println()
+
+	// THE HONEST ANSWER TO "HAS THE GHOST EVER MISSED ANYTHING".
+	//
+	// Zero misses is not a miss rate of zero. The rule of three turns "never
+	// happened in n periods" into a bound, which is the only defensible thing
+	// to say from an absence of events.
+	if m.FalseNegative == 0 && m.Total() > 0 {
+		b := signal.RuleOfThree(m.Total())
+		fmt.Printf("  no misses recorded in %d periods -- but that bounds the miss\n", m.Total())
+		fmt.Printf("    rate at about %.1f%% (rule of three), not at zero\n", b*100)
+		fmt.Println()
+	}
 	if len(rep.Caveats) > 0 {
 		fmt.Println()
 		fmt.Println("  CAVEATS")

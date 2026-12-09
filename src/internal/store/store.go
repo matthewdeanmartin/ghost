@@ -380,3 +380,24 @@ func (s *Store) LabelledOutcomes(ctx context.Context, days int) ([]LabelledOutco
 	}
 	return out, nOp, nInf, rows.Err()
 }
+
+// LastLetterAt reports when a letter was last written, for the heartbeat.
+//
+// Simulated runs are excluded: a replayed fixture must not reset the clock on
+// a real silence, or a day spent testing would hide a week of genuine quiet.
+func (s *Store) LastLetterAt(ctx context.Context) (time.Time, bool, error) {
+	var ts string
+	err := s.db.QueryRowContext(ctx, `
+	  SELECT l.created_at FROM letter l
+	    JOIN run r ON r.run_id = l.run_id
+	   WHERE r.trigger <> 'sim'
+	   ORDER BY l.created_at DESC LIMIT 1`).Scan(&ts)
+	if err == sql.ErrNoRows {
+		return time.Time{}, false, nil
+	}
+	if err != nil {
+		return time.Time{}, false, err
+	}
+	t, perr := time.Parse(timeFmt, ts)
+	return t, perr == nil, perr
+}

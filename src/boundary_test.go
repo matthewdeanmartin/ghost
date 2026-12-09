@@ -276,3 +276,52 @@ func TestSubjectCarriesSensorNamesNotValues(t *testing.T) {
 		}
 	}
 }
+
+// THE BUG THIS PINS. tierDue used to read `if trigger == "manual"`, so
+// replaying a fixture -- which sets trigger to "sim" for the audit record --
+// lost the bypass and served 4 of 16 recorded sensors while reporting success.
+//
+// One string was doing two jobs: labelling the run AND selecting policy. This
+// test keeps them apart, because the failure was silent and a simulated run
+// that quietly tests a quarter of its fixture is worse than no simulation.
+func TestTierPolicyIsNotDerivedFromTheTriggerString(t *testing.T) {
+	src, ok := goFiles(t)["internal/ghost/run.go"]
+	if !ok {
+		t.Fatal("internal/ghost/run.go not found")
+	}
+	i := strings.Index(src, "func (g *Ghost) tierDue")
+	if i < 0 {
+		t.Fatal("tierDue not found")
+	}
+	body := src[i:]
+	if j := strings.Index(body[1:], "\nfunc "); j > 0 {
+		body = body[:j]
+	}
+	// STRIP COMMENTS FIRST. The second time this bit me in one sitting: the
+	// explanation of why tierDue must not branch on the trigger string
+	// necessarily quotes that string, so a raw text scan flags the
+	// documentation of a rule as a violation of it. Code only.
+	body = stripLineComments(body)
+	for _, bad := range []string{`trigger == "manual"`, `trigger == "sim"`, `trigger != "schedule"`} {
+		if strings.Contains(body, bad) {
+			t.Errorf("tierDue branches on %s; the trigger is an audit LABEL, not a policy input -- use g.AllTiers", bad)
+		}
+	}
+	if !strings.Contains(body, "g.AllTiers") {
+		t.Error("tierDue should consult g.AllTiers")
+	}
+}
+
+// stripLineComments removes // comments so a constraint test cannot be
+// tripped by prose that merely mentions the thing it forbids.
+func stripLineComments(src string) string {
+	var b strings.Builder
+	for _, line := range strings.Split(src, "\n") {
+		if i := strings.Index(line, "//"); i >= 0 {
+			line = line[:i]
+		}
+		b.WriteString(line)
+		b.WriteByte('\n')
+	}
+	return b.String()
+}
