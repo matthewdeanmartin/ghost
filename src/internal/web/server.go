@@ -184,8 +184,7 @@ func (s *Server) secure(next http.Handler) http.Handler {
 		// No external resources are referenced, so the CSP can be absolute:
 		// nothing loads from anywhere. That also means no CDN charting library
 		// -- the charts are inline SVG.
-		w.Header().Set("Content-Security-Policy",
-			"default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'")
+		w.Header().Set("Content-Security-Policy", CSP)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		next.ServeHTTP(w, r)
@@ -195,27 +194,35 @@ func (s *Server) secure(next http.Handler) http.Handler {
 func (s *Server) routes() {
 	m := http.NewServeMux()
 
-	// ---- pages
-	m.HandleFunc("/", s.page(s.handleIndex))
-	m.HandleFunc("/runs", s.page(s.handleRuns))
-	m.HandleFunc("/findings", s.page(s.handleFindings))
-	m.HandleFunc("/approvals", s.page(s.handleApprovals))
-	m.HandleFunc("/sensors", s.page(s.handleSensors))
+	// ---- the Angular UI (S16): everything not matched below.
+	m.HandleFunc("/", s.spa(uiFS()))
+
+	// ---- the classic server-rendered pages, retiring page by page as the
+	// Angular UI reaches parity (S16, strangler). Same handlers as before,
+	// under /classic/.
+	m.HandleFunc("/classic/", s.page(s.handleIndex))
+	m.HandleFunc("/classic/runs", s.page(s.handleRuns))
+	m.HandleFunc("/classic/findings", s.page(s.handleFindings))
+	m.HandleFunc("/classic/approvals", s.page(s.handleApprovals))
+	m.HandleFunc("/classic/sensors", s.page(s.handleSensors))
 	// /wakings is deliberately a separate list from /runs: most runs contain
 	// no conversation at all, and the gap between the two counts is the
 	// calm-day gate being visible rather than merely documented.
-	m.HandleFunc("/wakings", s.page(s.handleWakings))
-	m.HandleFunc("/waking/", s.page(s.handleWaking))
-	m.HandleFunc("/run/", s.page(s.handleRun))
+	m.HandleFunc("/classic/wakings", s.page(s.handleWakings))
+	m.HandleFunc("/classic/waking/", s.page(s.handleWaking))
+	m.HandleFunc("/classic/run/", s.page(s.handleRun))
 	// The ghost itself, rather than the machine. Read-only, every one of them:
 	// /mail in particular must never write, because Thunderbird reads the same
 	// Maildir and two writers to one spool is how a Maildir gets corrupted.
-	m.HandleFunc("/buddha", s.page(s.handleBuddha))
-	m.HandleFunc("/diary", s.page(s.handleDiary))
-	m.HandleFunc("/mail", s.page(s.handleMail))
-	m.HandleFunc("/memory", s.page(s.handleMemory))
+	m.HandleFunc("/classic/buddha", s.page(s.handleBuddha))
+	m.HandleFunc("/classic/diary", s.page(s.handleDiary))
+	m.HandleFunc("/classic/memory", s.page(s.handleMemory))
+	m.HandleFunc("/classic/mail", s.page(s.handleMail))
 	// The ghost's own service: its tasks, logs, database and this site.
-	m.HandleFunc("/tasks", s.page(s.handleTasks))
+	m.HandleFunc("/classic/tasks", s.page(s.handleTasks))
+
+	// An unknown API path is a 404, never the app's index.html.
+	m.HandleFunc("/api/", http.NotFound)
 
 	// ---- read API
 	m.HandleFunc("/api/health", s.jsonGet(s.apiHealth))
@@ -377,3 +384,19 @@ func crossSite(r *http.Request) string {
 	}
 	return ""
 }
+
+// CSP is sent on every response. Since S16 the site runs JavaScript, but only
+// its own: script-src 'self' admits the bundle embedded in ghost.exe and
+// nothing else. No inline script, no eval (the build is AOT), no CDN.
+//
+// Trusted Types make every write of HTML into the page go through a named
+// policy. Angular's are "angular" (its sanitizer) and "angular#unsafe-bypass"
+// (bypassSecurityTrust*, used ONLY by the conversation-map pipe). Any other
+// innerHTML assignment, including one a dependency sneaks in, is refused.
+//
+// style-src keeps 'unsafe-inline': Angular puts component styles in <style>
+// elements. Styles can't run code; scripts are what this policy is for.
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+	"img-src 'self' data:; connect-src 'self'; font-src 'self'; form-action 'self'; " +
+	"base-uri 'self'; frame-ancestors 'none'; " +
+	"require-trusted-types-for 'script'; trusted-types angular angular#unsafe-bypass"

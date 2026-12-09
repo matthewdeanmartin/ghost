@@ -25,7 +25,7 @@ being done now, before the endpoints multiply.
 |---|---|
 | Migration | **Strangler.** Angular serves `/`; the Go pages move to `/classic/` and are deleted page by page as each Angular page reaches parity. All are gone by the end of the sprint. |
 | Markdown and conversation map | **Stay in Go.** The API returns rendered fields (`*Html` for Markdown, `mapSvg` for the map) next to the raw text. |
-| Build output | **Not committed.** `make build` builds the UI, then embeds it in `ghost.exe` (`embed`). A Go-only build serves a placeholder page saying `make ui`. |
+| Build output | **Not committed.** `make build` builds the UI into `src/internal/web/webui/dist`, then embeds it in `ghost.exe`. A Go-only build serves a placeholder page saying `make build`. |
 | Timing | **Next**, before S7. |
 
 ## What the no-JS design protected, and how it stays protected
@@ -65,6 +65,22 @@ being done now, before the endpoints multiply.
    self.
 4. **Delete** each `/classic/` page as its Angular page passes the same test
    assertions. Finally delete `templates.go`.
+
+## Progress
+
+- [x] **1. Typed API** (d298bd4): fourteen `/api/v1/` reads, JSON writes behind
+  `X-Ghost-Write`, `cmd/tsgen`, `make types-check`.
+- [x] **2. Scaffold** (62f9e39): Angular 22.3.2, exact pins, analytics off,
+  install scripts denied.
+- [x] **3. Shell**: the app at `/`, embedded; classic pages at `/classic/`;
+  unported routes fall through to their classic page; the CSP admits our own
+  scripts only, under Trusted Types; nav, shell strip, canary banner,
+  raw popup, the `goMap` pipe; **the overview is ported**. The UI's safety rules
+  are Go tests (`src/ui_rules_test.go`): only `goMap` may bypass the sanitizer,
+  and only `api.ts` may make requests.
+- [ ] **4. Pages**: wakings, waking, run, diary, mail, tasks, findings, runs,
+  sensors, approvals, memory, self.
+- [ ] **5. Delete** `templates.go` and the classic routes.
 
 ## Done when
 

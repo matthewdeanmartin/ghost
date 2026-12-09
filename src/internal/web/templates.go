@@ -3,11 +3,11 @@ package web
 // pages holds every template. One string, so the binary is self-contained and
 // there is no asset path to get wrong at 3am.
 //
-// NO JAVASCRIPT ANYWHERE. Every action is a form POST. That is not austerity
-// for its own sake: it means the write surface is exactly the three endpoints
-// in routes(), visible in the HTML, with no fetch() call able to hit anything
-// else. The CSP forbids scripts outright, so an accidentally-added one fails
-// loudly rather than working.
+// THE CLASSIC PAGES, served under /classic/ and retiring one by one as the
+// Angular UI (ui/, S16) reaches parity; this file is deleted when the last one
+// goes. They have no JavaScript: every action is a form POST to one of the
+// three write endpoints. Since S16 the CSP admits the site's own scripts
+// (see CSP in server.go); these pages simply don't use any.
 const pages = `
 {{define "head"}}<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -96,19 +96,20 @@ const pages = `
  .llm{display:inline-block;padding:0 6px;border-radius:8px;font-size:10px;background:#efe6fa;color:#5b3d8a}
 </style></head><body>
 <header><nav>
- <span class="brand">ghost</span>
- <a href="/" {{if eq .Nav "home"}}class="on"{{end}}>overview</a>
- <a href="/approvals" {{if eq .Nav "approvals"}}class="on"{{end}}>approvals</a>
- <a href="/findings" {{if eq .Nav "findings"}}class="on"{{end}}>findings</a>
- <a href="/runs" {{if eq .Nav "runs"}}class="on"{{end}}>runs</a>
- <a href="/sensors" {{if eq .Nav "sensors"}}class="on"{{end}}>sensors</a>
- <a href="/wakings" {{if eq .Nav "wakings"}}class="on"{{end}}>wakings</a>
- <a href="/tasks" {{if eq .Nav "tasks"}}class="on"{{end}}>tasks</a>
+ <span class="brand">ghost <span class="dim" style="font-weight:normal">classic</span></span>
+ <a href="/">&larr; new UI</a> <span class="navsep">|</span>
+ <a href="/classic/" {{if eq .Nav "home"}}class="on"{{end}}>overview</a>
+ <a href="/classic/approvals" {{if eq .Nav "approvals"}}class="on"{{end}}>approvals</a>
+ <a href="/classic/findings" {{if eq .Nav "findings"}}class="on"{{end}}>findings</a>
+ <a href="/classic/runs" {{if eq .Nav "runs"}}class="on"{{end}}>runs</a>
+ <a href="/classic/sensors" {{if eq .Nav "sensors"}}class="on"{{end}}>sensors</a>
+ <a href="/classic/wakings" {{if eq .Nav "wakings"}}class="on"{{end}}>wakings</a>
+ <a href="/classic/tasks" {{if eq .Nav "tasks"}}class="on"{{end}}>tasks</a>
  <span class="navsep">|</span>
- <a href="/buddha" {{if eq .Nav "buddha"}}class="on"{{end}}>self</a>
- <a href="/diary" {{if eq .Nav "diary"}}class="on"{{end}}>diary</a>
- <a href="/memory" {{if eq .Nav "memory"}}class="on"{{end}}>memory</a>
- <a href="/mail" {{if eq .Nav "mail"}}class="on"{{end}}>mail</a>
+ <a href="/classic/buddha" {{if eq .Nav "buddha"}}class="on"{{end}}>self</a>
+ <a href="/classic/diary" {{if eq .Nav "diary"}}class="on"{{end}}>diary</a>
+ <a href="/classic/memory" {{if eq .Nav "memory"}}class="on"{{end}}>memory</a>
+ <a href="/classic/mail" {{if eq .Nav "mail"}}class="on"{{end}}>mail</a>
 </nav>
 {{if .Canary}}<div class="canary">CANARY &mdash; a test avatar. Its record, diary and mail are
 disposable and never reach production. The production ghost is at <b>https://ghost.local/</b>.</div>{{end}}
@@ -127,7 +128,7 @@ disposable and never reach production. The production ghost is at <b>https://gho
 {{end}}
 
 {{define "by"}}{{if .Model}}<span class="by"><span class="llm">model</span>
- {{if .WakingID}}<a href="/waking/{{.WakingID}}">{{.Model}}</a>{{else}}{{.Model}}{{end}}
+ {{if .WakingID}}<a href="/classic/waking/{{.WakingID}}">{{.Model}}</a>{{else}}{{.Model}}{{end}}
  <br>t={{printf "%.2f" .Temp}}{{if gt .Attempt 1}}, try {{.Attempt}}{{end}}{{if .Voice}} &middot; {{.Voice}}{{end}}
  <br><span class="go">go</span> severity</span>{{else}}<span class="go">go</span>{{end}}{{end}}
 
@@ -140,7 +141,7 @@ disposable and never reach production. The production ghost is at <b>https://gho
 the schedule interval. Is the scheduled task still registered?
 <code>ghost schedule status</code></div>{{end}}
 {{if .Pending}}<div class="warn"><b>{{len .Pending}} proposal(s) waiting on you.</b>
-<a href="/approvals">Review them</a>.</div>{{end}}
+<a href="/classic/approvals">Review them</a>.</div>{{end}}
 <div class="cards">
  <div class="card"><b>{{.Stats.Runs}}</b><span>runs</span></div>
  <div class="card"><b>{{.Stats.Readings}}</b><span>readings</span></div>
@@ -180,7 +181,7 @@ switched off is an environment fact, and the ghost still delivers.</p>{{end}}
 <p class="sub">Approving records a decision. It does <b>not</b> run anything: the ghost
 re-checks its compiled-in allowlist at execution time, so an action that is
 permanently yours stays yours even when approved here.</p>
-<p class="sub">{{if .All}}<a href="/approvals">show pending only</a>{{else}}<a href="/approvals?state=all">show all, including decided</a>{{end}}</p>
+<p class="sub">{{if .All}}<a href="/classic/approvals">show pending only</a>{{else}}<a href="/classic/approvals?state=all">show all, including decided</a>{{end}}</p>
 {{if .Rows}}
 {{range .Rows}}
 <table style="margin-bottom:14px">
@@ -254,7 +255,7 @@ is Go's, even on a row whose words are the model's.</p>
 <table><tr><th>run</th><th>trigger</th><th>outcome</th><th>readings</th>
 <th>findings</th><th>letters</th><th>void</th><th>model / voice</th><th>started</th><th>note</th></tr>
 {{range .Runs}}<tr>
- <td class="mono"><a href="/run/{{.RunID}}">{{short 24 .RunID}}</a></td>
+ <td class="mono"><a href="/classic/run/{{.RunID}}">{{short 24 .RunID}}</a></td>
  <td>{{if eq .Trigger "sim"}}<span class="tag sim">sim</span>{{else}}{{.Trigger}}{{end}}</td>
  <td>{{.Outcome}}</td><td>{{.Readings}}</td><td>{{.Findings}}</td>
  <td>{{.Letters}}</td><td>{{if .Voids}}<span class="tag void">{{.Voids}}</span>{{end}}</td>
@@ -296,7 +297,7 @@ Labels are Go's; no model text is drawn here.</p>{{end}}
 <p class="note">Click a box to read that conversation in full.</p>
 <h2>wakings</h2>
 <table><tr><th>waking</th><th>sensor</th><th>attempts</th></tr>
-{{range .M.Wakings}}<tr><td><a href="/waking/{{.ID}}">{{.ID}}</a></td><td>{{.Sensor}}</td><td>{{len .Attempts}}</td></tr>{{end}}
+{{range .M.Wakings}}<tr><td><a href="/classic/waking/{{.ID}}">{{.ID}}</a></td><td>{{.Sensor}}</td><td>{{len .Attempts}}</td></tr>{{end}}
 </table>
 {{if not .M.Wakings}}<p class="note">No conversations in this run: every sensor read clean, or the model was not needed.</p>{{end}}
 {{template "foot" .}}{{end}}
@@ -372,11 +373,11 @@ whole run &mdash; so retries, not tokens, are where the time goes.
 <tr><th>when</th><th>sensor</th><th>model</th><th>voice</th><th>run</th><th>prompt</th><th>attempts</th><th>took</th></tr>
 {{range .Wakings}}
 <tr>
- <td><a href="/waking/{{.ID}}">{{.Started.Format "01-02 15:04:05"}}</a></td>
+ <td><a href="/classic/waking/{{.ID}}">{{.Started.Format "01-02 15:04:05"}}</a></td>
  <td>{{.Sensor}}</td>
  <td class="by">{{if .Model}}{{.Model}}{{else}}&mdash;{{end}}{{if and .Configured (ne .Configured .Model)}} <span class="tag sev-warn">config: {{.Configured}}</span>{{end}}</td>
  <td class="by">{{if .Voice}}{{.Voice}}{{else}}&mdash;{{end}}</td>
- <td class="dim"><a href="/run/{{.RunID}}">{{.RunID}}</a></td>
+ <td class="dim"><a href="/classic/run/{{.RunID}}">{{.RunID}}</a></td>
  <td class="dim">{{.Waking.Prompt | len}} B</td>
  <td>{{if .Retries}}<b>{{.Chain}}</b>{{else}}{{.Chain}}{{end}}</td>
  <td class="dim">{{.Duration}}</td>
@@ -400,7 +401,7 @@ run <code>{{.W.RunID}}</code> &middot; model <code>{{.W.Model}}</code>
 <h2>map</h2>
 <div class="mapwrap">{{.Map}}</div>
 {{template "legend"}}
-<p class="note">Part of <a href="/run/{{.W.RunID}}">run {{.W.RunID}}</a>: the whole run's map is there.</p>
+<p class="note">Part of <a href="/classic/run/{{.W.RunID}}">run {{.W.RunID}}</a>: the whole run's map is there.</p>
 
 <h2>what the bot was told</h2>
 <p class="note">
@@ -458,7 +459,7 @@ Ghost writes for its next waking, including on quiet days. An entry starting
 <b>Ghost (model, t=&hellip;)</b> was written by that model in reflection; one starting
 <b>Go record</b> was written by code, when reflection was unavailable or disabled.
 Entries starting just <b>Ghost:</b> predate bylines.
-Read the context and reply in <a href="/wakings">wakings</a>.
+Read the context and reply in <a href="/classic/wakings">wakings</a>.
 </p>
 {{if not .Entries}}<p class="note">Nothing recorded yet.</p>{{end}}
 {{range .Entries}}
@@ -473,8 +474,8 @@ Read the context and reply in <a href="/wakings">wakings</a>.
 <h1>memory</h1>
 <p class="note">
 A memory here is something that <b>changes future behaviour</b> &mdash; not the
-machine's past, which is on <a href="/runs">runs</a>, and not the ghost's own
-narration, which is on <a href="/diary">diary</a>.
+machine's past, which is on <a href="/classic/runs">runs</a>, and not the ghost's own
+narration, which is on <a href="/classic/diary">diary</a>.
 <br><br>
 <b>labels</b> are the operator saying a finding mattered or did not, which moves
 the thresholds and the priors.

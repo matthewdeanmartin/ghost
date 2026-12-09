@@ -87,7 +87,7 @@ type utteranceRow struct {
 }
 
 func (s *Server) handleWaking(r *http.Request) (string, any, error) {
-	idStr := strings.TrimPrefix(r.URL.Path, "/waking/")
+	idStr := strings.TrimPrefix(r.URL.Path, "/classic/waking/")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
 		return "", nil, fmt.Errorf("not a waking id: %q", idStr)
@@ -129,7 +129,7 @@ func (s *Server) handleWaking(r *http.Request) (string, any, error) {
 
 // handleRun is one run: its map, then its wakings.
 func (s *Server) handleRun(r *http.Request) (string, any, error) {
-	id := strings.TrimPrefix(r.URL.Path, "/run/")
+	id := strings.TrimPrefix(r.URL.Path, "/classic/run/")
 	m, ok, err := s.Store.RunMapFor(r.Context(), id)
 	if err != nil {
 		return "", nil, err

@@ -41,12 +41,12 @@ func seedConversation(t *testing.T, st *store.Store) (string, int64) {
 func TestWakingPageHasMapMarkdownAndRaw(t *testing.T) {
 	s, st := newTestServer(t)
 	run, id := seedConversation(t, st)
-	body := get(t, s, fmt.Sprintf("/waking/%d", id), context.Background()).Body.String()
+	body := get(t, s, fmt.Sprintf("/classic/waking/%d", id), context.Background()).Body.String()
 	if !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
 		t.Fatal("waking page stopped rendering part way: a template error")
 	}
 	for _, want := range []string{`<svg class="convmap"`, "refused: echo", "attempt 2 · t=0.35", "310 tok in",
-		`<table class="kv">`, "<h3>Here&#39;s what was measured</h3>", `<details class="raw">`, "/run/" + run} {
+		`<table class="kv">`, "<h3>Here&#39;s what was measured</h3>", `<details class="raw">`, "/classic/run/" + run} {
 		if !strings.Contains(body, want) {
 			t.Errorf("waking page lacks %q", want)
 		}
@@ -63,7 +63,7 @@ func TestWakingPageHasMapMarkdownAndRaw(t *testing.T) {
 func TestRunPageMap(t *testing.T) {
 	s, st := newTestServer(t)
 	run, id := seedConversation(t, st)
-	w := get(t, s, "/run/"+run, context.Background())
+	w := get(t, s, "/classic/run/"+run, context.Background())
 	body := w.Body.String()
 	if w.Code != 200 || !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
 		t.Fatalf("run page: %d, complete=%t", w.Code, strings.HasSuffix(strings.TrimSpace(body), "</html>"))
@@ -73,7 +73,7 @@ func TestRunPageMap(t *testing.T) {
 			t.Errorf("run page lacks %q", want)
 		}
 	}
-	if get(t, s, "/run/nope", context.Background()).Code != 500 {
+	if get(t, s, "/classic/run/nope", context.Background()).Code != 500 {
 		t.Error("an unknown run did not error")
 	}
 }
@@ -82,7 +82,7 @@ func TestRunPageMap(t *testing.T) {
 // error stops output silently half way, which a status code does not show.
 func TestEveryPageRendersCompletely(t *testing.T) {
 	s, _ := newTestServer(t)
-	for _, p := range []string{"/", "/approvals", "/findings", "/runs", "/sensors", "/wakings", "/tasks", "/buddha", "/diary", "/memory", "/mail"} {
+	for _, p := range []string{"/classic/", "/classic/approvals", "/classic/findings", "/classic/runs", "/classic/sensors", "/classic/wakings", "/classic/tasks", "/classic/buddha", "/classic/diary", "/classic/memory", "/classic/mail"} {
 		body := get(t, s, p, context.Background()).Body.String()
 		if !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
 			t.Errorf("%s stopped rendering part way", p)

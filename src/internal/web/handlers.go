@@ -126,7 +126,7 @@ func (s *Server) apiDecide(w http.ResponseWriter, r *http.Request) error {
 			s.Store.InsertInferredLabel(r.Context(), p.FindingID, false, "rejected proposal "+itoa(id))
 		}
 	}
-	return s.redirectBack(w, r, "/approvals")
+	return s.redirectBack(w, r, "/classic/approvals")
 }
 
 // apiUndecide appends a 'deferred' row. It never deletes, because how an
@@ -148,7 +148,7 @@ func (s *Server) apiUndecide(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	s.logf("proposal %d: undecided (appended deferred)", id)
-	return s.redirectBack(w, r, "/approvals")
+	return s.redirectBack(w, r, "/classic/approvals")
 }
 
 // apiLabel is the explicit thumb up/down that feeds internal/signal.
@@ -170,7 +170,7 @@ func (s *Server) apiLabel(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	s.logf("finding %d labelled mattered=%t", id, mattered)
-	return s.redirectBack(w, r, "/findings")
+	return s.redirectBack(w, r, "/classic/findings")
 }
 
 // redirectBack returns to the page the form was on, so the operator keeps

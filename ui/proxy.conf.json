@@ -1,0 +1,8 @@
+{
+  "/api": {
+    "target": "https://ghost.local",
+    "secure": false,
+    "changeOrigin": true,
+    "headers": { "Origin": "https://ghost.local" }
+  }
+}

@@ -118,3 +118,6 @@ npm-debug.log*
 *.gguf
 *.safetensors
 *.bin
+
+# The built Angular UI, embedded into ghost.exe by make build (S16).
+src/internal/web/webui/dist/

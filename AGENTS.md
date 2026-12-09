@@ -31,8 +31,15 @@ is spoken to as a member of the household, not as a cog in a bureaucracy
 
 ## The stack
 
-- **Go**, stdlib first, no cgo: everything under `src/`. Build:
-  `cd src && go build -o ../ghost.exe ./cmd/ghost`. Check: `go vet ./... && go test ./...`.
+- **Go**, stdlib first, no cgo: everything under `src/`. Build: `make build`
+  (UI, then Go). Check: `make check` (gofmt, vet, Go tests, TS types current,
+  UI tests).
+- **Angular 22** in `ui/` (S16), on Node 26: the admin site's UI, built into
+  `src/internal/web/webui/dist` and embedded in `ghost.exe`. Go serves a typed
+  JSON API (`/api/v1/`, `internal/web/api.go`). The TypeScript types are
+  generated from it (`make types`), never hand-edited. A Go-only build works
+  but serves a "UI not built" page at `/`. The old server-rendered pages are at
+  `/classic/` until each one is ported.
 - **Python, stdlib only**: the frozen model bench in `models/ghostbench/`.
 - **SQLite** at `$GHOST_STATE/ghost.db` (default `%USERPROFILE%\.ghost`), Maildir
   mail beside it. Admin site `ghost serve`: `https://ghost.local/` once a
@@ -43,7 +50,8 @@ is spoken to as a member of the household, not as a cog in a bureaucracy
   test and smoke run; the operator reads production's mail.
 - Three Task Scheduler tasks (`ghost schedule status`): the wake-up, the admin
   site and the model server. The last two start at logon.
-- There is no Node code in the repo, though Node is installed.
+- npm 12 blocks dependency install scripts; `ui/package.json` `allowScripts` records
+  each decision. Install from the lock file only (`npm ci`, which `make ui` runs).
 
 ## Windows gotchas that have cost real time
 

@@ -25,7 +25,7 @@ func get(t *testing.T, s *Server, path string, ctx context.Context) *httptest.Re
 
 func TestTasksPageRendersHarness(t *testing.T) {
 	s, _ := newTestServer(t)
-	if w := get(t, s, "/tasks", context.Background()); w.Code != 200 || !strings.Contains(w.Body.String(), "Not read yet") {
+	if w := get(t, s, "/classic/tasks", context.Background()); w.Code != 200 || !strings.Contains(w.Body.String(), "Not read yet") {
 		t.Fatalf("before the first reading: %d %s", w.Code, w.Body.String())
 	}
 	p := sensor.HarnessPayload{
@@ -34,7 +34,7 @@ func TestTasksPageRendersHarness(t *testing.T) {
 		EveryHours: 6, LastScheduledAgeH: -1, SiteUp: true,
 	}
 	s.SetHarness(sensor.Reading{Sensor: "harness", OK: true, TakenAt: time.Now(), Payload: p})
-	body := get(t, s, "/tasks", context.Background()).Body.String()
+	body := get(t, s, "/classic/tasks", context.Background()).Body.String()
 	for _, want := range []string{"nothing wakes the ghost", "not registered", "integrity ok", "none yet"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("tasks page lacks %q", want)
@@ -44,12 +44,12 @@ func TestTasksPageRendersHarness(t *testing.T) {
 
 func TestCanaryBanner(t *testing.T) {
 	s, _ := newTestServer(t)
-	if strings.Contains(get(t, s, "/tasks", context.Background()).Body.String(), "CANARY") {
+	if strings.Contains(get(t, s, "/classic/tasks", context.Background()).Body.String(), "CANARY") {
 		t.Fatal("production page shows the canary banner")
 	}
 	s.Cfg.ProdStateDir = t.TempDir()
 	s.Cfg.UseCanary()
-	if !strings.Contains(get(t, s, "/runs", context.Background()).Body.String(), "CANARY") {
+	if !strings.Contains(get(t, s, "/classic/runs", context.Background()).Body.String(), "CANARY") {
 		t.Fatal("canary page lacks the banner")
 	}
 }

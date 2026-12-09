@@ -10,13 +10,16 @@ MODEL := "Ghost model server"
 RUN   := "Ghost"
 CANARY_DIR := $$HOME/.ghost-canary
 
-.PHONY: help build check vet test fmt site-start site-stop site-restart \
+.PHONY: help build check vet test fmt ui ui-deps ui-test ui-dev types types-check site-start site-stop site-restart \
 	model-start tasks-install tasks-status tasks-remove tasks-xml tls doctor \
 	open run-canary run-prod canary-site canary-reset
 
 help:
 	@echo "build          stop the site, rebuild ghost.exe, start the site"
 	@echo "check          gofmt + go vet + go test + TS types current (before every commit)"
+	@echo "ui             build the Angular UI (make build does this first)"
+	@echo "ui-test        the Angular unit tests (part of make check)"
+	@echo "ui-dev         live-reloading UI on http://127.0.0.1:4200/ against the running site"
 	@echo "types          regenerate ui/src/app/api/types.ts from the Go API structs"
 	@echo "site-restart   restart the admin site task (https://ghost.local/)"
 	@echo "site-start / site-stop"
@@ -34,11 +37,28 @@ help:
 # Stops the SITE only, never `taskkill /IM ghost.exe`: that would also kill a
 # production run in flight. If a run is in progress the build fails on the
 # locked exe -- wait for it and try again.
-build: site-stop
+build: ui site-stop
 	cd src && go build -o ../ghost.exe ./cmd/ghost
 	schtasks /Run /TN $(SITE)
 
-check: fmt vet test types-check
+check: fmt vet test types-check ui-test
+
+# ---- the Angular UI (S16). Built into src/internal/web/webui/dist, which
+# ghost.exe embeds. node_modules is installed from the lock file only.
+export NG_CLI_ANALYTICS=false
+
+ui-deps:
+	cd ui && if [ ! -d node_modules ] || [ package-lock.json -nt node_modules ]; then npm ci --no-audit --no-fund; fi
+
+ui: types-check ui-deps
+	cd ui && npx ng build
+
+ui-test: ui-deps
+	cd ui && npx ng test --watch=false
+
+# Live-reloading UI on http://127.0.0.1:4200/, its /api proxied to the site.
+ui-dev: ui-deps
+	cd ui && npx ng serve
 
 # The UI's TypeScript types are generated from the Go API structs (S16).
 types:

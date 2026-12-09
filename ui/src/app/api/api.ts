@@ -1,0 +1,72 @@
+// The ONLY file that knows the API's URLs, and the only place a write is made.
+//
+// Each read pairs a URL with the generated type it returns (types.ts, made by
+// src/cmd/tsgen from the Go structs), so a page can't ask one endpoint and
+// believe it got another's shape. Writes are the three the server allows, no
+// more; the Go side enforces that too (TestV1IsReadOnly).
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import {
+  DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
+  Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
+  WRITE_HEADER, WriteResult,
+} from './types';
+
+const v1 = '/api/v1';
+
+// Reads are signals-based resources. Call these in an injection context
+// (a component field initialiser). Parameterised reads take a signal-ish
+// getter, so the resource refetches when the route changes.
+export const read = {
+  shell: () => httpResource<Shell>(() => `${v1}/shell`),
+  overview: () => httpResource<Overview>(() => `${v1}/overview`),
+  runs: (trigger: () => string = () => '') =>
+    httpResource<Run[]>(() => `${v1}/runs` + (trigger() ? `?trigger=${encodeURIComponent(trigger())}` : '')),
+  run: (id: () => string) => httpResource<RunDetail>(() => `${v1}/runs/${encodeURIComponent(id())}`),
+  findings: (q: () => { sensor?: string; severity?: string }) =>
+    httpResource<Finding[]>(() => ({ url: `${v1}/findings`, params: clean(q()) })),
+  approvals: (all: () => boolean) =>
+    httpResource<Proposal[]>(() => `${v1}/approvals` + (all() ? '?state=all' : '')),
+  sensors: () => httpResource<SensorsPage>(() => `${v1}/sensors`),
+  wakings: () => httpResource<WakingsPage>(() => `${v1}/wakings`),
+  waking: (id: () => string) => httpResource<WakingDetail>(() => `${v1}/wakings/${encodeURIComponent(id())}`),
+  self: () => httpResource<Text>(() => `${v1}/self`),
+  diary: () => httpResource<DiaryPage>(() => `${v1}/diary`),
+  mail: () => httpResource<MailPage>(() => `${v1}/mail`),
+  memory: () => httpResource<MemoryPage>(() => `${v1}/memory`),
+  tasks: () => httpResource<TasksPage>(() => `${v1}/tasks`),
+};
+
+function clean(q: Record<string, string | undefined>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(q)) if (v) out[k] = v;
+  return out;
+}
+
+/** The whole write surface. */
+@Injectable({ providedIn: 'root' })
+export class Writes {
+  private http = inject(HttpClient);
+
+  decide(req: DecideRequest): Observable<WriteResult> {
+    return this.post('/api/decide', req);
+  }
+  undecide(req: UndecideRequest): Observable<WriteResult> {
+    return this.post('/api/undecide', req);
+  }
+  label(req: LabelRequest): Observable<WriteResult> {
+    return this.post('/api/label', req);
+  }
+
+  private post(url: string, body: unknown): Observable<WriteResult> {
+    return this.http.post<WriteResult>(url, body, { headers: { [WRITE_HEADER]: '1' } });
+  }
+}
+
+/** The text a failed request should show: the server's own words if it sent any. */
+export function errorText(e: unknown): string {
+  const err = e as { error?: unknown; message?: string; status?: number };
+  if (typeof err?.error === 'string' && err.error.trim()) return err.error.trim();
+  return err?.message ?? String(e);
+}
