@@ -38,9 +38,9 @@ func (g *Ghost) speaking() voice.Voice {
 }
 
 // judge asks the model to interpret one reading.
-func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) (finding.Result, model.Usage, Byline, bool, error) {
+func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration, look string) (finding.Result, model.Usage, Byline, bool, error) {
 	systemPrompt := g.speaking().Perception
-	user, offered, err := g.prompt(r, gap)
+	user, offered, err := g.prompt(r, gap, look)
 	if err != nil {
 		return finding.Result{}, model.Usage{}, Byline{}, false, err
 	}
@@ -134,7 +134,11 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) 
 //
 // The severity floor is NOT computed here -- it arrives on the Reading, already
 // computed by the sensor in Go. See sensor.Reading.Severity.
-func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]runbook.Response, error) {
+//
+// look is the rest of the run, from expert.Context: the rules' verdicts and
+// the other perceptions as numbers. It goes after this sensor's block, so the
+// sensor being judged is read first and the context reads as context.
+func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string, map[string]runbook.Response, error) {
 	say := g.speaking().Lines
 	var b strings.Builder
 	fmt.Fprintf(&b, "sensor: %s\n", r.Sensor)
@@ -401,6 +405,9 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]
 	if gap > 36*time.Hour {
 		fmt.Fprintf(&b, "\nNote: nothing was observed for the previous %.0f hours, so no trend is available.\n",
 			gap.Hours())
+	}
+	if look != "" {
+		b.WriteString("\n" + look)
 	}
 	// THE RUNBOOK BLOCK.
 	//

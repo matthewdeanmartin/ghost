@@ -311,3 +311,30 @@ CREATE TRIGGER IF NOT EXISTS utterance_no_delete
 BEFORE DELETE ON utterance BEGIN
   SELECT RAISE(ABORT, 'utterance is append-only');
 END;
+
+-- ---------------------------------------------------------------------------
+-- note_to_self: messages one waking leaves for a later one (2026-12-09).
+--
+-- The operator: "Ask a bot, what do you want to do? They don't want to do
+-- anything. But, man, they will talk to each other." So the ghost gets a
+-- place to leave itself messages.
+--
+-- NOT A MEMORY. A memory is kept for as long as it seems useful. A note to
+-- self is written to be READ and then DISPOSED OF: "check whether C: is
+-- still falling tomorrow". So each note records when it was read and, when
+-- done with, why it was put away. Put away, not erased: deleted_at hides it
+-- from the ghost, and the record keeps what was said and why it ended.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS note_to_self (
+  id           INTEGER PRIMARY KEY,
+  run_id       TEXT REFERENCES run(run_id),
+  waking_id    INTEGER REFERENCES waking(id),
+  written_by   TEXT NOT NULL,      -- the model's name, or 'go'
+  body         TEXT NOT NULL,
+  written_at   TEXT NOT NULL,
+  read_count   INTEGER NOT NULL DEFAULT 0,
+  last_read_at TEXT,
+  deleted_at   TEXT,
+  deleted_why  TEXT
+);
+CREATE INDEX IF NOT EXISTS note_to_self_open ON note_to_self(deleted_at, id);

@@ -98,11 +98,19 @@ finding: The drive says it is failing.`
 	if out.Ruled != 1 || out.Findings != 2 {
 		t.Errorf("outcome %+v: want 1 finding by rule and 2 in all", out)
 	}
+	var smart string
 	for _, a := range asked {
-		// Reflection reads every finding, the rules' included; only a
-		// perception prompt about the disk would be a zombie call.
-		if strings.Contains(a, "Q:") && !strings.Contains(a, "observations:") {
-			t.Errorf("the model was asked about the disk, which a rule settled:\n%s", a)
+		if strings.HasPrefix(a, "sensor: disk") {
+			t.Errorf("the model was asked to judge the disk, which a rule settled:\n%s", a)
+		}
+		if strings.HasPrefix(a, "sensor: smart") {
+			smart = a
+		}
+	}
+	// Step 2: the unsettled reading is judged with the whole picture.
+	for _, want := range []string{"the rest of this look:", "your finding is about smart", "disk is warning (rule disk.low)", "disk: Q: 9.0% free"} {
+		if !strings.Contains(smart, want) {
+			t.Errorf("smart prompt lacks %q:\n%s", want, smart)
 		}
 	}
 	fs, err := st.Findings(context.Background(), 10, "", "")

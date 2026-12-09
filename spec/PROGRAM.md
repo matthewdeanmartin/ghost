@@ -22,7 +22,7 @@ afterwards.
 | S9 | the site shows the ghost's own life: wakings, prompts, diary, mail | done; weekly digest open |
 | S10 | who said that: bylines, provenance, shell strip, voices, no JSON to the human | [mostly done](sprints/S10-who-said-that.md) |
 | S17 | **done.** Where the space went: C: really did fill on 2026-12-09 (both critical letters were true), but the letter could not say what filled it. A budgeted Go scan of the low volume, off-limits system folders, pagefile and hiberfil measured but not relitigated, a Go-written letter section, and `ghost space` for the operator | [done](sprints/S17-where-the-space-went.md) |
-| S18 | **after S17. The expert system.** Perception becomes Go: sensors measure and reduce, with no model call (pure perception is not AI). A Go module of rules, written by Claude as the expert, reads all of a run's perceptions *together* and draws conclusions none of them can draw alone ("the machine is hot and the CPU is at 1%: that is odd"). The model is called only for the cases the rules cannot settle, and then it gets the whole picture and enough tokens to weigh it ("is 500 MB enough? For browsing, yes; for pulling Docker images, no"). Rules are Go code, each with a test that proves it fires. This retires the zombies by construction | step 1 done: [S18](sprints/S18-the-expert.md) |
+| S18 | **after S17. The expert system.** Perception becomes Go: sensors measure and reduce, with no model call (pure perception is not AI). A Go module of rules, written by Claude as the expert, reads all of a run's perceptions *together* and draws conclusions none of them can draw alone ("the machine is hot and the CPU is at 1%: that is odd"). The model is called only for the cases the rules cannot settle, and then it gets the whole picture and enough tokens to weigh it ("is 500 MB enough? For browsing, yes; for pulling Docker images, no"). Rules are Go code, each with a test that proves it fires. This retires the zombies by construction | [done](sprints/S18-the-expert.md): rules, whole-picture prompt, DAG node |
 | S16 | The admin site moves to Angular: a typed Go JSON API, generated TypeScript types, and a strangler migration that retired `templates.go` | [done](sprints/S16-angular.md) |
 | S14 | reading the ghost: conversation maps (waking and run), Markdown by default, raw text as a diagnostic popup | [done](sprints/S14-reading-the-ghost.md) |
 | S15 | the voice holds: prompt rubric, charter rev 2, `v3-household`, quoting vs copying, the weekly Reckoning (`digest.md`) | [done](sprints/S15-the-voice-holds.md) |
@@ -38,6 +38,20 @@ afterwards.
   `reflect.Prompt` writes `# Who you are` and `buddha_nature.md` opens with the
   same heading. Small, but it changes the prompt, so it waits for the rubric
   freeze to lift.
+- **Upkeep has no schedule (operator, 2026-12-09).** Three chores and who
+  does them today:
+  - *Update `buddha_nature.md`.* Nothing does. `ghost realm` writes it once
+    at setup; the operator edits it by hand. Needs a cadence and a rule for
+    what the ghost may propose (a proposal the operator approves, never a
+    rewrite of its own charter).
+  - *Compact memories.* Half done: the weekly reckoning condenses the diary
+    into `digest.md`. The memory tables (labels, decisions) are never
+    compacted, and are empty anyway (see "Why is memory unused?").
+  - *Read and put away notes to self.* The table exists (`note_to_self`,
+    2026-12-09) but nothing writes, reads or puts away notes yet. Each note
+    should be shown to the next waking and put away, with a reason, when it
+    has done its job; a note read many times and never acted on should be
+    put away by Go.
 
 PI1 is done when a calm week produces one heartbeat and nothing else, every
 letter's reasoning is reconstructable from storage alone, and the admin site

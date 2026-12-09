@@ -149,6 +149,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	// prose.
 	sensors := g.Source.Sensors()
 	var readings, perceived []taken
+	var unread []sensor.Reading
 	var observations []string
 	// spaceParts are disk_usage scans: Go's words, added to the letter as
 	// they are. The model is not asked about them (S17).
@@ -175,6 +176,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 			g.logf("sensor %s FAILED: %s", r.Sensor, r.Err)
 			// Recorded but not judged: there is nothing to interpret, and
 			// asking the model to comment on absent data invites confabulation.
+			unread = append(unread, r)
 			continue
 		}
 		if trend, ok := r.Payload.(sensor.DiskGrowthPayload); ok {
@@ -209,10 +211,15 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	for _, t := range perceived {
 		all = append(all, t.r)
 	}
-	verdicts := expert.Settle(expert.NewFacts(all, expert.Limits{
+	// Failed readings go in too: the facts know what could not be read.
+	var tried []sensor.Reading
+	tried = append(tried, all...)
+	tried = append(tried, unread...)
+	seen := expert.NewFacts(tried, expert.Limits{
 		DiskWarnFreePct: g.Cfg.Thresholds.DiskWarnFreePct,
 		DiskCritFreePct: g.Cfg.Thresholds.DiskCriticalFreePct,
-	}))
+	})
+	verdicts := expert.Settle(seen)
 	var ruled []ruledReading
 	for _, t := range perceived {
 		c, settled := verdicts[t.r.Sensor]
@@ -252,7 +259,8 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		letterParts = append(letterParts, renderRuled(c))
 	}
 	for _, t := range readings {
-		res, usage, by, voided, err := g.judge(ctx, t.r, gap)
+		// Step 2: what the rules left is judged with the whole picture.
+		res, usage, by, voided, err := g.judge(ctx, t.r, gap, expert.Context(seen, verdicts, t.r.Sensor))
 		if err != nil {
 			g.logf("judge %s: %v", t.r.Sensor, err)
 			if voided {

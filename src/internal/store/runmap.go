@@ -16,6 +16,12 @@ type RunMap struct {
 	Letters   []string // subjects
 	Findings  map[int64]string
 	Sensorset []string // sensors read, in order
+	Ruled     []RuledSummary
+}
+
+// RuledSummary is a finding the expert rules concluded (S18).
+type RuledSummary struct {
+	Sensor, Rule, Severity string
 }
 
 // WakingSummary is one waking with its attempts' outcomes.
@@ -124,6 +130,20 @@ func (s *Store) RunMapFor(ctx context.Context, runID string) (RunMap, bool, erro
 			return m, true, err
 		}
 		m.Findings[id] = sev
+	}
+	rows.Close()
+
+	rows, err = s.db.QueryContext(ctx, `SELECT sensor, rule, severity FROM finding WHERE run_id=? AND rule IS NOT NULL ORDER BY id`, runID)
+	if err != nil {
+		return m, true, err
+	}
+	for rows.Next() {
+		var r RuledSummary
+		if err := rows.Scan(&r.Sensor, &r.Rule, &r.Severity); err != nil {
+			rows.Close()
+			return m, true, err
+		}
+		m.Ruled = append(m.Ruled, r)
 	}
 	rows.Close()
 

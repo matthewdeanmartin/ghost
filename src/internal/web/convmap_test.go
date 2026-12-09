@@ -77,3 +77,28 @@ func TestRunMap(t *testing.T) {
 		}
 	}
 }
+
+// S18: the rules are a node of the run's DAG, between the readings and the
+// wakings, with what they settled.
+func TestRunMapShowsTheRules(t *testing.T) {
+	s, st := newTestServer(t)
+	run, _ := seedConversation(t, st)
+	rid, err := st.InsertReading(context.Background(), store.Reading{RunID: run, Sensor: "disk", OK: true, TakenAt: time.Now(), Payload: "{}"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertFinding(context.Background(), store.Finding{RunID: run, ReadingID: rid, Sensor: "disk", Severity: "warning",
+		Body: "C: is low", Rule: "disk.low"}); err != nil {
+		t.Fatal(err)
+	}
+	var d RunDetail
+	w := get(t, s, "/api/v1/runs/"+run, context.Background())
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &d) != nil {
+		t.Fatalf("run: %d %s", w.Code, w.Body.String())
+	}
+	for _, want := range []string{"expert rules", "1 settled, no model", "disk.low: warning", "context"} {
+		if !strings.Contains(d.MapSvg, want) {
+			t.Errorf("run map lacks %q", want)
+		}
+	}
+}

@@ -51,7 +51,7 @@ func TestNoPromptCarriesJSON(t *testing.T) {
 		g := &Ghost{Cfg: cfg}
 		for name, p := range payloads {
 			r := sensor.Reading{Sensor: name, TakenAt: time.Now(), OK: true, Payload: p}
-			user, _, err := g.prompt(r, 0)
+			user, _, err := g.prompt(r, 0, "")
 			if err != nil {
 				t.Fatal(err)
 			}

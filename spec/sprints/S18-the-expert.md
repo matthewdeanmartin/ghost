@@ -83,8 +83,31 @@ ratio is the only heat signal available, and it answers the opposite question
       waking; the model was called only for the diary.
 - [x] `make check` passes.
 
-## Step 2 (needs the operator)
+## Step 2: the whole picture (operator approved, 2026-12-09)
 
-The unsettled cases should get the whole picture: the rules' conclusions and
-the run's other perceptions, not one sensor alone. That changes the
-perception prompt, which is frozen until the operator says otherwise.
+A reading no rule settles is judged with the rest of the look: after its own
+block and before the runbook, a section headed `the rest of this look:` lists
+the rules' verdicts ("disk is warning (rule disk.low)") and one line of
+numbers per other perception ("memory: RAM 58% used, commit at 70% of its
+limit"), and the sensors that could not be read.
+
+- **Numbers only.** No program, file, container or update names: those are
+  text someone else chose. The sensor being judged keeps its own fenced block.
+- **After, not before.** The judged sensor is read first, and the context
+  says "your finding is about <sensor>". The E: incident (a model judging the
+  healthy volume) is the risk; watch the first unsettled findings for it.
+- The conversation map shows the section as the record, between the task and
+  the tools.
+
+## Wired into the run's DAG
+
+The run map has an **expert rules** node between the readings and the
+wakings: what it settled, by rule and severity, with edges to the letter
+("Go's words"), to every remaining perception waking ("context") and to the
+reflection ("findings").
+
+## Also built: `note_to_self`
+
+A table for messages one waking leaves a later one: read, then put away
+with a reason. Not a memory. Store and tests only; nothing writes or reads
+notes yet (next sprint).

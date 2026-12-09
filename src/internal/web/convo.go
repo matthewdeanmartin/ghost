@@ -3,6 +3,7 @@ package web
 import (
 	"strings"
 
+	"github.com/matthewdeanmartin/ghost/internal/expert"
 	"github.com/matthewdeanmartin/ghost/internal/md"
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
@@ -91,6 +92,10 @@ func promptParts(prompt string) []PromptPart {
 	}
 	if strings.HasPrefix(user, "sensor: ") {
 		cuts = append(cuts, cut{0, partTask, "the measurements"})
+	}
+	// S18: the rest of the run, as numbers, after the sensor's own block.
+	if at := lineAt(user, expert.PromptHead, true, true); at >= 0 {
+		cuts = append(cuts, cut{at, partRecord, "the rest of this look"})
 	}
 	if at := lineAt(user, runbook.PromptLead, true, false); at >= 0 {
 		cuts = append(cuts, cut{at, partTools, "the runbook's responses"})

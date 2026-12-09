@@ -150,6 +150,17 @@ func runMap(m store.RunMap, zombies map[int64]bool) template.HTML {
 	}
 	read.lines = append(read.lines, fmt.Sprintf("%d judged by the model", countPerception(m)))
 
+	// S18: the expert rules sit between perception and the model. They
+	// read every reading; what they settle goes straight to the letter, and
+	// what they leave is judged with their verdicts as context.
+	var rules *mnode
+	if len(m.Ruled) > 0 {
+		rules = &mnode{id: "rules", kind: "go", lines: []string{"expert rules", fmt.Sprintf("%d settled, no model", len(m.Ruled))}}
+		for _, r := range m.Ruled {
+			rules.lines = append(rules.lines, fmt.Sprintf("%s: %s", r.Rule, r.Severity))
+		}
+	}
+
 	var perception, reflection []mnode
 	var edges []medge
 	letter := mnode{id: "letter", kind: "out", lines: []string{"no letter"}}
@@ -211,6 +222,13 @@ func runMap(m store.RunMap, zombies map[int64]bool) template.HTML {
 		}
 	}
 	cols := [][]mnode{{read}}
+	if rules != nil {
+		cols = append(cols, []mnode{*rules})
+		edges = append(edges, medge{"read", "rules", "all of it"}, medge{"rules", "letter", "Go's words"})
+		for _, p := range perception {
+			edges = append(edges, medge{"rules", p.id, "context"})
+		}
+	}
 	if len(perception) > 0 {
 		cols = append(cols, perception)
 	}
@@ -220,6 +238,9 @@ func runMap(m store.RunMap, zombies map[int64]bool) template.HTML {
 		// edge from the readings plus one from each perception that produced
 		// a finding: an edge from every quiet sensor would be all wires.
 		edges = append(edges, medge{"read", reflection[0].id, "today's facts"})
+		if rules != nil {
+			edges = append(edges, medge{"rules", reflection[0].id, "findings"})
+		}
 		for _, w := range m.Wakings {
 			if _, ok := m.Findings[w.ID]; ok {
 				edges = append(edges, medge{fmt.Sprintf("w%d", w.ID), reflection[0].id, ""})

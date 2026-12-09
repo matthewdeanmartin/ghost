@@ -42,6 +42,7 @@ type Limits struct {
 // never reasons from a measurement that was not taken.
 type Facts struct {
 	readings map[string]sensor.Reading
+	failed   []string // sensors that could not be read this run
 	Limits   Limits
 }
 
@@ -50,6 +51,8 @@ func NewFacts(rs []sensor.Reading, l Limits) Facts {
 	for _, r := range rs {
 		if r.OK {
 			f.readings[r.Sensor] = r
+		} else {
+			f.failed = append(f.failed, r.Sensor)
 		}
 	}
 	return f

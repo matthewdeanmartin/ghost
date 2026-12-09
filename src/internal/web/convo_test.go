@@ -1,6 +1,7 @@
 package web
 
 import (
+	"github.com/matthewdeanmartin/ghost/internal/expert"
 	"strings"
 	"testing"
 
@@ -88,6 +89,14 @@ func TestPerceptionIsAZombie(t *testing.T) {
 	if got := kinds(ps); got != "system task" {
 		t.Errorf("no runbook: %s", got)
 	}
+	// S18 step 2: the rest of the look is the record, between the task and
+	// the tools.
+	prompt = "sys" + store.PromptSeparator + "sensor: smart\nok\n\n" + expert.PromptHead + "\n  disk: C: 9% free\n\n" + runbook.PromptLead + "x\n"
+	ps = promptParts(prompt)
+	if got := kinds(ps); got != "system task record tools" {
+		t.Errorf("with context: %s", got)
+	}
+	addsUp(t, prompt, ps)
 }
 
 func TestReflectionWithoutItsFilesIsAZombie(t *testing.T) {
