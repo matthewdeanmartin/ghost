@@ -202,12 +202,28 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]
 		}
 
 	case sensor.UptimePayload:
-		fmt.Fprintf(&b, "  up %.1f hours since %s\n", p.UptimeHours, p.BootTime)
+		// MEASUREMENTS AS DATA, NOT AS PROSE.
+		//
+		// This block used to write "a reboot is pending, signalled by: X",
+		// which is already a finished English sentence -- so the only correct
+		// answer WAS that sentence, the echo detector rejected all three
+		// attempts, and a run burned ~50 seconds on the simplest sensor in the
+		// set. Three rejections in the log for one trivial fact:
+		//
+		//	prompt echo rejected (49 chars): "a reboot is pending and which
+		//	signal indicates it"
+		//
+		// If the prompt contains the answer, the model can do nothing but echo
+		// it, and the echo guard then punishes it for being right. Give it
+		// FIELDS and let it compose. Phrased this way it produced "a reboot is
+		// pending which may prevent updates from finishing" -- the
+		// consequence, which is the part worth sending.
+		fmt.Fprintf(&b, "  uptime_hours: %.1f\n", p.UptimeHours)
+		fmt.Fprintf(&b, "  booted_at: %s\n", p.BootTime)
+		fmt.Fprintf(&b, "  reboot_pending: %t\n", p.PendingReboot)
 		if p.PendingReboot {
-			fmt.Fprintf(&b, "  a reboot is pending, signalled by: %s\n",
-				strings.Join(p.RebootReasons, ", "))
-		} else {
-			b.WriteString("  no reboot is pending\n")
+			fmt.Fprintf(&b, "  pending_signals: %s\n", strings.Join(p.RebootReasons, ", "))
+			b.WriteString("  Say what a pending reboot means for this machine, not that one is pending.\n")
 		}
 
 	case sensor.BatteryPayload:

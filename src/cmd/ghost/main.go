@@ -70,6 +70,18 @@ func run() int {
 	}
 	// Ctrl-C must leave the store readable and the run row marked incomplete,
 	// which the deferred EndRun in ghost.Run handles.
+	// A RUN HAS A DEADLINE, because the run lock does not.
+	//
+	// The lock is an OS handle, released when the process dies -- which is the
+	// right design, since it survives a crash. But a process that never dies
+	// never releases it, and a wedged model call does not die. One stuck run
+	// would mean the ghost silently never observes again, with every later
+	// scheduled invocation printing "another ghost run is in progress" and
+	// exiting 0. Nothing would look broken.
+	//
+	// So the run itself is bounded. The ceiling is generous: a slow run with
+	// retries up the temperature ladder legitimately takes a couple of
+	// minutes, and killing a working run is worse than a late letter.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
@@ -126,7 +138,20 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	once := fs.Bool("once", false, "manual run: all tiers, trigger=manual")
 	fixName := fs.String("fixtures", "", "replay a recorded fixture instead of reading the machine")
+	timeout := fs.Duration("timeout", 10*time.Minute, "hard ceiling on one run")
 	fs.Parse(os.Args[2:])
+
+	// Bound the run. See the note on the deadline at the signal context: the
+	// run lock releases on process death, so a process that never dies holds
+	// it forever and every later scheduled run exits 0 saying "another ghost
+	// run is in progress". Nothing would look broken while the ghost quietly
+	// stopped observing.
+	//
+	// 10 minutes is deliberately generous -- a slow run with retries up the
+	// temperature ladder takes a couple of minutes, and killing a working run
+	// is worse than a late letter.
+	ctx, cancelRun := context.WithTimeout(ctx, *timeout)
+	defer cancelRun()
 
 	lock, err := runlock.Acquire(cfg.RunDir())
 	if errors.Is(err, runlock.ErrHeld) {

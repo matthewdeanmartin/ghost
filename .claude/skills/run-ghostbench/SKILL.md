@@ -151,3 +151,28 @@ with a `regraded` field.
 - Probes, weights, gate, void detection: `models/ghostbench/README.md`
 - What was learned and retracted: `models/FINDINGS.md`
 - Per-model fail lists and VRAM table: `models/README.md`
+
+## Before you believe any timing number
+
+**Prove the run did the work.** The ghost takes an OS-handle run lock, so a
+second invocation while one is live prints `another ghost run is in progress`
+and exits **0** in about 130 ms. Timing the binary therefore measures the lock,
+not the model -- which once produced a convincing 127 ms "run" against a real
+baseline of 50 seconds, repeated four times.
+
+Exit code 0 is correct there; declining to run concurrently is not an error. So
+check the *output*, not the status:
+
+```bash
+out=$(./ghost.exe run --once 2>&1)
+echo "$out" | grep -q "in progress" && { echo "SKIP: lock held"; continue; }
+echo "$out" | grep -oE "[0-9]+ findings"   # a sample with 0 findings is not a sample
+```
+
+Check for a live process first:
+
+```bash
+tasklist | grep -i ghost
+```
+
+A spectacular speedup is when to distrust the harness most, not least.
