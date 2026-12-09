@@ -1,0 +1,126 @@
+# TODO
+
+Things waiting on the operator, things waiting on me, and things deliberately
+not being done. Last updated 2026-12-08.
+
+Convention: **[op]** needs the human, **[ghost]** is mine to implement,
+**[blocked]** cannot start yet and says why.
+
+---
+
+## Waiting on you, in rough priority order
+
+### [op] Register the scheduled task
+```
+ghost schedule install      # then: ghost schedule status
+```
+Until this runs, the ghost only observes when invoked by hand. Everything else
+is built and verified. **This is the last step to make it live.**
+
+### [op] Thunderbird: set the Maildir pref BEFORE creating the local account
+Blocked on your reboot (the installed version was too old).
+
+1. Reboot, finish the Thunderbird upgrade.
+2. Settings -> General -> Config Editor, set:
+   `mail.serverDefaultStoreContractID` = `@mozilla.org/msgstore/maildirstore;1`
+3. *Then* create the Local Folders account pointing at `~/.ghost/mail`.
+
+Order matters: an account created before the pref is an mbox account and will
+ignore the Maildir files entirely. `ghost doctor` warns about this every run
+until it's done.
+
+Possibly automatable -- Astra/Claude configured Thunderbird on your other
+machine -- but the pref must be set while Thunderbird is closed, so it is a
+`prefs.js` edit plus a restart, not something to do behind your back.
+
+### [op] Delete the pre-force-push backup when you're satisfied
+`E:\github\_ghost-backup-20261208-171617` -- the full clone taken before the
+cosign history rewrite. The rewrite was verified by tree hash, so this is
+belt-and-braces. Keep it as long as you like.
+
+### [op] Decide the signal cost matrix
+`config.json` currently has placeholders I invented to prove the arithmetic:
+```json
+"signal": { "cost_of_missed_problem": 100.0, "cost_of_false_alarm": 1.0 }
+```
+These are mine, not yours. They say a missed full disk is worth 100 needless
+emails, which implies a fairly trigger-happy ghost -- probably right for disks
+and probably wrong for `winget_outdated`. `ghost signal report` will not trade
+precision against recall until these reflect your actual opinion.
+
+---
+
+## Standing offers you haven't taken up
+
+Carried forward; none are urgent and none will be done without you asking.
+
+- [op] BIOS update via Lenovo System Update 5.08
+- [op] Remove the stale `Echo-12T` Bluetooth pairing
+- [op] `RequireSecuritySignature $true` for SMB
+- [op] Install HWiNFO64 (fan/thermal visibility the ghost currently lacks)
+- [op] Install smartmontools (SMART attributes -- real disk-failure prediction)
+- [op] Clear 78 stale NetworkList records
+
+---
+
+## Mine to build, in sprint order
+
+### [ghost] S5 -- admin site and approvals  **<- next sprint**
+The site for you to see what the ghost is up to and approve things.
+127.0.0.1 only, two mutating endpoints, append-only proposal/approval/execution
+tables, `rationale_hash` guard so an approval can't be replayed against changed
+reasoning. Also carries the thumb up/down that feeds S6.
+
+**Why this is first:** S6 cannot produce a meaningful number until labels are
+accumulating, and at a ~1% base rate ten positives is most of a year. Every day
+this slips is a day of ground truth not collected.
+
+### [ghost] S6 -- signal quality  *(partly built)*
+Done: `internal/signal`, `ghost signal report`, `ghost signal label`, the
+`label` table.
+Left: PR-curve threshold sweep (`ghost signal sweep`), per-sensor breakdown,
+`docs/signal.html`. Mostly waiting on labels, i.e. on S5.
+
+### [ghost] S7 -- the other 99%  *(specified, nothing built)*
+Calm-day suggestions. Needs `spec/catalogue.json` hand-written, an
+`internal/suggest` matcher with sensor-verified preconditions, and the
+`lab_idle` derived sensor. **Independent of S5/S6** -- can jump the queue if
+you'd rather have calm-day value than measurement.
+
+---
+
+## Deliberately not doing
+
+Recorded so these don't get re-proposed.
+
+- **Uninstalling applications.** Yours, permanently. *"I'll do the uninstalls
+  tho myself, just to be clear."* The ghost may recommend in words and refuses
+  to perform even when approved.
+- **Disabling SynTPEnh.** *"I like gestures tho."*
+- **Removing Xbox / Gaming Appx packages.** Possibly load-bearing in Win11.
+- **`E:\github\gobbonet\setup-lan.bat`.** Needs admin, opens an inbound
+  firewall hole, and sends the password across the LAN unencrypted. You use
+  hotel Wi-Fi.
+- **Anything touching `security-lab.yml` or `aws-sandbox.yml`** beyond counting
+  whether they run. Juice Shop and WebGoat are deliberately vulnerable.
+- **Regenerating bench numbers in CI.** A GitHub runner has no Vulkan GPU, no
+  4 GB card and no llama-server. Numbers only compare to numbers from the same
+  machine.
+- **Starting/stopping llama-server from the ghost.** The model stays resident
+  because switching costs tens of seconds. See AGENTS.md, "One model,
+  resident".
+
+---
+
+## Done and verified
+
+- S1 scaffold, store, run lock, Maildir delivery
+- S2 scheduling, catch-up letters, observation gaps
+- S3 sixteen sensors with operator exemptions encoded as tested code
+- S4 fixtures (record/scrub/replay), the calculator, the runbook wired into
+  judging, simulated-letter watermarking
+- The reasoning line (`because:`) and the "let the model talk" principle
+- Prompt-prefix caching: ~620 ms saved per judgement, measured
+- Cosign removed from history, verified by tree hash
+- Python/Node gitignore, `__pycache__` untracked
+- GitHub Pages publishing via Actions workflow
