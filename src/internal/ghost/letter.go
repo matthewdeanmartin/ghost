@@ -105,6 +105,12 @@ func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string
 		"including every severity, count and table, was written by Go.\n")
 	fmt.Fprintf(&body, "\nmodel: %s\nvoice: %s\nrun:   %s\n", g.loaded, g.speaking().ID, runID)
 
+	return g.post(ctx, runID, subject, body.String())
+}
+
+// post writes one letter to the Maildir and records it. Shared by the run's
+// letter and the weekly one.
+func (g *Ghost) post(ctx context.Context, runID, subject, body string) (string, error) {
 	b := make([]byte, 8)
 	rand.Read(b)
 	msgID := runID + "." + hex.EncodeToString(b) + "@ghost.localhost"
@@ -115,7 +121,7 @@ func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string
 		To:        g.Cfg.Owner,
 		Subject:   subject,
 		Date:      time.Now(),
-		Body:      body.String(),
+		Body:      body,
 	})
 	if err != nil {
 		return "", err

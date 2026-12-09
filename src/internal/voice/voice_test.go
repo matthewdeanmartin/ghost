@@ -58,22 +58,66 @@ func TestVoicesAreInterchangeable(t *testing.T) {
 	}
 }
 
-// The household voice was written to drop the bureaucratic register. These are
-// the markers of that register in v1; if one creeps back into v2 during an
-// edit, the voice has quietly stopped being what its id says it is.
-func TestHouseholdDoesNotShout(t *testing.T) {
-	all := V2Household.Perception + V2Household.Reflection
-	lines := reflect.ValueOf(V2Household.Lines)
+// text is every string a voice can put in front of the model.
+func text(v Voice) string {
+	all := v.Perception + "\n" + v.Reflection + "\n" + v.ReckoningPrompt()
+	lines := reflect.ValueOf(v.Lines)
 	for i := 0; i < lines.NumField(); i++ {
-		all += lines.Field(i).String()
+		all += "\n" + lines.Field(i).String()
 	}
-	// Four or more capitals in a row is shouting. "GB" and "AC" are units.
-	if m := regexp.MustCompile(`\b[A-Z]{4,}\b`).FindAllString(all, -1); len(m) > 0 {
-		t.Errorf("v2 shouts: %v", m)
+	return all
+}
+
+// Every voice after v1 is checked against the mechanical parts of
+// spec/PROMPT-RUBRIC.md. v1 is kept verbatim as the harnessbench baseline and
+// is exempt: it is the counterexample.
+func rubricVoices() []Voice {
+	var out []Voice
+	for _, id := range IDs() {
+		if id != V1Taskmaster.ID {
+			v, _ := Lookup(id)
+			out = append(out, v)
+		}
 	}
-	for _, phrase := range []string{"EXACTLY", "and nothing else", "must not", "Do not", "Never "} {
-		if strings.Contains(all, phrase) {
-			t.Errorf("v2 contains the v1 register marker %q", phrase)
+	return out
+}
+
+// Rubric 2: not bossy.
+func TestHouseholdDoesNotShout(t *testing.T) {
+	for _, v := range rubricVoices() {
+		all := text(v)
+		if m := regexp.MustCompile(`\b[A-Z]{4,}\b`).FindAllString(all, -1); len(m) > 0 {
+			t.Errorf("%s shouts: %v", v.ID, m)
+		}
+		for _, phrase := range BossyMarkers {
+			if strings.Contains(all, phrase) {
+				t.Errorf("%s contains the bossy marker %q", v.ID, phrase)
+			}
+		}
+	}
+}
+
+// Rubric 3: no sentience tropes, claimed or disclaimed.
+func TestNoSentienceTropes(t *testing.T) {
+	for _, v := range rubricVoices() {
+		if m := SentienceTrope(text(v)); m != "" {
+			t.Errorf("%s contains the sentience trope %q", v.ID, m)
+		}
+	}
+}
+
+// The detector itself, in both directions.
+func TestSentienceTropeDetector(t *testing.T) {
+	for _, bad := range []string{"You are not sentient.", "As an AI, you have no feelings.",
+		"you're just a language model", "You have no feelings you can verify.", "remember you are not conscious"} {
+		if SentienceTrope(bad) == "" {
+			t.Errorf("missed %q", bad)
+		}
+	}
+	for _, ok := range []string{"You're the ghost who lives in this laptop.", "the model server is running",
+		"What you choose to remember is up to you."} {
+		if m := SentienceTrope(ok); m != "" {
+			t.Errorf("false positive %q on %q", m, ok)
 		}
 	}
 }

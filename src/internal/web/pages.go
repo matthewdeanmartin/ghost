@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/md"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
@@ -144,6 +145,10 @@ func tplFuncs() template.FuncMap {
 			}
 			return "sev-info"
 		},
+		// Rendered text (internal/md). Always paired in the templates with
+		// the "raw" popup, so a bad rendering can never hide what was said.
+		"md":     md.Render,
+		"pretty": md.Pretty,
 		"shortTime": func(s string) string {
 			if t, err := time.Parse(time.RFC3339, s); err == nil {
 				return t.Local().Format("Jan 2 15:04")

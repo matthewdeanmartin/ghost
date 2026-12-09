@@ -112,12 +112,30 @@ func (s *Server) handleWaking(r *http.Request) (string, any, error) {
 		}
 		rows = append(rows, row)
 	}
+	sev, _, err := s.Store.FindingForWaking(r.Context(), w.ID)
+	if err != nil {
+		return "", nil, err
+	}
 	return "waking", map[string]any{
 		"W":          w,
+		"Map":        wakingMap(w, us, sev),
 		"Utterances": rows,
 		// The prompt is shown in full, deliberately. A truncated prompt cannot
 		// answer "what did the bot know?", which is the only question this
 		// page exists to answer.
 		"PromptKB": fmt.Sprintf("%.1f", float64(len(w.Prompt))/1024),
 	}, nil
+}
+
+// handleRun is one run: its map, then its wakings.
+func (s *Server) handleRun(r *http.Request) (string, any, error) {
+	id := strings.TrimPrefix(r.URL.Path, "/run/")
+	m, ok, err := s.Store.RunMapFor(r.Context(), id)
+	if err != nil {
+		return "", nil, err
+	}
+	if !ok {
+		return "", nil, fmt.Errorf("no run %q among the 500 most recent", id)
+	}
+	return "run", map[string]any{"Nav": "runs", "M": m, "Map": runMap(m)}, nil
 }

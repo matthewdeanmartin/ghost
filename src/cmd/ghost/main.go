@@ -50,6 +50,7 @@ func usage() {
 	fmt.Fprint(os.Stderr, `ghost -- the laptop's ghost
 
   ghost run [--once] [--prod]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
+                             --reckon also writes the weekly digest and letter now.
   ghost probe <sensor>      run one sensor, print JSON, store nothing
   ghost probe --all         run every sensor, print JSON, store nothing
   ghost doctor              check everything a run depends on
@@ -149,6 +150,7 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	timeout := fs.Duration("timeout", 10*time.Minute, "hard ceiling on one run")
 	prod := fs.Bool("prod", false, "production: the real record, the real diary, real mail")
 	canary := fs.Bool("canary", false, "canary: a separate avatar in its own state dir")
+	reckon := fs.Bool("reckon", false, "also do the weekly reckoning now, due or not")
 	fs.Parse(os.Args[2:])
 
 	// WHICH GHOST IS THIS? Decided before anything is opened.
@@ -238,6 +240,14 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 		fmt.Printf("REPLAYING fixture %q (%s)\n", d.Manifest.Name, d.Manifest.Source)
 	}
 	out, err := g.Run(ctx, trigger)
+
+	// THE RECKONING rides on a run rather than being one (see ghost.Reckon).
+	// Scheduled runs reckon when a week has passed; --reckon forces it.
+	if out.RunID != "" && !g.IsSimulated() && (*reckon || (trigger == "schedule" && g.ReckoningDue())) {
+		if _, rerr := g.Reckon(ctx, out.RunID); rerr != nil {
+			fmt.Fprintln(os.Stderr, "reckoning:", rerr)
+		}
+	}
 	fmt.Printf("run %s: %d readings, %d findings, %d letters",
 		out.RunID, out.Readings, out.Findings, out.Letters)
 	if out.Voids > 0 {

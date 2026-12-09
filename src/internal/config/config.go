@@ -13,6 +13,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
 type Config struct {
@@ -175,7 +177,7 @@ func Default() *Config {
 	c.Reflection.RecentEntries = 10
 	c.Model.Temp = 0.0
 	c.Model.TimeoutS = 180
-	c.Model.Voice = "v2-household"
+	c.Model.Voice = voice.Default
 	c.Schedule.EveryHours = 6
 	c.Schedule.MinBatteryPct = 40
 	c.Schedule.HeartbeatDays = 7

@@ -1,0 +1,130 @@
+package reflect
+
+import (
+	"fmt"
+	"strings"
+)
+
+// THE RECKONING: once a week, the ghost compacts its week into digest.md.
+//
+// Reflection already reads digest.md ("What you have come to know about this
+// machine"), between the charter and the recent diary window, but until S15
+// nothing wrote it, so anything older than the window was simply gone.
+// The ghost writes the digest itself, in its own words, because the choice of
+// what to keep IS the act of remembering. A Go summary of the week would be a
+// log, and the ledger already is one.
+
+// Week is what Go counted about the week. The model is given these and does
+// not establish them.
+type Week struct {
+	Days     int
+	Runs     int
+	Failed   int
+	Findings int
+	Letters  int
+	Entries  int
+}
+
+// Table renders the week as aligned lines, like Facts.Table.
+func (w Week) Table() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "days            %d\n", w.Days)
+	fmt.Fprintf(&b, "wakings         %d\n", w.Runs)
+	if w.Failed > 0 {
+		fmt.Fprintf(&b, "failed wakings  %d\n", w.Failed)
+	}
+	fmt.Fprintf(&b, "findings        %d\n", w.Findings)
+	fmt.Fprintf(&b, "letters sent    %d\n", w.Letters)
+	fmt.Fprintf(&b, "diary entries   %d\n", w.Entries)
+	return b.String()
+}
+
+// ReckoningPrompt builds the user turn. Same order rule as Prompt: stable text
+// first (the charter, the previous digest), the week last.
+func ReckoningPrompt(self, digest string, entries []string, w Week) string {
+	var b strings.Builder
+	if s := strings.TrimSpace(self); s != "" {
+		b.WriteString("# Who you are\n\n")
+		b.WriteString(stripComments(s))
+		b.WriteString("\n\n")
+	}
+	b.WriteString("# What you carried forward last time\n\n")
+	if d := strings.TrimSpace(digest); d != "" {
+		b.WriteString(d)
+	} else {
+		b.WriteString("Nothing yet: this is your first reckoning.")
+	}
+	b.WriteString("\n\n# Your diary this week, oldest first\n\n")
+	if len(entries) == 0 {
+		b.WriteString("No entries this week.\n")
+	}
+	for _, e := range entries {
+		b.WriteString("- ")
+		b.WriteString(strings.ReplaceAll(strings.TrimSpace(e), "\n", " "))
+		b.WriteString("\n")
+	}
+	b.WriteString("\n# The week's record (counted, not remembered)\n\n")
+	b.WriteString(w.Table())
+	b.WriteString("\nWhat do you want to keep of this week?\n")
+	return b.String()
+}
+
+// Reckoning is the model's answer.
+type Reckoning struct {
+	Note   string
+	Digest string
+}
+
+// Bounds, checked and not told to the model (see MaxNote).
+const (
+	MaxReckonNote = 800
+	MaxDigest     = 1500
+)
+
+// ParseReckoning reads "note:" (one or more lines) then "digest:" (the rest,
+// which may run over several lines: the digest is the ghost's to shape).
+func ParseReckoning(raw string) (Reckoning, error) {
+	var r Reckoning
+	low := strings.ToLower(raw)
+	n := strings.Index(low, "note:")
+	d := strings.Index(low, "digest:")
+	if n < 0 || d < 0 || d < n {
+		return r, fmt.Errorf("reckoning needs a note: line followed by a digest: line")
+	}
+	r.Note = strings.TrimSpace(raw[n+len("note:") : d])
+	r.Digest = strings.TrimSpace(raw[d+len("digest:"):])
+	if r.Note == "" || r.Digest == "" {
+		return r, fmt.Errorf("reckoning has an empty note or digest")
+	}
+	return r, nil
+}
+
+// Validate applies Result.Validate's two rules: copying the context (charter,
+// instructions, previous digest) is refused; quoting the week's entries is
+// fine while the copy is under half the text. A digest that is mostly one
+// diary entry pasted back is not a digest.
+func (r Reckoning) Validate(context string, entries []string) error {
+	if len(r.Note) > MaxReckonNote {
+		return fmt.Errorf("note is %d chars, over %d", len(r.Note), MaxReckonNote)
+	}
+	if len(r.Digest) > MaxDigest {
+		return fmt.Errorf("digest is %d chars, over %d", len(r.Digest), MaxDigest)
+	}
+	for _, e := range entries {
+		if e = strings.TrimSpace(strings.ReplaceAll(e, "\n", " ")); e != "" {
+			context = strings.ReplaceAll(context, e, "\x00")
+		}
+	}
+	week := strings.Join(entries, "\x00")
+	for _, p := range []struct{ name, text string }{{"note", r.Note}, {"digest", r.Digest}} {
+		if run := longestShared(p.text, context); len(run) >= 60 {
+			return fmt.Errorf("%s echoes %d characters of its own context: %q",
+				p.name, len(run), run[:min(60, len(run))])
+		}
+		if run := longestShared(p.text, week); len(run) >= 60 && 2*len(run) >= len(p.text) {
+			return fmt.Errorf("%s is mostly a copy of one diary entry (%d of %d characters)",
+				p.name, len(run), len(p.text))
+		}
+	}
+	return nil
+}

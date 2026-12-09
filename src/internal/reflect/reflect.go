@@ -290,20 +290,42 @@ const (
 )
 
 // Validate rejects prose that overruns or merely parrots the input.
-func (r Result) Validate(prompt string) error {
+//
+// TWO KINDS OF COPYING, treated differently since S15.
+//
+// Copying the CONTEXT -- the charter, earlier days, the record, the
+// instructions -- is refused outright at 60 characters: that is the model
+// reading its own self back out.
+//
+// QUOTING TODAY'S OBSERVATIONS is how anyone writes about their day, and v2's
+// diary was refused for exactly that ("disk C: has 8.1% free..." copied from
+// the perception line it was given), which dropped the diary to a Go record.
+// Quoting is allowed while the quote is under half the paragraph. A paragraph
+// that is mostly a copied observation is the print() failure: output the
+// input fully determined, with no reason to have asked a model.
+func (r Result) Validate(context string, today []string) error {
 	if len(r.Note) > MaxNote {
 		return fmt.Errorf("note is %d chars, over %d", len(r.Note), MaxNote)
 	}
 	if len(r.Diary) > MaxDiary {
 		return fmt.Errorf("diary is %d chars, over %d", len(r.Diary), MaxDiary)
 	}
-	// The reflection prompt is LARGE, so the echo risk is correspondingly
-	// larger than for a lean per-sensor prompt. Checked here rather than
-	// assumed away.
-	for _, s := range []string{r.Note, r.Diary} {
-		if run := longestShared(s, prompt); len(run) >= 60 {
-			return fmt.Errorf("reflection echoes %d characters of its own context: %q",
-				len(run), run[:min(60, len(run))])
+	// The observations appear in the context too; take them out so a quote
+	// of one is judged by the quoting rule, not the context rule.
+	for _, l := range today {
+		if l = strings.TrimSpace(l); l != "" {
+			context = strings.ReplaceAll(context, l, "\x00")
+		}
+	}
+	obs := strings.Join(today, "\x00")
+	for _, p := range []struct{ name, text string }{{"note", r.Note}, {"diary", r.Diary}} {
+		if run := longestShared(p.text, context); len(run) >= 60 {
+			return fmt.Errorf("%s echoes %d characters of its own context: %q",
+				p.name, len(run), run[:min(60, len(run))])
+		}
+		if run := longestShared(p.text, obs); len(run) >= 60 && 2*len(run) >= len(p.text) {
+			return fmt.Errorf("%s is mostly a copy of today's observation (%d of %d characters): %q",
+				p.name, len(run), len(p.text), run[:min(60, len(run))])
 		}
 	}
 	return nil

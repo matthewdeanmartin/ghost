@@ -14,7 +14,7 @@ const pages = `
 <title>ghost - {{.Nav}}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
- :root{--ink:#1a1a18;--dim:#6b6b66;--line:#e2e0db;--bg:#fbfbfa;--accent:#3b6ea5}
+ :root{--ink:#1a1a18;--dim:#6b6b66;--line:#e2e0db;--bg:#fbfbfa;--accent:#3b6ea5;--panel:#f3f2ef}
  *{box-sizing:border-box}
  body{margin:0;background:var(--bg);color:var(--ink);
       font:15px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -22,6 +22,26 @@ const pages = `
  nav{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;gap:18px;align-items:baseline}
  nav a{color:var(--dim);text-decoration:none;font-size:14px}
  nav a.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+ .md{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+ .md pre{white-space:pre;overflow-x:auto;background:var(--panel);padding:6px 10px;border-radius:4px;font-size:12px;margin:6px 0}
+ .md h3,.md h4,.md h5,.md h6{margin:14px 0 4px;font-size:15px}
+ .md blockquote{border-left:3px solid var(--line);margin:6px 0;padding-left:10px;color:var(--dim)}
+ table.kv{border:0;margin:4px 0} table.kv th{text-align:left;font-weight:normal;color:var(--dim);padding:3px 14px 3px 0;vertical-align:top;white-space:nowrap;border:0} table.kv td{padding:3px 0;border:0}
+ .mapwrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:#fff;padding:6px;margin:8px 0 6px}
+ .convmap text{font:12px system-ui,sans-serif;fill:var(--ink)} .convmap .nh{font-weight:600} .convmap .el{fill:var(--dim);font-size:11px}
+ .convmap rect{stroke-width:1.2} .convmap .n-go{fill:#e6eef7;stroke:#7d9cc4} .convmap .n-ok{fill:#e4f2e3;stroke:#6aa463}
+ .convmap .n-bad{fill:#fbefdc;stroke:#c99a4b} .convmap .n-void{fill:#f1f1ef;stroke:#9a9a95;stroke-dasharray:4 3} .convmap .n-out{fill:#fff;stroke:#1a1a18}
+ .convmap a:hover rect{stroke-width:2.4}
+ .legend{font-size:12px;color:var(--dim)} .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin:0 4px 0 10px;border:1px solid}
+ details.raw{float:right;font-size:12px;margin-left:10px}
+ details.raw>summary{cursor:pointer;color:var(--dim);list-style:none;user-select:none}
+ details.raw>summary::-webkit-details-marker{display:none}
+ details.raw[open]>summary{position:fixed;top:calc(6vh - 14px);right:5vw;z-index:31;background:var(--ink);color:#fff;padding:4px 12px;border-radius:4px}
+ details.raw[open]>summary::after{content:" \2014  close"}
+ details.raw .rawbox{display:none}
+ details.raw[open] .rawbox{display:block;position:fixed;top:6vh;bottom:6vh;left:5vw;right:5vw;z-index:30;background:#fff;border:1px solid var(--line);box-shadow:0 10px 50px rgba(0,0,0,.35);overflow:auto;padding:22px 18px 18px}
+ .rawbox pre{white-space:pre-wrap;margin:0;font-size:12px}
+ .rawbox .rawnote{color:var(--dim);font-size:12px;margin:0 0 8px}
  pre.prompt{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);padding:12px;border-radius:6px;font-size:12px;max-height:420px;overflow:auto}
  .utt{border:1px solid var(--line);border-radius:6px;margin:10px 0;overflow:hidden}
  .utt-h{padding:6px 10px;font-size:13px;background:var(--panel);border-bottom:1px solid var(--line)}
@@ -234,7 +254,7 @@ is Go's, even on a row whose words are the model's.</p>
 <table><tr><th>run</th><th>trigger</th><th>outcome</th><th>readings</th>
 <th>findings</th><th>letters</th><th>void</th><th>model / voice</th><th>started</th><th>note</th></tr>
 {{range .Runs}}<tr>
- <td class="mono">{{short 24 .RunID}}</td>
+ <td class="mono"><a href="/run/{{.RunID}}">{{short 24 .RunID}}</a></td>
  <td>{{if eq .Trigger "sim"}}<span class="tag sim">sim</span>{{else}}{{.Trigger}}{{end}}</td>
  <td>{{.Outcome}}</td><td>{{.Readings}}</td><td>{{.Findings}}</td>
  <td>{{.Letters}}</td><td>{{if .Voids}}<span class="tag void">{{.Voids}}</span>{{end}}</td>
@@ -258,6 +278,30 @@ measurements between the points, and a smooth line would imply some.</p>
  <td class="dim">{{shortTime .LastSeen}}</td>
 </tr>{{end}}</table>
 {{template "foot"}}{{end}}
+
+{{define "legend"}}<p class="legend">who wrote each box:
+<i style="background:#e6eef7;border-color:#7d9cc4"></i>Go
+<i style="background:#e4f2e3;border-color:#6aa463"></i>the model, accepted
+<i style="background:#fbefdc;border-color:#c99a4b"></i>the model, refused
+<i style="background:#f1f1ef;border-color:#9a9a95"></i>nothing returned
+<i style="background:#fff;border-color:#1a1a18"></i>what came of it.
+Labels are Go's; no model text is drawn here.</p>{{end}}
+
+{{define "run"}}{{template "head" .}}
+<h1>run {{.M.Run.RunID}}</h1>
+<p class="note">{{.M.Run.Trigger}} &middot; {{.M.Run.Outcome}} &middot; started {{shortTime .M.Run.StartedAt}}
+{{if .M.Run.Model}}&middot; model <code>{{.M.Run.Model}}</code>{{end}}{{if .M.Run.Voice}} &middot; voice <code>{{.M.Run.Voice}}</code>{{end}}</p>
+<div class="mapwrap">{{.Map}}</div>
+{{template "legend"}}
+<p class="note">Click a box to read that conversation in full.</p>
+<h2>wakings</h2>
+<table><tr><th>waking</th><th>sensor</th><th>attempts</th></tr>
+{{range .M.Wakings}}<tr><td><a href="/waking/{{.ID}}">{{.ID}}</a></td><td>{{.Sensor}}</td><td>{{len .Attempts}}</td></tr>{{end}}
+</table>
+{{if not .M.Wakings}}<p class="note">No conversations in this run: every sensor read clean, or the model was not needed.</p>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "raw"}}<details class="raw"><summary>raw text</summary><div class="rawbox"><p class="rawnote">Exactly as stored, before any rendering. This is the diagnostic view.</p><pre>{{.}}</pre></div></details>{{end}}
 
 {{define "tasks"}}{{template "head" .}}
 <h1>tasks</h1>
@@ -332,7 +376,7 @@ whole run &mdash; so retries, not tokens, are where the time goes.
  <td>{{.Sensor}}</td>
  <td class="by">{{if .Model}}{{.Model}}{{else}}&mdash;{{end}}{{if and .Configured (ne .Configured .Model)}} <span class="tag sev-warn">config: {{.Configured}}</span>{{end}}</td>
  <td class="by">{{if .Voice}}{{.Voice}}{{else}}&mdash;{{end}}</td>
- <td class="dim">{{.RunID}}</td>
+ <td class="dim"><a href="/run/{{.RunID}}">{{.RunID}}</a></td>
  <td class="dim">{{.Waking.Prompt | len}} B</td>
  <td>{{if .Retries}}<b>{{.Chain}}</b>{{else}}{{.Chain}}{{end}}</td>
  <td class="dim">{{.Duration}}</td>
@@ -353,6 +397,11 @@ run <code>{{.W.RunID}}</code> &middot; model <code>{{.W.Model}}</code>
 {{.W.Attempts}} attempt(s)
 </p>
 
+<h2>map</h2>
+<div class="mapwrap">{{.Map}}</div>
+{{template "legend"}}
+<p class="note">Part of <a href="/run/{{.W.RunID}}">run {{.W.RunID}}</a>: the whole run's map is there.</p>
+
 <h2>what the bot was told</h2>
 <p class="note">
 This is the prompt <b>as sent</b> &mdash; {{.PromptKB}} KB, already scrubbed and
@@ -361,7 +410,7 @@ because what matters is what the bot was given, not what a tool returned.
 Shown in full: a truncated prompt cannot answer &ldquo;what did it
 know?&rdquo;, which is the only question this page exists to answer.
 </p>
-<pre class="prompt">{{.W.Prompt}}</pre>
+<div class="md">{{template "raw" .W.Prompt}}{{md .W.Prompt}}</div>
 
 <h2>what the bot said</h2>
 <p class="note">
@@ -373,7 +422,7 @@ validation. A cleaned-up transcript cannot show why something was refused.
  <div class="utt-h">attempt {{.Attempt}} &middot; t={{printf "%.2f" .Temp}} &middot; {{.Label}}
   <span class="dim">&middot; {{.PromptTok}} tok in &middot; {{.OutTok}} tok out{{if .GenTokS}} &middot; {{printf "%.1f" .GenTokS}} tok/s{{end}}</span>
  </div>
- <pre>{{if .Raw}}{{.Raw}}{{else}}(nothing returned){{end}}</pre>
+ <div class="md" style="padding:6px 10px">{{if .Raw}}{{template "raw" .Raw}}{{pretty .Raw}}{{else}}<span class="dim">(nothing returned)</span>{{end}}</div>
 </div>
 {{end}}
 
@@ -382,7 +431,7 @@ validation. A cleaned-up transcript cannot show why something was refused.
 The grammar is half of what constrains the answer, so a transcript without it
 cannot explain why the answer looks as it does.
 </p>
-<pre class="dim">{{.W.Grammar}}</pre>{{end}}
+<details class="raw" style="float:none"><summary>show the grammar</summary><div class="rawbox"><p class="rawnote">GBNF, as sent to the model server.</p><pre>{{.W.Grammar}}</pre></div></details>{{end}}
 {{template "foot" .}}{{end}}
 
 {{define "buddha"}}{{template "head" .}}
@@ -396,7 +445,7 @@ Copy the repository's BUDDHA_NATURE.template.md here to give reflection a charte
 {{else}}
 <p class="note">Ghost reads this charter when it reflects on a run.
 <code>{{.Path}}</code> &middot; {{.Bytes}} bytes.</p>
-<pre class="prompt">{{.Text}}</pre>
+<div class="md">{{template "raw" .Text}}{{md .Text}}</div>
 {{end}}
 {{template "foot" .}}{{end}}
 
@@ -415,7 +464,7 @@ Read the context and reply in <a href="/wakings">wakings</a>.
 {{range .Entries}}
 <div class="entry">
  <div class="entry-h">{{if .At.IsZero}}(undated){{else}}{{.At.Format "2006-01-02 15:04"}} UTC{{end}}</div>
- <pre>{{.Body}}</pre>
+ <div class="md">{{template "raw" .Body}}{{md .Body}}</div>
 </div>
 {{end}}
 {{template "foot" .}}{{end}}
@@ -466,7 +515,7 @@ second writer to one spool is how a Maildir gets corrupted.
 <div class="entry">
  <div class="entry-h">{{.Date.Format "2006-01-02 15:04"}} &middot;
   <b>{{.Subject}}</b> <span class="dim">&middot; {{.Folder}}</span></div>
- <pre>{{.Body}}</pre>
+ <div class="md">{{template "raw" .Body}}{{md .Body}}</div>
 </div>
 {{end}}
 {{if not .Letters}}<p class="note">No letters. Either nothing has needed saying,

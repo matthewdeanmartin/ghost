@@ -205,6 +205,7 @@ func (s *Server) routes() {
 	// calm-day gate being visible rather than merely documented.
 	m.HandleFunc("/wakings", s.page(s.handleWakings))
 	m.HandleFunc("/waking/", s.page(s.handleWaking))
+	m.HandleFunc("/run/", s.page(s.handleRun))
 	// The ghost itself, rather than the machine. Read-only, every one of them:
 	// /mail in particular must never write, because Thunderbird reads the same
 	// Maildir and two writers to one spool is how a Maildir gets corrupted.

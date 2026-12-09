@@ -100,7 +100,10 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 		return answer, by, err
 	}
 	msgs[1].Content = prompt
-	_, by, err = g.completeWaking(ctx, "reflection", msgs, "", 1, func(raw string) error {
+	// Two attempts since S15. With one, a single refusal dropped the day's
+	// diary to a Go record; the second costs one more generation on a cached
+	// prefix, once per run.
+	_, by, err = g.completeWaking(ctx, "reflection", msgs, "", 2, func(raw string) error {
 		var parseErr error
 		answer, parseErr = reflect.Parse(raw)
 		if parseErr != nil {
@@ -109,7 +112,7 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 		// A real newline. This was "\\n" -- a literal backslash-n, the Bash
 		// heredoc gotcha from HANDOFF.md section 7 -- which glued the last
 		// word of the system prompt to the first word of the user turn.
-		return answer.Validate(system + "\n" + prompt)
+		return answer.Validate(system+"\n"+prompt, facts.Lines)
 	})
 	return answer, by, err
 }

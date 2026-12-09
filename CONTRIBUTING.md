@@ -105,6 +105,13 @@ The lessons in `models/FINDINGS.md` §5 were expensive. Apply them:
 - **A number is only comparable to one produced by the same weights and the
   same voice.** Both are recorded per run; check them.
 
+## Prompts
+
+Any change to a prompt, a voice or the charter template is scored against
+[spec/PROMPT-RUBRIC.md](spec/PROMPT-RUBRIC.md): the model has a real choice, the
+prompt isn't bossy, and there are no sentience tropes either way. A voice is
+never edited; a change is a new voice.
+
 ## Style
 
 - **Go:** stdlib first, no cgo. **Python:** stdlib only in `models/ghostbench/`.

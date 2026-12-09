@@ -5,7 +5,7 @@
     "max_tokens": 768,
     "temperature": 0.0,
     "timeout_seconds": 180,
-    "voice": "v2-household"
+    "voice": "v3-household"
   },
   "reflection": {
     "enabled": true,

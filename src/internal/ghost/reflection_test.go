@@ -52,7 +52,9 @@ func TestReflectionAcrossWakings(t *testing.T) {
 				if calls == 1 {
 					reply = "note: Disk use fell.\ndiary: The rise reversed."
 				}
-				if calls == 2 {
+				// From the third call on, every attempt is incomplete, so
+				// both reflection attempts fail and the fallback is tested.
+				if calls >= 2 {
 					reply = "note: incomplete"
 				}
 				calls++
@@ -98,11 +100,12 @@ func TestReflectionAcrossWakings(t *testing.T) {
 			t.Fatalf("missing reflection: %v", err)
 		}
 		w, us, err := st.Waking(ctx, ws[0].ID)
-		if err != nil || len(us) != 1 {
+		if err != nil || len(us) == 0 {
 			t.Fatalf("transcript: %v", err)
 		}
-		t.Logf("recall %d, tokens %d/%d, %s", cfg.Reflection.RecentEntries, us[0].PromptTok, us[0].OutTok, us[0].Raw)
-		return entries[0].Body, w, us[0]
+		last := us[len(us)-1]
+		t.Logf("recall %d, tokens %d/%d, %d attempt(s), %s", cfg.Reflection.RecentEntries, last.PromptTok, last.OutTok, len(us), last.Raw)
+		return entries[0].Body, w, last
 	}
 	first, w, u := run(42, 55, 1)
 	if !u.Accepted || !strings.Contains(w.Prompt, "No recent diary entries") || !strings.HasPrefix(first, "Ghost (") {
@@ -161,9 +164,10 @@ func TestReflectionAcrossWakings(t *testing.T) {
 		t.Fatal("second waking lost the first diary entry")
 	}
 	if !live {
+		// Both attempts incomplete: only then does the diary fall back.
 		body, _, attempt := run(44, 44, 0)
-		if attempt.Accepted || !strings.HasPrefix(body, "Go record:") {
-			t.Fatal("incomplete reflection escaped fallback")
+		if attempt.Accepted || attempt.Attempt != 2 || !strings.HasPrefix(body, "Go record:") {
+			t.Fatalf("incomplete reflection escaped fallback (attempt %d)", attempt.Attempt)
 		}
 	}
 	if _, err := os.Stat(cfg.DiaryPath()); !os.IsNotExist(err) {

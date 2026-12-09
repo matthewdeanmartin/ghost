@@ -1,3 +1,17 @@
+# Handoff — 2026-12-09 (fourth session), for Astra
+
+**S14 and S15 are built.**
+- **S14:** conversation maps on `/waking/N` and the new `/run/ID`, Markdown
+  by default, and raw text behind a "raw text" popup (`internal/md`, fuzzed).
+- **S15:** read `spec/PROMPT-RUBRIC.md` before touching any prompt.
+  - Charter rev 2; `v3-household` is the default.
+  - Quoting today's observations is allowed, copying the context isn't.
+  - The weekly Reckoning writes `digest.md`.
+- **There is a `Makefile`:** run `make help` in Git Bash. `make build` restarts
+  the site safely.
+
+---
+
 # Handoff — 2026-12-09 (third session), for Astra
 
 **S13 is built** (`spec/sprints/S13-the-ghost-moves-in.md`):

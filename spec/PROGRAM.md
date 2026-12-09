@@ -21,6 +21,8 @@ afterwards.
 | S7 | the other 99%: quiet-time jobs, process + browser novelty, suggestions | in progress |
 | S9 | the site shows the ghost's own life: wakings, prompts, diary, mail | done; weekly digest open |
 | S10 | who said that: bylines, provenance, shell strip, voices, no JSON to the human | [mostly done](sprints/S10-who-said-that.md) |
+| S14 | reading the ghost: conversation maps (waking and run), Markdown by default, raw text as a diagnostic popup | [done](sprints/S14-reading-the-ghost.md) |
+| S15 | the voice holds: prompt rubric, charter rev 2, `v3-household`, quoting vs copying, the weekly Reckoning (`digest.md`) | [done](sprints/S15-the-voice-holds.md) |
 | S13 | the ghost moves in: harness sensor, canary vs production, logon tasks, `/tasks` tab, HTTPS + same-user site | [built; mkcert steps are the operator's](sprints/S13-the-ghost-moves-in.md) |
 
 PI1 is done when a calm week produces one heartbeat and nothing else, every

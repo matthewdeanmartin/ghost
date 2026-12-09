@@ -100,6 +100,32 @@ output can be attributed to tone. The operator's forecast, to be tested by the
 harness bench: register will not move task scores, but will move the register of
 the replies. The first v2 run supports the second half. The model now hedges
 ("I can only work with what was given"), echoing v2's own permission not to know.
+`v3-household` (S15) drops that sentence and is in force.
+
+**Every prompt is scored against [spec/PROMPT-RUBRIC.md](spec/PROMPT-RUBRIC.md),**
+and that includes the charter, which heads every reflection. The rubric asks:
+
+1. Does the model have a real choice? If the prompt determines the answer, the
+   ghost has become a `print()` statement, and the job belongs to Go.
+2. Is the prompt bossy?
+3. Does it trade in sentience tropes, claimed *or* disclaimed? Nobody here can
+   define sentience, so the model can no more disclaim it than it can disclaim
+   flargibargiblob.
+
+Tests enforce the mechanical parts.
+
+## The Reckoning: what the ghost keeps of a week
+
+Reflection reads a window of recent diary entries. Older entries drop out of
+it, so once a week the ghost decides what to keep of them and writes
+`digest.md`, which reflection reads from then on. The model chooses what to
+keep; that choice is the remembering. Go counts the week. Every digest is also
+appended to `digests.md`, so no week's choice is lost by the next.
+
+The weekly letter goes out regardless, as the one scheduled letter the operator
+always gets. If the model's part fails, the letter carries Go's count and says
+why. The Reckoning rides on a scheduled run; it isn't a run of its own, because
+it observes nothing.
 
 ## The human reads what the bot reads: no JSON
 
