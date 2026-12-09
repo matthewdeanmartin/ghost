@@ -55,6 +55,7 @@ func usage() {
   ghost schedule <install|status|remove|xml>
   ghost fixtures <list|record NAME|scrub NAME|show NAME>
   ghost runbook check        validate the runbook and print the action allowlist
+  ghost serve [--port N]     admin site on 127.0.0.1 (see and approve)
   ghost signal report        is the alerting any good? (not ghostbench)
   ghost signal label ID yes|no   label a finding as worth sending, or noise
 
@@ -110,6 +111,8 @@ func run() int {
 		return cmdRunbook(cfg)
 	case "signal":
 		return cmdSignal(ctx, cfg)
+	case "serve":
+		return cmdServe(ctx, cfg)
 	case "-h", "--help", "help":
 		usage()
 		return exitOK

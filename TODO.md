@@ -58,7 +58,7 @@ Carried forward; none are urgent and none will be done without you asking.
 
 ## Mine to build, in sprint order
 
-### [ghost] S5 -- admin site and approvals  **<- next sprint**
+### [ghost] S5 -- admin site and approvals  **DONE**
 The site for you to see what the ghost is up to and approve things.
 127.0.0.1 only, two mutating endpoints, append-only proposal/approval/execution
 tables, `rationale_hash` guard so an approval can't be replayed against changed
@@ -68,7 +68,7 @@ reasoning. Also carries the thumb up/down that feeds S6.
 accumulating, and at a ~1% base rate ten positives is most of a year. Every day
 this slips is a day of ground truth not collected.
 
-### [ghost] S6 -- signal quality  *(partly built)*
+### [ghost] S6 -- signal quality  **<- next sprint**
 Done: `internal/signal`, `ghost signal report`, `ghost signal label`, the
 `label` table.
 Left: PR-curve threshold sweep (`ghost signal sweep`), per-sensor breakdown,
@@ -133,6 +133,9 @@ Recorded so they don't get silently reverted.
 - Python/Node gitignore, `__pycache__` untracked
 - GitHub Pages publishing via Actions workflow (live, HTTP 200)
 - Scheduled task `\Ghost` registered: every 6h, unelevated, battery floor 40%
+- S5 admin site: `ghost serve`, loopback-only (LAN access verified refused),
+  three POST endpoints and nothing else, rationale-hash guard returning 409 on
+  stale text, append-only approvals, thumb up/down feeding S6
 - Run deadline (--timeout, default 10m) so a wedged run cannot hold the lock
   forever
 - Resident-model check, so a silent model swap cannot invalidate comparisons

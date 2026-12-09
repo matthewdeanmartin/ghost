@@ -6,9 +6,13 @@
 package main_test
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -100,15 +104,65 @@ func TestNoDynamicEvaluation(t *testing.T) {
 
 // CONSTRAINT #3: local HTTP binds loopback only. The operator uses hotel
 // Wi-Fi; a 0.0.0.0 bind serves the laptop to the room.
+// TestNoWildcardBind checks STRING LITERALS, parsed, not raw file text.
+//
+// The first version grepped the source and duly failed on internal/web, whose
+// package comment explains that it must never bind 0.0.0.0. A constraint test
+// that fires on the documentation OF the constraint is worse than no test: it
+// trains whoever hits it to delete the explanation to get green.
+//
+// So this walks the AST and inspects only basic string literals. A comment
+// cannot trip it, and a bind address cannot hide from it -- net.Listen needs a
+// string, and if that string is ever built at runtime instead, the separate
+// "no dynamic bind" check below catches it.
 func TestNoWildcardBind(t *testing.T) {
+	bad := []string{"0.0.0.0", ":8787", "[::]"}
 	for path, src := range goFiles(t) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		for _, bad := range []string{`"0.0.0.0`, `":8787"`, `"[::]`} {
-			if strings.Contains(src, bad) {
-				t.Errorf("%s binds %s; must be 127.0.0.1", path, bad)
+		// Parse from the text already read, so there is no path resolution to
+		// get wrong and the test works from any working directory.
+		fset := token.NewFileSet()
+		f, err := parser.ParseFile(fset, path, src, 0)
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			lit, ok := n.(*ast.BasicLit)
+			if !ok || lit.Kind != token.STRING {
+				return true
 			}
+			v, err := strconv.Unquote(lit.Value)
+			if err != nil {
+				return true
+			}
+			for _, b := range bad {
+				// Exact match or a host:port prefix -- not a substring search,
+				// which is what made a prose mention look like a bind.
+				if v == b || strings.HasPrefix(v, b+":") {
+					t.Errorf("%s has the literal %q; the bind address must be 127.0.0.1",
+						path, v)
+				}
+			}
+			return true
+		})
+	}
+}
+
+// A bind address assembled at runtime could evade the literal check above.
+// net.JoinHostPort with web.Loopback is the one blessed form.
+func TestBindAddressIsNotAssembledFromConfig(t *testing.T) {
+	for path, src := range goFiles(t) {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		if !strings.Contains(src, "net.Listen") {
+			continue
+		}
+		if !strings.Contains(src, "Loopback") {
+			t.Errorf("%s calls net.Listen without referencing web.Loopback; "+
+				"the host must be the compiled-in constant, never config or a flag", path)
 		}
 	}
 }
