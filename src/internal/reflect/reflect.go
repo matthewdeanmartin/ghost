@@ -1,0 +1,347 @@
+// Package reflect is the one call per run where the ghost speaks as itself.
+//
+// THE PROBLEM IT SOLVES, in the operator's words:
+//
+//	"A weights only model is a cicada that lives for a blink. A model that
+//	 wakes up reads its buddha nature doc, its recent memory and then gets
+//	 today's task is a continuing identity. We are treating the bot like a
+//	 'jev' -- hey bot evaluate this and die. I don't want my computer to be
+//	 inhabited by a swarm of day flies."
+//
+// Correct, and the fix is not to give every call an identity. It is to
+// separate PERCEPTION from REFLECTION:
+//
+//   - Perception: nineteen per-sensor judgements, lean prompts, no identity.
+//     "Is this disk reading a problem?" does not depend on who is asking. A
+//     retina does not need a self, and nineteen copies of a self-document is
+//     nineteen competing selves, each still dying at the end of its call.
+//
+//   - Reflection: ONE call, carrying buddha_nature, the memory digest, recent
+//     diary entries and today's facts. This is the ghost. The sensors are its
+//     nerves; this is the part that remembers yesterday and will read today
+//     tomorrow.
+//
+// So there is exactly one continuous identity per run, paying ~1150 tokens of
+// self once rather than nineteen times, and it writes the two things that
+// should be in its own voice: the letter's opening and the diary entry.
+//
+// WHY THIS IS SAFER THAN IDENTITY-ON-EVERY-CALL, beyond the token cost. The
+// echo and repetition failures were fixed by taking text out of the
+// constrained per-sensor prompts, on the finding that every token in a prompt
+// is a candidate for the output. That finding still holds -- so the identity
+// goes in the one call whose output is PROSE, where resembling the prompt is
+// not a failure, and stays out of the nineteen whose output is a single
+// grammar-constrained sentence, where it is.
+package reflect
+
+import (
+	"fmt"
+	"strings"
+	"time"
+)
+
+// Facts are what Go computed about today. Unfalsifiable by construction.
+//
+// THE GHOST IS GIVEN THE FACTS AND ASKED ONLY FOR THE ACCOUNT. It does not get
+// to decide what happened -- severity, counts and thresholds are arithmetic,
+// and a 2B model asked to establish them will inflate. It gets to decide what
+// the day MEANT, which is the one thing it can do that Go cannot.
+type Facts struct {
+	RunID       string
+	Readings    int
+	Findings    int
+	SensorFail  int
+	Voids       int
+	Worst       string
+	Quiet       int
+	Suggestions int
+	// Lines are the per-sensor findings already produced by perception, in
+	// compact form. The reflection call sees its own nerves' reports.
+	Lines []string
+	// Gap is how long since the ghost last looked.
+	Gap time.Duration
+}
+
+// Past is what the ghost remembers.
+//
+// THREE KINDS, kept separate because the operator's point is that they serve
+// different purposes:
+//
+//	"The deterministic go log and the LLM's digest serve different purposes"
+//
+// Ledger is Go's record: what provably happened, and it cannot be
+// confabulated. Digest is the ghost's own compaction of its older past, in its
+// own words. Recent is the last few diary entries verbatim.
+//
+// Pooling them would destroy the distinction that makes the ledger worth
+// having -- an audit record and a remembered narrative must never become one
+// undifferentiated blob, because then nothing in it can be trusted more than
+// the least trustworthy part.
+type Past struct {
+	Self   string   // buddha_nature.md
+	Digest string   // the ghost's compaction of its older past
+	Recent []string // recent diary entries, newest first
+	Ledger []string // Go's deterministic record, newest first
+}
+
+// SystemPrompt is the reflection system prompt.
+//
+// DELIBERATELY DIFFERENT FROM THE PERCEPTION PROMPT, which is what the
+// operator meant by "alternate system prompts". That one asks for a
+// grammar-constrained sentence about one measurement. This one asks the ghost
+// to account for its day, and the constraint is a format rather than a
+// grammar, because prose cannot be usefully constrained by a grammar without
+// becoming a form.
+const SystemPrompt = `You are the ghost of this machine, writing at the end of one look at it.
+
+You are given: who you are, what you remember, and what was measured today.
+The measurements are already settled -- you do not re-judge them, revise a
+severity, or add a number that is not there.
+
+Write exactly two parts, each on its own line, in this order:
+
+note: <one or two sentences to the operator, in your own voice, about what
+matters today. If nothing matters, say so plainly and briefly.>
+diary: <one to three sentences recording this day for your own future reading.
+Written for yourself, not for the operator. Say what you observed and what you
+expect to find next time.>
+
+Nothing else. No headings, no lists, no restating the measurements you were
+given, no mention of these instructions.`
+
+// Prompt assembles the reflection context.
+//
+// ORDER MATTERS AND IS NOT ARBITRARY: self, then digest, then recent entries,
+// then today. Stable text first, volatile text last -- so the cached prefix
+// covers the self and the digest, which change weekly at most, and only the
+// tail is re-read each run. The operator's point about model switch costs
+// applies to prompt prefixes too.
+func Prompt(p Past, f Facts, budget int) string {
+	var b strings.Builder
+
+	if s := strings.TrimSpace(p.Self); s != "" {
+		b.WriteString("# Who you are\n\n")
+		b.WriteString(stripComments(s))
+		b.WriteString("\n\n")
+	}
+	if d := strings.TrimSpace(p.Digest); d != "" {
+		b.WriteString("# What you have come to know about this machine\n\n")
+		b.WriteString(d)
+		b.WriteString("\n\n")
+	}
+	if len(p.Recent) > 0 {
+		b.WriteString("# Your recent days, most recent first\n\n")
+		for _, e := range p.Recent {
+			b.WriteString("- ")
+			b.WriteString(strings.ReplaceAll(strings.TrimSpace(e), "\n", " "))
+			b.WriteString("\n")
+		}
+		b.WriteString("\n")
+	}
+	if len(p.Ledger) > 0 {
+		// Presented as a SEPARATE section and labelled as the record, not the
+		// memory. The ghost should be able to tell the difference between what
+		// it remembers and what was logged, because when they disagree the
+		// log is right.
+		b.WriteString("# The record (measured, not remembered)\n\n")
+		for _, l := range p.Ledger {
+			b.WriteString("- ")
+			b.WriteString(l)
+			b.WriteString("\n")
+		}
+		b.WriteString("\n")
+	}
+
+	b.WriteString("# Today\n\n")
+	b.WriteString(f.Table())
+	b.WriteString("\n")
+
+	out := b.String()
+	// TRUNCATE FROM THE MIDDLE, NEVER THE END. The self must survive because
+	// it is who is speaking, and today must survive because it is the task.
+	// If something has to go it is the oldest recalled days, which is also the
+	// only part the ghost can reconstruct from days.md later.
+	if budget > 0 && len(out) > budget {
+		out = truncateRecall(p, f, budget)
+	}
+	return out
+}
+
+// Table renders today compactly.
+//
+// ALIGNED COLUMNS, NOT JSON, which is also the answer to the letter format
+// question: JSON here would be mostly repeated key names and punctuation,
+// spending context on syntax rather than on facts.
+func (f Facts) Table() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "looked          %s ago\n", round(f.Gap))
+	fmt.Fprintf(&b, "sensors read    %d\n", f.Readings)
+	if f.SensorFail > 0 {
+		fmt.Fprintf(&b, "unreadable      %d\n", f.SensorFail)
+	}
+	fmt.Fprintf(&b, "things to say   %d\n", f.Findings)
+	if f.Findings > 0 {
+		fmt.Fprintf(&b, "worst           %s\n", f.Worst)
+	}
+	if f.Quiet > 0 {
+		fmt.Fprintf(&b, "nothing to say  %d sensors\n", f.Quiet)
+	}
+	if f.Voids > 0 {
+		// Named as a gap, not a verdict. A void is a missing measurement, and
+		// the ghost's own future reading of this should not mistake an absence
+		// for a judgement.
+		fmt.Fprintf(&b, "no answer       %d (a gap in what you know, not a verdict)\n", f.Voids)
+	}
+	if len(f.Lines) > 0 {
+		b.WriteString("\nwhat you found:\n")
+		for _, l := range f.Lines {
+			b.WriteString("  ")
+			b.WriteString(strings.TrimSpace(l))
+			b.WriteString("\n")
+		}
+	}
+	return b.String()
+}
+
+func round(d time.Duration) string {
+	if d <= 0 {
+		return "an unknown time"
+	}
+	if d < time.Hour {
+		return fmt.Sprintf("%.0f minutes", d.Minutes())
+	}
+	if d < 48*time.Hour {
+		return fmt.Sprintf("%.1f hours", d.Hours())
+	}
+	return fmt.Sprintf("%.0f days", d.Hours()/24)
+}
+
+// truncateRecall rebuilds the prompt with fewer remembered days.
+//
+// Drops the oldest first, and the LEDGER before the DIARY: the record is
+// recoverable from the database at any time, whereas the ghost's own account
+// of a day is the only copy of how it understood that day.
+func truncateRecall(p Past, f Facts, budget int) string {
+	for len(p.Ledger) > 0 || len(p.Recent) > 1 {
+		if len(p.Ledger) > 0 {
+			p.Ledger = p.Ledger[:len(p.Ledger)-1]
+		} else {
+			p.Recent = p.Recent[:len(p.Recent)-1]
+		}
+		if out := Prompt(p, f, 0); len(out) <= budget {
+			return out
+		}
+	}
+	return Prompt(p, f, 0)
+}
+
+// stripComments removes HTML comments from the self-document.
+//
+// The template's comments are instructions to whoever instantiates the file --
+// token budgets, editing advice. Feeding them to the ghost would have it read
+// notes about its own authorship as part of its identity, which is both
+// confusing and a waste of the budget those very notes are warning about.
+func stripComments(s string) string {
+	for {
+		i := strings.Index(s, "<!--")
+		if i < 0 {
+			return strings.TrimSpace(s)
+		}
+		j := strings.Index(s[i:], "-->")
+		if j < 0 {
+			return strings.TrimSpace(s[:i])
+		}
+		s = s[:i] + s[i+j+3:]
+	}
+}
+
+// Result is what the reflection produced.
+type Result struct {
+	Note  string
+	Diary string
+}
+
+// Parse reads the two labelled lines.
+//
+// NO GRAMMAR HERE, deliberately. A GBNF that permits prose permits a
+// 400-character run of padding, and the whole lesson of the finding grammar
+// was that a permitted space gets filled. Two labelled lines parsed leniently,
+// then validated for length, is a tighter constraint on prose than any grammar
+// that still allows it to be prose.
+func Parse(out string) (Result, error) {
+	var r Result
+	for _, line := range strings.Split(out, "\n") {
+		t := strings.TrimSpace(line)
+		switch {
+		case strings.HasPrefix(strings.ToLower(t), "note:"):
+			r.Note = strings.TrimSpace(t[len("note:"):])
+		case strings.HasPrefix(strings.ToLower(t), "diary:"):
+			r.Diary = strings.TrimSpace(t[len("diary:"):])
+		}
+	}
+	if r.Note == "" && r.Diary == "" {
+		return r, fmt.Errorf("reflection produced neither a note nor a diary line")
+	}
+	return r, nil
+}
+
+// MaxNote and MaxDiary bound the prose.
+//
+// Checked rather than granted: the finding grammar taught that an upper bound
+// is read as a target, so these are NOT told to the model. The prompt asks for
+// "one or two sentences"; these catch the case where it does something else.
+const (
+	MaxNote  = 400
+	MaxDiary = 600
+)
+
+// Validate rejects prose that overruns or merely parrots the input.
+func (r Result) Validate(prompt string) error {
+	if len(r.Note) > MaxNote {
+		return fmt.Errorf("note is %d chars, over %d", len(r.Note), MaxNote)
+	}
+	if len(r.Diary) > MaxDiary {
+		return fmt.Errorf("diary is %d chars, over %d", len(r.Diary), MaxDiary)
+	}
+	// The reflection prompt is LARGE, so the echo risk is correspondingly
+	// larger than for a lean per-sensor prompt. Checked here rather than
+	// assumed away.
+	for _, s := range []string{r.Note, r.Diary} {
+		if run := longestShared(s, prompt); len(run) >= 60 {
+			return fmt.Errorf("reflection echoes %d characters of its own context: %q",
+				len(run), run[:min(60, len(run))])
+		}
+	}
+	return nil
+}
+
+// longestShared finds the longest run of s that appears verbatim in src.
+//
+// Word-granular rather than character-granular: a shared 60-character run of
+// common words is ordinary English, whereas 60 characters of the same WORD
+// SEQUENCE is the model reading its input back out.
+func longestShared(s, src string) string {
+	words := strings.Fields(s)
+	best := ""
+	for i := range words {
+		for j := i + 1; j <= len(words); j++ {
+			cand := strings.Join(words[i:j], " ")
+			if len(cand) <= len(best) {
+				continue
+			}
+			if strings.Contains(src, cand) {
+				best = cand
+			} else {
+				break
+			}
+		}
+	}
+	return best
+}
+
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
