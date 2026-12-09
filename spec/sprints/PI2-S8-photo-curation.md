@@ -1,4 +1,4 @@
-# S8 — Photo curation with a second resident model
+# S8 (PI2) — Photo curation behind a weekly model switch
 
 ## Why this is a separate sprint
 
@@ -16,8 +16,18 @@ Measured headroom on the GTX 1050 Ti: **4096 MiB total, 1350 MiB used by the
 resident model, 2666 MiB free.** SmolVLM2-256M plus projector is ~500 MB, so it
 runs as a **second llama-server process on its own port, permanently resident.**
 
-Both models stay loaded. **The model-switch cost is zero, not amortised.** This
-is the whole reason the sprint is viable.
+**The operator rejected this, and was right to.** Two models fitting in 4 GB is
+arithmetically true and operationally worse: both sit near the card's limit,
+the main model's KV cache has less room, and a second resident server is a
+second thing that can be down.
+
+So: **one model resident, with a weekly switch window.** A ~30 s switch
+amortised over a queue of hundreds of images is noise; the same switch to
+caption one photo would be absurd. Hence the two conditions -- weekly, and only
+if there are pictures.
+
+This also moves the sprint to **PI2**. It is useful, not load-bearing, and it
+would have distorted the VRAM budget of the thing that actually matters.
 
 ## The jobs
 
@@ -39,9 +49,13 @@ is the whole reason the sprint is viable.
 - **EXIF first.** Date and GPS cluster photos better than any caption and cost
   no inference. The VLM should only be asked about images EXIF cannot group.
   Possibly most of the value is EXIF alone — measure that before buying a VLM.
-- **Second server lifecycle.** The ghost must still never start or stop a
-  server. So the VLM server is registered as its own Task Scheduler entry, and
-  the ghost's caption job skips silently when the port is not answering.
+- **The switch is operator-owned.** The ghost still never starts or stops a
+  server. The weekly swap is a scheduled operator event; the ghost checks which
+  model is loaded and SKIPS the job when it is the wrong one.
+- **Switching back is part of the job, not a follow-up.** A job that leaves the
+  VLM resident has broken fault detection for six days to gain album names.
+- **Time a real switch, twice, before relying on the window.** The tens-of-
+  seconds figure is an estimate and the whole plan rests on it.
 
 ## Done when
 

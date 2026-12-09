@@ -90,6 +90,9 @@ func topic(name string) (string, string) {
 	return "", ""
 }
 
+// maxMovesPerProposal is the reviewability limit. See Run.
+const maxMovesPerProposal = 40
+
 type entry struct {
 	path string
 	name string
@@ -167,6 +170,7 @@ func (i Inbox) Fresh(ctx context.Context) (bool, string, error) {
 func (i Inbox) Run(ctx context.Context) (Result, error) {
 	started := time.Now()
 	res := Result{Job: i.Name()}
+	deferred := 0
 	byTopic := map[string][]entry{}
 	reasons := map[string]string{}
 	unclassified := 0
@@ -217,6 +221,59 @@ func (i Inbox) Run(ctx context.Context) (Result, error) {
 		}
 	}
 
+	// A PROPOSAL MUST BE REVIEWABLE, which caps it.
+	//
+	// The first live run proposed 355 moves across 459 loose files. That is
+	// not a proposal, it is a demand for trust: nobody reads 355 lines before
+	// clicking approve, so the operator either rubber-stamps it or declines
+	// the whole thing, and both outcomes are worse than a smaller suggestion.
+	//
+	// So the cap is per-run and the remainder waits for the next calm day. The
+	// largest groups go first -- they are the clearest wins and the ones whose
+	// correctness is easiest to judge at a glance.
+	// ROUND-ROBIN ACROSS TOPICS, not largest-group-first.
+	//
+	// The first version took the biggest group, which produced a proposal of
+	// 40 files all labelled "documents". That answers "should these 40 PDFs
+	// move?" when the question the operator is actually being asked is "is
+	// this classification scheme right?" -- and that question needs to see the
+	// scheme applied across topics.
+	//
+	// So the sample is spread. The operator judges the idea on a few files per
+	// topic, and if the idea is sound the remainder follows on later days.
+	if len(res.Moves) > maxMovesPerProposal {
+		groups := map[string][]Move{}
+		var order []string
+		for _, m := range res.Moves {
+			d := filepath.Base(filepath.Dir(m.To))
+			if _, seen := groups[d]; !seen {
+				order = append(order, d)
+			}
+			groups[d] = append(groups[d], m)
+		}
+		sort.Strings(order)
+		var spread []Move
+		for len(spread) < maxMovesPerProposal {
+			progressed := false
+			for _, d := range order {
+				if len(groups[d]) == 0 {
+					continue
+				}
+				spread = append(spread, groups[d][0])
+				groups[d] = groups[d][1:]
+				progressed = true
+				if len(spread) >= maxMovesPerProposal {
+					break
+				}
+			}
+			if !progressed {
+				break
+			}
+		}
+		deferred = len(res.Moves) - len(spread)
+		res.Moves = spread
+	}
+
 	if len(res.Moves) == 0 {
 		res.Why = fmt.Sprintf(
 			"looked at %d loose files and found no group of two or more that share a "+
@@ -230,6 +287,13 @@ func (i Inbox) Run(ctx context.Context) (Result, error) {
 			"where they are, either one-of-a-kind or already present at the destination. "+
 			"Nothing is deleted and every move records where it came from.",
 		len(res.Moves), len(topics), unclassified)
+	if deferred > 0 {
+		res.Why += fmt.Sprintf(
+			" A further %d moves are held back for a later day: a proposal longer "+
+				"than %d entries cannot actually be reviewed, and an unreviewable "+
+				"proposal is a demand for trust rather than a suggestion.",
+			deferred, maxMovesPerProposal)
+	}
 	for _, t := range topics {
 		n := 0
 		for _, m := range res.Moves {

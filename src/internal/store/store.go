@@ -401,3 +401,57 @@ func (s *Store) LastLetterAt(ctx context.Context) (time.Time, bool, error) {
 	t, perr := time.Parse(timeFmt, ts)
 	return t, perr == nil, perr
 }
+
+// LatestPayload returns the newest stored payload for a sensor.
+//
+// Used by the quiet-time jobs, which consume what the sensors already captured
+// rather than reading the machine again: the payloads are minutes old and
+// already scrubbed, and re-reading would mean copying a 20 MB SQLite file on
+// every calm run.
+//
+// Simulated runs are EXCLUDED. A replayed fixture must not drive a real
+// suggestion -- the whole point of a fixture is that its contents are chosen,
+// and a suggestion built from chosen data tells the operator nothing about
+// their machine.
+func (s *Store) LatestPayload(ctx context.Context, sensor string) ([]byte, error) {
+	var raw []byte
+	err := s.db.QueryRowContext(ctx, `
+	  SELECT d.payload FROM reading d
+	    JOIN run r ON r.run_id = d.run_id
+	   WHERE d.sensor = ? AND d.ok = 1 AND r.trigger <> 'sim'
+	   ORDER BY d.taken_at DESC LIMIT 1`, sensor).Scan(&raw)
+	return raw, err
+}
+
+// SuggestedAt returns when each catalogue id was last suggested, for cooldown.
+func (s *Store) SuggestedAt(ctx context.Context) (map[string]time.Time, error) {
+	out := map[string]time.Time{}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT candidate_id, MAX(suggested_at) FROM suggestion GROUP BY candidate_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, ts string
+		if rows.Scan(&id, &ts) != nil {
+			continue
+		}
+		if t, perr := time.Parse(timeFmt, ts); perr == nil {
+			out[id] = t
+		}
+	}
+	return out, rows.Err()
+}
+
+// RecordSuggestion writes that a candidate was offered.
+//
+// Append-only by design: the cooldown is a fact about history, and a row that
+// can be updated is a cooldown that can be silently reset.
+func (s *Store) RecordSuggestion(ctx context.Context, runID, candidateID, job string) error {
+	_, err := s.db.ExecContext(ctx,
+		`INSERT INTO suggestion(run_id, candidate_id, job, suggested_at)
+		 VALUES(?,?,?,?)`,
+		runID, candidateID, job, time.Now().UTC().Format(timeFmt))
+	return err
+}

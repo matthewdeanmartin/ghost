@@ -53,6 +53,9 @@ type Config struct {
 			CooldownDays int  `json:"cooldown_days"`
 		} `json:"suggest"`
 
+		// CataloguePath overrides where the candidate list is read from.
+		CataloguePath string `json:"catalogue_path"`
+
 		// MaxJobsPerRun caps suggestions per letter. The scarce resource is
 		// the reader's attention, not the compute.
 		MaxJobsPerRun int `json:"max_jobs_per_run"`
@@ -211,3 +214,15 @@ func (c *Config) VolumeIgnored(mount string) (string, bool) {
 func (c *Config) DBPath() string      { return filepath.Join(c.StateDir, "ghost.db") }
 func (c *Config) MaildirPath() string { return filepath.Join(c.StateDir, "mail") }
 func (c *Config) RunDir() string      { return filepath.Join(c.StateDir, "run") }
+
+// CataloguePath locates the home-lab candidate catalogue.
+//
+// Config first so the operator can point at their own list, then the repo copy
+// beside the binary. Not a compiled-in default: the catalogue is data that
+// should be editable without a rebuild.
+func (c *Config) CataloguePath() string {
+	if c.Quiet.CataloguePath != "" {
+		return c.Quiet.CataloguePath
+	}
+	return filepath.Join("spec", "catalogue.json")
+}

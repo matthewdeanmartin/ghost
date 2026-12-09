@@ -195,3 +195,57 @@ The lessons in `models/FINDINGS.md` §5 were expensive. Apply them:
 Go: stdlib first, no cgo. Python: stdlib only in `models/ghostbench/`. Comments
 explain *why*, and record what was tried and rejected — several files here carry
 "REVERTED, and here is why" notes that are the most useful thing in them.
+
+### Amendment: one model resident, with a weekly switch window
+
+The operator's revision, which is a better trade than the one I proposed:
+
+> "Let's allow weekly model switches. I don't think I like the idea of 2 models
+> in VRAM. So image curation is weekly & then only if there are pictures."
+
+Two models fitting in 4 GB is arithmetically true and operationally worse: both
+run near the card's limit, the main model's KV cache has less room to grow, and
+a second resident server is a second thing that can be down. One model with
+room to breathe beats two models that both just fit.
+
+So **a weekly switch is permitted, and only for a batched job**. The economics
+invert at that cadence: a ~30 s switch amortised over hundreds of images is
+noise, where the same switch to caption one photo would be absurd. The rules
+that follow:
+
+- **Batched, or not at all.** A switch must be paid once for a queue of work.
+  If there is nothing in the queue, there is no switch -- hence "only if there
+  are pictures".
+- **The ghost still never starts or stops the server.** A switch is a scheduled
+  operator-owned event; the ghost checks which model is loaded and skips the
+  job when it is the wrong one. Same rule as always: the ghost observes the
+  server, it does not manage it.
+- **Switch back is part of the job, not a follow-up.** A weekly job that leaves
+  the wrong model resident has broken fault detection for six days, which is
+  the whole point of the system, to gain album names.
+- **Measure the switch rather than assuming the number.** The tens-of-seconds
+  figure above is an estimate. Before relying on a weekly window, time a real
+  switch on this hardware, twice.
+
+## Storage: store what the bot was given, not what the tool returned
+
+The operator's rule, and it is the right boundary:
+
+> "Total outputs of a tool should not be stored, but the stuff given to the
+> bot. e.g. if ls returns a gb, we store what we told the bot."
+
+The **prompt is the artifact**. It is already scrubbed, already summarised, and
+already bounded by the context window -- so it is both the smallest and the
+most faithful record of what the bot actually knew. A raw tool output is
+neither: it is unbounded, it can contain material the scrubber removed on the
+way to the prompt, and it is not what the model saw.
+
+Consequences:
+
+- A conversation record stores the **rendered prompt**, not the upstream
+  payload it was built from.
+- Sensor payloads are capped, with the truncation stated in the stored record
+  rather than silently applied. A payload that got cut is a measurement with a
+  known limit; a payload that got cut silently is a lie.
+- "What did the bot know?" must be answerable from storage alone, without
+  re-running anything. That is the test of whether the record is complete.

@@ -26,6 +26,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/ghost"
 	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/quiet"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/runlock"
 	"github.com/matthewdeanmartin/ghost/internal/runlog"
@@ -327,6 +328,7 @@ func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
 		Mail:   newMaildir(cfg),
 		Source: sensor.Live(),
 		Log:    lg.Logf,
+		Quiet:  buildQuiet(cfg, st),
 	}
 	return g, func() { lg.Close(); st.Close() }, nil
 }
@@ -422,4 +424,105 @@ func cmdRunbook(cfg *config.Config) int {
 		}
 	}
 	return exitOK
+}
+
+// buildQuiet assembles the quiet-time jobs.
+//
+// Returns nil when nothing is enabled, so the calm path skips the whole block
+// rather than iterating an empty registry -- and so that a machine with none
+// of this configured behaves exactly as it did before the feature existed.
+func buildQuiet(cfg *config.Config, st *store.Store) *quiet.Registry {
+	var jobs []quiet.Job
+
+	if cfg.Quiet.Inbox.Enabled && len(cfg.Quiet.Inbox.Dirs) > 0 {
+		jobs = append(jobs, quiet.Inbox{
+			Enabled:  true,
+			Dirs:     cfg.Quiet.Inbox.Dirs,
+			MinFiles: cfg.Quiet.Inbox.MinFiles,
+		})
+	}
+
+	if cfg.Quiet.Suggest.Enabled {
+		cat, err := quiet.LoadCatalogue(cfg.CataloguePath())
+		if err != nil {
+			// A missing or malformed catalogue disables suggestions rather
+			// than failing the run. The catalogue is an enhancement; fault
+			// detection is the job, and it must not depend on this file
+			// parsing.
+			cfg.Quiet.Suggest.Enabled = false
+		} else {
+			// THE TWO INPUTS COME FROM THE LAST RUN'S STORED READINGS, not
+			// from reading the machine again. The sensors already captured
+			// them, the payloads are already scrubbed, and re-reading would
+			// mean a 20 MB SQLite copy on every calm run for data that is
+			// minutes old.
+			hosts, seen := lastQuietInputs(st)
+			jobs = append(jobs, quiet.Suggest{
+				Enabled:          true,
+				Catalogue:        cat,
+				NewHosts:         hosts,
+				Seen:             seen,
+				AlreadySuggested: lastSuggestedAt(st),
+				Cooldown: time.Duration(cfg.Quiet.Suggest.CooldownDays) *
+					24 * time.Hour,
+			})
+		}
+	}
+
+	if len(jobs) == 0 {
+		return nil
+	}
+	r := quiet.NewRegistry(jobs...)
+	if cfg.Quiet.MaxJobsPerRun > 0 {
+		r.MaxPerRun = cfg.Quiet.MaxJobsPerRun
+	}
+	return r
+}
+
+// lastQuietInputs reads the newest browser and process payloads from the store.
+//
+// Failures are silent and return empty, which makes every candidate with a
+// precondition ineligible -- so a missing input produces NO suggestions rather
+// than suggestions based on nothing. That is the safe direction: a suggestion
+// engine that fires when it cannot see the machine is worse than one that
+// stays quiet.
+func lastQuietInputs(st *store.Store) ([]string, map[string]int) {
+	ctx := context.Background()
+	hosts := []string{}
+	seen := map[string]int{}
+
+	if raw, err := st.LatestPayload(ctx, "browser_novelty"); err == nil {
+		var p sensor.BrowserPayload
+		if json.Unmarshal(raw, &p) == nil {
+			for _, h := range p.NewHosts {
+				hosts = append(hosts, h.Host)
+			}
+		}
+	}
+	if raw, err := st.LatestPayload(ctx, "process_list"); err == nil {
+		var p sensor.ProcessPayload
+		if json.Unmarshal(raw, &p) == nil {
+			for _, t := range p.Top {
+				seen[strings.ToLower(t.Name)] = t.Instances
+			}
+		}
+	}
+	return hosts, seen
+}
+
+// lastSuggestedAt powers the cooldown.
+//
+// Without this every calm day re-suggests the same thing, which is nagging --
+// the failure mode that gets a tool muted, after which none of its suggestions
+// are read at all.
+func lastSuggestedAt(st *store.Store) map[string]time.Time {
+	out, err := st.SuggestedAt(context.Background())
+	if err != nil {
+		// An empty map means no cooldown, so a storage failure makes the ghost
+		// MORE talkative. Acceptable: the alternative is suppressing every
+		// suggestion on a storage hiccup, and a repeat is a smaller harm than
+		// silence that looks like a working feature.
+		return map[string]time.Time{}
+	}
+	return out
 }

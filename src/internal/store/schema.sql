@@ -202,3 +202,108 @@ BEGIN SELECT RAISE(ABORT, 'approval is append-only'); END;
 
 -- `run` and `execution` are deliberately NOT guarded: both are opened before
 -- the work and closed after it, so they need exactly one UPDATE each.
+
+-- ---------------------------------------------------------------------------
+-- suggestion: what the quiet-time jobs have offered, for the cooldown.
+--
+-- APPEND-ONLY. The cooldown is a fact about history; a row that can be updated
+-- is a cooldown that can be silently reset, after which the ghost starts
+-- nagging and nobody can tell why.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS suggestion (
+  id            INTEGER PRIMARY KEY,
+  run_id        TEXT NOT NULL REFERENCES run(run_id),
+  candidate_id  TEXT NOT NULL,
+  job           TEXT NOT NULL,
+  suggested_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS suggestion_candidate ON suggestion(candidate_id, suggested_at);
+
+CREATE TRIGGER IF NOT EXISTS suggestion_no_update
+BEFORE UPDATE ON suggestion BEGIN
+  SELECT RAISE(ABORT, 'suggestion is append-only: a resettable cooldown is not a cooldown');
+END;
+CREATE TRIGGER IF NOT EXISTS suggestion_no_delete
+BEFORE DELETE ON suggestion BEGIN
+  SELECT RAISE(ABORT, 'suggestion is append-only');
+END;
+
+-- ---------------------------------------------------------------------------
+-- waking: a moment the BOT was awake, as distinct from a run.
+--
+-- THE DISTINCTION THAT MAKES THIS TABLE NECESSARY, in the operator's words:
+--
+--   "It looks like runs is the times the workflow is triggered, but not all of
+--    those are times when the bot was awake"
+--
+-- Correct, and more so since the calm-day gate: a calm run reads 19 sensors,
+-- consults the model ZERO times and sends nothing. `run` is a wake-up of the
+-- scheduler. A waking is a wake-up of the bot, and it is the only kind of
+-- moment at which there is a conversation to show.
+--
+-- WHAT IS STORED IS THE PROMPT AS SENT, which is the operator's rule:
+--
+--   "Total outputs of a tool should not be stored, but the stuff given to the
+--    bot. e.g. if ls returns a gb, we store what we told the bot."
+--
+-- The prompt is the right artifact: already scrubbed, already summarised,
+-- already bounded by the context window. It is simultaneously the smallest
+-- and the most faithful record of what the bot actually knew. The upstream
+-- payload is none of those things -- unbounded, possibly containing material
+-- the scrubber removed on the way to the prompt, and not what the model saw.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS waking (
+  id           INTEGER PRIMARY KEY,
+  run_id       TEXT NOT NULL REFERENCES run(run_id),
+  sensor       TEXT NOT NULL,
+  started_at   TEXT NOT NULL,
+  ended_at     TEXT,
+  -- The rendered prompt, verbatim as sent to the model.
+  prompt       TEXT NOT NULL,
+  prompt_bytes INTEGER NOT NULL,
+  -- The grammar in force. The grammar is half of what constrains the answer,
+  -- so a transcript without it cannot explain why the answer looks as it does.
+  grammar      TEXT,
+  model        TEXT,
+  attempts     INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS waking_run ON waking(run_id, started_at);
+
+-- ---------------------------------------------------------------------------
+-- utterance: everything the model said, INCLUDING what was thrown away.
+--
+-- THE REJECTED ATTEMPTS ARE THE POINT. "The bot said X, the echo validator
+-- refused it, it tried again and said Y" is the single most informative record
+-- of how this thing behaves, and until now it was discarded entirely -- only
+-- the surviving answer reached `finding`.
+--
+-- It is also the performance record: one retry costs ~10 s median, which wipes
+-- out about 95% of everything prompt caching saves. Retries dominate the
+-- latency budget, so a table of retries IS the latency budget.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS utterance (
+  id            INTEGER PRIMARY KEY,
+  waking_id     INTEGER NOT NULL REFERENCES waking(id),
+  attempt       INTEGER NOT NULL,
+  -- Verbatim, BEFORE validation. A cleaned-up transcript cannot show why
+  -- something was refused.
+  raw_text      TEXT,
+  accepted      INTEGER NOT NULL CHECK (accepted IN (0,1)),
+  -- Why it was refused: 'echo', 'repetition', 'grammar', 'void', 'severity'.
+  reject_reason TEXT,
+  prompt_tok    INTEGER,
+  out_tok       INTEGER,
+  gen_tok_s     REAL,
+  said_at       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS utterance_waking ON utterance(waking_id, attempt);
+
+-- A transcript that can be rewritten is not evidence.
+CREATE TRIGGER IF NOT EXISTS utterance_no_update
+BEFORE UPDATE ON utterance BEGIN
+  SELECT RAISE(ABORT, 'utterance is append-only: a rewritable transcript is not evidence');
+END;
+CREATE TRIGGER IF NOT EXISTS utterance_no_delete
+BEFORE DELETE ON utterance BEGIN
+  SELECT RAISE(ABORT, 'utterance is append-only');
+END;

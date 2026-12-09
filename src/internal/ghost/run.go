@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/quiet"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
@@ -28,6 +30,11 @@ type Ghost struct {
 	Source sensor.Source
 	Book   *runbook.Book
 	Log    func(string, ...any)
+
+	// Quiet holds the quiet-time jobs. Nil means none are configured, which
+	// is the default: these read more of the machine than fault detection
+	// needs and are opt-in.
+	Quiet *quiet.Registry
 
 	// AllTiers bypasses tier scheduling: read every registered sensor.
 	//
@@ -55,11 +62,17 @@ type taken struct {
 
 // Outcome of one run, for the CLI's exit code.
 type Outcome struct {
-	RunID      string
-	Readings   int
-	Findings   int
-	Letters    int
-	Quiet      int
+	RunID    string
+	Readings int
+	Findings int
+	Letters  int
+	Quiet    int
+	// QuietJobs counts quiet-time jobs that ran; QuietNotes counts those that
+	// had something to say. The gap between them is the useful number: it says
+	// how often a job fired and found nothing, which is how you tell a
+	// well-targeted trigger from one that fires on noise.
+	QuietJobs  int
+	QuietNotes int
 	Voids      int
 	SensorFail int
 	Status     string // ok | partial | failed
@@ -96,7 +109,10 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	// prose.
 	sensors := g.Source.Sensors()
 	var readings []taken
-	var quiet []string
+	// Named quietSensors, not quiet: a local named quiet would shadow the
+	// quiet PACKAGE inside this function, and the next person to write
+	// quiet.Result here would get an incomprehensible error.
+	var quietSensors []string
 	for _, sn := range sensors {
 		if !g.tierDue(sn.Tier(), trigger) {
 			continue
@@ -118,12 +134,12 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 			continue
 		}
 		if !r.Interesting {
-			quiet = append(quiet, r.Sensor)
+			quietSensors = append(quietSensors, r.Sensor)
 			continue
 		}
 		readings = append(readings, taken{id, r})
 	}
-	out.Quiet = len(quiet)
+	out.Quiet = len(quietSensors)
 	if out.Readings == 0 {
 		out.Note = "no sensor produced a usable reading"
 		return out, errors.New(out.Note)
@@ -195,16 +211,79 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	// should not have to check whether the watchdog is alive. So after
 	// heartbeat_days of silence one letter goes out regardless, saying only
 	// that nothing has happened and when it last looked.
-	if out.Findings == 0 {
+	// QUIET-TIME JOBS RUN ON A CALM DAY, BEFORE THE DECISION TO STAY SILENT.
+	//
+	// Order matters: the jobs run FIRST, because a job that found something
+	// worth saying turns a silent day into a letter. Running them after the
+	// silence decision would mean discovering a useful suggestion and then
+	// discarding it for having nothing to attach to.
+	//
+	// A calm day is the only time these run. On a day with real findings the
+	// operator has something to act on, and a home-lab suggestion stapled to
+	// a disk warning is a distraction from the thing that matters.
+	if out.Findings == 0 && g.Quiet != nil {
+		due, log := g.Quiet.Due(ctx)
+		for _, line := range log {
+			g.logf("quiet: %s", line)
+		}
+		for _, job := range due {
+			res, err := job.Run(ctx)
+			if err != nil {
+				// A quiet-time job is a bonus. A broken one must never turn a
+				// calm run into a reported problem, so this is logged and
+				// dropped rather than surfaced.
+				g.logf("quiet: %s failed, ignored (%v)", job.Name(), err)
+				continue
+			}
+			out.QuietJobs++
+			g.logf("quiet: %s ran in %s, %d notes, %d proposed moves",
+				job.Name(), res.Ran.Round(time.Millisecond), len(res.Notes), len(res.Moves))
+			// PERSIST BEFORE MENTIONING IT IN THE LETTER.
+			//
+			// The letter says "approve or decline them on the admin site". The
+			// first version wrote nothing to the proposal table, so that
+			// sentence was false -- the operator would have gone looking for
+			// a page with nothing on it. A letter that makes a promise the
+			// database cannot keep is worse than a missing feature, because it
+			// spends the operator's trust rather than their time.
+			//
+			// So a job whose proposals fail to store does not get mentioned.
+			if err := g.recordQuiet(ctx, out.RunID, res); err != nil {
+				g.logf("quiet: %s produced results but they could not be stored, "+
+					"so they are NOT mentioned in the letter (%v)", job.Name(), err)
+				continue
+			}
+			part := g.quietNote(res)
+			if part == "" {
+				continue
+			}
+			letterParts = append(letterParts, part)
+			out.QuietNotes++
+		}
+	}
+
+	// THE CONDITION INCLUDES letterParts, and that was a BUG I shipped and
+	// caught one run later.
+	//
+	// Written as `if out.Findings == 0` alone, a quiet-time job that found 355
+	// files worth rearranging had its letter thrown away -- the gate saw zero
+	// findings and returned before delivering. My own comment four lines above
+	// the job loop warned about precisely this ("discovering a useful
+	// suggestion and then discarding it"), which is a good demonstration that
+	// writing the hazard down is not the same as handling it.
+	//
+	// A day is silent when there is NOTHING TO SAY, not when there is no
+	// fault. Those were the same condition until quiet-time jobs existed.
+	if out.Findings == 0 && len(letterParts) == 0 {
 		due, since := g.heartbeatDue(ctx)
 		if !due {
 			out.Status = "ok"
 			out.Note = fmt.Sprintf("all calm, no letter (last letter %.1fh ago)", since.Hours())
-			g.logf("all calm: %d sensors clean, nothing to say, no letter sent", len(quiet))
+			g.logf("all calm: %d sensors clean, nothing to say, no letter sent", len(quietSensors))
 			return out, nil
 		}
 		g.logf("all calm but %.0f days since the last letter: sending a heartbeat", since.Hours()/24)
-		letterParts = append(letterParts, g.heartbeatNote(since, len(quiet)))
+		letterParts = append(letterParts, g.heartbeatNote(since, len(quietSensors)))
 	}
 
 	// Reached only when a letter IS going out on an otherwise calm run --
@@ -213,10 +292,10 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	if out.Findings == 0 {
 		letterParts = append(letterParts,
 			fmt.Sprintf("Nothing crossed a threshold. %d sensors read clean: %s\n",
-				len(quiet), strings.Join(quiet, ", ")))
+				len(quietSensors), strings.Join(quietSensors, ", ")))
 	}
 	// ---- write
-	path, err := g.deliver(ctx, out.RunID, worst, letterParts, readings, quiet, gap)
+	path, err := g.deliver(ctx, out.RunID, worst, letterParts, readings, quietSensors, gap)
 	if err != nil {
 		out.Note = strings.TrimSpace(out.Note + " letter failed: " + err.Error())
 		// FAILED, not partial. The ghost's one job is to deliver the letter; a
@@ -356,4 +435,73 @@ func (g *Ghost) heartbeatNote(since time.Duration, quiet int) string {
 			"the last letter, across %d sensors reading clean. This note exists only\n"+
 			"so that silence is not mistaken for a broken watchdog.\n",
 		since.Hours()/24, quiet)
+}
+
+// quietNote renders a job result for the letter.
+//
+// WRITTEN BY GO, NOT THE MODEL, and for the same reason the heartbeat is: the
+// job has already done the thinking, and its Why is a sentence it constructed
+// from facts about this machine. Passing that through a 2B model to be
+// rephrased can only lose precision -- and would invite it to add a
+// justification the job never claimed.
+//
+// A job that proposes moves gets a COUNT and no file list. The list belongs on
+// the approval page, where each entry can be inspected and the whole thing
+// declined with one click; forty filenames in a letter is unreadable and
+// cannot be acted on from a mail client anyway.
+func (g *Ghost) quietNote(res quiet.Result) string {
+	if len(res.Notes) == 0 && len(res.Moves) == 0 {
+		// Nothing found is a valid outcome and must not be padded into a
+		// sentence. This is the whole discipline of the calm-day gate applied
+		// to the jobs themselves.
+		return ""
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s:\n", res.Job)
+	fmt.Fprintf(&b, "  %s\n", res.Why)
+	for _, n := range res.Notes {
+		fmt.Fprintf(&b, "  - %s\n", n)
+	}
+	if len(res.Moves) > 0 {
+		fmt.Fprintf(&b,
+			"  %d moves are PROPOSED, not done. Nothing is deleted and every move\n"+
+				"  records where it came from, so the whole arrangement can be undone.\n"+
+				"  Approve or decline them on the admin site.\n", len(res.Moves))
+	}
+	return b.String()
+}
+
+// recordQuiet stores a job result so that what the letter claims is true.
+//
+// Moves become ONE proposal, not one per file. The operator is approving an
+// arrangement; forty separate approvals for forty files in the same scheme is
+// not more granular control, it is the same decision asked forty times, and
+// after the fourth it is being answered without being read.
+//
+// The action is an allowlisted identifier and the file list lives in Params as
+// JSON -- never a command string. Same rule as every other proposal: no model
+// output and no path assembled at runtime ever reaches a shell.
+func (g *Ghost) recordQuiet(ctx context.Context, runID string, res quiet.Result) error {
+	if len(res.Moves) == 0 {
+		// Advisory notes carry no action, so there is nothing to approve and
+		// nothing to store. The note still goes in the letter.
+		return nil
+	}
+	params, err := json.Marshal(struct {
+		Job   string       `json:"job"`
+		Moves []quiet.Move `json:"moves"`
+	}{res.Job, res.Moves})
+	if err != nil {
+		return err
+	}
+	_, err = g.Store.InsertProposal(ctx, store.Proposal{
+		RunID:     runID,
+		Kind:      "operator_action",
+		Action:    "arrange_files",
+		Params:    string(params),
+		Rationale: res.Why,
+		Sensor:    res.Job,
+		Severity:  "info",
+	})
+	return err
 }
