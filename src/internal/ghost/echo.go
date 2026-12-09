@@ -150,14 +150,35 @@ func repeatsItself(body string) (string, bool) {
 	parts := strings.FieldsFunc(body, func(r rune) bool {
 		return r == '.' || r == ';' || r == '!'
 	})
+	// LENGTH SETS THE THRESHOLD, IT DOES NOT EXEMPT.
+	//
+	// The first version skipped any fragment under 8 characters, reasoning that
+	// "etc" or "ok" appearing twice is not a defect. True, but it let this
+	// through intact:
+	//
+	//	"compose files were recently modified but no threshold was crossed.
+	//	 nothing actionable. nothing harmful. nothing. nothing. nothing.
+	//	 nothing. nothing. nothing. nothing. nothing. none"
+	//
+	// "nothing" is seven characters. A short word repeated nine times is the
+	// clearest loop there is -- being short made it invisible to the detector
+	// rather than innocent.
+	//
+	// So a short fragment is not exempt, it just needs more repeats before the
+	// pattern is unambiguous: twice for a real sentence, three times for a
+	// scrap. "etc ... etc" still passes; "nothing x9" does not.
 	seen := map[string]int{}
 	for _, raw := range parts {
 		p := normalizeWS(raw)
+		if p == "" {
+			continue
+		}
+		limit := 2
 		if len(p) < 8 {
-			continue // "etc", "ok" -- too short to judge
+			limit = 3
 		}
 		seen[p]++
-		if seen[p] >= 2 {
+		if seen[p] >= limit {
 			return p, true
 		}
 	}

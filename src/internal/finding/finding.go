@@ -45,6 +45,11 @@ type Result struct {
 	Severity string
 	Sensor   string
 	Body     string
+	// Because is one sentence of the model's own reasoning, emitted BEFORE the
+	// structured answer. Not load-bearing: nothing branches on it. It exists so
+	// a wrong response id can be diagnosed, and because reasoning before
+	// answering makes the answer better.
+	Because string
 	// Response is the runbook response id the model chose, or "" if the
 	// sensor had no runbook entry. It is validated against the options that
 	// were actually offered -- a model naming an option that does not exist is
@@ -102,6 +107,9 @@ func Parse(s string) (Result, error) {
 	}
 	if m := reResponse.FindStringSubmatch(s); m != nil {
 		r.Response = m[1]
+	}
+	if m := reBecause.FindStringSubmatch(s); m != nil {
+		r.Because = m[1]
 	}
 	fm := reFinding.FindStringSubmatch(s)
 	if fm == nil {

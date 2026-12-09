@@ -144,6 +144,7 @@ type Finding struct {
 	Voided    bool
 	Stance    string
 	Response  string
+	Because   string
 }
 
 func (s *Store) InsertFinding(ctx context.Context, f Finding) (int64, error) {
@@ -154,10 +155,10 @@ func (s *Store) InsertFinding(ctx context.Context, f Finding) (int64, error) {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO finding
 		   (run_id, reading_id, severity, sensor, body, model,
-		    prompt_tok, out_tok, gen_tok_s, voided, stance, response, created_at)
-		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		    prompt_tok, out_tok, gen_tok_s, voided, stance, response, because, created_at)
+		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		f.RunID, f.ReadingID, f.Severity, f.Sensor, f.Body, f.Model,
-		f.PromptTok, f.OutTok, f.GenTokS, voided, f.Stance, f.Response, nowUTC())
+		f.PromptTok, f.OutTok, f.GenTokS, voided, f.Stance, f.Response, f.Because, nowUTC())
 	if err != nil {
 		return 0, err
 	}

@@ -30,10 +30,15 @@ malicious, or whether a package is safe. Counting is not judging.
 
 Reply in EXACTLY this form and nothing else:
 
+because: <one sentence saying how you read the measurements>
 severity: info|warning|critical
 sensor: <the sensor name you were given>
 response: <the id of the response you chose, if a runbook was given>
 finding: <one sentence, plain English, under 180 characters>
+
+Think out loud on the because line -- that is what it is for, and working
+through it there will make the rest better. Then keep the finding line tight:
+it is read in a mail client by someone scanning.
 
 Put the chosen response id on the response line and nowhere else. The finding
 line is one plain sentence about the machine, with no mention of runbooks,
@@ -90,6 +95,18 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) 
 		if run, bad := echoesPrompt(parsed.Body, systemPrompt, user); bad {
 			return finding.Result{}, res.Usage, false,
 				fmt.Errorf("every attempt echoed the prompt (%d chars); dropping this finding", len(run))
+		}
+		// Repetition needs the same final guard as echo, and did not have one.
+		//
+		// This block existed to catch the case where every attempt failed and
+		// CompleteWithRetry handed back the last one anyway -- but it only
+		// re-checked echo, so a degenerate loop that survived all three
+		// attempts could still reach the letter. The two failures are the same
+		// kind (the model has stopped producing information) and deserve the
+		// same treatment: drop the finding, keep the reading.
+		if dup, bad := repeatsItself(parsed.Body); bad {
+			return finding.Result{}, res.Usage, false,
+				fmt.Errorf("every attempt looped on %q; dropping this finding", truncate(dup, 40))
 		}
 	}
 	// SEVERITY IS GO'S, NOT THE MODEL'S.

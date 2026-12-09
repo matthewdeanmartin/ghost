@@ -149,6 +149,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 			Voided:   voided,
 			Stance:   string(runbook.StanceFor(t.r.Severity, t.r.Interesting)),
 			Response: res.Response,
+			Because:  res.Because,
 		}); err != nil {
 			return out, fmt.Errorf("insert finding: %w", err)
 		}

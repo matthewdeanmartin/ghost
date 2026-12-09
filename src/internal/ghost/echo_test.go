@@ -91,3 +91,33 @@ func TestValidatorAcceptsAGoodFinding(t *testing.T) {
 		t.Fatalf("good finding rejected: %v", err)
 	}
 }
+
+// THE BUG THIS TEST EXISTS FOR. The detector skipped fragments under 8
+// characters, so this sailed through a live run and into a letter:
+func TestShortWordLoopIsCaught(t *testing.T) {
+	body := "compose files were recently modified but no threshold was crossed. " +
+		"nothing actionable. nothing harmful. nothing. nothing. nothing. " +
+		"nothing. nothing. nothing. nothing. nothing. none"
+	dup, bad := repeatsItself(body)
+	if !bad {
+		t.Fatalf("a seven-letter word repeated nine times is a loop; detector said fine")
+	}
+	if dup != "nothing" {
+		t.Errorf("flagged %q, expected nothing", dup)
+	}
+}
+
+// ...but a short scrap appearing twice is still legitimate and must not be
+// rejected. Length sets the threshold; it does not exempt.
+func TestShortFragmentTwiceIsFine(t *testing.T) {
+	if dup, bad := repeatsItself("disk C: is low; etc. and so on; etc."); bad {
+		t.Errorf("rejected %q: a scrap appearing twice is not a loop", dup)
+	}
+}
+
+func TestRealSentenceTwiceIsStillALoop(t *testing.T) {
+	body := "No action is required. No action is required."
+	if _, bad := repeatsItself(body); !bad {
+		t.Error("a full sentence repeated twice is a loop")
+	}
+}

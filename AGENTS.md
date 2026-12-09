@@ -63,6 +63,66 @@ These are load-bearing. Changing one is a design decision, not a refactor.
    encoded as named exceptions in code with the reason in a comment — do not
    "fix" them.
 
+## Let the model talk
+
+**Do not squeeze the model down to a one-word answer.** Give it a sentence of
+reasoning in the open, and put the machine-readable answer in delimiters or a
+schema beside it. The operator's instruction, which overrides the earlier
+instinct in this repo:
+
+> "Stop asking for one word answers and stuff. let the bot talk a little. The
+> bot is a talkin bot, let it talk, let it put the answer part in delimiters or
+> a schema. I think a sentence of pseudo reasoning is fair."
+
+### Why this is right, and not just friendlier
+
+Three separate reasons, and the first two are about output quality rather than
+tone:
+
+1. **Reasoning before answering makes the answer better.** This is the most
+   reliably reproduced result about how these models behave. A grammar that
+   forces the first emitted token to be the verdict removes the only mechanism
+   the model has for working anything out.
+
+2. **A wrong structured answer is nearly undiagnosable without it.** When the
+   model picks the wrong runbook response id, the id alone tells you nothing
+   about why. One sentence of reasoning turns an inscrutable wrong answer into
+   a readable mistake, which is the difference between a fixable prompt and a
+   mystery.
+
+3. **Squeezing it buys nothing.** The constraints that actually matter here are
+   the *schema* and the *absence of an execution sink*, not brevity. A 400-char
+   reasoning line is exactly as incapable of running a command as a 12-char
+   one. Terseness was never the safety property; it was a reflex.
+
+### The shape to use
+
+```
+because:  <one sentence of reasoning -- allowed to be a sentence, up to 400 chars>
+severity: <enum>
+sensor:   <identifier>
+response: <identifier>
+finding:  <one tight sentence, 180 chars, this is what gets read>
+```
+
+Reasoning first, answer after, each in its own labelled field. The fields are
+the delimiters. Nothing branches on `because`; it is for the human, and for
+whoever is debugging at 3am.
+
+### What this does NOT license
+
+- **Reasoning tokens stay off.** `because` is *in-band*: grammar-constrained,
+  logged, gradeable, and present in the content. Reasoning *tokens* arrive
+  out-of-band and produced empty content with `completion_tokens > 0` -- the
+  void failure (`FINDINGS.md` §5). One is a visible sentence; the other is an
+  invisible side channel that breaks measurement. Do not conflate them because
+  both involve "letting the model think".
+- **The finding line stays tight.** It is scanned in a mail client. Room to
+  reason is not room to ramble in the part that gets read.
+- **Go still owns every computation.** Letting the model talk is not letting
+  the model calculate, grade severity, or choose which measurement matters.
+  Those stayed in Go for reasons that have nothing to do with verbosity.
+
 ## Benchmarks and measurement
 
 The lessons in `models/FINDINGS.md` §5 were expensive. Apply them:

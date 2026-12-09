@@ -71,6 +71,11 @@ CREATE TABLE IF NOT EXISTS finding (
   -- over. A letter is prose. internal/signal needs the former.
   stance      TEXT,
   response    TEXT,
+  -- One sentence of the model's own reasoning, emitted before the answer.
+  -- Nothing branches on it. It is kept because a wrong `response` is almost
+  -- undiagnosable without it, and because a model that is allowed to reason
+  -- answers better than one squeezed to a single word.
+  because     TEXT,
   created_at  TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS finding_run ON finding(run_id);

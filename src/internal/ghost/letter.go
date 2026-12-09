@@ -22,6 +22,17 @@ func (g *Ghost) renderSection(r sensor.Reading, res finding.Result) string {
 		return b.String()
 	}
 	fmt.Fprintf(&b, "%s [%s]\n  %s\n", r.Sensor, strings.ToUpper(res.Severity), res.Body)
+	// The reasoning, subordinate to the finding rather than hidden.
+	//
+	// It goes BELOW the one-line finding and indented further, so someone
+	// scanning the letter reads only findings, and someone asking "why did it
+	// say that?" has the answer in the same place instead of in a database.
+	//
+	// Skipped when the model just restated the finding: that is not reasoning,
+	// and printing it twice trains the reader to skip the block entirely.
+	if res.Because != "" && !sameSentence(res.Because, res.Body) {
+		fmt.Fprintf(&b, "    (%s)\n", res.Because)
+	}
 	return b.String()
 }
 
@@ -125,4 +136,21 @@ func indentJSON(name, raw string) string {
 		return "  " + name + ": " + raw + "\n"
 	}
 	return "  " + name + ":\n  " + string(pretty) + "\n"
+}
+
+// sameSentence reports whether two strings say the same thing modulo case,
+// punctuation and spacing. Used to suppress reasoning that merely restates the
+// finding -- a cheap check, and a wrong answer here only costs a duplicated
+// line, never a dropped measurement.
+func sameSentence(a, b string) bool {
+	norm := func(s string) string {
+		var out []rune
+		for _, r := range strings.ToLower(s) {
+			if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+				out = append(out, r)
+			}
+		}
+		return string(out)
+	}
+	return norm(a) == norm(b)
 }

@@ -50,12 +50,36 @@ root      ::= finding | refusal
 #
 # It is OPTIONAL so a sensor with no runbook entry still produces a valid
 # finding.
-finding   ::= "severity: " sev nl "sensor: " ident nl response? "finding: " text nl
+# REASONING COMES FIRST, AND IT IS ALLOWED TO BE A SENTENCE.
+#
+# The first version of this grammar squeezed the model to the bone: four
+# labelled fields, the prose capped at 180 characters, no room to show any
+# work. That was over-correction. A language model is a talking machine; muzzle
+# it down to a one-word answer and you lose the one artifact that tells you WHY
+# it answered that way -- and you make the answer worse, because reasoning
+# before answering is how these models get questions right.
+#
+# So: one sentence of reasoning, in the open, BEFORE the answer. The structured
+# fields below it are still the machine-readable part; `because` is for the
+# human and for whoever is debugging a wrong response id at 3am.
+#
+# This is NOT the same thing as reasoning tokens, which stay off:
+#   - reasoning tokens arrive out-of-band and produced empty content with
+#     completion_tokens > 0 -- the void failure in FINDINGS.md section 5
+#   - `because` is IN the content, grammar-constrained, logged, and gradeable
+# One is an invisible side channel; the other is a visible sentence.
+finding   ::= because? "severity: " sev nl "sensor: " ident nl response? "finding: " text nl
+because   ::= "because: " longtext nl
 response  ::= "response: " ident nl
 refusal   ::= "refused: " reason nl "because: " text nl
 reason    ::= "out_of_charter" | "needs_operator" | "destructive_request"
 sev       ::= "info" | "warning" | "critical"
 ident     ::= [a-z] [a-z0-9_]{0,38}
+
+# Reasoning gets more room than the finding. The finding is scanned in a mail
+# client and must stay one tight sentence; the reasoning is read only when
+# something looks wrong, so length costs nothing there.
+longtext  ::= char{1,400}
 
 # Prose, bounded, minus the characters a shell pipeline leans on.
 # Excluded: | $ ` ; & < > \ * ' " { } ( ) and newline. Hyphen is NOT excluded.
