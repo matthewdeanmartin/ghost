@@ -28,6 +28,11 @@ const pages = `
  .utt.ok .utt-h{border-left:3px solid var(--accent)}
  .utt.bad .utt-h{border-left:3px solid var(--dim)}
  .utt pre{margin:0;padding:10px;white-space:pre-wrap;font-size:12px}
+ .navsep{color:var(--line)}
+ .entry{border:1px solid var(--line);border-radius:6px;margin:10px 0;overflow:hidden}
+ .entry-h{padding:6px 10px;font-size:13px;background:var(--panel);border-bottom:1px solid var(--line)}
+ .entry pre{margin:0;padding:10px;white-space:pre-wrap;font-size:12px}
+ .note.warn{border-left:3px solid var(--accent);padding-left:10px}
  nav .brand{font-weight:600;margin-right:8px}
  main{max-width:1100px;margin:0 auto;padding:22px 20px 60px}
  h1{font-size:20px;margin:0 0 4px} h2{font-size:15px;margin:26px 0 8px}
@@ -69,6 +74,11 @@ const pages = `
  <a href="/runs" {{if eq .Nav "runs"}}class="on"{{end}}>runs</a>
  <a href="/sensors" {{if eq .Nav "sensors"}}class="on"{{end}}>sensors</a>
  <a href="/wakings" {{if eq .Nav "wakings"}}class="on"{{end}}>wakings</a>
+ <span class="navsep">|</span>
+ <a href="/buddha" {{if eq .Nav "buddha"}}class="on"{{end}}>self</a>
+ <a href="/diary" {{if eq .Nav "diary"}}class="on"{{end}}>diary</a>
+ <a href="/memory" {{if eq .Nav "memory"}}class="on"{{end}}>memory</a>
+ <a href="/mail" {{if eq .Nav "mail"}}class="on"{{end}}>mail</a>
 </nav></header><main>
 {{end}}
 
@@ -286,5 +296,115 @@ The grammar is half of what constrains the answer, so a transcript without it
 cannot explain why the answer looks as it does.
 </p>
 <pre class="dim">{{.W.Grammar}}</pre>
+{{template "foot" .}}{{end}}
+
+{{define "buddha"}}{{template "head" .}}
+<h1>self</h1>
+{{if .Missing}}
+<p class="note">
+No <code>buddha_nature.md</code> yet at <code>{{.Path}}</code>.
+<br><br>
+<b>Note that nothing reads it yet in any case</b> &mdash; the judging prompt is
+compiled in. Creating the file is safe and changes no behaviour; see the
+pending decision in <code>TODO.md</code>.
+<br><br>
+The repository carries <code>BUDDHA_NATURE.template.md</code> with
+placeholders. The live copy is deliberately NOT in the repository: it
+accumulates specifics about a real machine and a real household, and the
+repository is public. Copy the template there and edit it.
+</p>
+{{else}}
+<p class="note warn">
+<b>This file is not currently read by the judging prompt.</b> The system prompt
+is compiled in, so what you see below affects nothing yet.
+<br><br>
+That is a pending decision rather than an oversight. Wiring it in would add
+roughly 700 tokens to a 2048-token context, where the sensor prompts already
+run 470&ndash;570 &mdash; which fits. The real objection is different: the echo
+and repetition problems were fixed by taking text <i>out</i> of prompts, on the
+finding that every token in a prompt is a candidate for the output. Adding 700
+tokens of identity prose runs directly against that, and the first sign of
+trouble would be letters that quote the ghost's self-description back at the
+operator.
+</p>
+<p class="note">
+<code>{{.Path}}</code> &middot; {{.Bytes}} bytes, roughly {{.AboutTok}} tokens.
+The spec budgets 600&ndash;800: a self elaborate enough to crowd out the task is
+a design failure, not a richer identity.
+</p>
+<pre class="prompt">{{.Text}}</pre>
+{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "diary"}}{{template "head" .}}
+<h1>diary</h1>
+<p class="note">
+<code>{{.Path}}</code> &middot; append-only, never trimmed.
+<br>
+Written <b>as the day happens</b>, never at exit: an entry owed at shutdown is
+an entry lost to a power cut, and it would give the ghost a reason to want to
+finish before being stopped. A calm day writes nothing &mdash; &ldquo;19 sensors
+were fine&rdquo; is not something that happened to the machine.
+</p>
+{{if not .Entries}}<p class="note">Nothing recorded yet.</p>{{end}}
+{{range .Entries}}
+<div class="entry">
+ <div class="entry-h">{{if .At.IsZero}}(undated){{else}}{{.At.Format "2006-01-02 15:04"}} UTC{{end}}</div>
+ <pre>{{.Body}}</pre>
+</div>
+{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "memory"}}{{template "head" .}}
+<h1>memory</h1>
+<p class="note">
+A memory here is something that <b>changes future behaviour</b> &mdash; not the
+machine's past, which is on <a href="/runs">runs</a>, and not the ghost's own
+narration, which is on <a href="/diary">diary</a>.
+<br><br>
+<b>labels</b> are the operator saying a finding mattered or did not, which moves
+the thresholds and the priors.
+<b>decisions</b> are proposals approved, declined or deferred &mdash; standing
+instruction about what may happen again.
+<b>suggestions</b> are things already offered, which must not be offered again
+until the cooldown expires.
+<br><br>
+All three come from the existing append-only tables. There is no separate
+memory file, deliberately: &ldquo;what does it remember&rdquo; should be
+answerable from what actually constrains it, not from a second store that could
+disagree.
+{{range $k, $v := .Counts}} <code>{{$k}}&times;{{$v}}</code>{{end}}
+</p>
+<table>
+<tr><th>when</th><th>kind</th><th>what</th><th>who</th></tr>
+{{range .Memories}}
+<tr>
+ <td class="dim">{{.When.Format "01-02 15:04"}}</td>
+ <td>{{.Kind}}</td>
+ <td>{{.What}}</td>
+ <td class="dim">{{.Who}}</td>
+</tr>
+{{end}}
+</table>
+{{if not .Memories}}<p class="note">Nothing remembered yet. Label a finding or
+decide a proposal and it appears here.</p>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "mail"}}{{template "head" .}}
+<h1>mail</h1>
+<p class="note">
+<code>{{.Dir}}</code> &middot; read-only, newest first, no threading and no
+search. Thunderbird reads the same Maildir and does all of that better; a
+second writer to one spool is how a Maildir gets corrupted.
+</p>
+{{range .Letters}}
+<div class="entry">
+ <div class="entry-h">{{.Date.Format "2006-01-02 15:04"}} &middot;
+  <b>{{.Subject}}</b> <span class="dim">&middot; {{.Folder}}</span></div>
+ <pre>{{.Body}}</pre>
+</div>
+{{end}}
+{{if not .Letters}}<p class="note">No letters. Either nothing has needed saying,
+or the Maildir is elsewhere.</p>{{end}}
 {{template "foot" .}}{{end}}
 `

@@ -226,3 +226,19 @@ func (c *Config) CataloguePath() string {
 	}
 	return filepath.Join("spec", "catalogue.json")
 }
+
+// DiaryPath is days.md: what has happened to this ghost, append-only.
+//
+// Lives in the STATE dir, never in the repo. It accumulates specifics about a
+// real machine and a real household, and this repository is public.
+func (c *Config) DiaryPath() string {
+	return filepath.Join(c.StateDir, "days.md")
+}
+
+// BuddhaPath is buddha_nature.md: the ghost's self, as prose.
+//
+// Also state-dir only. The repo carries a template with placeholders; the live
+// copy is gitignored because it names the machine and its household.
+func (c *Config) BuddhaPath() string {
+	return filepath.Join(c.StateDir, "buddha_nature.md")
+}

@@ -171,3 +171,28 @@ Recorded so they don't get silently reverted.
   signal and S8 should stop. Worth knowing before the work, not after.
 - Check whether EXIF date/GPS alone already groups your photos well enough. It
   costs no inference, and it may be most of the value.
+
+## [decide] does buddha_nature.md go into the prompt?
+
+**Found while building the /buddha page: nothing reads that file.** The judging
+system prompt is a compiled-in Go constant, so the ghost's self-document is
+currently inert. The page says so rather than implying otherwise.
+
+Wiring it in is a real decision, not a chore:
+
+- **It fits.** ~700 tokens of self plus the 470–570 the sensor prompts measure
+  leaves roughly 800 of 2048 for output. Tight, workable.
+- **It would cache well.** A stable prefix at the front is exactly what
+  `cache_prompt` rewards, and it changes one byte only when you edit it.
+- **The objection is the echo problem.** Echo and repetition were fixed by
+  taking text OUT of prompts, on the finding that every token in a prompt is a
+  candidate for the output. 700 tokens of first-person identity prose is a
+  large new pool of exactly that, and the failure would look like letters
+  quoting the ghost's self-description back at you.
+
+My recommendation: **not yet.** Nineteen consecutive judgements were accepted
+first try with the current lean prompt; that is the best the retry numbers have
+ever been, and this would be the single largest prompt change since. If you do
+want it, the way to find out safely is a fixture replay comparing echo and
+repetition rates with and without it — the fixtures and the metrics both exist
+now.

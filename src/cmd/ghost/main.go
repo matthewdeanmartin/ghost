@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
+	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/ghost"
 	"github.com/matthewdeanmartin/ghost/internal/model"
@@ -329,6 +330,7 @@ func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
 		Source: sensor.Live(),
 		Log:    lg.Logf,
 		Quiet:  buildQuiet(cfg, st),
+		Diary:  &diary.Diary{Path: cfg.DiaryPath()},
 	}
 	return g, func() { lg.Close(); st.Close() }, nil
 }

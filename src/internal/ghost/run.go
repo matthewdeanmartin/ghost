@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
+	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/finding"
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
@@ -30,6 +31,9 @@ type Ghost struct {
 	Source sensor.Source
 	Book   *runbook.Book
 	Log    func(string, ...any)
+
+	// Diary is the ghost's own record of what happened to it. Nil disables it.
+	Diary *diary.Diary
 
 	// currentRun is the run id, so that judge() can attach a transcript to it.
 	//
@@ -305,6 +309,20 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 				len(quietSensors), strings.Join(quietSensors, ", ")))
 	}
 	// ---- write
+	// THE DIARY IS WRITTEN AS THE DAY HAPPENS, not at exit.
+	//
+	// spec/CONTINUITY.md is explicit that the ghost never writes its memoirs
+	// when it is stopped. Two reasons, and the second is the important one:
+	// an entry owed at exit is an entry lost to a power cut, AND an exit-time
+	// write would give the ghost a reason to want to finish before being
+	// stopped -- which is precisely the motive the continuity design exists to
+	// remove. A ghost with nothing owed at shutdown has nothing to defend.
+	//
+	// Written BEFORE delivery, deliberately. If the Maildir write fails, the
+	// diary should still record that the ghost found something -- the
+	// observation happened whether or not the letter arrived.
+	g.writeDiary(out, worst, letterParts)
+
 	path, err := g.deliver(ctx, out.RunID, worst, letterParts, readings, quietSensors, gap)
 	if err != nil {
 		out.Note = strings.TrimSpace(out.Note + " letter failed: " + err.Error())
@@ -514,4 +532,43 @@ func (g *Ghost) recordQuiet(ctx context.Context, runID string, res quiet.Result)
 		Severity:  "info",
 	})
 	return err
+}
+
+// writeDiary appends one entry for a run that had something to say.
+//
+// A CALM RUN WRITES NOTHING, for the same reason it sends no letter: "19
+// sensors were fine" is not something that happened to the machine. A diary
+// padded with daily non-events is one nobody reads, and since this file is
+// prefilled into the ghost's own context, padding it costs tokens on every
+// single invocation forever. The run is still in the run table.
+//
+// Written by Go. The entry is a statement of fact about what was observed,
+// and the model has already written the prose that goes in the letter; asking
+// it to also narrate its own day would invite it to add significance the
+// findings do not carry.
+func (g *Ghost) writeDiary(out Outcome, worst string, parts []string) {
+	if g.Diary == nil || len(parts) == 0 {
+		return
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "Woke, read %d sensors, judged %d.", out.Readings, out.Findings)
+	if out.SensorFail > 0 {
+		fmt.Fprintf(&b, " %d could not be read.", out.SensorFail)
+	}
+	if out.Findings > 0 {
+		fmt.Fprintf(&b, " Worst was %s.", worst)
+	}
+	if out.QuietNotes > 0 {
+		fmt.Fprintf(&b, " %d quiet-time suggestion(s).", out.QuietNotes)
+	}
+	if out.Voids > 0 {
+		// Void is a MISSING measurement, not a wrong answer, and the diary
+		// should say so -- otherwise a later reading of its own past treats a
+		// gap as a judgement.
+		fmt.Fprintf(&b, " %d judgement(s) returned nothing at all, which is a gap "+
+			"in what I know rather than a verdict.", out.Voids)
+	}
+	if err := g.Diary.Append(diary.Entry{Body: b.String()}); err != nil {
+		g.logf("diary: could not append (%v)", err)
+	}
 }

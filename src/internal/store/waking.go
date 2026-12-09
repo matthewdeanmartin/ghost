@@ -193,3 +193,57 @@ func nullIfEmpty(s string) any {
 	}
 	return s
 }
+
+// MemoryRow is something the ghost has been told or has decided.
+//
+// See web.handleMemory for what counts as a memory and why it is drawn from
+// the existing append-only tables rather than a separate store.
+type MemoryRow struct {
+	When time.Time
+	Kind string
+	What string
+	Who  string
+}
+
+// Memories unions labels, decisions and suggestions, newest first.
+//
+// UNION ALL, not a view: these are three different kinds of fact and the Kind
+// column keeps them distinguishable. Pooling them into one undifferentiated
+// list would repeat the mistake of mixing inferred and operator labels, where
+// the merge destroyed the only information that mattered.
+func (s *Store) Memories(ctx context.Context, limit int) ([]MemoryRow, error) {
+	if limit <= 0 || limit > 1000 {
+		limit = 300
+	}
+	rows, err := s.db.QueryContext(ctx, `
+	  SELECT labelled_at AS at, 'label' AS kind,
+	         CASE WHEN mattered = 1 THEN 'this mattered' ELSE 'this was noise' END
+	           || COALESCE(': ' || note, '') AS what,
+	         labelled_by AS who
+	    FROM label
+	  UNION ALL
+	  SELECT a.decided_at, 'decision',
+	         a.decision || ' ' || p.action || COALESCE(' -- ' || a.note, ''),
+	         a.decided_by
+	    FROM approval a JOIN proposal p ON p.id = a.proposal_id
+	  UNION ALL
+	  SELECT suggested_at, 'suggestion',
+	         'offered ' || candidate_id || ' (' || job || ')', 'ghost'
+	    FROM suggestion
+	  ORDER BY at DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []MemoryRow
+	for rows.Next() {
+		var m MemoryRow
+		var at string
+		if err := rows.Scan(&at, &m.Kind, &m.What, &m.Who); err != nil {
+			return nil, err
+		}
+		m.When, _ = time.Parse(timeFmt, at)
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}

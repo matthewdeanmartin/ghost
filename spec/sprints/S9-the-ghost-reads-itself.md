@@ -67,3 +67,40 @@ compose, no unread counts.
   both — making the distinction visible rather than explained.
 - A rejected attempt is readable on `/waking/{id}`, with the validator's reason.
 - The four document pages render, and nothing private is in the public repo.
+
+
+## Status
+
+**Done:**
+- `waking` + `utterance` tables, append-only with triggers. The prompt is
+  stored **as sent** (1.8-2.3 KB measured), not the payload it was built from.
+- `model.CompleteObserved` reports every attempt, accepted or refused, before
+  returning -- so a transcript survives a call that ultimately fails, which is
+  exactly the waking someone will want to read.
+- `/wakings` and `/waking/{id}`. Live: **19 wakings against 42 runs.** The gap
+  is the calm-day gate, visible instead of explained.
+- `internal/diary` -- `O_APPEND`, one write, `fsync`, never trimmed. Written as
+  the day happens. A calm day writes nothing.
+- `/diary`, `/memory`, `/mail`, `/buddha`. Mail is read-only on purpose:
+  Thunderbird reads the same spool and two writers is how a Maildir corrupts.
+- `/memory` is drawn from the existing append-only tables (labels, decisions,
+  suggestions) rather than a new store, so "what does it remember" is answered
+  by what actually constrains it.
+
+**A classifier bug, caught by its own test:** refusal kinds were matched on
+message text, looking for "repeat" while the validator says "repetition". Every
+repetition refusal would have been filed as "other" with the statistics looking
+fine and being worthless. The validators now declare their own kind through a
+`Classified` interface, and a test fails on "other".
+
+**Found, not fixed, and deliberately so:** `buddha_nature.md` is never read by
+the judging prompt. The page says so. Wiring it in fits the context budget but
+runs against the finding that drove the echo and repetition fixes -- every token
+in a prompt is a candidate for the output. See `TODO.md`; it is the operator's
+call, and the safe way to settle it is a fixture replay comparing refusal rates
+with and without.
+
+**Honest limit:** the retry path is proven by deterministic tests against a
+canned server, not by live observation. Nineteen consecutive judgements were
+accepted first try, which is a good result for the one-sentence grammar and
+also means the live retry path has not run since that fix.
