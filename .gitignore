@@ -30,7 +30,8 @@ go.work.sum
 .env
 
 # Editor/IDE
-# .idea/
+# JetBrains IDE settings: per-machine, never committed.
+.idea/
 # .vscode/
 
 # ============================================================
