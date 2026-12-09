@@ -242,6 +242,8 @@ export interface Utterance {
 
 export interface DiaryEntry {
   at: string;
+  author: string;
+  byline: string;
   body: string;
   html: string;
 }

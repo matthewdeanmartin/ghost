@@ -165,3 +165,20 @@ func TestJSONWrites(t *testing.T) {
 		t.Errorf("bad label: %d, want 400", w.Code)
 	}
 }
+
+func TestDiaryBylineIsCutFromTheWords(t *testing.T) {
+	for _, c := range []struct{ body, author, byline, words string }{
+		{"Ghost (MiniCPM5-2B, t=0.00): the disk fell.", "ghost", "Ghost (MiniCPM5-2B, t=0.00)", "the disk fell."},
+		{"Ghost: I know this because I wrote it down.", "ghost", "Ghost", "I know this because I wrote it down."},
+		{"Go record: Woke, read 4 sensors.", "go", "Go record", "Woke, read 4 sensors."},
+		{"Woke, read 19 sensors.", "go", "Go record", "Woke, read 19 sensors."},
+		// Not a byline the ghost writes: never credit the ghost with it.
+		{"Ghost (unterminated: words", "go", "", "Ghost (unterminated: words"},
+		{"something else", "go", "", "something else"},
+	} {
+		a, b, w := splitByline(c.body)
+		if a != c.author || b != c.byline || w != c.words {
+			t.Errorf("%q: got (%q, %q, %q)", c.body, a, b, w)
+		}
+	}
+}

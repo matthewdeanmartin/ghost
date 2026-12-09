@@ -166,7 +166,7 @@ func TestReflectionAcrossWakings(t *testing.T) {
 	if !live {
 		// Both attempts incomplete: only then does the diary fall back.
 		body, _, attempt := run(44, 44, 0)
-		if attempt.Accepted || attempt.Attempt != 2 || !strings.HasPrefix(body, "Go record:") {
+		if attempt.Accepted || attempt.Attempt != 2 || !strings.HasPrefix(body, "Go record:") || strings.Count(body, "Go record:") != 1 {
 			t.Fatalf("incomplete reflection escaped fallback (attempt %d)", attempt.Attempt)
 		}
 	}

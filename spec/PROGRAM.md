@@ -27,6 +27,17 @@ afterwards.
 | S15 | the voice holds: prompt rubric, charter rev 2, `v3-household`, quoting vs copying, the weekly Reckoning (`digest.md`) | [done](sprints/S15-the-voice-holds.md) |
 | S13 | the ghost moves in: harness sensor, canary vs production, logon tasks, `/tasks` tab, HTTPS + same-user site | [built; mkcert steps are the operator's](sprints/S13-the-ghost-moves-in.md) |
 
+### Backlog (PI1, not yet a sprint)
+
+- **Why is memory unused?** The memory page (labels, decisions, suggestions)
+  is empty in production. Find out whether nothing writes to those tables,
+  nothing reads them back, or nobody has labelled or decided anything yet.
+  Operator, 2026-12-09: not a side quest today.
+- **The charter's heading appears twice in the reflection prompt.**
+  `reflect.Prompt` writes `# Who you are` and `buddha_nature.md` opens with the
+  same heading. Small, but it changes the prompt, so it waits for the rubric
+  freeze to lift.
+
 PI1 is done when a calm week produces one heartbeat and nothing else, every
 letter's reasoning is reconstructable from storage alone, and the admin site
 can answer "what has this thing been doing?" without reading a log file.

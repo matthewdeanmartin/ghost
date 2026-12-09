@@ -26,7 +26,9 @@ func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts)
 	// fallback; "Ghost (model, t=...):" is the reflection. The ghost reads
 	// these back on its next waking, so the byline also tells it which of
 	// its memories are its own words and which are the ledger's.
-	entry := "Go record: " + fallbackDiary(out, facts.Worst)
+	// fallbackDiary writes its own "Go record:" byline; adding one here
+	// doubled it in every fallback entry until S16.
+	entry := fallbackDiary(out, facts.Worst)
 	var note string
 	var by Byline
 	if g.Cfg.Reflection.Enabled {

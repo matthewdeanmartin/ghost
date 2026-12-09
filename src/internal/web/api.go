@@ -221,9 +221,15 @@ type Text struct {
 }
 
 type DiaryEntry struct {
-	At   string `json:"at"` // "" when undated
-	Body string `json:"body"`
-	Html string `json:"html"`
+	At string `json:"at"` // "" when undated
+	// Author is "ghost" (a model wrote it in reflection) or "go" (code wrote
+	// it). Byline is the entry's own attribution, cut off the front of Body;
+	// Html renders what is left, so the page can make the words prominent and
+	// the attribution quiet.
+	Author string `json:"author"`
+	Byline string `json:"byline"`
+	Body   string `json:"body"` // the whole entry, byline included, as written
+	Html   string `json:"html"`
 }
 
 type DiaryPage struct {
@@ -551,7 +557,9 @@ func (s *Server) v1Diary(r *http.Request) (any, error) {
 	}
 	p := DiaryPage{Path: s.Cfg.DiaryPath(), Entries: make([]DiaryEntry, 0, len(es))}
 	for _, e := range es {
-		p.Entries = append(p.Entries, DiaryEntry{At: stamp(e.At), Body: e.Body, Html: string(md.Render(e.Body))})
+		author, byline, words := splitByline(e.Body)
+		p.Entries = append(p.Entries, DiaryEntry{At: stamp(e.At), Author: author, Byline: byline,
+			Body: e.Body, Html: string(md.Render(words))})
 	}
 	return p, nil
 }
@@ -700,4 +708,27 @@ func jsonToForm(r *http.Request, proto any) error {
 	}
 	r.Form, r.PostForm = form, form
 	return nil
+}
+
+// splitByline separates a diary entry's attribution from its words.
+//
+// The bylines are the ones internal/ghost writes: "Ghost (model, t=0.00):"
+// for reflection, "Go record:" for code. "Ghost:" predates bylines, and an
+// entry starting "Woke, read" is a Go record written before they existed.
+// Anything else is shown whole and attributed to Go: crediting the ghost with
+// words it may not have written is the worse mistake.
+func splitByline(body string) (author, byline, words string) {
+	switch {
+	case strings.HasPrefix(body, "Ghost ("):
+		if i := strings.Index(body, "):"); i > 0 {
+			return "ghost", body[:i+1], strings.TrimSpace(body[i+2:])
+		}
+	case strings.HasPrefix(body, "Ghost:"):
+		return "ghost", "Ghost", strings.TrimSpace(body[len("Ghost:"):])
+	case strings.HasPrefix(body, "Go record:"):
+		return "go", "Go record", strings.TrimSpace(body[len("Go record:"):])
+	case strings.HasPrefix(body, "Woke, read "):
+		return "go", "Go record", body
+	}
+	return "go", "", body
 }
