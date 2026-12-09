@@ -24,7 +24,7 @@ being done now, before the endpoints multiply.
 | Question | Decision |
 |---|---|
 | Migration | **Strangler.** Angular serves `/`; the Go pages move to `/classic/` and are deleted page by page as each Angular page reaches parity. All are gone by the end of the sprint. |
-| Markdown and conversation map | **Stay in Go.** The API returns rendered fields (`*Html` for Markdown, `mapSvg` for the map) next to the raw text. |
+| Markdown and conversation map | **Stay in Go.** The API returns rendered fields (`*Html` for Markdown, `mapSvg` for the map) next to the raw text. *Amended after step 5:* the run's map is still Go's SVG, but a waking's map is now drawn by Angular from the parts Go splits and labels (`convo.go`), because it has to be clickable. Go still decides every label, and no model text is drawn. |
 | Build output | **Not committed.** `make build` builds the UI into `src/internal/web/webui/dist`, then embeds it in `ghost.exe`. A Go-only build serves a placeholder page saying `make build`. |
 | Timing | **Next**, before S7. |
 
@@ -92,6 +92,18 @@ being done now, before the endpoints multiply.
   a hostile page can submit. An unknown route is a "no such page" page.
   Porting the tests found one that had never tested anything: the waking
   page's `<table class="kv">` assertion matched the page's own stylesheet.
+
+- [x] **6. The conversation map** (operator, after step 4: "We are still missing
+  a conversation map. The DAG is the DAG, it is a collection of several
+  conversations"). Go splits each stored prompt into the parts it was built
+  from: system prompt, charter, memory, record, task, tools
+  (`internal/web/convo.go`, on the headings the builders export, so the split
+  cannot drift from the prompt). A waking page opens with a strip of those
+  parts, sized by bytes, then each attempt, then what came of it; every block
+  jumps to its text, and the parts that repeat every waking start folded.
+  **Zombies**, bots given a task and no charter or diary, are flagged on the
+  waking, the wakings list and the run map. On 2026-12-09 every perception
+  waking is one: only reflection gets a self.
 
 ## Done when
 

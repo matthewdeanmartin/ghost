@@ -155,6 +155,10 @@ func (e Entry) Autonomous() []Response {
 // model picks an IDENTIFIER rather than inventing prose about what to do.
 func (e Entry) Options() []Response { return e.Responses }
 
+// PromptLead starts the runbook block in a perception prompt. Exported for
+// the admin site's conversation map, which splits stored prompts on it.
+const PromptLead = "runbook: "
+
 // ForPrompt renders the entry as the model sees it.
 //
 // Note what is absent: no thresholds, no percentages, no "decide whether this
@@ -169,7 +173,7 @@ func (e Entry) ForPrompt() string {
 // voice (internal/voice), not to the runbook.
 func (e Entry) ForPromptWith(header string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "runbook: %s at stance %s\n", e.Sensor, e.Stance)
+	fmt.Fprintf(&b, PromptLead+"%s at stance %s\n", e.Sensor, e.Stance)
 	fmt.Fprintf(&b, "what this means: %s\n", e.Means)
 	b.WriteString(header)
 	for _, r := range e.Responses {

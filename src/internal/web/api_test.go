@@ -89,7 +89,7 @@ func TestV1IsReadOnly(t *testing.T) {
 	}
 }
 
-// Model text in the map stays out; in the Markdown fields it arrives escaped.
+// Model text in the Markdown fields arrives escaped.
 func TestV1WakingEscapesModelText(t *testing.T) {
 	s, st := newTestServer(t)
 	_, waking := seedConversation(t, st)
@@ -97,9 +97,6 @@ func TestV1WakingEscapesModelText(t *testing.T) {
 	var d WakingDetail
 	if err := json.Unmarshal(w.Body.Bytes(), &d); err != nil {
 		t.Fatal(err)
-	}
-	if strings.Contains(d.MapSvg, "alert(1)") {
-		t.Error("model text reached the map")
 	}
 	for _, u := range d.Utterances {
 		if strings.Contains(u.RawHtml, "<script") {

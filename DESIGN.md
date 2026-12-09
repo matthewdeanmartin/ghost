@@ -230,6 +230,12 @@ three-endpoint write surface) is kept by a strict CSP and a routes test, not by
 the absence of JavaScript. Cross-site writes are refused on Sec-Fetch-Site and
 Origin; same-user was never enough for those.
 
+**A zombie** is the operator's word for a bot given a task and nothing of
+itself: no charter and no diary in its prompt, so its only identity is its
+weights. The admin site flags every one (S16). Today that is every perception
+waking. Whether perception should carry some of the self is an open question;
+the flag makes the answer visible either way.
+
 ## Storage: store what the bot was given, not what the tool returned
 
 > "Total outputs of a tool should not be stored, but the stuff given to the

@@ -44,17 +44,17 @@ func (w Week) Table() string {
 func ReckoningPrompt(self, digest string, entries []string, w Week) string {
 	var b strings.Builder
 	if s := strings.TrimSpace(self); s != "" {
-		b.WriteString("# Who you are\n\n")
+		b.WriteString(HeadSelf + "\n\n")
 		b.WriteString(stripComments(s))
 		b.WriteString("\n\n")
 	}
-	b.WriteString("# What you carried forward last time\n\n")
+	b.WriteString(HeadCarried + "\n\n")
 	if d := strings.TrimSpace(digest); d != "" {
 		b.WriteString(d)
 	} else {
 		b.WriteString("Nothing yet: this is your first reckoning.")
 	}
-	b.WriteString("\n\n# Your diary this week, oldest first\n\n")
+	b.WriteString("\n\n" + HeadWeekDiary + "\n\n")
 	if len(entries) == 0 {
 		b.WriteString("No entries this week.\n")
 	}
@@ -63,7 +63,7 @@ func ReckoningPrompt(self, digest string, entries []string, w Week) string {
 		b.WriteString(strings.ReplaceAll(strings.TrimSpace(e), "\n", " "))
 		b.WriteString("\n")
 	}
-	b.WriteString("\n# The week's record (counted, not remembered)\n\n")
+	b.WriteString("\n" + HeadWeekRecord + "\n\n")
 	b.WriteString(w.Table())
 	b.WriteString("\nWhat do you want to keep of this week?\n")
 	return b.String()

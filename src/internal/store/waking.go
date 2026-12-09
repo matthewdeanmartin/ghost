@@ -29,6 +29,10 @@ type Waking struct {
 	Attempts   int
 }
 
+// PromptSeparator joins the system message and the user turn in
+// Waking.Prompt. The admin site splits on it to tell the two apart.
+const PromptSeparator = "\n\n---\n\n"
+
 // An Utterance is one thing the model said, INCLUDING what was refused.
 type Utterance struct {
 	ID        int64

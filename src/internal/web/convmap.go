@@ -9,7 +9,8 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
-// THE CONVERSATION MAP: a drawing of who said what to whom, above the text.
+// THE RUN MAP: a drawing of every conversation in a run, and what came of it.
+// (A single waking is drawn by the Angular page from its prompt parts.)
 //
 // Inline SVG drawn by Go, which the Angular UI shows through its one
 // sanitizer bypass (the goMap pipe). Go draws it because the operator decided
@@ -117,26 +118,6 @@ func clip(s string, n int) string {
 	return string(r[:n-1]) + "…"
 }
 
-// attemptNode draws one attempt.
-func attemptNode(id string, a store.AttemptSummary) mnode {
-	n := mnode{id: id, lines: []string{fmt.Sprintf("attempt %d · t=%.2f", a.Attempt, a.Temp)}}
-	switch {
-	case a.Accepted:
-		n.kind = "ok"
-		n.lines = append(n.lines, "accepted")
-	case a.Reason == "void":
-		n.kind = "void"
-		n.lines = append(n.lines, "nothing returned")
-	default:
-		n.kind = "bad"
-		n.lines = append(n.lines, "refused: "+a.Reason)
-	}
-	if a.OutTok > 0 {
-		n.lines = append(n.lines, fmt.Sprintf("%d tok out", a.OutTok))
-	}
-	return n
-}
-
 // outcomeOf says, in Go's words, what a waking led to.
 func outcomeOf(sensor string, accepted bool, severity string) mnode {
 	n := mnode{id: "out", kind: "out"}
@@ -159,42 +140,10 @@ func outcomeOf(sensor string, accepted bool, severity string) mnode {
 	return n
 }
 
-// wakingMap: what the bot was told, each attempt in turn, what came of it.
-func wakingMap(w store.Waking, us []store.Utterance, severity string) template.HTML {
-	told := mnode{id: "told", kind: "go", lines: []string{"what the bot was told", w.Sensor,
-		fmt.Sprintf("%.1f KB prompt", float64(len(w.Prompt))/1024)}}
-	if w.Voice != "" {
-		told.lines = append(told.lines, "voice "+w.Voice)
-	}
-	if w.Grammar != "" {
-		told.lines = append(told.lines, "+ grammar")
-	}
-	cols := [][]mnode{{told}}
-	var edges []medge
-	prev, accepted := "told", false
-	for i, u := range us {
-		id := fmt.Sprintf("a%d", i)
-		cols = append(cols, []mnode{attemptNode(id, store.AttemptSummary{
-			Attempt: u.Attempt, Temp: u.Temp, Accepted: u.Accepted, Reason: u.Reason, OutTok: u.OutTok})})
-		label := ""
-		if i == 0 && u.PromptTok > 0 {
-			label = fmt.Sprintf("%d tok in", u.PromptTok)
-		} else if i > 0 {
-			label = "retry"
-		}
-		edges = append(edges, medge{prev, id, label})
-		prev = id
-		accepted = accepted || u.Accepted
-	}
-	out := outcomeOf(w.Sensor, accepted, severity)
-	cols = append(cols, []mnode{out})
-	edges = append(edges, medge{prev, "out", ""})
-	return flowSVG("conversation map of waking "+fmt.Sprint(w.ID), cols, edges)
-}
-
 // runMap: the sensors read, every waking of the run, and what the run
-// produced. Each waking box links to its page.
-func runMap(m store.RunMap) template.HTML {
+// produced. Each waking box links to its page. A waking whose bot had no
+// self in its prompt (convo.go) says so in its box.
+func runMap(m store.RunMap, zombies map[int64]bool) template.HTML {
 	read := mnode{id: "read", kind: "go", lines: []string{"sensors read", fmt.Sprintf("%d readings", m.Readings)}}
 	if m.Failed > 0 {
 		read.lines = append(read.lines, fmt.Sprintf("%d could not read", m.Failed))
@@ -234,6 +183,9 @@ func runMap(m store.RunMap) template.HTML {
 			chain = []string{"no attempts"}
 		}
 		n.lines = append(n.lines, strings.Join(chain, " → "))
+		if zombies[w.ID] {
+			n.lines = append(n.lines, "zombie: no self given")
+		}
 		switch w.Sensor {
 		case "reflection":
 			reflection = append(reflection, n)

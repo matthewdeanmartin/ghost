@@ -94,3 +94,29 @@ a.rl{color:inherit}
 .by-ghost{border-left-color:var(--accent)}
 .by-ghost .day-words{font-weight:600}
 .by-go .day-words{color:var(--dim)}
+/* The conversation map on a waking page: what the bot was told, part by
+   part (width = bytes), what it said, what came of it. Every block is also
+   labelled in words, so the colour is never the only cue. */
+.zombie{background:#fbeeee;border:1px solid #d29b97;border-radius:6px;padding:8px 12px;margin:10px 0}
+.convo{margin:12px 0 4px}
+.convo-row{display:flex;align-items:stretch;gap:8px;margin:6px 0}
+.convo-l{flex:0 0 6.5em;font-size:12px;color:var(--dim);padding-top:6px;text-align:right}
+.convo-told{flex:1;display:flex;gap:2px;min-width:0}
+.convo-said{flex:1;display:flex;gap:4px;flex-wrap:wrap;align-items:stretch}
+.seg{display:flex;flex-direction:column;align-items:flex-start;flex-basis:0;min-width:5.5em;padding:4px 7px;border:1px solid;border-radius:5px;font:inherit;font-size:12px;line-height:1.35;text-align:left;cursor:pointer;overflow:hidden;background:#fff;color:var(--ink)}
+.convo-said .seg{flex:0 0 auto;max-width:22em}
+.seg:hover{filter:brightness(.95)} .seg:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg-k{font-weight:600} .seg-t,.seg-n{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .seg-n{color:var(--dim)}
+.convo .arrow{align-self:center;color:var(--dim)}
+.k-system{--k:#7d9cc4;background:#e6eef7} .k-self{--k:#8e6fb8;background:#efe7f6}
+.k-memory{--k:#4f9a8e;background:#e2f1ee} .k-record{--k:#a3925f;background:#f1eee4}
+.k-task{--k:#1a1a18;background:#fff} .k-tools{--k:#b5638a;background:#f8e8ef}
+.k-system,.k-self,.k-memory,.k-record,.k-task,.k-tools{border-color:var(--k)}
+.legend i:is(.k-system,.k-self,.k-memory,.k-record,.k-task,.k-tools){background:var(--k)}
+.seg.ok{background:#e4f2e3;border-color:#6aa463} .seg.bad{background:#fbefdc;border-color:#c99a4b}
+.seg.void{background:#f1f1ef;border-color:#9a9a95;border-style:dashed} .seg.out{background:#fff;border-color:var(--ink)}
+details.part{border:1px solid;border-left-width:4px;border-radius:6px;margin:8px 0;overflow:hidden}
+details.part>summary{padding:6px 10px;cursor:pointer;font-size:13px}
+.part-body{background:#fff;padding:4px 12px;border-top:1px solid var(--line)}
+[id^="part-"],[id^="att-"],#outcome{scroll-margin-top:12px}
+.zombie-tag{background:#fbeeee;border:1px solid #d29b97;color:#8a3d38}

@@ -106,19 +106,19 @@ func Prompt(p Past, f Facts) string {
 	var b strings.Builder
 
 	if s := strings.TrimSpace(p.Self); s != "" {
-		b.WriteString("# Who you are\n\n")
+		b.WriteString(HeadSelf + "\n\n")
 		b.WriteString(stripComments(s))
 		b.WriteString("\n\n")
 	}
 	if d := strings.TrimSpace(p.Digest); d != "" {
-		b.WriteString("# What you have come to know about this machine\n\n")
+		b.WriteString(HeadDigest + "\n\n")
 		b.WriteString(d)
 		b.WriteString("\n\n")
 	}
 	if len(p.Recent) == 0 {
 		b.WriteString("No recent diary entries supplied.\n\n")
 	} else {
-		b.WriteString("# Your recent days, most recent first\n\n")
+		b.WriteString(HeadRecent + "\n\n")
 		for _, e := range p.Recent {
 			b.WriteString("- ")
 			b.WriteString(strings.ReplaceAll(strings.TrimSpace(e), "\n", " "))
@@ -131,7 +131,7 @@ func Prompt(p Past, f Facts) string {
 		// memory. The ghost should be able to tell the difference between what
 		// it remembers and what was logged, because when they disagree the
 		// log is right.
-		b.WriteString("# The record (measured, not remembered)\n\n")
+		b.WriteString(HeadLedger + "\n\n")
 		for _, l := range p.Ledger {
 			b.WriteString("- ")
 			b.WriteString(l)
@@ -140,7 +140,7 @@ func Prompt(p Past, f Facts) string {
 		b.WriteString("\n")
 	}
 
-	b.WriteString("# Today\n\n")
+	b.WriteString(HeadToday + "\n\n")
 	b.WriteString(f.Table())
 	b.WriteString("\nWhat do these observations mean to you today? Leave a note and a diary entry.\n")
 

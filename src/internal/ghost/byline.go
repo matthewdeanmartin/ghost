@@ -92,7 +92,7 @@ func (g *Ghost) completeWaking(ctx context.Context, sensorName string, msgs []mo
 			RunID:      g.currentRun,
 			Sensor:     sensorName,
 			Started:    time.Now().UTC(),
-			Prompt:     msgs[0].Content + "\n\n---\n\n" + msgs[1].Content,
+			Prompt:     msgs[0].Content + store.PromptSeparator + msgs[1].Content,
 			Grammar:    grammar,
 			Model:      by.Model,
 			Configured: g.Cfg.Model.Name,

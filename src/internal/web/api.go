@@ -13,7 +13,8 @@ package web
 //   - Rendering that is Go's by decision (operator, 2026-12-09) arrives as
 //     fields beside the raw text: *Html is Markdown rendered by internal/md,
 //     already escaped, and sanitised AGAIN by Angular when bound; mapSvg is
-//     the conversation map, whose labels are Go's alone (convmap.go).
+//     the run's map, whose labels are Go's alone (convmap.go). A waking's
+//     prompt arrives split into its parts (convo.go); Angular draws that.
 //   - Still read-only. The write surface remains the three POST endpoints in
 //     routes(), which take JSON only (with the X-Ghost-Write header).
 
@@ -148,6 +149,7 @@ type WakingSummary struct {
 	ID       int64  `json:"id"`
 	Sensor   string `json:"sensor"`
 	Attempts int    `json:"attempts"`
+	Zombie   bool   `json:"zombie"`
 }
 
 type SeriesPoint struct {
@@ -173,6 +175,7 @@ type WakingRow struct {
 	Chain      string `json:"chain"`
 	Retries    int    `json:"retries"`
 	Duration   string `json:"duration"`
+	Zombie     bool   `json:"zombie"` // given a task and no self (convo.go)
 }
 
 type WakingsPage struct {
@@ -194,22 +197,38 @@ type Utterance struct {
 	RawHtml   string  `json:"rawHtml"`
 }
 
+// PromptPart is one part of what a bot was told: the system prompt, its
+// charter, its memory, the task, its tools. See convo.go.
+type PromptPart struct {
+	Kind  string `json:"kind"` // system | self | memory | record | task | tools
+	Title string `json:"title"`
+	Bytes int    `json:"bytes"`
+	Text  string `json:"text"`
+	Html  string `json:"html"`
+	// Stable parts (the system prompt, the charter) are the same waking after
+	// waking, so the page folds them.
+	Stable bool `json:"stable"`
+}
+
 type WakingDetail struct {
-	ID         int64       `json:"id"`
-	RunID      string      `json:"runId"`
-	Sensor     string      `json:"sensor"`
-	Started    string      `json:"started"`
-	Model      string      `json:"model"`
-	Configured string      `json:"configured"`
-	Voice      string      `json:"voice"`
-	Attempts   int         `json:"attempts"`
-	Prompt     string      `json:"prompt"`
-	PromptHtml string      `json:"promptHtml"`
-	PromptKB   float64     `json:"promptKb"`
+	ID         int64        `json:"id"`
+	RunID      string       `json:"runId"`
+	Sensor     string       `json:"sensor"`
+	Started    string       `json:"started"`
+	Model      string       `json:"model"`
+	Configured string       `json:"configured"`
+	Voice      string       `json:"voice"`
+	Attempts   int          `json:"attempts"`
+	Prompt     string       `json:"prompt"` // the whole prompt, as sent
+	PromptKB   float64      `json:"promptKb"`
+	Parts      []PromptPart `json:"parts"` // the same prompt, split; adds back up to Prompt
+	// Zombie: the bot was given a task and nothing of itself, no charter and
+	// no memory, so its only identity was its weights.
+	Zombie     bool        `json:"zombie"`
 	Grammar    string      `json:"grammar"`
 	Severity   string      `json:"severity"`
 	Utterances []Utterance `json:"utterances"`
-	MapSvg     string      `json:"mapSvg"`
+	Outcome    []string    `json:"outcome"` // what came of it, in Go's words
 }
 
 type Text struct {
@@ -432,13 +451,22 @@ func (s *Server) v1Run(r *http.Request) (any, error) {
 	if !ok {
 		return nil, errNotFound{fmt.Sprintf("no run %q among the 500 most recent", id)}
 	}
+	zombies := map[int64]bool{}
+	for _, w := range m.Wakings {
+		full, _, err := s.Store.Waking(r.Context(), w.ID)
+		if err != nil {
+			return nil, err
+		}
+		zombies[w.ID] = zombie(promptParts(full.Prompt))
+	}
 	d := RunDetail{Run: toRun(m.Run), Readings: m.Readings, Failed: m.Failed,
-		Wakings: []WakingSummary{}, Letters: m.Letters, MapSvg: string(runMap(m))}
+		Wakings: []WakingSummary{}, Letters: m.Letters, MapSvg: string(runMap(m, zombies))}
 	if d.Letters == nil {
 		d.Letters = []string{}
 	}
 	for _, w := range m.Wakings {
-		d.Wakings = append(d.Wakings, WakingSummary{ID: w.ID, Sensor: w.Sensor, Attempts: len(w.Attempts)})
+		d.Wakings = append(d.Wakings, WakingSummary{ID: w.ID, Sensor: w.Sensor, Attempts: len(w.Attempts),
+			Zombie: zombies[w.ID]})
 	}
 	return d, nil
 }
@@ -479,7 +507,8 @@ func (s *Server) v1Wakings(r *http.Request) (any, error) {
 	p := WakingsPage{Wakings: make([]WakingRow, 0, len(ws)), RunCount: s.runCount(r)}
 	for _, w := range ws {
 		row := WakingRow{ID: w.ID, RunID: w.RunID, Sensor: w.Sensor, Started: stamp(w.Started),
-			Model: w.Model, Configured: w.Configured, Voice: w.Voice, PromptB: len(w.Prompt), Attempts: w.Attempts}
+			Model: w.Model, Configured: w.Configured, Voice: w.Voice, PromptB: len(w.Prompt), Attempts: w.Attempts,
+			Zombie: zombie(promptParts(w.Prompt))}
 		if !w.Ended.IsZero() {
 			row.Duration = w.Ended.Sub(w.Started).Round(100 * time.Millisecond).String()
 		}
@@ -522,10 +551,12 @@ func (s *Server) v1Waking(r *http.Request) (any, error) {
 	}
 	d := WakingDetail{ID: w.ID, RunID: w.RunID, Sensor: w.Sensor, Started: stamp(w.Started),
 		Model: w.Model, Configured: w.Configured, Voice: w.Voice, Attempts: w.Attempts,
-		Prompt: w.Prompt, PromptHtml: string(md.Render(w.Prompt)),
-		PromptKB: float64(len(w.Prompt)) / 1024, Grammar: w.Grammar, Severity: sev,
-		Utterances: make([]Utterance, 0, len(us)), MapSvg: string(wakingMap(w, us, sev))}
+		Prompt: w.Prompt, PromptKB: float64(len(w.Prompt)) / 1024, Parts: promptParts(w.Prompt),
+		Grammar: w.Grammar, Severity: sev, Utterances: make([]Utterance, 0, len(us))}
+	d.Zombie = zombie(d.Parts)
+	accepted := false
 	for _, u := range us {
+		accepted = accepted || u.Accepted
 		label := "refused: " + u.Reason
 		switch {
 		case u.Accepted:
@@ -537,6 +568,7 @@ func (s *Server) v1Waking(r *http.Request) (any, error) {
 			Reason: u.Reason, Label: label, PromptTok: u.PromptTok, OutTok: u.OutTok, GenTokS: u.GenTokS,
 			Raw: u.Raw, RawHtml: string(md.Pretty(u.Raw))})
 	}
+	d.Outcome = outcomeOf(w.Sensor, accepted, sev).lines
 	return d, nil
 }
 

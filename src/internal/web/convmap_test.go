@@ -21,7 +21,8 @@ func seedConversation(t *testing.T, st *store.Store) (string, int64) {
 		t.Fatal(err)
 	}
 	id, err := st.BeginWaking(ctx, store.Waking{RunID: run, Sensor: "disk", Started: time.Now(),
-		Prompt: "# Here's what was measured\n\n  C: has 8.1% free\n- one\n- two", Voice: "v3-household"})
+		Prompt: "You're the ghost." + store.PromptSeparator + "# Here's what was measured\n\n  C: has 8.1% free\n- one\n- two",
+		Voice:  "v3-household"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,25 +40,26 @@ func seedConversation(t *testing.T, st *store.Store) (string, int64) {
 	return run, id
 }
 
-func TestWakingMapAndMarkdown(t *testing.T) {
+func TestWakingPartsAndMarkdown(t *testing.T) {
 	s, st := newTestServer(t)
 	_, id := seedConversation(t, st)
 	var d WakingDetail
 	if err := json.Unmarshal(get(t, s, fmt.Sprintf("/api/v1/wakings/%d", id), context.Background()).Body.Bytes(), &d); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`<svg class="convmap"`, "refused: echo", "attempt 2 · t=0.35", "310 tok in"} {
-		if !strings.Contains(d.MapSvg, want) {
-			t.Errorf("waking map lacks %q", want)
-		}
+	if kinds(d.Parts) != "system task" || !d.Zombie {
+		t.Errorf("parts %s, zombie %t", kinds(d.Parts), d.Zombie)
 	}
-	if !strings.Contains(d.PromptHtml, "<h3>Here&#39;s what was measured</h3>") {
-		t.Errorf("rendered prompt lacks its heading: %s", d.PromptHtml)
+	if !strings.Contains(d.Parts[1].Html, "<h3>Here&#39;s what was measured</h3>") {
+		t.Errorf("rendered part lacks its heading: %s", d.Parts[1].Html)
 	}
 	// The answer's "field: value" lines render as a table. (The classic test
 	// matched `table.kv` in the page's own stylesheet, so it never checked this.)
 	if len(d.Utterances) != 2 || !strings.Contains(d.Utterances[1].RawHtml, `<table class="kv">`) {
 		t.Errorf("accepted answer not rendered as a table: %+v", d.Utterances)
+	}
+	if strings.Join(d.Outcome, " ") != "no finding kept" {
+		t.Errorf("outcome: %q", d.Outcome)
 	}
 }
 
@@ -69,7 +71,7 @@ func TestRunMap(t *testing.T) {
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &d) != nil {
 		t.Fatalf("run: %d %s", w.Code, w.Body.String())
 	}
-	for _, want := range []string{`<svg class="convmap"`, fmt.Sprintf(`href="/waking/%d"`, id), "echo → ok", "no letter"} {
+	for _, want := range []string{`<svg class="convmap"`, fmt.Sprintf(`href="/waking/%d"`, id), "echo → ok", "no letter", "zombie: no self given"} {
 		if !strings.Contains(d.MapSvg, want) {
 			t.Errorf("run map lacks %q", want)
 		}

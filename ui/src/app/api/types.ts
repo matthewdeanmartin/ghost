@@ -119,12 +119,13 @@ export interface WakingDetail {
   voice: string;
   attempts: number;
   prompt: string;
-  promptHtml: string;
   promptKb: number;
+  parts: PromptPart[];
+  zombie: boolean;
   grammar: string;
   severity: string;
   utterances: Utterance[];
-  mapSvg: string;
+  outcome: string[];
 }
 
 export interface Text {
@@ -205,6 +206,7 @@ export interface WakingSummary {
   id: number;
   sensor: string;
   attempts: number;
+  zombie: boolean;
 }
 
 export interface SeriesPoint {
@@ -225,6 +227,16 @@ export interface WakingRow {
   chain: string;
   retries: number;
   duration: string;
+  zombie: boolean;
+}
+
+export interface PromptPart {
+  kind: string;
+  title: string;
+  bytes: number;
+  text: string;
+  html: string;
+  stable: boolean;
 }
 
 export interface Utterance {
