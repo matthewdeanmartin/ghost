@@ -17,6 +17,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/quiet"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
@@ -137,5 +138,41 @@ finding: The drive says it is failing.`
 		if !strings.Contains(body, want) {
 			t.Errorf("letter lacks %q:\n%s", want, body)
 		}
+	}
+}
+
+type countingJob struct{ ran *int }
+
+func (j countingJob) Name() string  { return "counting" }
+func (j countingJob) Wakes() string { return "always" }
+func (j countingJob) Fresh(context.Context) (bool, string, error) {
+	return true, "always fresh", nil
+}
+func (j countingJob) Run(context.Context) (quiet.Result, error) {
+	*j.ran++
+	return quiet.Result{Job: "counting"}, nil
+}
+
+// A day with a finding is not calm, whether a rule or the model found it.
+func TestQuietJobsWaitForACalmDay(t *testing.T) {
+	var asked []string
+	g, _ := noteGhost(t, "note: n\ndiary: d", &asked)
+	ran := 0
+	g.Quiet = quiet.NewRegistry(countingJob{&ran})
+	g.Source = fixedSource{fixed{"disk", sensor.Reading{Severity: "warning", Interesting: true, Payload: sensor.DiskPayload{
+		Volumes: []sensor.Volume{{Mount: "Q:", TotalGB: 100, FreeGB: 9, FreePct: 9}}}}}}
+	if _, err := g.Run(context.Background(), "manual"); err != nil {
+		t.Fatal(err)
+	}
+	if ran != 0 {
+		t.Error("a quiet-time job ran on a day with a disk warning")
+	}
+	g.Source = fixedSource{fixed{"disk", sensor.Reading{Severity: "info", Payload: sensor.DiskPayload{
+		Volumes: []sensor.Volume{{Mount: "Q:", TotalGB: 100, FreeGB: 50, FreePct: 50}}}}}}
+	if _, err := g.Run(context.Background(), "manual"); err != nil {
+		t.Fatal(err)
+	}
+	if ran != 1 {
+		t.Errorf("on a calm day the job ran %d times", ran)
 	}
 }

@@ -26,9 +26,10 @@ import { SevClassPipe, ShortPipe, ShortTimePipe } from '../shared/pipes';
           @if (p.decision) { <span class="tag sev-info">{{ p.decision }}</span>}</td></tr>
       @if (p.sensor) {<tr><th>finding</th><td><span class="tag" [class]="p.severity | sevClass">{{ p.severity }}</span>
         <span class="mono">{{ p.sensor }}</span> · {{ p.finding }}</td></tr>}
-      <tr><th>rationale</th><td>{{ p.rationale }}</td></tr>
+      <tr><th>rationale</th><td style="white-space:pre-wrap">{{ p.rationale }}</td></tr>
       @if (p.params !== '{}') {<tr><th>params</th><td class="mono">{{ p.params }}</td></tr>}
       <tr><th>created</th><td class="dim">{{ p.createdAt | shortTime }}@if (p.expiresAt) { · expires {{ p.expiresAt | shortTime }}}</td></tr>
+      @if (p.doneAt) {<tr><th>done</th><td>{{ p.doneAt | shortTime }}: {{ p.doneNote }}</td></tr>} @else {
       <tr><th>decide</th><td>
         <button class="yes" [disabled]="busy() === p.id" (click)="decide(p, 'approved')">approve</button>
         <button class="no" [disabled]="busy() === p.id" (click)="decide(p, 'rejected')">reject</button>
@@ -37,7 +38,7 @@ import { SevClassPipe, ShortPipe, ShortTimePipe } from '../shared/pipes';
         <div class="dim" style="margin-top:6px;font-size:11px">decision carries hash
           <span class="mono">{{ p.rationaleHash | short: 12 }}</span>: if the rationale changes before you
           click, the approval is refused rather than attached to text you did not read</div>
-      </td></tr>
+      </td></tr>}
     </table>
   } @empty {<div class="empty">Nothing waiting. The ghost proposes things when a sensor crosses a
     threshold and the runbook offers an action.</div>}

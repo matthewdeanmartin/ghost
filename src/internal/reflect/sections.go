@@ -10,6 +10,7 @@ const (
 	HeadRecent     = "# Your recent days, most recent first"
 	HeadLedger     = "# The record (measured, not remembered)"
 	HeadToday      = "# Today"
+	HeadNotes      = "# Notes you left yourself"
 	HeadCarried    = "# What you carried forward last time"
 	HeadWeekDiary  = "# Your diary this week, oldest first"
 	HeadWeekRecord = "# The week's record (counted, not remembered)"

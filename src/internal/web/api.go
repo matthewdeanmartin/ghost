@@ -102,6 +102,8 @@ type Proposal struct {
 	Severity      string `json:"severity"`
 	Finding       string `json:"finding"`
 	RationaleHash string `json:"rationaleHash"`
+	DoneAt        string `json:"doneAt"`   // carried out or refused at execution
+	DoneNote      string `json:"doneNote"` // which, and why
 }
 
 // Shell is the strip on every page: what is in the shell right now, and which
@@ -291,6 +293,19 @@ type MemoryItem struct {
 type MemoryPage struct {
 	Memories []MemoryItem   `json:"memories"`
 	Counts   map[string]int `json:"counts"`
+	Notes    []NoteItem     `json:"notes"` // notes to self, open first (S19)
+}
+
+// NoteItem is a note the ghost left itself.
+type NoteItem struct {
+	ID        int64  `json:"id"`
+	WrittenAt string `json:"writtenAt"`
+	WrittenBy string `json:"writtenBy"`
+	WakingID  int64  `json:"wakingId"`
+	Body      string `json:"body"`
+	Shown     int    `json:"shown"`
+	PutAwayAt string `json:"putAwayAt"` // "" while open
+	Why       string `json:"why"`
 }
 
 type TaskState struct {
@@ -386,7 +401,8 @@ func toProposals(ps []store.Proposal) []Proposal {
 			Action: p.Action, Params: p.Params, Rationale: p.Rationale, CreatedAt: p.CreatedAt,
 			ExpiresAt: p.ExpiresAt, Decision: p.Decision, DecidedAt: p.DecidedAt, Note: p.Note,
 			Sensor: p.Sensor, Severity: p.Severity, Finding: p.FindingTxt,
-			RationaleHash: store.RationaleHash(p.Action, p.Params, p.Rationale)})
+			RationaleHash: store.RationaleHash(p.Action, p.Params, p.Rationale),
+			DoneAt:        p.DoneAt, DoneNote: p.DoneNote})
 	}
 	return out
 }
@@ -653,11 +669,26 @@ func (s *Server) v1Memory(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := MemoryPage{Memories: make([]MemoryItem, 0, len(ms)), Counts: map[string]int{}}
+	p := MemoryPage{Memories: make([]MemoryItem, 0, len(ms)), Counts: map[string]int{}, Notes: []NoteItem{}}
 	for _, m := range ms {
 		p.Memories = append(p.Memories, MemoryItem{When: stamp(m.When), Kind: m.Kind, What: m.What, Who: m.Who})
 		p.Counts[m.Kind]++
 	}
+	ns, err := s.Store.NotesToSelf(r.Context(), true, 200)
+	if err != nil {
+		return nil, err
+	}
+	var put []NoteItem
+	for _, n := range ns {
+		it := NoteItem{ID: n.ID, WrittenAt: n.WrittenAt, WrittenBy: n.WrittenBy, WakingID: n.WakingID,
+			Body: n.Body, Shown: n.ReadCount, PutAwayAt: n.DeletedAt, Why: n.DeletedWhy}
+		if it.PutAwayAt == "" {
+			p.Notes = append(p.Notes, it)
+		} else {
+			put = append(put, it)
+		}
+	}
+	p.Notes = append(p.Notes, put...)
 	return p, nil
 }
 

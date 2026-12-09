@@ -33,6 +33,9 @@ type Proposal struct {
 	Sensor     string
 	Severity   string
 	FindingTxt string
+	// DoneAt and DoneNote: the ghost carried it out, or refused at execution.
+	DoneAt   string
+	DoneNote string
 }
 
 // RationaleHash is what the approve button carries back.
@@ -94,7 +97,8 @@ func (s *Store) Proposals(ctx context.Context, pendingOnly bool, limit int) ([]P
 	  SELECT p.id, p.run_id, COALESCE(p.finding_id,0), p.kind, p.action, p.params,
 	         p.rationale, p.created_at, COALESCE(p.expires_at,''),
 	         COALESCE(a.decision,''), COALESCE(a.decided_at,''), COALESCE(a.note,''),
-	         COALESCE(f.sensor,''), COALESCE(f.severity,''), COALESCE(f.body,'')
+	         COALESCE(f.sensor,''), COALESCE(f.severity,''), COALESCE(f.body,''),
+	         COALESCE(p.done_at,''), COALESCE(p.done_note,'')
 	    FROM proposal p
 	    LEFT JOIN finding f ON f.id = p.finding_id
 	    LEFT JOIN approval a ON a.id = (
@@ -112,7 +116,7 @@ func (s *Store) Proposals(ctx context.Context, pendingOnly bool, limit int) ([]P
 		var p Proposal
 		if err := rows.Scan(&p.ID, &p.RunID, &p.FindingID, &p.Kind, &p.Action, &p.Params,
 			&p.Rationale, &p.CreatedAt, &p.ExpiresAt, &p.Decision, &p.DecidedAt, &p.Note,
-			&p.Sensor, &p.Severity, &p.FindingTxt); err != nil {
+			&p.Sensor, &p.Severity, &p.FindingTxt, &p.DoneAt, &p.DoneNote); err != nil {
 			return nil, err
 		}
 		out = append(out, p)
@@ -203,4 +207,49 @@ func (s *Store) InsertInferredLabel(ctx context.Context, findingID int64, matter
 		 SELECT ?, run_id, ?, ?, ?, 'inferred' FROM finding WHERE id = ?`,
 		findingID, m, note, nowUTC(), findingID)
 	return err
+}
+
+// ApprovedToDo returns proposals for one action whose latest decision is
+// approval and which have not been carried out. Expiry is NOT checked here:
+// the caller refuses an expired one and says so, so it is not silently left.
+func (s *Store) ApprovedToDo(ctx context.Context, action string) ([]Proposal, error) {
+	ps, err := s.Proposals(ctx, false, 500)
+	if err != nil {
+		return nil, err
+	}
+	done := map[int64]bool{}
+	rows, err := s.db.QueryContext(ctx, `SELECT id FROM proposal WHERE action = ? AND done_at IS NOT NULL`, action)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		done[id] = true
+	}
+	rows.Close()
+	var out []Proposal
+	for i := len(ps) - 1; i >= 0; i-- { // oldest first: amendments apply in order
+		if p := ps[i]; p.Action == action && p.Decision == "approved" && !done[p.ID] {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
+// MarkProposalDone records that an approved proposal was carried out, or
+// refused at execution time; note says which and why. Once only.
+func (s *Store) MarkProposalDone(ctx context.Context, id int64, note string) error {
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE proposal SET done_at = ?, done_note = ? WHERE id = ? AND done_at IS NULL`, nowUTC(), note, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return fmt.Errorf("proposal %d: already done or missing", id)
+	}
+	return nil
 }

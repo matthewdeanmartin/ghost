@@ -34,6 +34,10 @@ var added = []struct{ table, column, decl string }{
 	// S18: a finding concluded by a rule, not written by a model. model is
 	// empty on those; rule names the expertise that settled it.
 	{"finding", "rule", "TEXT"},
+	// S19: an approved proposal the ghost has carried out (or refused to,
+	// and why). Approval is the operator's decision; this is the act.
+	{"proposal", "done_at", "TEXT"},
+	{"proposal", "done_note", "TEXT"},
 }
 
 func migrate(db *sql.DB) error {

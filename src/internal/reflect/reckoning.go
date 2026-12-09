@@ -66,6 +66,7 @@ func ReckoningPrompt(self, digest string, entries []string, w Week) string {
 	b.WriteString("\n" + HeadWeekRecord + "\n\n")
 	b.WriteString(w.Table())
 	b.WriteString("\nWhat do you want to keep of this week?\n")
+	b.WriteString(`If the week taught you something that belongs in your charter, you may add one line "charter:" with a sentence to add to it. The operator decides.` + "\n")
 	return b.String()
 }
 
@@ -73,18 +74,37 @@ func ReckoningPrompt(self, digest string, entries []string, w Week) string {
 type Reckoning struct {
 	Note   string
 	Digest string
+	// Charter is an optional sentence the ghost asks to add to its charter
+	// (S19). It becomes a proposal; nothing changes without approval.
+	Charter string
 }
 
 // Bounds, checked and not told to the model (see MaxNote).
 const (
 	MaxReckonNote = 800
 	MaxDigest     = 1500
+	// MaxCharterLine matches charter.MaxAddition.
+	MaxCharterLine = 300
 )
 
 // ParseReckoning reads "note:" (one or more lines) then "digest:" (the rest,
 // which may run over several lines: the digest is the ghost's to shape).
 func ParseReckoning(raw string) (Reckoning, error) {
 	var r Reckoning
+	// The charter line may come anywhere; it is taken out first, so it can
+	// never become part of the digest that follows it.
+	var kept []string
+	for _, line := range strings.Split(raw, "\n") {
+		t := strings.TrimSpace(line)
+		if strings.HasPrefix(strings.ToLower(t), "charter:") {
+			if r.Charter == "" {
+				r.Charter = strings.TrimSpace(t[len("charter:"):])
+			}
+			continue
+		}
+		kept = append(kept, line)
+	}
+	raw = strings.Join(kept, "\n")
 	low := strings.ToLower(raw)
 	n := strings.Index(low, "note:")
 	d := strings.Index(low, "digest:")
@@ -110,13 +130,17 @@ func (r Reckoning) Validate(context string, entries []string) error {
 	if len(r.Digest) > MaxDigest {
 		return fmt.Errorf("digest is %d chars, over %d", len(r.Digest), MaxDigest)
 	}
+	if len(r.Charter) > MaxCharterLine {
+		return fmt.Errorf("charter line is %d chars, over %d", len(r.Charter), MaxCharterLine)
+	}
 	for _, e := range entries {
 		if e = strings.TrimSpace(strings.ReplaceAll(e, "\n", " ")); e != "" {
 			context = strings.ReplaceAll(context, e, "\x00")
 		}
 	}
 	week := strings.Join(entries, "\x00")
-	for _, p := range []struct{ name, text string }{{"note", r.Note}, {"digest", r.Digest}} {
+	// A charter line that copies the charter adds nothing to it.
+	for _, p := range []struct{ name, text string }{{"note", r.Note}, {"digest", r.Digest}, {"charter line", r.Charter}} {
 		if run := longestShared(p.text, context); len(run) >= 60 {
 			return fmt.Errorf("%s echoes %d characters of its own context: %q",
 				p.name, len(run), run[:min(60, len(run))])

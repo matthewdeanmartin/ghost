@@ -63,6 +63,17 @@ var allowlist = map[string]ActionSpec{
 		Implemented: true,
 	},
 
+	// --- the ghost's own files, on approval (S19)
+	"amend_charter": {
+		Summary:     "add one sentence the operator approved to buddha_nature.md",
+		Reversible:  true, // the old text is kept in the proposal, and it is the operator's file
+		Elevated:    false,
+		Implemented: true,
+		Note: "Proposed by the weekly reckoning, applied by Go on the next wake-up " +
+			"after approval, word for word. Refused if the charter changed since " +
+			"the proposal, so a hand edit is never overwritten. The ghost never " +
+			"rewrites its own charter: it may only ask to add to it.",
+	},
 	// --- operator only, permanently
 	"uninstall_application": {
 		Summary:      "remove an installed application",

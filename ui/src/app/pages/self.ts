@@ -82,6 +82,20 @@ export class DiaryPage {
   </table>
   @if (!m.memories.length) {<p class="note">Nothing remembered yet. Label a finding or decide a
     proposal and it appears here.</p>}
+  <h2>Notes to self</h2>
+  <p class="note">Messages the ghost leaves a later waking. <b>Not memories:</b> each is written to be
+    read and then put away, by the ghost when it has done its job or by Go after five showings or
+    a week. Put away is hidden from the ghost, never erased.</p>
+  @if (m.notes.length) {
+    <table><tr><th>#</th><th>written</th><th>note</th><th>shown</th><th>by</th><th>put away</th></tr>
+      @for (n of m.notes; track n.id) {<tr [class.dim]="n.putAwayAt">
+        <td class="mono">{{ n.id }}</td><td class="dim">{{ n.writtenAt | shortTime }}</td>
+        <td>{{ n.body }}</td><td>{{ n.shown }}</td>
+        <td>@if (n.wakingId) {<a [routerLink]="['/waking', n.wakingId]">{{ n.writtenBy }}</a>} @else {{{ n.writtenBy }}}</td>
+        <td>@if (n.putAwayAt) {{{ n.putAwayAt | shortTime }}: {{ n.why }}} @else {<span class="tag sev-info">open</span>}</td>
+      </tr>}
+    </table>
+  } @else {<p class="note">No notes yet. The reflection may leave one with a <code>to self:</code> line.</p>}
 }`,
 })
 export class MemoryPage {

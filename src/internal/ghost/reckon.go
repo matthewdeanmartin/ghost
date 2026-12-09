@@ -48,7 +48,7 @@ func (g *Ghost) Reckon(ctx context.Context, runID string) (string, error) {
 		return "", err
 	}
 
-	res, by, rerr := g.reckonWithModel(ctx, entries, week)
+	res, self, by, rerr := g.reckonWithModel(ctx, entries, week)
 	var parts []string
 	if rerr == nil {
 		var b strings.Builder
@@ -56,6 +56,14 @@ func (g *Ghost) Reckon(ctx context.Context, runID string) (string, error) {
 		writeByline(&b, by)
 		b.WriteString("\nWhat I'm carrying forward:\n\n" + res.Digest + "\n")
 		writeByline(&b, by)
+		if res.Charter != "" {
+			if id, err := g.proposeCharter(ctx, runID, self, res.Charter); err != nil {
+				g.logf("reckoning: charter proposal refused: %v", err)
+			} else {
+				fmt.Fprintf(&b, "\nI'd like to add this to my charter (proposal %d, on the approvals page):\n\n  %s\n", id, res.Charter)
+				writeByline(&b, by)
+			}
+		}
 		parts = append(parts, b.String())
 		if err := g.keepDigest(res.Digest, by); err != nil {
 			rerr = fmt.Errorf("digest not saved: %w", err)
@@ -116,13 +124,20 @@ func (g *Ghost) weekSoFar(ctx context.Context, since time.Time) (reflect.Week, [
 	return w, entries, nil
 }
 
-func (g *Ghost) reckonWithModel(ctx context.Context, entries []string, week reflect.Week) (reflect.Reckoning, Byline, error) {
+// reckonWithModel also returns the charter text the model was shown, which
+// a charter proposal is made against.
+func (g *Ghost) reckonWithModel(ctx context.Context, entries []string, week reflect.Week) (reflect.Reckoning, string, Byline, error) {
+	raw, err := os.ReadFile(g.Cfg.BuddhaPath())
+	if err != nil {
+		return reflect.Reckoning{}, "", Byline{}, fmt.Errorf("no charter: %w", err)
+	}
+	res, by, err := g.reckonPrompted(ctx, string(raw), entries, week)
+	return res, string(raw), by, err
+}
+
+func (g *Ghost) reckonPrompted(ctx context.Context, self string, entries []string, week reflect.Week) (reflect.Reckoning, Byline, error) {
 	var res reflect.Reckoning
 	var by Byline
-	self, err := os.ReadFile(g.Cfg.BuddhaPath())
-	if err != nil {
-		return res, by, fmt.Errorf("no charter: %w", err)
-	}
 	prev, err := os.ReadFile(g.digestPath())
 	if err != nil && !os.IsNotExist(err) {
 		return res, by, err
@@ -138,7 +153,7 @@ func (g *Ghost) reckonWithModel(ctx context.Context, entries []string, week refl
 	// part of the week, and the prompt says how many were left out.
 	kept := entries
 	for {
-		msgs[1].Content = reflect.ReckoningPrompt(string(self), string(prev), kept, week)
+		msgs[1].Content = reflect.ReckoningPrompt(self, string(prev), kept, week)
 		if dropped := len(entries) - len(kept); dropped > 0 {
 			msgs[1].Content += fmt.Sprintf("\n(%d earlier entries from this week didn't fit and are left out.)\n", dropped)
 		}

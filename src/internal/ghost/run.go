@@ -140,6 +140,12 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 
 	gap := g.observationGap(ctx, out.RunID)
 
+	// Approved charter amendments first, so today's reflection reads the
+	// charter as the operator approved it (S19). A replay never touches it.
+	if !g.IsSimulated() {
+		g.applyCharter(ctx)
+	}
+
 	// ---- sense
 	//
 	// Everything registered for this run's tiers is read and STORED. Only the
@@ -328,7 +334,12 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	// A calm day is the only time these run. On a day with real findings the
 	// operator has something to act on, and a home-lab suggestion stapled to
 	// a disk warning is a distraction from the thing that matters.
-	if len(readings) == 0 && g.Quiet != nil {
+	//
+	// "Calm" counts the rules' findings too. Before S18 every finding came
+	// from a model call, so no readings for the model meant a calm day; once
+	// rules settled the disk, a day with a disk warning looked calm and the
+	// inbox job ran beside it (canary, 2026-12-09).
+	if len(readings) == 0 && len(ruled) == 0 && g.Quiet != nil {
 		due, log := g.Quiet.Due(ctx)
 		for _, line := range log {
 			g.logf("quiet: %s", line)

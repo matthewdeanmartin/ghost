@@ -97,6 +97,8 @@ export interface Proposal {
   severity: string;
   finding: string;
   rationaleHash: string;
+  doneAt: string;
+  doneNote: string;
 }
 
 export interface SensorsPage {
@@ -151,6 +153,7 @@ export interface MailPage {
 export interface MemoryPage {
   memories: MemoryItem[];
   counts: Record<string, number>;
+  notes: NoteItem[];
 }
 
 export interface TasksPage {
@@ -282,6 +285,17 @@ export interface MemoryItem {
   kind: string;
   what: string;
   who: string;
+}
+
+export interface NoteItem {
+  id: number;
+  writtenAt: string;
+  writtenBy: string;
+  wakingId: number;
+  body: string;
+  shown: number;
+  putAwayAt: string;
+  why: string;
 }
 
 export interface TaskState {

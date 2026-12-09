@@ -41,11 +41,12 @@ func addsUp(t *testing.T, prompt string, ps []PromptPart) {
 // Built by the real builders, so a heading changed there is a failure here.
 func TestReflectionHasASelf(t *testing.T) {
 	user := reflect.Prompt(reflect.Past{Self: charter, Digest: "C: fills in autumn.",
-		Recent: []string{"Ghost (m, t=0.00): the disk fell."}, Ledger: []string{"2026-12-09 ok: 4 readings"}},
+		Recent: []string{"Ghost (m, t=0.00): the disk fell."}, Ledger: []string{"2026-12-09 ok: 4 readings"},
+		Notes: []reflect.Note{{ID: 3, When: "2026-12-09", Body: "check C:"}}},
 		reflect.Facts{Readings: 4, Worst: "info"})
 	prompt := reflect.SystemPrompt + store.PromptSeparator + user
 	ps := promptParts(prompt)
-	if got := kinds(ps); got != "system self memory memory record task" {
+	if got := kinds(ps); got != "system self memory memory record memory task" {
 		t.Fatalf("kinds: %s", got)
 	}
 	addsUp(t, prompt, ps)

@@ -83,6 +83,16 @@ type Past struct {
 	Digest  string   // the ghost's compaction of its older past
 	Recent  []string // recent diary entries, newest first
 	Ledger  []string // Go's deterministic record, newest first
+	// Notes are the open notes to self (S19), oldest first. Not memories:
+	// each was left to be read and then put away.
+	Notes []Note
+}
+
+// Note is one open note to self, by its record id.
+type Note struct {
+	ID   int64
+	When string // "2026-12-09"
+	Body string
 }
 
 // SystemPrompt is the reflection system prompt.
@@ -140,9 +150,27 @@ func Prompt(p Past, f Facts) string {
 		b.WriteString("\n")
 	}
 
+	// NOTES COME AFTER THE RECORD AND BEFORE TODAY: they are the most
+	// volatile of the past, written for exactly this moment.
+	if len(p.Notes) > 0 {
+		b.WriteString(HeadNotes + "\n\n")
+		for _, n := range p.Notes {
+			fmt.Fprintf(&b, "- #%d (%s) %s\n", n.ID, n.When, strings.ReplaceAll(strings.TrimSpace(n.Body), "\n", " "))
+		}
+		b.WriteString("\n")
+	}
+
 	b.WriteString(HeadToday + "\n\n")
 	b.WriteString(f.Table())
 	b.WriteString("\nWhat do these observations mean to you today? Leave a note and a diary entry.\n")
+	// The two optional lines are offered here, where the answer is asked
+	// for, rather than in the system prompt: the reflection's system prompt
+	// is shared with every waking's cached prefix, and these lines are only
+	// meaningful with today in view.
+	b.WriteString(`If a later waking should check on something, you may add a line "to self:".` + "\n")
+	if len(p.Notes) > 0 {
+		b.WriteString(`If one of your notes has done its job, add "done: #" with its number and why.` + "\n")
+	}
 
 	return b.String()
 }
@@ -253,6 +281,16 @@ func stripComments(s string) string {
 type Result struct {
 	Note  string
 	Diary string
+	// ToSelf is an optional note for a later waking (S19).
+	ToSelf string
+	// Done are notes the ghost puts away, by number, with why.
+	Done []Done
+}
+
+// Done is one "done: #n why" line.
+type Done struct {
+	ID  int64
+	Why string
 }
 
 // Parse reads the two labelled lines.
@@ -271,6 +309,12 @@ func Parse(out string) (Result, error) {
 			r.Note = strings.TrimSpace(t[len("note:"):])
 		case strings.HasPrefix(strings.ToLower(t), "diary:"):
 			r.Diary = strings.TrimSpace(t[len("diary:"):])
+		case strings.HasPrefix(strings.ToLower(t), "to self:"):
+			r.ToSelf = strings.TrimSpace(t[len("to self:"):])
+		case strings.HasPrefix(strings.ToLower(t), "done:"):
+			if d, ok := parseDone(t[len("done:"):]); ok {
+				r.Done = append(r.Done, d)
+			}
 		}
 	}
 	if r.Note == "" || r.Diary == "" {
@@ -279,14 +323,36 @@ func Parse(out string) (Result, error) {
 	return r, nil
 }
 
+// parseDone reads " #3 C: recovered". A line without a number is ignored:
+// the note is optional, and a malformed one must not cost the diary.
+func parseDone(s string) (Done, bool) {
+	s = strings.TrimSpace(s)
+	s = strings.TrimPrefix(s, "#")
+	i := 0
+	for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+		i++
+	}
+	if i == 0 || i > 12 {
+		return Done{}, false
+	}
+	var id int64
+	fmt.Sscan(s[:i], &id)
+	why := strings.TrimSpace(strings.TrimLeft(s[i:], " :,-"))
+	if why == "" {
+		why = "(no reason given)"
+	}
+	return Done{ID: id, Why: why}, true
+}
+
 // MaxNote and MaxDiary bound the prose.
 //
 // Checked rather than granted: the finding grammar taught that an upper bound
 // is read as a target, so these are NOT told to the model. The prompt asks for
 // "one or two sentences"; these catch the case where it does something else.
 const (
-	MaxNote  = 400
-	MaxDiary = 600
+	MaxNote   = 400
+	MaxDiary  = 600
+	MaxToSelf = 300
 )
 
 // Validate rejects prose that overruns or merely parrots the input.
@@ -310,6 +376,9 @@ func (r Result) Validate(context string, today []string) error {
 	if len(r.Diary) > MaxDiary {
 		return fmt.Errorf("diary is %d chars, over %d", len(r.Diary), MaxDiary)
 	}
+	if len(r.ToSelf) > MaxToSelf {
+		return fmt.Errorf("note to self is %d chars, over %d", len(r.ToSelf), MaxToSelf)
+	}
 	// The observations appear in the context too; take them out so a quote
 	// of one is judged by the quoting rule, not the context rule.
 	for _, l := range today {
@@ -318,7 +387,7 @@ func (r Result) Validate(context string, today []string) error {
 		}
 	}
 	obs := strings.Join(today, "\x00")
-	for _, p := range []struct{ name, text string }{{"note", r.Note}, {"diary", r.Diary}} {
+	for _, p := range []struct{ name, text string }{{"note", r.Note}, {"diary", r.Diary}, {"note to self", r.ToSelf}} {
 		if run := longestShared(p.text, context); len(run) >= 60 {
 			return fmt.Errorf("%s echoes %d characters of its own context: %q",
 				p.name, len(run), run[:min(60, len(run))])

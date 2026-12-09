@@ -40,3 +40,25 @@ func TestReckoningValidate(t *testing.T) {
 		t.Error("first reckoning not marked")
 	}
 }
+
+func TestReckoningMayAskToAmendTheCharter(t *testing.T) {
+	r, err := ParseReckoning("note: A week.\ncharter: I keep an eye on C: in autumn.\ndigest: C: fills.\nIt recovers.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Charter != "I keep an eye on C: in autumn." || r.Digest != "C: fills.\nIt recovers." || r.Note != "A week." {
+		t.Errorf("%+v", r)
+	}
+	// After the digest, it is still taken out of it.
+	r, _ = ParseReckoning("note: A week.\ndigest: C: fills.\ncharter: later line")
+	if r.Charter != "later line" || strings.Contains(r.Digest, "charter") {
+		t.Errorf("%+v", r)
+	}
+	if !strings.Contains(ReckoningPrompt("me", "", nil, Week{}), `"charter:"`) {
+		t.Error("the prompt does not offer the charter line")
+	}
+	long := Reckoning{Note: "n", Digest: "d", Charter: strings.Repeat("x", MaxCharterLine+1)}
+	if long.Validate("", nil) == nil {
+		t.Error("an overlong charter line was accepted")
+	}
+}

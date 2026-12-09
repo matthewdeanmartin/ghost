@@ -6,10 +6,12 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
+	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
 // A single append happens before the mail gate. Simulations keep their own
@@ -32,12 +34,24 @@ func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts)
 	var note string
 	var by Byline
 	if g.Cfg.Reflection.Enabled {
-		answer, ab, err := g.reflectDay(ctx, journal, facts)
+		// Notes to self belong to the live ghost: a replayed fixture neither
+		// reads nor writes them, as it does not read the digest.
+		var shown []store.NoteToSelf
+		if !g.IsSimulated() {
+			var err error
+			if shown, err = g.retireNotes(ctx, time.Now()); err != nil {
+				g.logf("notes to self unavailable: %v", err)
+			}
+		}
+		answer, ab, err := g.reflectDay(ctx, journal, facts, shown)
 		if err != nil {
 			g.logf("reflection unavailable: %v", err)
 		} else {
 			entry = "Ghost (" + ab.Short() + "): " + answer.Diary
 			note, by = answer.Note, ab
+			if !g.IsSimulated() {
+				g.keepNotes(ctx, out.RunID, ab, shown, answer)
+			}
 		}
 	}
 	if err := journal.Append(diary.Entry{Body: entry}); err != nil {
@@ -46,7 +60,7 @@ func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts)
 	return note, by, nil
 }
 
-func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts reflect.Facts) (reflect.Result, Byline, error) {
+func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts reflect.Facts, notes []store.NoteToSelf) (reflect.Result, Byline, error) {
 	var answer reflect.Result
 	var by Byline
 	self, err := os.ReadFile(g.Cfg.BuddhaPath())
@@ -56,7 +70,7 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 	if strings.TrimSpace(string(self)) == "" {
 		return answer, by, fmt.Errorf("empty charter")
 	}
-	past := reflect.Past{Self: string(self)}
+	past := reflect.Past{Self: string(self), Notes: asPromptNotes(notes)}
 	if !g.IsSimulated() {
 		digest, err := os.ReadFile(filepath.Join(g.Cfg.StateDir, "digest.md"))
 		if err != nil && !os.IsNotExist(err) {
