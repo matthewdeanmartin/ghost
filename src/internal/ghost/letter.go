@@ -50,12 +50,37 @@ func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string
 		what = "all clear"
 	}
 	subject := fmt.Sprintf("[ghost] %s - %s", worst, what)
+	// WATERMARK. A letter built from a fixture must never be mistakable for
+	// an observation. The tag goes in the SUBJECT, where the operator sees
+	// it before opening anything, and the manifest goes in the body.
+	if g.IsSimulated() {
+		tag := "sim"
+		if g.Simulated.IsSynthetic() {
+			// A synthetic contains hand-edited values. Say so louder.
+			tag = "sim/SYNTHETIC"
+		}
+		subject = fmt.Sprintf("[ghost][%s:%s] %s - %s", tag, g.Simulated.Name, worst, what)
+	}
 
 	var body strings.Builder
 	body.WriteString(strings.Join(parts, "\n"))
 	if gap > 36*time.Hour {
 		fmt.Fprintf(&body, "\nObservation gap: nothing was recorded for the previous %.0f hours.\n",
 			gap.Hours())
+	}
+	if g.IsSimulated() {
+		body.WriteString("\n" + strings.Repeat("=", 60) + "\n")
+		body.WriteString("THIS IS A REPLAY, NOT AN OBSERVATION.\n")
+		fmt.Fprintf(&body, "fixture: %s (%s, recorded %s)\n",
+			g.Simulated.Name, g.Simulated.Source, g.Simulated.RecordedAt)
+		if g.Simulated.Note != "" {
+			fmt.Fprintf(&body, "note: %s\n", g.Simulated.Note)
+		}
+		for _, e := range g.Simulated.Edits {
+			fmt.Fprintf(&body, "HAND-EDITED %s.%s: %v -> %v (%s)\n",
+				e.Sensor, e.Path, e.From, e.To, e.Why)
+		}
+		body.WriteString(strings.Repeat("=", 60) + "\n")
 	}
 	body.WriteString("\n" + strings.Repeat("-", 60) + "\n")
 	body.WriteString("Raw measurements, so you can check the above:\n\n")

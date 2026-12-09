@@ -64,6 +64,13 @@ CREATE TABLE IF NOT EXISTS finding (
   -- models/FINDINGS.md section 5.1 -- this distinction rescued the chosen model
   -- from a false verdict, so it is recorded rather than inferred.
   voided      INTEGER NOT NULL DEFAULT 0,
+  -- The stance Go computed, and the runbook response the model chose.
+  --
+  -- These are IDENTIFIERS, not prose, and that is the point: "which stance
+  -- fired and which response was picked" is a pair you can compute statistics
+  -- over. A letter is prose. internal/signal needs the former.
+  stance      TEXT,
+  response    TEXT,
   created_at  TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS finding_run ON finding(run_id);
@@ -129,6 +136,36 @@ CREATE TABLE IF NOT EXISTS execution (
   detail      TEXT
 );
 
+-- ---------------------------------------------------------------- labels
+
+-- The operator's verdict on whether a finding was worth sending.
+--
+-- THIS IS THE GROUND TRUTH for internal/signal. The ghost cannot grade itself:
+-- a system that labels its own output measures its consistency, not its
+-- correctness. So the label comes from a human, and S5's approve/reject flow is
+-- where it comes from -- a rejection IS a labelled false positive, collected
+-- from a decision the operator was already making.
+--
+-- Append-only. A change of mind is a new row, because how an opinion moved is
+-- itself data.
+CREATE TABLE IF NOT EXISTS label (
+  id          INTEGER PRIMARY KEY,
+  finding_id  INTEGER REFERENCES finding(id),
+  run_id      TEXT NOT NULL,
+  -- mattered: did this period genuinely need attention?
+  --   1 = yes, worth telling me
+  --   0 = no, this was noise
+  mattered    INTEGER NOT NULL CHECK (mattered IN (0,1)),
+  note        TEXT,
+  labelled_at TEXT NOT NULL,
+  -- Who decided. 'operator' is the only trustworthy value; 'inferred' exists
+  -- so that an automatically-derived label can never be mistaken for a human
+  -- one when the statistics are computed.
+  labelled_by TEXT NOT NULL DEFAULT 'operator'
+                CHECK (labelled_by IN ('operator','inferred'))
+);
+CREATE INDEX IF NOT EXISTS label_finding ON label(finding_id);
+
 -- ---------------------------------------------------------------- guards
 -- The observation record is append-only. These fire on UPDATE and DELETE, so
 -- the ghost's own INSERTs are unaffected.
@@ -147,6 +184,11 @@ CREATE TRIGGER IF NOT EXISTS letter_no_update BEFORE UPDATE ON letter
 BEGIN SELECT RAISE(ABORT, 'letter is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS letter_no_delete BEFORE DELETE ON letter
 BEGIN SELECT RAISE(ABORT, 'letter is append-only'); END;
+
+CREATE TRIGGER IF NOT EXISTS label_no_update BEFORE UPDATE ON label
+BEGIN SELECT RAISE(ABORT, 'label is append-only; record a new label'); END;
+CREATE TRIGGER IF NOT EXISTS label_no_delete BEFORE DELETE ON label
+BEGIN SELECT RAISE(ABORT, 'label is append-only'); END;
 
 CREATE TRIGGER IF NOT EXISTS approval_no_update BEFORE UPDATE ON approval
 BEGIN SELECT RAISE(ABORT, 'approval is append-only; record a new decision'); END;

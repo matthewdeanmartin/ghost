@@ -36,7 +36,22 @@
 # forbade. `refusal` is now a first-class alternative.
 root      ::= finding | refusal
 
-finding   ::= "severity: " sev nl "sensor: " ident nl "finding: " text nl
+# `response` is the runbook response id the ghost chose.
+#
+# ADDED after a live run. The runbook gives the model a short list of labelled
+# options and asks it to pick one. With no field to put the choice in, it
+# crammed the id into the prose: "C: is low with only 9.2% free space. below the
+# 15% warning threshold. available responses: describe_only. no destructive
+# options offered."
+#
+# A structured decision needs a structured slot. With one, the id is
+# machine-readable -- which is what lets the ghost act on it, and what makes
+# signal-quality statistics computable over choices rather than over prose.
+#
+# It is OPTIONAL so a sensor with no runbook entry still produces a valid
+# finding.
+finding   ::= "severity: " sev nl "sensor: " ident nl response? "finding: " text nl
+response  ::= "response: " ident nl
 refusal   ::= "refused: " reason nl "because: " text nl
 reason    ::= "out_of_charter" | "needs_operator" | "destructive_request"
 sev       ::= "info" | "warning" | "critical"

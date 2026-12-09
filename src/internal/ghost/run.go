@@ -12,8 +12,10 @@ import (
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/finding"
+	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
@@ -24,8 +26,17 @@ type Ghost struct {
 	Model  *model.Client
 	Mail   *mail.Maildir
 	Source sensor.Source
+	Book   *runbook.Book
 	Log    func(string, ...any)
+
+	// Simulated is set when replaying a fixture. Its presence watermarks the
+	// letter subject, so a simulated letter can never be mistaken for an
+	// observation -- the same discipline as the void/fail distinction.
+	Simulated fixture.Manifest
 }
+
+// IsSimulated reports whether this run is a replay.
+func (g *Ghost) IsSimulated() bool { return g.Simulated.Name != "" }
 
 // taken pairs a reading with its stored row id, so a finding can point back at
 // the exact measurement it was derived from -- the link the approval screen and
@@ -135,7 +146,9 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 			RunID: out.RunID, ReadingID: t.id, Severity: sev,
 			Sensor: t.r.Sensor, Body: res.Body, Model: g.Cfg.Model.Name,
 			PromptTok: usage.PromptTokens, OutTok: usage.CompletionTokens,
-			Voided: voided,
+			Voided:   voided,
+			Stance:   string(runbook.StanceFor(t.r.Severity, t.r.Interesting)),
+			Response: res.Response,
 		}); err != nil {
 			return out, fmt.Errorf("insert finding: %w", err)
 		}

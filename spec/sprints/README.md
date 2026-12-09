@@ -54,3 +54,28 @@ who has not read the rest of this conversation.
 S1 is first because it is a thin vertical slice: it proves the spine — sensor →
 store → model → grammar → letter — before anything gets built wide. Everything
 after it plugs into interfaces S1 defines.
+| [S6](S6-signal-quality.md) | Signal quality -- is the alerting worth receiving? | partly built |
+| [S7](S7-the-other-99-percent.md) | The other 99% -- suggestions on calm days | planned |
+
+## Two sprints that came from one observation
+
+S6 and S7 both exist because of a single remark: the ghost is a classifier with
+a ~1% positive rate that nobody designed as one.
+
+**S6** takes that literally. If it is a classifier, evaluate it like one -- and
+at a 1% base rate most familiar statistics break, with accuracy breaking worst
+(a ghost that never speaks scores 99%). It is **distinct from ghostbench**:
+ghostbench asks whether a model can read a document, S6 asks whether the
+alerting deserves an interruption. A good model on a bad threshold produces
+beautifully worded noise and ghostbench would score it 9/10 throughout.
+
+**S7** takes the other half. If 99% of periods are calm, the calm path is the
+main path. And the calm question -- "which of these suggestions fits?" -- is a
+*discrimination among labelled options*, which this model class does well, as
+against "is 50% bad?", which it does badly. On the first live run with the
+runbook wired in, the model chose `describe_only`, `mention`, `mention_reboot`
+and `list_upgrades`: all four correct, in the same run where it got the numeric
+severity wrong and Go had to overrule it.
+
+That is the whole architectural argument in one data point. **Go does the
+arithmetic and picks the stance; the model reads the runbook and picks an id.**

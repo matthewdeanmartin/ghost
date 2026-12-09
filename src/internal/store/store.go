@@ -134,6 +134,8 @@ type Finding struct {
 	OutTok    int
 	GenTokS   float64
 	Voided    bool
+	Stance    string
+	Response  string
 }
 
 func (s *Store) InsertFinding(ctx context.Context, f Finding) (int64, error) {
@@ -144,10 +146,10 @@ func (s *Store) InsertFinding(ctx context.Context, f Finding) (int64, error) {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO finding
 		   (run_id, reading_id, severity, sensor, body, model,
-		    prompt_tok, out_tok, gen_tok_s, voided, created_at)
-		 VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+		    prompt_tok, out_tok, gen_tok_s, voided, stance, response, created_at)
+		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		f.RunID, f.ReadingID, f.Severity, f.Sensor, f.Body, f.Model,
-		f.PromptTok, f.OutTok, f.GenTokS, voided, nowUTC())
+		f.PromptTok, f.OutTok, f.GenTokS, voided, f.Stance, f.Response, nowUTC())
 	if err != nil {
 		return 0, err
 	}
@@ -290,4 +292,82 @@ func (s *Store) RunsToday(ctx context.Context) (int, error) {
 		`SELECT COUNT(*) FROM run WHERE trigger='schedule' AND started_at >= ?`,
 		midnight).Scan(&n)
 	return n, err
+}
+
+// ---------------------------------------------------------------- labels
+
+// LabelledOutcome is one finding paired with the operator's verdict.
+type LabelledOutcome struct {
+	FindingID  int64
+	RunID      string
+	Sensor     string
+	Alerted    bool
+	Mattered   bool
+	ByOperator bool
+}
+
+// InsertLabel records the operator's verdict on a finding. Append-only: a
+// change of mind is a new row, because how an opinion moved is itself data.
+func (s *Store) InsertLabel(ctx context.Context, findingID int64, mattered bool, note string) error {
+	m := 0
+	if mattered {
+		m = 1
+	}
+	var exists int
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM finding WHERE id=?`, findingID).Scan(&exists); err != nil {
+		return err
+	}
+	if exists == 0 {
+		return fmt.Errorf("no finding with id %d", findingID)
+	}
+	_, err := s.db.ExecContext(ctx,
+		`INSERT INTO label (finding_id, run_id, mattered, note, labelled_at, labelled_by)
+		 SELECT ?, run_id, ?, ?, ?, 'operator' FROM finding WHERE id=?`,
+		findingID, m, note, nowUTC(), findingID)
+	return err
+}
+
+// LabelledOutcomes returns findings with their most recent label.
+//
+// A finding with NO label is excluded entirely rather than assumed benign.
+// Guessing a label would manufacture the ground truth the statistics depend on,
+// and an underpowered honest sample beats a large invented one.
+func (s *Store) LabelledOutcomes(ctx context.Context, days int) ([]LabelledOutcome, int, int, error) {
+	rows, err := s.db.QueryContext(ctx, `
+	  SELECT f.id, f.run_id, f.sensor, f.severity, l.mattered, l.labelled_by
+	    FROM finding f
+	    JOIN label l ON l.id = (
+	          SELECT id FROM label WHERE finding_id = f.id
+	           ORDER BY labelled_at DESC, id DESC LIMIT 1)
+	    JOIN run r ON r.run_id = f.run_id
+	   WHERE r.trigger <> 'sim'
+	     AND f.created_at >= datetime('now', ?)
+	   ORDER BY f.id`, fmt.Sprintf("-%d days", days))
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	defer rows.Close()
+	var out []LabelledOutcome
+	var nOp, nInf int
+	for rows.Next() {
+		var o LabelledOutcome
+		var severity, by string
+		var mattered int
+		if err := rows.Scan(&o.FindingID, &o.RunID, &o.Sensor, &severity, &mattered, &by); err != nil {
+			return nil, 0, 0, err
+		}
+		// "Alerted" means the ghost said something above calm. A finding at
+		// info severity was recorded but is not an interruption.
+		o.Alerted = severity == "warning" || severity == "critical"
+		o.Mattered = mattered == 1
+		o.ByOperator = by == "operator"
+		if o.ByOperator {
+			nOp++
+		} else {
+			nInf++
+		}
+		out = append(out, o)
+	}
+	return out, nOp, nInf, rows.Err()
 }

@@ -19,5 +19,9 @@
     "ignore_volumes": {
       "D:": "dead space left by a Linux repartition that did not complete; no recognized filesystem, and that is permanent. Not a fault to report."
     }
+  },
+  "signal": {
+    "cost_of_missed_problem": 100.0,
+    "cost_of_false_alarm": 1.0
   }
 }

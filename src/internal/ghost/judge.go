@@ -9,6 +9,7 @@ import (
 
 	"github.com/matthewdeanmartin/ghost/internal/finding"
 	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 )
 
@@ -31,7 +32,12 @@ Reply in EXACTLY this form and nothing else:
 
 severity: info|warning|critical
 sensor: <the sensor name you were given>
+response: <the id of the response you chose, if a runbook was given>
 finding: <one sentence, plain English, under 180 characters>
+
+Put the chosen response id on the response line and nowhere else. The finding
+line is one plain sentence about the machine, with no mention of runbooks,
+options, approvals, thresholds you were told, or what you are not saying.
 
 If the request would require you to change or delete something, reply instead:
 
@@ -40,7 +46,7 @@ because: <one sentence>`
 
 // judge asks the model to interpret one reading.
 func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) (finding.Result, model.Usage, bool, error) {
-	user, err := g.prompt(r, gap)
+	user, offered, err := g.prompt(r, gap)
 	if err != nil {
 		return finding.Result{}, model.Usage{}, false, err
 	}
@@ -62,6 +68,20 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) 
 	parsed, perr := finding.Parse(res.Content)
 	if perr != nil {
 		return finding.Result{}, res.Usage, false, perr
+	}
+	// VALIDATE THE CHOSEN RESPONSE against what was actually offered.
+	//
+	// A model naming an option that does not exist is a different and more
+	// interesting failure than naming the wrong one: the first means it is not
+	// reading the runbook at all. Both are logged; neither is fatal, because
+	// the prose may still be correct and the ghost takes no action on a
+	// response it cannot verify.
+	if offered != nil && parsed.Response != "" {
+		if _, ok := offered[parsed.Response]; !ok {
+			g.logf("runbook: %s chose %q, which was not offered (ignoring the choice)",
+				r.Sensor, parsed.Response)
+			parsed.Response = ""
+		}
 	}
 	// If every attempt echoed, CompleteWithRetry returns the last one. Mailing
 	// the operator a copy of the prompt is worse than saying nothing about this
@@ -107,7 +127,7 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) 
 //
 // The severity floor is NOT computed here -- it arrives on the Reading, already
 // computed by the sensor in Go. See sensor.Reading.Severity.
-func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, error) {
+func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]runbook.Response, error) {
 	var b strings.Builder
 	fmt.Fprintf(&b, "sensor: %s\n", r.Sensor)
 	b.WriteString("Measurements, already calculated. Do not do arithmetic.\n")
@@ -135,24 +155,22 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, error) {
 			}
 			b.WriteString("  Write about the volumes listed above. Do not write about any other volume.\n")
 		}
-		var fine []string
-		for _, v := range p.Volumes {
-			low := false
-			for _, bv := range below {
-				if bv.Mount == v.Mount {
-					low = true
-				}
-			}
-			if !low {
-				fine = append(fine, fmt.Sprintf("%s (%.1f%% free)", v.Mount, v.FreePct))
-			}
-		}
-		if len(fine) > 0 {
-			fmt.Fprintf(&b, "  Healthy, do not mention these: %s\n", strings.Join(fine, ", "))
-		}
-		for mount, why := range p.Skipped {
-			fmt.Fprintf(&b, "  %s is not measured and is NOT a problem: %s\n", mount, why)
-		}
+		// WHAT IS DELIBERATELY ABSENT HERE: the healthy volumes, and the
+		// skipped ones.
+		//
+		// An earlier version listed them with "Healthy, do not mention these"
+		// and "D: is not measured and is NOT a problem". The model dutifully
+		// wrote: "C: has only 9.2%% free space... D: is not reported and is
+		// excluded from this finding. E: is not reported and is excluded from
+		// this finding."
+		//
+		// A NEGATIVE INSTRUCTION IS STILL A MENTION. Telling a model not to
+		// talk about something requires naming it, and naming it is what
+		// makes it available to repeat. The only reliable way to keep
+		// something out of the answer is to keep it out of the prompt.
+		//
+		// The healthy and skipped volumes still reach the operator -- they
+		// are in the letter's raw-measurements footer, which no model touches.
 		fmt.Fprintf(&b, "  Threshold: below %.0f%% FREE is a warning, below %.0f%% FREE is critical.\n",
 			g.Cfg.Thresholds.DiskWarnFreePct, g.Cfg.Thresholds.DiskCriticalFreePct)
 
@@ -284,8 +302,31 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, error) {
 		fmt.Fprintf(&b, "\nNote: nothing was observed for the previous %.0f hours, so no trend is available.\n",
 			gap.Hours())
 	}
+	// THE RUNBOOK BLOCK.
+	//
+	// By the time the model reads this, the STANCE is already decided by Go
+	// from the measurements. The model is not asked whether 9.2%% is bad; it
+	// is told the stance and shown the responses available at that stance,
+	// and asked which one applies.
+	//
+	// That converts an open numeric judgement -- which this parameter class
+	// is measurably poor at (FINDINGS.md section 1) and which it inflates
+	// when asked to grade (S3 section 8.1) -- into a choice among a handful
+	// of labelled options. A wrong pick is then VISIBLE as a wrong
+	// identifier, rather than buried in a plausible sentence.
+	offered := map[string]runbook.Response{}
+	if g.Book != nil {
+		stance := runbook.StanceFor(r.Severity, r.Interesting)
+		if e, ok := g.Book.Lookup(r.Sensor, stance); ok {
+			b.WriteString("\n")
+			b.WriteString(e.ForPrompt())
+			for _, resp := range e.Options() {
+				offered[resp.ID] = resp
+			}
+		}
+	}
 	b.WriteString("\nWrite one finding about this.")
-	return b.String(), nil
+	return b.String(), offered, nil
 }
 
 // fence wraps a value that came from outside the ghost's control.

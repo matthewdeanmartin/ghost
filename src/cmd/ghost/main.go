@@ -18,12 +18,15 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
+	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/ghost"
 	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/runlock"
 	"github.com/matthewdeanmartin/ghost/internal/runlog"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
@@ -49,7 +52,11 @@ func usage() {
   ghost probe --all         run every sensor, print JSON, store nothing
   ghost doctor              check everything a run depends on
   ghost letters [--last N]  recent letters from the store
-  ghost schedule <install|status|remove>
+  ghost schedule <install|status|remove|xml>
+  ghost fixtures <list|record NAME|scrub NAME|show NAME>
+  ghost runbook check        validate the runbook and print the action allowlist
+  ghost signal report        is the alerting any good? (not ghostbench)
+  ghost signal label ID yes|no   label a finding as worth sending, or noise
 
 Config: config.json (committed) + config.local.json (gitignored).
 Env:    GHOST_OWNER, GHOST_STATE, GHOST_MODEL_URL
@@ -85,6 +92,12 @@ func run() int {
 		return cmdLetters(ctx, cfg)
 	case "schedule":
 		return cmdSchedule(cfg)
+	case "fixtures":
+		return cmdFixtures(ctx, cfg)
+	case "runbook":
+		return cmdRunbook(cfg)
+	case "signal":
+		return cmdSignal(ctx, cfg)
 	case "-h", "--help", "help":
 		usage()
 		return exitOK
@@ -112,6 +125,7 @@ func configDir() string {
 func cmdRun(ctx context.Context, cfg *config.Config) int {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	once := fs.Bool("once", false, "manual run: all tiers, trigger=manual")
+	fixName := fs.String("fixtures", "", "replay a recorded fixture instead of reading the machine")
 	fs.Parse(os.Args[2:])
 
 	lock, err := runlock.Acquire(cfg.RunDir())
@@ -136,6 +150,21 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	trigger := "schedule"
 	if *once {
 		trigger = "manual"
+	}
+	// THE ONLY DIFFERENCE between a simulated run and a real one: which Source
+	// was constructed. Everything downstream is identical code -- model call,
+	// grammar, validators, store, Maildir write. If a simulated run took a
+	// different branch anywhere else, it would be testing the wrong program.
+	if *fixName != "" {
+		d, err := fixture.Load(filepath.Join(fixturesDir(cfg), *fixName))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return exitConfig
+		}
+		g.Source = fixture.NewSource(d)
+		g.Simulated = d.Manifest
+		trigger = "sim"
+		fmt.Printf("REPLAYING fixture %q (%s)\n", d.Manifest.Name, d.Manifest.Source)
 	}
 	out, err := g.Run(ctx, trigger)
 	fmt.Printf("run %s: %d readings, %d findings, %d letters",
@@ -244,8 +273,17 @@ func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
 		st.Close()
 		return nil, nil, err
 	}
+	book, err := runbook.Load(cfg.RunbookPath)
+	if err != nil {
+		// A bad runbook is a MISCONFIGURATION, not a reason to run blind: the
+		// runbook is what keeps the model choosing from a list instead of
+		// improvising. Fail loudly at startup.
+		lg.Close()
+		st.Close()
+		return nil, nil, err
+	}
 	g := &ghost.Ghost{
-		Cfg: cfg, Store: st, Model: mc,
+		Cfg: cfg, Store: st, Model: mc, Book: book,
 		Mail:   newMaildir(cfg),
 		Source: sensor.Live(),
 		Log:    lg.Logf,
@@ -287,4 +325,48 @@ func diskHistory(st *store.Store) func(context.Context, int) ([]sensor.DiskSampl
 		}
 		return out, nil
 	}
+}
+
+// cmdRunbook validates the runbook and prints what the ghost may actually do.
+//
+// Worth running after any runbook edit: the ACTION ALLOWLIST is compiled in, so
+// a runbook can name an action it is not permitted to use, and that must fail
+// here rather than silently do nothing at 3am.
+func cmdRunbook(cfg *config.Config) int {
+	b, err := runbook.Load(cfg.RunbookPath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return exitConfig
+	}
+	_ = b
+	fmt.Println("runbook: valid")
+	fmt.Println()
+	fmt.Println("action allowlist -- the ghost's ENTIRE repertoire:")
+	ids := runbook.ActionIDs()
+	names := make([]string, 0, len(ids))
+	for id := range ids {
+		names = append(names, id)
+	}
+	sort.Strings(names)
+	for _, id := range names {
+		spec := ids[id]
+		mayDo, whyNot := runbook.MayGhostPerform(id)
+		mayAuto, _ := runbook.MayBeAutonomous(id)
+		verdict := "PROPOSE ONLY"
+		switch {
+		case mayAuto:
+			verdict = "autonomous"
+		case mayDo:
+			verdict = "ghost may do when approved"
+		case spec.OperatorOnly:
+			verdict = "OPERATOR ONLY, permanently"
+		case !spec.Implemented:
+			verdict = "not implemented yet"
+		}
+		fmt.Printf("  %-28s %-26s %s\n", id, verdict, spec.Summary)
+		if !mayDo && whyNot != "" && spec.OperatorOnly {
+			fmt.Printf("  %-28s   why: %s\n", "", whyNot)
+		}
+	}
+	return exitOK
 }

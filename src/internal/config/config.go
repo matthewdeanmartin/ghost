@@ -48,6 +48,18 @@ type Config struct {
 	} `json:"known"`
 
 	// Local settings. Never commit values for these.
+	// RunbookPath overrides the built-in runbook. The ACTION ALLOWLIST stays
+	// compiled in: an edited runbook cannot grant a power.
+	RunbookPath string `json:"runbook_path"`
+
+	// Signal is the operator's judgement about what alerting mistakes cost.
+	// There is no defensible default, so these stay zero until set and the
+	// signal report says so rather than guessing.
+	Signal struct {
+		CostOfMissedProblem float64 `json:"cost_of_missed_problem"`
+		CostOfFalseAlarm    float64 `json:"cost_of_false_alarm"`
+	} `json:"signal"`
+
 	Owner    string `json:"owner"`     // mail address; $GHOST_OWNER
 	LabDir   string `json:"lab_dir"`   // where the compose stacks live
 	StateDir string `json:"state_dir"` // $GHOST_STATE

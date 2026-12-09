@@ -1,0 +1,142 @@
+{
+  "_comment": [
+    "The runbook. Go decides the STANCE from measurements; this file says what",
+    "each stance MEANS and which responses exist. The model reads one entry and",
+    "picks one response id.",
+    "",
+    "`means` is shown to the model. Write it as a DESCRIPTION, never as an",
+    "instruction: instruction-shaped text in a prompt is text the model may",
+    "echo back as its finding (see spec/sprints/S3-tools.md section 8.3).",
+    "",
+    "An `action` must be in the compiled-in allowlist in actions.go. This file",
+    "cannot grant the ghost a power it does not already have."
+  ],
+  "entries": [
+    {
+      "sensor": "*",
+      "stance": "calm",
+      "means": "nothing crossed a threshold. this is the ordinary state of the machine, roughly 99 days in 100.",
+      "responses": [
+        {"id": "note_quiet", "kind": "say", "describe": "state briefly that this sensor read clean", "reversible": true},
+        {"id": "suggest_use", "kind": "propose", "action": "suggest_lab_use", "describe": "point out something the machine or lab could be doing and is not", "reversible": true}
+      ]
+    },
+    {
+      "sensor": "*",
+      "stance": "notice",
+      "means": "something changed but no threshold was crossed. worth one sentence, not worth acting on.",
+      "responses": [
+        {"id": "mention", "kind": "say", "describe": "describe what changed in one sentence", "reversible": true}
+      ]
+    },
+    {
+      "sensor": "*",
+      "stance": "act",
+      "means": "a threshold was crossed. a response exists and the situation is not an emergency.",
+      "responses": [
+        {"id": "describe_only", "kind": "say", "describe": "describe what crossed the threshold, without proposing anything", "reversible": true}
+      ]
+    },
+    {
+      "sensor": "*",
+      "stance": "escalate",
+      "means": "a critical threshold was crossed. the operator needs to know now and the ghost should not improvise.",
+      "responses": [
+        {"id": "call_operator", "kind": "say", "describe": "state the problem plainly and say that it needs the operator", "reversible": true}
+      ]
+    },
+
+    {
+      "sensor": "disk",
+      "stance": "act",
+      "means": "a volume is below the free-space warning threshold. it is low, not full. there is time.",
+      "responses": [
+        {"id": "describe_only", "kind": "say", "describe": "name the volume and how little is free", "reversible": true},
+        {"id": "prune_docker", "kind": "propose", "action": "docker_prune_build_cache", "describe": "clear docker build cache, which is derived data and costs only rebuild time", "reversible": true},
+        {"id": "offer_temp_clean", "kind": "propose", "action": "clear_temp_older_than_30d", "describe": "delete user temp files older than thirty days", "reversible": false},
+        {"id": "offer_bin_empty", "kind": "propose", "action": "empty_recycle_bin", "describe": "empty the recycle bin", "reversible": false}
+      ]
+    },
+    {
+      "sensor": "disk",
+      "stance": "escalate",
+      "means": "a volume is nearly full. writes may start failing, which can corrupt whatever is mid-write.",
+      "responses": [
+        {"id": "call_operator", "kind": "say", "describe": "name the volume, say how little is free, and say it needs attention now", "reversible": true},
+        {"id": "prune_docker", "kind": "propose", "action": "docker_prune_build_cache", "describe": "clear docker build cache to buy time", "reversible": true}
+      ]
+    },
+    {
+      "sensor": "disk",
+      "stance": "calm",
+      "means": "every volume has room. nothing to do about storage.",
+      "responses": [
+        {"id": "note_quiet", "kind": "say", "describe": "state briefly that storage is fine", "reversible": true}
+      ]
+    },
+
+    {
+      "sensor": "disk_growth",
+      "stance": "act",
+      "means": "a volume is filling fast enough to run out within a fortnight. the trend matters more than the current level.",
+      "responses": [
+        {"id": "describe_trend", "kind": "say", "describe": "say which volume is growing, how fast, and roughly when it runs out", "reversible": true},
+        {"id": "prune_docker", "kind": "propose", "action": "docker_prune_build_cache", "describe": "clear docker build cache", "reversible": true}
+      ]
+    },
+
+    {
+      "sensor": "uptime",
+      "stance": "notice",
+      "means": "a reboot is pending. updates finish applying on the next restart.",
+      "responses": [
+        {"id": "mention_reboot", "kind": "say", "describe": "say a reboot is pending and which signal indicates it", "reversible": true}
+      ]
+    },
+
+    {
+      "sensor": "winget_outdated",
+      "stance": "notice",
+      "means": "installed packages have newer versions available. the operator performs all upgrades.",
+      "responses": [
+        {"id": "list_upgrades", "kind": "propose", "action": "suggest_winget_upgrades", "describe": "say how many packages have upgrades waiting", "reversible": true}
+      ]
+    },
+
+    {
+      "sensor": "docker_state",
+      "stance": "calm",
+      "means": "the lab is in whatever state the operator left it. a stopped stack is not a fault.",
+      "responses": [
+        {"id": "note_quiet", "kind": "say", "describe": "say how many containers are running", "reversible": true},
+        {"id": "suggest_addition", "kind": "propose", "action": "suggest_lab_addition", "describe": "propose a service worth adding to the lab", "reversible": true}
+      ]
+    },
+    {
+      "sensor": "docker_state",
+      "stance": "act",
+      "means": "a container reports itself unhealthy. its own health check is failing.",
+      "responses": [
+        {"id": "describe_only", "kind": "say", "describe": "name the unhealthy containers", "reversible": true}
+      ]
+    },
+
+    {
+      "sensor": "defender",
+      "stance": "escalate",
+      "means": "real-time protection is off, or signatures are badly out of date. this is a security posture problem, not a performance one.",
+      "responses": [
+        {"id": "call_operator", "kind": "say", "describe": "say what is off and that it needs the operator", "reversible": true}
+      ]
+    },
+    {
+      "sensor": "firewall",
+      "stance": "act",
+      "means": "a firewall profile is disabled. the ghost never changes firewall rules.",
+      "responses": [
+        {"id": "describe_only", "kind": "say", "describe": "name the disabled profile", "reversible": true},
+        {"id": "operator_fix", "kind": "operator_only", "action": "modify_firewall_rule", "describe": "re-enable the profile, which only the operator can do", "reversible": true}
+      ]
+    }
+  ]
+}

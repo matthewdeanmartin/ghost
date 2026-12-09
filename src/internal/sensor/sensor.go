@@ -8,6 +8,7 @@ package sensor
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"sort"
 	"sync"
 	"time"
@@ -186,4 +187,29 @@ func Configure(st Settings) {
 	if st.DiskHistory != nil {
 		reg["disk_growth"] = DiskGrowth{History: st.DiskHistory}
 	}
+}
+
+// Revive turns a recorded JSON payload back into a typed Reading, re-graded by
+// the SAME classifier a live reading goes through.
+//
+// It lives in this package because only this package knows the payload types,
+// and because re-grading is the point: a fixture that carried its own stored
+// severity would silently test whatever policy was in force when it was
+// recorded. The payload is ground truth; the verdict is always recomputed.
+//
+// A sensor whose payload type is not listed here replays as a generic reading
+// with no severity, which is honest -- better than guessing a verdict.
+func Revive(name string, payload []byte) (Reading, error) {
+	mu.RLock()
+	s, known := reg[name]
+	mu.RUnlock()
+	if !known {
+		return Reading{}, fmt.Errorf("revive: no sensor named %q is registered", name)
+	}
+	rd, err := revivePayload(name, payload, s)
+	if err != nil {
+		return Reading{}, fmt.Errorf("revive %s: %w", name, err)
+	}
+	rd.TakenAt = time.Now().UTC()
+	return rd, nil
 }

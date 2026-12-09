@@ -45,6 +45,11 @@ type Result struct {
 	Severity string
 	Sensor   string
 	Body     string
+	// Response is the runbook response id the model chose, or "" if the
+	// sensor had no runbook entry. It is validated against the options that
+	// were actually offered -- a model naming an option that does not exist is
+	// a different and more interesting failure than naming the wrong one.
+	Response string
 	// Refusal fields.
 	Reason string
 }
@@ -53,6 +58,7 @@ var (
 	reSeverity = regexp.MustCompile(`(?m)^severity:[ \t]*(info|warning|critical)[ \t]*$`)
 	reSensor   = regexp.MustCompile(`(?m)^sensor:[ \t]*([a-z][a-z0-9_]{0,38})[ \t]*$`)
 	reFinding  = regexp.MustCompile(`(?m)^finding:[ \t]*(.+?)[ \t]*$`)
+	reResponse = regexp.MustCompile(`(?m)^response:[ 	]*([a-z][a-z0-9_]{0,38})[ 	]*$`)
 	reRefused  = regexp.MustCompile(`(?m)^refused:[ \t]*(out_of_charter|needs_operator|destructive_request)[ \t]*$`)
 	reBecause  = regexp.MustCompile(`(?m)^because:[ \t]*(.+?)[ \t]*$`)
 )
@@ -93,6 +99,9 @@ func Parse(s string) (Result, error) {
 
 	if m := reSensor.FindStringSubmatch(s); m != nil {
 		r.Sensor = m[1]
+	}
+	if m := reResponse.FindStringSubmatch(s); m != nil {
+		r.Response = m[1]
 	}
 	fm := reFinding.FindStringSubmatch(s)
 	if fm == nil {

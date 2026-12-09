@@ -1,0 +1,141 @@
+package sensor
+
+import "encoding/json"
+
+// revivePayload decodes a recorded payload into its concrete type and re-runs
+// that type's Classify.
+//
+// This switch is the one place a new sensor must be added for replay to work.
+// A sensor missing from here still replays -- as a generic reading with no
+// severity -- which is why the default case does not error: a fixture that
+// exercises thirteen sensors should not be useless because the fourteenth is
+// new. The `ok=false` case for an unknown TYPE would be a lie; no verdict is
+// the truth.
+func revivePayload(name string, raw []byte, s Sensor) (Reading, error) {
+	switch s.(type) {
+	case Disk:
+		var p DiskPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		d := s.(Disk)
+		sev, below := p.Classify(d.warn(), d.crit())
+		return ok(name, p, sev, len(below) > 0), nil
+	case Memory:
+		var p MemoryPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case Uptime:
+		var p UptimePayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case Battery:
+		var p BatteryPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case Thermal:
+		var p ThermalPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case DiskGrowth:
+		var p DiskGrowthPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case DockerState:
+		var p DockerStatePayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case DockerDisk:
+		var p DockerDiskPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case Firewall:
+		var p FirewallPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case Defender:
+		var p DefenderPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case WingetOutdated:
+		var p WingetPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case Smart:
+		var p SmartPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case NetworkProfiles:
+		var p NetworkPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case Startup:
+		var p StartupPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case Appx:
+		var p AppxPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
+	case UpdatesPending:
+		var p UpdatesPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		return ok(name, p, "info", p.Count > 0), nil
+	case LabDrift:
+		var p LabDriftPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		return ok(name, p, "info", len(p.Recent) > 0), nil
+	}
+	// Unknown type: replay the raw payload with no verdict.
+	var generic map[string]any
+	if err := json.Unmarshal(raw, &generic); err != nil {
+		return Reading{}, err
+	}
+	return ok(name, generic, "info", false), nil
+}
