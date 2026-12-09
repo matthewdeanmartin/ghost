@@ -190,3 +190,21 @@ type errRepeat struct{ phrase string }
 func (e errRepeat) Error() string {
 	return "the answer repeats itself: " + truncate(e.phrase, 40)
 }
+
+// WHY THE PROMPT CARRIES NO RATIONALE.
+//
+// Instructions explaining THEMSELVES are text the model can echo, and it does.
+// A measured breakdown of 26 echo rejections on this machine:
+//
+//	18  the uptime sensor, whose prompt contained its own answer
+//	 4  the system prompt's own rules ("do not do arithmetic, do not invent...")
+//	 1  "it is read in a mail client by someone scanning" -- an instruction
+//	    added an hour earlier, explaining WHY the finding should be short
+//
+// That last one is the lesson in miniature: the justification was written for
+// a human, put somewhere only the model reads, and came straight back as an
+// answer. The model cannot tell a reason from a sentence to produce.
+//
+// So prompts state the requirement and stop. "Keep the finding line to one
+// sentence" -- not why, not who reads it, not what it is for. The reasoning
+// lives in comments like this one, where the only reader is a person.

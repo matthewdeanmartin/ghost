@@ -36,9 +36,7 @@ sensor: <the sensor name you were given>
 response: <the id of the response you chose, if a runbook was given>
 finding: <one sentence, plain English, under 180 characters>
 
-Think out loud on the because line -- that is what it is for, and working
-through it there will make the rest better. Then keep the finding line tight:
-it is read in a mail client by someone scanning.
+Think out loud on the because line. Keep the finding line to one sentence.
 
 Put the chosen response id on the response line and nowhere else. The finding
 line is one plain sentence about the machine, with no mention of runbooks,
