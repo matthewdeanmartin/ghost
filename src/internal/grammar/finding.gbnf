@@ -83,6 +83,42 @@ longtext  ::= char{1,400}
 
 # Prose, bounded, minus the characters a shell pipeline leans on.
 # Excluded: | $ ` ; & < > \ * ' " { } ( ) and newline. Hyphen is NOT excluded.
-text      ::= char{1,180}
+#
+# ONE SENTENCE, STRUCTURALLY. A period can only appear as the terminator or
+# inside a decimal number -- so a second clause is UNGRAMMATICAL.
+#
+# WHY. The previous rule was `text ::= char{1,180}`, with the period in `char`.
+# That handed the model a 180-character budget and nothing rewarded stopping
+# early, so it filled the budget. Measured over 73 real findings, 19 of them --
+# 26% -- came back at exactly 178-180 characters, padded with whatever the
+# prompt happened to contain:
+#
+#	"a pending reboot is indicated by a pending file rename signal. nothing
+#	 else. 2026-12-08T00:03:43-05:00. 20.1 hours. booted_at. reboot_pending.
+#	 pending_signals. pending file rename."
+#
+# It said its piece in 62 characters and then recited the prompt's own field
+# names to reach the cap. The famous "nothing. nothing. nothing." loop was the
+# same thing with less material to work from -- and was exactly 180 characters,
+# cut off mid-word at "none".
+#
+# The natural experiment that confirms it: `disk`, whose prompt was stripped of
+# extra material for an unrelated reason, averages 34 characters and has pinned
+# ZERO times. `winget_outdated` averages 135 and pinned 10 times. The model
+# pads with what the prompt gives it.
+#
+# Lowering the cap would only move the pin. Forbidding a second sentence
+# removes the move: there is nowhere to pad TO.
+text      ::= part{1,170} "."
+part      ::= plain | decimal
+
+# `plain` is `char` MINUS the period. The period's only legal uses are the
+# terminator above and a decimal below.
+plain     ::= [a-zA-Z0-9 ,:%/_=+?!#@^~-]
+
+# So "C: has only 9.2% free space." still parses. Without this rule the
+# grammar would forbid every percentage the ghost needs to report, which is
+# most of them.
+decimal   ::= [0-9] "." [0-9]
 char      ::= [a-zA-Z0-9 .,:%/_=+?!#@^~-]
 nl        ::= "\n"
