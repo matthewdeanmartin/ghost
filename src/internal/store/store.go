@@ -155,6 +155,8 @@ type Finding struct {
 	Temp     float64
 	Attempt  int
 	Voice    string
+	// Rule is the expert rule that concluded this finding, when no model did.
+	Rule string
 }
 
 func (s *Store) InsertFinding(ctx context.Context, f Finding) (int64, error) {
@@ -166,11 +168,11 @@ func (s *Store) InsertFinding(ctx context.Context, f Finding) (int64, error) {
 		`INSERT INTO finding
 		   (run_id, reading_id, severity, sensor, body, model,
 		    prompt_tok, out_tok, gen_tok_s, voided, stance, response, because, created_at,
-		    waking_id, temperature, attempt, voice)
-		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		    waking_id, temperature, attempt, voice, rule)
+		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		f.RunID, f.ReadingID, f.Severity, f.Sensor, f.Body, f.Model,
 		f.PromptTok, f.OutTok, f.GenTokS, voided, f.Stance, f.Response, f.Because, nowUTC(),
-		nullIfZero(f.WakingID), f.Temp, f.Attempt, nullIfEmpty(f.Voice))
+		nullIfZero(f.WakingID), f.Temp, f.Attempt, nullIfEmpty(f.Voice), nullIfEmpty(f.Rule))
 	if err != nil {
 		return 0, err
 	}

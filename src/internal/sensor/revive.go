@@ -49,6 +49,12 @@ func revivePayload(name string, raw []byte, s Sensor) (Reading, error) {
 		}
 		sev, in := p.Classify()
 		return ok(name, p, sev, in), nil
+	case CPULoad:
+		var p CPULoadPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		return ok(name, p, "info", false), nil
 	case DiskUsage:
 		// A perception, never judged: replayed for its record, not a verdict.
 		var p DiskUsagePayload

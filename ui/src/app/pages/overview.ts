@@ -45,7 +45,7 @@ import { SevClassPipe, ShortPipe, ShortTimePipe } from '../shared/pipes';
         @if (f.trigger === 'sim') { <span class="tag sim">sim</span>}
         @if (f.voided) { <span class="tag void">void</span>}</td>
       <td>{{ f.body }}@if (f.because) {<div class="because">{{ f.because }}</div>}</td>
-      <td><g-by [model]="f.model" [wakingId]="f.wakingId" [temp]="f.temp" [attempt]="f.attempt" [voice]="f.voice" /></td>
+      <td><g-by [model]="f.model" [wakingId]="f.wakingId" [temp]="f.temp" [attempt]="f.attempt" [voice]="f.voice" [rule]="f.rule" /></td>
     </tr>}
     </table>
   } @else {<div class="empty">No findings yet. Run <code>ghost run --once</code>.</div>}

@@ -74,6 +74,7 @@ type Finding struct {
 	Voided    bool    `json:"voided"`
 	CreatedAt string  `json:"createdAt"`
 	Label     string  `json:"label"`
+	Rule      string  `json:"rule"` // the expert rule that concluded it, if no model did
 }
 
 type SensorHealth struct {
@@ -363,7 +364,7 @@ func toFindings(fs []store.FindingRow) []Finding {
 	for _, f := range fs {
 		out = append(out, Finding{ID: f.ID, RunID: f.RunID, Trigger: f.Trigger, Sensor: f.Sensor,
 			Severity: f.Severity, Body: f.Body, Because: f.Because, Stance: f.Stance, Response: f.Response,
-			Model: f.Model, Temp: f.Temp, Attempt: f.Attempt, Voice: f.Voice, WakingID: f.WakingID,
+			Rule: f.Rule, Model: f.Model, Temp: f.Temp, Attempt: f.Attempt, Voice: f.Voice, WakingID: f.WakingID,
 			Voided: f.Voided, CreatedAt: f.CreatedAt, Label: f.Label})
 	}
 	return out

@@ -31,6 +31,9 @@ var added = []struct{ table, column, decl string }{
 	{"finding", "temperature", "REAL"},
 	{"finding", "attempt", "INTEGER"},
 	{"finding", "voice", "TEXT"},
+	// S18: a finding concluded by a rule, not written by a model. model is
+	// empty on those; rule names the expertise that settled it.
+	{"finding", "rule", "TEXT"},
 }
 
 func migrate(db *sql.DB) error {

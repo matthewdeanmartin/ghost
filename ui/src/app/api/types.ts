@@ -77,6 +77,7 @@ export interface Finding {
   voided: boolean;
   createdAt: string;
   label: string;
+  rule: string;
 }
 
 export interface Proposal {

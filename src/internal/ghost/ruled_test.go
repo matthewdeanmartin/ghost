@@ -1,0 +1,133 @@
+package ghost
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/config"
+	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/fixture"
+	"github.com/matthewdeanmartin/ghost/internal/mail"
+	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/sensor"
+	"github.com/matthewdeanmartin/ghost/internal/store"
+)
+
+type fixed struct {
+	name string
+	r    sensor.Reading
+}
+
+func (f fixed) Name() string      { return f.name }
+func (f fixed) Tier() sensor.Tier { return sensor.Tier0 }
+func (f fixed) Read(context.Context) sensor.Reading {
+	f.r.Sensor, f.r.TakenAt, f.r.OK = f.name, time.Now(), true
+	return f.r
+}
+
+type fixedSource []sensor.Sensor
+
+func (s fixedSource) Sensors() []sensor.Sensor { return s }
+
+// S18: a reading the rules settle is concluded in Go and never sent to the
+// model; a reading no rule settles still is. The letter carries both, and
+// says which is which.
+func TestRulesSettleBeforeTheModelIsAsked(t *testing.T) {
+	var asked []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/models":
+			fmt.Fprint(w, `{"data":[{"id":"fake-weights"}]}`)
+		case "/props":
+			fmt.Fprint(w, `{"default_generation_settings":{"n_ctx":8192}}`)
+		case "/v1/chat/completions/input_tokens":
+			fmt.Fprint(w, `{"input_tokens":320}`)
+		case "/v1/chat/completions":
+			var req struct{ Messages []struct{ Content string } }
+			json.NewDecoder(r.Body).Decode(&req)
+			last := req.Messages[len(req.Messages)-1].Content
+			asked = append(asked, last)
+			reply := "note: A quiet day.\ndiary: Nothing pressed."
+			if strings.Contains(last, "smart") {
+				reply = `because: the drive reports a failure
+severity: critical
+sensor: smart
+finding: The drive says it is failing.`
+			}
+			json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": reply}}}})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	cfg := config.Default()
+	cfg.Model.BaseURL = server.URL
+	cfg.StateDir = t.TempDir()
+	cfg.Owner = "operator@localhost"
+	if err := os.WriteFile(cfg.BuddhaPath(), []byte("# Who I am\nA test ghost.\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.Open(cfg.DBPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	src := fixedSource{
+		fixed{"disk", sensor.Reading{Severity: "warning", Interesting: true, Payload: sensor.DiskPayload{
+			Volumes: []sensor.Volume{{Mount: "Q:", TotalGB: 100, FreeGB: 9, FreePct: 9}}}}},
+		fixed{"smart", sensor.Reading{Severity: "critical", Interesting: true, Payload: sensor.SmartPayload{
+			Available: true, Drives: []sensor.SmartDrive{{Model: "test drive", Assessment: "Pred Fail"}}}}},
+	}
+	g := Ghost{Cfg: cfg, Store: st, Source: src, Log: t.Logf, AllTiers: true,
+		Model: model.New(server.URL, cfg.Model.Name, cfg.Model.MaxTokens, 0, time.Minute),
+		Mail:  mail.New(cfg.MaildirPath()), Diary: &diary.Diary{Path: cfg.DiaryPath()},
+		Simulated: fixture.Manifest{Name: "rules"}}
+	out, err := g.Run(context.Background(), "sim")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Ruled != 1 || out.Findings != 2 {
+		t.Errorf("outcome %+v: want 1 finding by rule and 2 in all", out)
+	}
+	for _, a := range asked {
+		// Reflection reads every finding, the rules' included; only a
+		// perception prompt about the disk would be a zombie call.
+		if strings.Contains(a, "Q:") && !strings.Contains(a, "observations:") {
+			t.Errorf("the model was asked about the disk, which a rule settled:\n%s", a)
+		}
+	}
+	fs, err := st.Findings(context.Background(), 10, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	by := map[string]store.FindingRow{}
+	for _, f := range fs {
+		by[f.Sensor] = f
+	}
+	if d := by["disk"]; d.Rule != "disk.low" || d.Model != "" || !strings.Contains(d.Because, "disk: Q: 9.0% free") {
+		t.Errorf("disk finding: %+v", d)
+	}
+	if s := by["smart"]; s.Rule != "" || s.Model == "" {
+		t.Errorf("smart finding should be the model's: %+v", s)
+	}
+	letters, _ := filepath.Glob(filepath.Join(cfg.MaildirPath(), "new", "*"))
+	if len(letters) != 1 {
+		t.Fatalf("%d letters", len(letters))
+	}
+	raw, _ := os.ReadFile(letters[0])
+	body := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	for _, want := range []string{"disk [WARNING]\n  Q: has 9.0 GB free", "(rule disk.low, from disk)\n", "smart [CRITICAL]", "~ fake-weights"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("letter lacks %q:\n%s", want, body)
+		}
+	}
+}

@@ -51,6 +51,7 @@ export class Err {
       @if (wakingId()) {<a [routerLink]="['/waking', wakingId()]">{{ model() }}</a>} @else {{{ model() }}}
       <br>t={{ temp().toFixed(2) }}@if (attempt() > 1) {, try {{ attempt() }}}@if (voice()) { · {{ voice() }}}
       <br><span class="go">go</span> severity</span>
+    } @else if (rule()) {<span class="by"><span class="go">go</span> rule<br><span class="mono">{{ rule() }}</span></span>
     } @else {<span class="go">go</span>}`,
 })
 export class By {
@@ -59,4 +60,6 @@ export class By {
   temp = input(0);
   attempt = input(1);
   voice = input('');
+  /** The expert rule that concluded it, when no model wrote it (S18). */
+  rule = input('');
 }

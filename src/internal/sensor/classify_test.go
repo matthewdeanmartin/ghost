@@ -47,3 +47,14 @@ func TestModelGPUClassify(t *testing.T) {
 		}
 	}
 }
+
+func TestBusyPct(t *testing.T) {
+	for _, c := range []struct {
+		idle, total uint64
+		want        float64
+	}{{0, 0, 0}, {100, 100, 0}, {25, 100, 75}, {0, 100, 100}, {200, 100, 0}} {
+		if got := busyPct(c.idle, c.total); got != c.want {
+			t.Errorf("busyPct(%d, %d) = %v, want %v", c.idle, c.total, got, c.want)
+		}
+	}
+}

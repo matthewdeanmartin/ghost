@@ -254,6 +254,9 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	}
 	fmt.Printf("run %s: %d readings, %d findings, %d letters",
 		out.RunID, out.Readings, out.Findings, out.Letters)
+	if out.Ruled > 0 {
+		fmt.Printf(" (%d by rule, no model)", out.Ruled)
+	}
 	if out.Voids > 0 {
 		fmt.Printf(", %d VOID", out.Voids)
 	}

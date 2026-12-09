@@ -94,6 +94,7 @@ type FindingRow struct {
 	Voided    bool
 	CreatedAt string
 	Label     string // "mattered", "noise", or ""
+	Rule      string
 }
 
 func (s *Store) Findings(ctx context.Context, limit int, sensor, severity string) ([]FindingRow, error) {
@@ -104,7 +105,7 @@ func (s *Store) Findings(ctx context.Context, limit int, sensor, severity string
 	  SELECT f.id, f.run_id, r.trigger, f.sensor, f.severity, f.body,
 	         COALESCE(f.because,''), COALESCE(f.stance,''), COALESCE(f.response,''),
 	         f.model, COALESCE(f.temperature,0), COALESCE(f.attempt,0), COALESCE(f.voice,''),
-	         COALESCE(f.waking_id,0), f.voided, f.created_at,
+	         COALESCE(f.waking_id,0), f.voided, f.created_at, COALESCE(f.rule,''),
 	         COALESCE((SELECT CASE WHEN l.mattered = 1 THEN 'mattered' ELSE 'noise' END
 	                     FROM label l WHERE l.finding_id = f.id
 	                    ORDER BY l.labelled_at DESC, l.id DESC LIMIT 1), '')
@@ -124,7 +125,7 @@ func (s *Store) Findings(ctx context.Context, limit int, sensor, severity string
 		var voided int
 		if err := rows.Scan(&f.ID, &f.RunID, &f.Trigger, &f.Sensor, &f.Severity, &f.Body,
 			&f.Because, &f.Stance, &f.Response, &f.Model, &f.Temp, &f.Attempt, &f.Voice,
-			&f.WakingID, &voided, &f.CreatedAt, &f.Label); err != nil {
+			&f.WakingID, &voided, &f.CreatedAt, &f.Rule, &f.Label); err != nil {
 			return nil, err
 		}
 		f.Voided = voided == 1

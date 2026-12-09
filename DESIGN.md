@@ -236,6 +236,18 @@ weights. The admin site flags every one (S16). Today that is every perception
 waking. Whether perception should carry some of the self is an open question;
 the flag makes the answer visible either way.
 
+**The answer, so far (S18): most perception wakings should not happen.** A
+zombie asked "C: is below 15%, what does it mean?" can only restate the
+threshold; that is if/then/else done expensively. So perception is Go, and
+conclusions are drawn by **expert rules** (`internal/expert`): Go functions,
+written by Claude as the expert, each reading *all* of a run's perceptions and
+returning its verdict with the facts it rests on. A rule's finding has no
+model byline and names its rule in the letter. The model is called only for
+what no rule settles, which is where judgement is actually needed. Rule
+languages were not used: they promised that experts would write rules, and
+programmers ended up writing them in a weaker language. The part worth
+keeping, the explanation trace, costs nothing in Go.
+
 ## Storage: store what the bot was given, not what the tool returned
 
 > "Total outputs of a tool should not be stored, but the stuff given to the

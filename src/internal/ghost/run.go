@@ -14,6 +14,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/diskuse"
+	"github.com/matthewdeanmartin/ghost/internal/expert"
 	"github.com/matthewdeanmartin/ghost/internal/finding"
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
@@ -85,8 +86,11 @@ type Outcome struct {
 	RunID    string
 	Readings int
 	Findings int
-	Letters  int
-	Quiet    int
+	// Ruled counts findings the expert rules concluded with no model call;
+	// they are included in Findings.
+	Ruled   int
+	Letters int
+	Quiet   int
 	// QuietJobs counts quiet-time jobs that ran; QuietNotes counts those that
 	// had something to say. The gap between them is the useful number: it says
 	// how often a job fired and found nothing, which is how you tell a
@@ -144,7 +148,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	// nothing happened. A quiet sensor is recorded in full, it just gets no
 	// prose.
 	sensors := g.Source.Sensors()
-	var readings []taken
+	var readings, perceived []taken
 	var observations []string
 	// spaceParts are disk_usage scans: Go's words, added to the letter as
 	// they are. The model is not asked about them (S17).
@@ -191,11 +195,35 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 				observations = append(observations, spaceObservation(s))
 			}
 		}
-		if !r.Interesting {
-			quietSensors = append(quietSensors, r.Sensor)
-			continue
+		perceived = append(perceived, taken{id, r})
+	}
+
+	// ---- conclude (S18)
+	//
+	// The rules read every perception of the run together and settle what
+	// they can. Only what they leave, and Go flagged as interesting, goes to
+	// the model. A rule may also speak for a reading that was quiet on its
+	// own (a slow clock is nothing until the CPU is busy), and may settle a
+	// reading as quiet (updates already said under the pending restart).
+	all := make([]sensor.Reading, 0, len(perceived))
+	for _, t := range perceived {
+		all = append(all, t.r)
+	}
+	verdicts := expert.Settle(expert.NewFacts(all, expert.Limits{
+		DiskWarnFreePct: g.Cfg.Thresholds.DiskWarnFreePct,
+		DiskCritFreePct: g.Cfg.Thresholds.DiskCriticalFreePct,
+	}))
+	var ruled []ruledReading
+	for _, t := range perceived {
+		c, settled := verdicts[t.r.Sensor]
+		switch {
+		case settled && !c.Quiet:
+			ruled = append(ruled, ruledReading{t, c})
+		case settled, !t.r.Interesting:
+			quietSensors = append(quietSensors, t.r.Sensor)
+		default:
+			readings = append(readings, t)
 		}
-		readings = append(readings, taken{id, r})
 	}
 	out.Quiet = len(quietSensors)
 	if out.Readings == 0 {
@@ -206,6 +234,23 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	// ---- judge
 	var letterParts []string
 	worst := finding.SevInfo
+	for _, rr := range ruled {
+		c := rr.c
+		if _, err := g.Store.InsertFinding(ctx, store.Finding{
+			RunID: out.RunID, ReadingID: rr.t.id, Severity: c.Severity,
+			Sensor: c.Sensor, Body: c.Says, Rule: c.Rule,
+			Stance:   string(runbook.StanceFor(c.Severity, true)),
+			Response: c.Response,
+			Because:  strings.Join(c.Because, "; "),
+		}); err != nil {
+			return out, fmt.Errorf("insert finding: %w", err)
+		}
+		out.Findings++
+		out.Ruled++
+		observations = append(observations, c.Sensor+" ["+c.Severity+"]: "+c.Says)
+		worst = worseOf(worst, c.Severity)
+		letterParts = append(letterParts, renderRuled(c))
+	}
 	for _, t := range readings {
 		res, usage, by, voided, err := g.judge(ctx, t.r, gap)
 		if err != nil {
@@ -633,4 +678,18 @@ func spaceObservation(s sensor.DiskScan) string {
 
 func indent(s string) string {
 	return "  " + strings.ReplaceAll(strings.TrimRight(s, "\n"), "\n", "\n  ") + "\n"
+}
+
+// ruledReading is a reading the expert rules settled with something to say.
+type ruledReading struct {
+	t taken
+	c expert.Conclusion
+}
+
+// renderRuled is a rule's finding in the letter: Go's words, so no byline,
+// and under them the rule and the sensors it read, so "why does it say
+// that?" has an answer in the letter itself.
+func renderRuled(c expert.Conclusion) string {
+	return fmt.Sprintf("%s [%s]\n  %s\n    (rule %s, from %s)\n",
+		c.Sensor, strings.ToUpper(c.Severity), c.Says, c.Rule, strings.Join(c.Sources(), ", "))
 }

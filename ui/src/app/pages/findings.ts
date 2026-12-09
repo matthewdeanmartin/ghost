@@ -13,7 +13,9 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
   uses: the ghost cannot grade itself.</p>
 <p class="sub"><span class="llm">model</span> marks words a model wrote, with the temperature it was
   sampled at; open it to read the whole conversation. <span class="go">go</span> marks what code
-  decided: <b>every severity</b>, stance and count is Go's, even on a row whose words are the model's.</p>
+  decided: <b>every severity</b>, stance and count is Go's, even on a row whose words are the model's.
+  <span class="go">go</span> rule marks a finding the expert rules concluded on their own: the words are Go's,
+  and the grey line under them is the facts it rested on.</p>
 @if (refused()) {<div class="err">Not recorded: {{ refused() }}</div>}
 <g-err [error]="r.error()" what="the findings" />
 @if (r.hasValue()) {
@@ -29,7 +31,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
         <td class="mono dim">{{ f.stance }}</td>
         <td class="mono dim">{{ f.response }}</td>
         <td>{{ f.body }}@if (f.because) {<div class="because">{{ f.because }}</div>}</td>
-        <td><g-by [model]="f.model" [wakingId]="f.wakingId" [temp]="f.temp" [attempt]="f.attempt" [voice]="f.voice" /></td>
+        <td><g-by [model]="f.model" [wakingId]="f.wakingId" [temp]="f.temp" [attempt]="f.attempt" [voice]="f.voice" [rule]="f.rule" /></td>
         <td>@if (f.label) {<span class="tag sev-info">{{ f.label }}</span>} @else {
           <button class="yes" [disabled]="busy() === f.id" (click)="label(f.id, 'yes')">worth it</button>
           <button class="no" [disabled]="busy() === f.id" (click)="label(f.id, 'no')">noise</button>}</td>
