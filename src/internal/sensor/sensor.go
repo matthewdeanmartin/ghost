@@ -169,6 +169,10 @@ type Settings struct {
 	// DiskHistory backs the derived disk_growth sensor. When nil, disk_growth
 	// is not registered at all -- better absent than present and always failing.
 	DiskHistory func(ctx context.Context, n int) ([]DiskSample, error)
+	// DiskUsageLast returns the latest stored disk_usage scans, for comparison
+	// and cooldown. Home is the one user profile disk_usage scans.
+	DiskUsageLast func(ctx context.Context) (*DiskUsagePayload, error)
+	Home          string
 	// Harness backs the harness sensor (the ghost's own service). Nil: not
 	// registered, as with DiskHistory.
 	Harness *HarnessSettings
@@ -183,6 +187,13 @@ func Configure(st Settings) {
 		d.WarnFreePct = st.DiskWarnFreePct
 		d.CritFreePct = st.DiskCritFreePct
 		reg["disk"] = d
+	}
+	if d, ok := reg["disk_usage"].(DiskUsage); ok {
+		d.Skip = st.IgnoreVolumes
+		d.WarnFreePct = st.DiskWarnFreePct
+		d.Home = st.Home
+		d.Last = st.DiskUsageLast
+		reg["disk_usage"] = d
 	}
 	if st.LabDir != "" {
 		reg["lab_drift"] = LabDrift{LabDir: st.LabDir}

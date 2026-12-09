@@ -162,6 +162,10 @@ func driveType(root string) uint32 {
 	return uint32(t)
 }
 
+// VolumeSpace is a volume's free and total bytes (root like `C:\`), for callers outside
+// this package that need the same reading the disk sensor takes.
+func VolumeSpace(root string) (free, total uint64, err error) { return diskFreeSpace(root) }
+
 func diskFreeSpace(root string) (freeBytes, totalBytes uint64, err error) {
 	p, err := syscall.UTF16PtrFromString(root)
 	if err != nil {

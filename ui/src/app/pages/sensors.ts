@@ -67,6 +67,15 @@ export class Spark {
         @for (p of v.diskFree; track $index) {<tr><td class="dim">{{ p.at | shortTime }}</td><td>{{ p.value.toFixed(1) }}</td></tr>}
       </table></details>
   } @else {<div class="empty">Not enough disk history to chart yet.</div>}
+  <h2>Where the space went</h2>
+  @for (sc of v.space; track sc.mount) {
+    <p class="note">{{ sc.mount }}, scanned {{ sc.at | shortTime }}. Go's scan, no model; it runs only
+      when a volume is below the warning threshold, at most daily unless it keeps falling.</p>
+    <pre class="space">{{ sc.report }}</pre>
+  } @empty {
+    <p class="note">No scan yet. A volume is scanned when it drops below the disk warning threshold;
+      <code>ghost space</code> scans on demand.</p>
+  }
   <h2>Health</h2>
   <table><tr><th>sensor</th><th>readings</th><th>failures</th><th>last read</th><th>last seen</th></tr>
     @for (s of v.sensors; track s.sensor) {<tr>

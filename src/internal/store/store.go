@@ -435,6 +435,21 @@ func (s *Store) LatestPayload(ctx context.Context, sensor string) ([]byte, error
 	return raw, err
 }
 
+// LatestPayloadHaving is LatestPayload restricted to payloads where the JSON
+// path (a compile-time constant from the caller, never input) is present: the
+// disk_usage sensor stores a reading every run, but only some contain a scan.
+// sql.ErrNoRows when there is none.
+func (s *Store) LatestPayloadHaving(ctx context.Context, sensor, path string) ([]byte, error) {
+	var raw []byte
+	err := s.db.QueryRowContext(ctx, `
+	  SELECT d.payload FROM reading d
+	    JOIN run r ON r.run_id = d.run_id
+	   WHERE d.sensor = ? AND d.ok = 1 AND r.trigger <> 'sim'
+	     AND json_extract(d.payload, ?) IS NOT NULL
+	   ORDER BY d.taken_at DESC LIMIT 1`, sensor, path).Scan(&raw)
+	return raw, err
+}
+
 // SuggestedAt returns when each catalogue id was last suggested, for cooldown.
 func (s *Store) SuggestedAt(ctx context.Context) (map[string]time.Time, error) {
 	out := map[string]time.Time{}

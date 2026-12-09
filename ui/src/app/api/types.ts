@@ -101,6 +101,7 @@ export interface Proposal {
 export interface SensorsPage {
   sensors: SensorHealth[];
   diskFree: SeriesPoint[];
+  space: SpaceScan[];
 }
 
 export interface WakingsPage {
@@ -212,6 +213,12 @@ export interface WakingSummary {
 export interface SeriesPoint {
   at: string;
   value: number;
+}
+
+export interface SpaceScan {
+  mount: string;
+  at: string;
+  report: string;
 }
 
 export interface WakingRow {

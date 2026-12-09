@@ -19,7 +19,9 @@ package web
 //     routes(), which take JSON only (with the X-Ghost-Write header).
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -157,9 +159,17 @@ type SeriesPoint struct {
 	Value float64 `json:"value"`
 }
 
+// SpaceScan is the latest "where the space went" scan of one volume (S17).
+type SpaceScan struct {
+	Mount  string `json:"mount"`
+	At     string `json:"at"`
+	Report string `json:"report"` // Go's text, shown as text
+}
+
 type SensorsPage struct {
 	Sensors  []SensorHealth `json:"sensors"`
 	DiskFree []SeriesPoint  `json:"diskFree"` // disk free_pct, 30 days
+	Space    []SpaceScan    `json:"space"`    // the latest disk_usage scans, if any
 }
 
 type WakingRow struct {
@@ -492,9 +502,23 @@ func (s *Server) v1Sensors(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := SensorsPage{Sensors: toSensors(ss), DiskFree: make([]SeriesPoint, 0, len(pts))}
+	p := SensorsPage{Sensors: toSensors(ss), DiskFree: make([]SeriesPoint, 0, len(pts)), Space: []SpaceScan{}}
 	for _, pt := range pts {
 		p.DiskFree = append(p.DiskFree, SeriesPoint{At: stamp(pt.At), Value: pt.Value})
+	}
+	raw, err := s.Store.LatestPayloadHaving(r.Context(), "disk_usage", "$.scans[0]")
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+	case err != nil:
+		return nil, err
+	default:
+		var du sensor.DiskUsagePayload
+		if err := json.Unmarshal(raw, &du); err != nil {
+			return nil, err
+		}
+		for _, sc := range du.Scans {
+			p.Space = append(p.Space, SpaceScan{Mount: sc.Mount, At: stamp(sc.Result.At), Report: sc.Report})
+		}
 	}
 	return p, nil
 }

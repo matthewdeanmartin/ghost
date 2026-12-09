@@ -13,6 +13,7 @@ import (
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/diskuse"
 	"github.com/matthewdeanmartin/ghost/internal/finding"
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
@@ -145,6 +146,9 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	sensors := g.Source.Sensors()
 	var readings []taken
 	var observations []string
+	// spaceParts are disk_usage scans: Go's words, added to the letter as
+	// they are. The model is not asked about them (S17).
+	var spaceParts []string
 	// Named quietSensors, not quiet: a local named quiet would shadow the
 	// quiet PACKAGE inside this function, and the next person to write
 	// quiet.Result here would get an incomprehensible error.
@@ -179,6 +183,12 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 					direction = "fell"
 				}
 				observations = append(observations, fmt.Sprintf("%s disk use %s: %.1f%% to %.1f%% over %.1f hours", fence(point.Mount), direction, point.FromPct, point.ToPct, point.OverHours))
+			}
+		}
+		if du, ok := r.Payload.(sensor.DiskUsagePayload); ok {
+			for _, s := range du.Scans {
+				spaceParts = append(spaceParts, "disk_usage "+s.Mount+" (Go's scan, no model)\n"+indent(s.Report))
+				observations = append(observations, spaceObservation(s))
 			}
 		}
 		if !r.Interesting {
@@ -230,6 +240,8 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		worst = worseOf(worst, sev)
 		letterParts = append(letterParts, g.renderSection(t.r, res, by))
 	}
+	// After the findings, so "C: is low" is read before where the space went.
+	letterParts = append(letterParts, spaceParts...)
 	// AN ALL-CALM RUN SENDS NOTHING, UNLESS IT HAS SOMETHING TO SAY.
 	//
 	// The operator's point: "if everything about the computer says everything
@@ -598,4 +610,27 @@ func fallbackDiary(out Outcome, worst string) string {
 			"in what I know rather than a verdict.", out.Voids)
 	}
 	return "Go record: " + b.String()
+}
+
+// spaceObservation is one disk_usage scan as a line for reflection: the
+// biggest folder, and the biggest change since the last scan, if any. Paths
+// are fenced, like every other name that came from outside the ghost.
+func spaceObservation(s sensor.DiskScan) string {
+	line := fmt.Sprintf("%s scanned for space: %s measured", fence(s.Mount), diskuse.Size(s.Result.Bytes))
+	if len(s.Result.Top) > 0 {
+		d := s.Result.Top[0]
+		for len(d.Children) > 0 && d.Children[0].Bytes*2 > d.Bytes {
+			d = d.Children[0] // follow the folder holding most of its parent
+		}
+		line += fmt.Sprintf(", most of it under %s (%s)", fence(d.Path), diskuse.Size(d.Bytes))
+	}
+	if len(s.Changes) > 0 {
+		c := s.Changes[0]
+		line += fmt.Sprintf("; since the last scan %s changed by %s", fence(c.Path), diskuse.Size(c.Delta))
+	}
+	return line
+}
+
+func indent(s string) string {
+	return "  " + strings.ReplaceAll(strings.TrimRight(s, "\n"), "\n", "\n  ") + "\n"
 }

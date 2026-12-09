@@ -11,6 +11,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -51,6 +52,7 @@ func usage() {
 
   ghost run [--once] [--prod]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
                              --reckon also writes the weekly digest and letter now.
+  ghost space [path]        where the space went: a bounded scan (default C:\)
   ghost probe <sensor>      run one sensor, print JSON, store nothing
   ghost probe --all         run every sensor, print JSON, store nothing
   ghost doctor              check everything a run depends on
@@ -100,6 +102,8 @@ func run() int {
 	switch os.Args[1] {
 	case "run":
 		return cmdRun(ctx, cfg)
+	case "space":
+		return cmdSpace(ctx)
 	case "probe":
 		configureSensors(cfg, nil)
 		return cmdProbe(ctx)
@@ -401,8 +405,20 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 		DiskCritFreePct: cfg.Thresholds.DiskCriticalFreePct,
 		LabDir:          cfg.LabDir,
 	}
+	s.Home, _ = os.UserHomeDir()
 	if st != nil {
 		s.DiskHistory = diskHistory(st)
+		s.DiskUsageLast = func(ctx context.Context) (*sensor.DiskUsagePayload, error) {
+			raw, err := st.LatestPayloadHaving(ctx, "disk_usage", "$.scans[0]")
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil, nil
+			}
+			if err != nil {
+				return nil, err
+			}
+			var p sensor.DiskUsagePayload
+			return &p, json.Unmarshal(raw, &p)
+		}
 		s.Harness = &sensor.HarnessSettings{
 			DBPath:        cfg.DBPath(),
 			Logs:          sensor.HarnessLogs(cfg.RunDir(), cfg.LockDir()),

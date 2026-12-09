@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
@@ -177,5 +178,26 @@ func TestDiaryBylineIsCutFromTheWords(t *testing.T) {
 		if a != c.author || b != c.byline || w != c.words {
 			t.Errorf("%q: got (%q, %q, %q)", c.body, a, b, w)
 		}
+	}
+}
+
+func TestSensorsPageShowsTheLatestScan(t *testing.T) {
+	s, st := newTestServer(t)
+	ctx := context.Background()
+	if err := st.StartRun(ctx, "r1", "schedule"); err != nil {
+		t.Fatal(err)
+	}
+	for i, p := range []string{`{"scans":[{"mount":"C:","report":"Where the space is on C:"}]}`, `{"notes":["nothing to scan"]}`} {
+		if _, err := st.InsertReading(ctx, store.Reading{RunID: "r1", Sensor: "disk_usage", OK: true,
+			TakenAt: time.Now().Add(time.Duration(i) * time.Minute), Payload: p}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var p SensorsPage
+	if err := json.Unmarshal(get(t, s, "/api/v1/sensors", ctx).Body.Bytes(), &p); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Space) != 1 || p.Space[0].Mount != "C:" || p.Space[0].Report != "Where the space is on C:" {
+		t.Errorf("space: %+v", p.Space)
 	}
 }
