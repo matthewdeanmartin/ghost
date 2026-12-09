@@ -1,0 +1,84 @@
+# S16 — the admin site moves to Angular
+
+PI1. Planned 2026-12-09.
+
+## Why
+
+S5 specified "Angular frontend, standalone components, no SSR". The S5 build
+(b58e344) shipped Go `html/template` with no JavaScript instead, and the change
+was never written down; its reasoning survives only in a `templates.go`
+comment. The operator wants Angular back, for two reasons:
+
+> I need to be getting continued experience with angular, if only as the
+> manager of an LLM doing the angular.
+
+> it is too easy to create a ball of mud with a server side UI where the
+> controllers have html, javascript, go, sql all mixed together.
+
+The mud was real by S14. `templates.go` was one 524-line Go string of CSS, HTML
+and template logic, and handlers built untyped `map[string]any`. The work is
+being done now, before the endpoints multiply.
+
+## Decisions (operator, 2026-12-09)
+
+| Question | Decision |
+|---|---|
+| Migration | **Strangler.** Angular serves `/`; the Go pages move to `/classic/` and are deleted page by page as each Angular page reaches parity. All are gone by the end of the sprint. |
+| Markdown and conversation map | **Stay in Go.** The API returns rendered fields (`*Html` for Markdown, `mapSvg` for the map) next to the raw text. |
+| Build output | **Not committed.** `make build` builds the UI, then embeds it in `ghost.exe` (`embed`). A Go-only build serves a placeholder page saying `make ui`. |
+| Timing | **Next**, before S7. |
+
+## What the no-JS design protected, and how it stays protected
+
+| Property | Before (no JS) | After (Angular) |
+|---|---|---|
+| Nothing runs that we didn't ship | CSP `default-src 'none'` | CSP `script-src 'self'`; no inline script, no `eval` (AOT build). Critical-CSS inlining off, because it needs inline handlers. Trusted Types where Angular supports them. |
+| Write surface is three endpoints | visible in the HTML forms | a Go test over the routes; Angular has one `ApiService`, and it is the only place a write is made |
+| Cross-site writes | **not handled** (bug, fixed 2026-12-09) | `crossSite()` checks Sec-Fetch-Site and Origin; JSON writes also need a custom header, which a cross-site form cannot send |
+| Model text can't run | `html/template` escaping | Go escapes as before, and Angular's sanitizer cleans every `*Html` field again. Only `mapSvg` uses the bypass (one pipe), and the map never contains model text (`TestWakingPageHasMapMarkdownAndRaw`). |
+| Loopback only | 127.0.0.1 bind | unchanged; `ng serve` is pinned to `--host 127.0.0.1` |
+| No telemetry (rule 5) | n/a | Angular CLI analytics disabled in `angular.json` and the environment |
+
+## Shape
+
+- **`ui/`** at the repo root: Angular 22, standalone components, signals,
+  routing and no SSR. Tests use Vitest, the Angular default.
+- **`src/internal/web`** becomes a typed JSON API, `/api/v1/...`, with one Go
+  struct per response and no `map[string]any`.
+- **`cmd/tsgen`** is a small stdlib generator that writes the TypeScript
+  interfaces (`ui/src/app/api/types.ts`) from those structs.
+  `make check` fails if the generated file is stale, so the contract can't
+  drift silently.
+- **The embedded build** is served from `/` with an SPA fallback to
+  `index.html`; `/api/` and `/classic/` are excluded.
+- **Make targets:** `make ui` (npm ci + ng build), `make ui-dev` (ng serve on
+  127.0.0.1, proxying `/api` to the Go site), `make build` (ui, then Go).
+
+## Order
+
+1. **Typed API** for every page, with generated TS types. The classic pages keep
+   working.
+2. **Angular shell:** nav, shell strip, realm banner, the raw-text dialog, the
+   SVG-trust pipe.
+3. **Pages in order of use:** overview, wakings, waking, run, diary, mail,
+   tasks, findings, runs, sensors, approvals (the write paths last), memory,
+   self.
+4. **Delete** each `/classic/` page as its Angular page passes the same test
+   assertions. Finally delete `templates.go`.
+
+## Done when
+
+- Every page is served by Angular, and `templates.go` is gone.
+- `go vet`, `go test`, `ng test` and `ng build` pass, and the TS types are
+  current.
+- The CSP has no `unsafe-eval` and no inline script; the write-route test
+  passes.
+- `make build` from a clean clone produces a working `ghost.exe`.
+
+## Costs, honestly
+
+- About 300 MB of `node_modules` on E:, and 1–2 minutes and about 1.5 GB of RAM
+  per production build on this laptop. LLM iterations are slower than with Go
+  templates, because of the TypeScript compile.
+- **A supply chain.** `package-lock.json` is committed, `npm ci` only, and
+  versions are pinned.

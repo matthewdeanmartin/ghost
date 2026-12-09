@@ -1,5 +1,10 @@
 # S5 — The admin site
 
+> **As built, and superseded (note added 2026-12-09).** S5 was built in Go
+> (`html/template`, no JavaScript), not with the Angular + Python stack below.
+> That change was never recorded at the time. S16 moves the site to Angular
+> with a Go JSON API: see [S16-angular.md](S16-angular.md).
+
 **Goal:** a local web view over everything the ghost has recorded. Angular
 frontend, Python backend, SQLite as the only source of truth.
 

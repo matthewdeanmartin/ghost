@@ -25,6 +25,7 @@ import (
 	"html/template"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -241,6 +242,11 @@ func (s *Server) postOnly(h func(http.ResponseWriter, *http.Request) error) http
 			http.Error(w, "POST only", http.StatusMethodNotAllowed)
 			return
 		}
+		if why := crossSite(r); why != "" {
+			http.Error(w, "cross-site request refused", http.StatusForbidden)
+			s.logf("REFUSED cross-site POST %s: %s", r.URL.Path, why)
+			return
+		}
 		if err := h(w, r); err != nil {
 			code := http.StatusBadRequest
 			switch {
@@ -312,4 +318,30 @@ func formInt64(r *http.Request, key string) (int64, error) {
 		return 0, fmt.Errorf("%s is required", key)
 	}
 	return strconv.ParseInt(v, 10, 64)
+}
+
+// crossSite reports why a write looks like it came from another site, or "".
+//
+// WHY. The same-user check cannot stop this one: a malicious page open in the
+// operator's own browser can submit a form to https://ghost.local/api/decide,
+// and the connection then really is the operator's browser. Found
+// 2026-12-09 while planning S16; it had been open since S5.
+//
+// Browsers mark every request with where it came from. Sec-Fetch-Site says it
+// outright; Origin, sent on every cross-site POST, names the page. A request
+// with neither is not from a browser page (curl, tests), and a page cannot
+// strip them, so allowing that case opens nothing.
+func crossSite(r *http.Request) string {
+	switch site := r.Header.Get("Sec-Fetch-Site"); site {
+	case "", "same-origin", "none":
+	default:
+		return "Sec-Fetch-Site: " + site
+	}
+	if o := r.Header.Get("Origin"); o != "" {
+		u, err := url.Parse(o)
+		if err != nil || u.Host != r.Host {
+			return "Origin " + o + " is not " + r.Host
+		}
+	}
+	return ""
 }

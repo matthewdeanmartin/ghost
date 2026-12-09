@@ -201,3 +201,41 @@ func TestSeriesFieldMustBeAllowlisted(t *testing.T) {
 		t.Errorf("an allowlisted field was refused: %v", err)
 	}
 }
+
+// A page on another site must not be able to make the operator's browser
+// approve something. The connection would pass the same-user check.
+func TestCrossSiteWriteIsRefused(t *testing.T) {
+	s, _ := newTestServer(t)
+	post := func(set func(*http.Request)) int {
+		req := httptest.NewRequest("POST", "/api/label", strings.NewReader("finding_id=1&mattered=yes"))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.RemoteAddr = "127.0.0.1:51000"
+		req.Host = "ghost.local"
+		set(req)
+		w := httptest.NewRecorder()
+		s.secure(s.mux).ServeHTTP(w, req)
+		return w.Code
+	}
+	for name, set := range map[string]func(*http.Request){
+		"fetch metadata": func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "cross-site") },
+		"same-site sub":  func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "same-site") },
+		"foreign origin": func(r *http.Request) { r.Header.Set("Origin", "https://evil.example.invalid") },
+		"null origin":    func(r *http.Request) { r.Header.Set("Origin", "null") },
+	} {
+		if code := post(set); code != http.StatusForbidden {
+			t.Errorf("%s: status %d, want 403", name, code)
+		}
+	}
+	// The site's own forms, and non-browser clients, are not refused as cross-site.
+	for name, set := range map[string]func(*http.Request){
+		"own form": func(r *http.Request) {
+			r.Header.Set("Sec-Fetch-Site", "same-origin")
+			r.Header.Set("Origin", "https://ghost.local")
+		},
+		"curl": func(r *http.Request) {},
+	} {
+		if code := post(set); code == http.StatusForbidden {
+			t.Errorf("%s: refused as cross-site", name)
+		}
+	}
+}

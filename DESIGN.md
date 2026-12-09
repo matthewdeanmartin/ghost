@@ -216,6 +216,20 @@ last to know. The site and the model server start at logon from Task
 Scheduler. **The ghost process still never starts or stops the model:**
 Windows does, at logon, because the operator registered the task.
 
+## The admin site: a Go API and an Angular UI
+
+Go owns the data and the decisions: queries, types, Markdown rendering, the
+conversation map. Angular owns the presentation. The boundary is a typed JSON
+API, with TypeScript types generated from the Go structs, so neither side can
+drift from the other in silence.
+
+This replaces S5's server-rendered pages (S16). With those, HTML, CSS,
+template logic, Go and SQL met in one handler, which is how a harness becomes a
+ball of mud. The security the no-JS design gave (no scripts we didn't ship, a
+three-endpoint write surface) is kept by a strict CSP and a routes test, not by
+the absence of JavaScript. Cross-site writes are refused on Sec-Fetch-Site and
+Origin; same-user was never enough for those.
+
 ## Storage: store what the bot was given, not what the tool returned
 
 > "Total outputs of a tool should not be stored, but the stuff given to the
