@@ -19,7 +19,9 @@ import (
 // SSIDs and user paths. It may only be committed after `ghost fixtures scrub`
 // (CONTRIBUTING.md safety rule #6).
 func fixturesDir(cfg *config.Config) string {
-	return filepath.Join(cfg.StateDir, "fixtures")
+	// Production's dir in either realm: fixtures are recorded from the real
+	// machine and replayed into the canary.
+	return filepath.Join(cfg.ProdStateDir, "fixtures")
 }
 
 func cmdFixtures(ctx context.Context, cfg *config.Config) int {

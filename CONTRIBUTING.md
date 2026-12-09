@@ -57,7 +57,9 @@ comments cite them as "safety rule #N", so **keep the numbering**.
    a full PowerShell pipeline inside a text field.
 2. **No elevation.** If a sensor needs admin, it reports `OK=false` honestly.
 3. **Local HTTP binds `127.0.0.1` only.** Never `0.0.0.0`, and there is no
-   `--host` flag. The operator uses hotel Wi-Fi.
+   `--host` flag. The operator uses hotel Wi-Fi. HTTPS on 443 and the same-user
+   check (`internal/winauth`) are added on top of the loopback bind, never in
+   place of it. No mDNS: it would announce the laptop on every network.
 4. **The operator performs all uninstalls.** The ghost recommends; it never
    removes, even when an approval says it may.
 5. **No internet access for the model.** No telemetry.

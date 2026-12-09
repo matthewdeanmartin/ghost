@@ -126,7 +126,42 @@ type Config struct {
 	Owner    string `json:"owner"`     // mail address; $GHOST_OWNER
 	LabDir   string `json:"lab_dir"`   // where the compose stacks live
 	StateDir string `json:"state_dir"` // $GHOST_STATE
+
+	// Realm is "prod" or "canary". Not configurable from JSON: it is chosen
+	// per invocation (see UseCanary), so no config file can quietly make
+	// every run a canary or every replay production.
+	Realm string `json:"-"`
+	// ProdStateDir is the production state dir, kept after UseCanary moves
+	// StateDir. Machine-wide things live here whatever the realm: the run
+	// lock (one GPU), the TLS certificate, recorded fixtures.
+	ProdStateDir string `json:"-"`
 }
+
+// Realms. See DESIGN.md, "Production and canary".
+const (
+	RealmProd   = "prod"
+	RealmCanary = "canary"
+)
+
+// UseCanary moves every per-ghost path to the canary state dir: database,
+// Maildir, diary, buddha_nature.md, logs. A canary is a separate avatar, not
+// a filter on production data -- nothing has to remember a WHERE clause.
+func (c *Config) UseCanary() {
+	c.Realm = RealmCanary
+	c.StateDir = c.ProdStateDir + "-canary"
+}
+
+// IsCanary reports the realm.
+func (c *Config) IsCanary() bool { return c.Realm == RealmCanary }
+
+// LockDir holds the ONE run lock for the machine. Both realms take it: there is
+// one GPU and one resident model, and a canary run interleaved with a
+// production run would distort both runs' timings and fight over the KV cache.
+func (c *Config) LockDir() string { return filepath.Join(c.ProdStateDir, "run") }
+
+// TLSDir holds the admin site's certificate and key (mkcert). Production's,
+// shared by the canary site.
+func (c *Config) TLSDir() string { return filepath.Join(c.ProdStateDir, "tls") }
 
 func Default() *Config {
 	var c Config
@@ -187,6 +222,11 @@ func Load(dir string) (*Config, error) {
 			return nil, fmt.Errorf("config: no state dir and no home: %w", err)
 		}
 		c.StateDir = filepath.Join(home, ".ghost")
+	}
+	c.Realm = RealmProd
+	c.ProdStateDir = c.StateDir
+	if os.Getenv("GHOST_REALM") == RealmCanary {
+		c.UseCanary()
 	}
 	if v := os.Getenv("GHOST_MODEL_URL"); v != "" {
 		c.Model.BaseURL = v

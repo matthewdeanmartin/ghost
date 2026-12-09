@@ -5,10 +5,24 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
+	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 	"github.com/matthewdeanmartin/ghost/internal/web"
+)
+
+// Ports. Production gets the real HTTPS port so the address is just
+// https://ghost.local/. Binding 443 on 127.0.0.1 needs no elevation on Windows
+// (there are no privileged ports), so safety rule #2 holds.
+const (
+	portProdTLS    = 443
+	portProdHTTP   = 8787
+	portCanaryTLS  = 8443
+	portCanaryHTTP = 8788
 )
 
 // cmdServe runs the admin site.
@@ -22,8 +36,34 @@ import (
 // tunnel, which authenticates. Not a wider bind.
 func cmdServe(ctx context.Context, cfg *config.Config) int {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
-	port := fs.Int("port", 8787, "port on 127.0.0.1")
+	port := fs.Int("port", 0, "port on 127.0.0.1 (default: 443 with a certificate, else 8787; canary 8443/8788)")
+	canary := fs.Bool("canary", false, "serve the canary ghost's record instead of production's")
+	plain := fs.Bool("http", false, "plain HTTP even when a certificate is present")
+	sameUser := fs.Bool("same-user", true, "answer only processes running as the user who runs the ghost")
 	fs.Parse(os.Args[2:])
+
+	ctx = followHostedParent(ctx)
+
+	if *canary && !cfg.IsCanary() {
+		cfg.UseCanary()
+	}
+	cert, key := tlsFiles(cfg)
+	useTLS := !*plain && fileExists(cert) && fileExists(key)
+	if !useTLS {
+		cert, key = "", ""
+	}
+	if *port == 0 {
+		switch {
+		case cfg.IsCanary() && useTLS:
+			*port = portCanaryTLS
+		case cfg.IsCanary():
+			*port = portCanaryHTTP
+		case useTLS:
+			*port = portProdTLS
+		default:
+			*port = portProdHTTP
+		}
+	}
 
 	st, err := store.Open(cfg.DBPath())
 	if err != nil {
@@ -39,11 +79,67 @@ func cmdServe(ctx context.Context, cfg *config.Config) int {
 		fmt.Fprintln(os.Stderr, err)
 		return exitFailed
 	}
-	fmt.Printf("ghost admin site: http://%s\n", web.Addr(*port))
+	srv.Serve = web.ServeInfo{URL: siteURL(useTLS, *port), TLS: useTLS, SameUser: *sameUser}
+	if useTLS {
+		if b, err := os.ReadFile(cert); err == nil {
+			if c, err := parseCert(b); err == nil {
+				srv.Serve.CertExpiry = c.NotAfter
+				srv.Serve.CertNames = strings.Join(append(c.DNSNames, ipStrings(c)...), ", ")
+			}
+		}
+	}
+	go watchHarness(ctx, cfg, st, srv)
+
+	fmt.Printf("ghost admin site (%s): %s\n", cfg.Realm, siteURL(useTLS, *port))
 	fmt.Println("  loopback only. ctrl-c to stop.")
-	if err := srv.Listen(ctx, *port); err != nil {
+	if !useTLS && !*plain {
+		fmt.Println("  no certificate yet: see `ghost tls`")
+	}
+	err = srv.Listen(ctx, web.Options{Port: *port, CertFile: cert, KeyFile: key, SameUser: *sameUser})
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return exitFailed
 	}
 	return exitOK
+}
+
+// watchHarness re-reads the harness sensor for the tasks page: first shortly
+// after start (so a port this site has only just bound reads as up), then
+// every 5 minutes. Not stored -- the stored harness reading belongs to runs.
+func watchHarness(ctx context.Context, cfg *config.Config, st *store.Store, srv *web.Server) {
+	configureSensors(cfg, st)
+	h, ok := sensor.Get("harness")
+	if !ok {
+		return
+	}
+	t := time.NewTimer(3 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			srv.SetHarness(h.Read(ctx))
+			t.Reset(5 * time.Minute)
+		}
+	}
+}
+
+func tlsFiles(cfg *config.Config) (cert, key string) {
+	return filepath.Join(cfg.TLSDir(), "ghost.pem"), filepath.Join(cfg.TLSDir(), "ghost-key.pem")
+}
+
+func siteURL(tls bool, port int) string {
+	switch {
+	case tls && port == 443:
+		return "https://ghost.local/"
+	case tls:
+		return fmt.Sprintf("https://ghost.local:%d/", port)
+	}
+	return fmt.Sprintf("http://127.0.0.1:%d/", port)
+}
+
+func fileExists(p string) bool {
+	st, err := os.Stat(p)
+	return err == nil && !st.IsDir()
 }

@@ -21,6 +21,7 @@ afterwards.
 | S7 | the other 99%: quiet-time jobs, process + browser novelty, suggestions | in progress |
 | S9 | the site shows the ghost's own life: wakings, prompts, diary, mail | done; weekly digest open |
 | S10 | who said that: bylines, provenance, shell strip, voices, no JSON to the human | [mostly done](sprints/S10-who-said-that.md) |
+| S13 | the ghost moves in: harness sensor, canary vs production, logon tasks, `/tasks` tab, HTTPS + same-user site | [built; mkcert steps are the operator's](sprints/S13-the-ghost-moves-in.md) |
 
 PI1 is done when a calm week produces one heartbeat and nothing else, every
 letter's reasoning is reconstructable from storage alone, and the admin site

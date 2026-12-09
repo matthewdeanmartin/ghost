@@ -169,6 +169,9 @@ type Settings struct {
 	// DiskHistory backs the derived disk_growth sensor. When nil, disk_growth
 	// is not registered at all -- better absent than present and always failing.
 	DiskHistory func(ctx context.Context, n int) ([]DiskSample, error)
+	// Harness backs the harness sensor (the ghost's own service). Nil: not
+	// registered, as with DiskHistory.
+	Harness *HarnessSettings
 }
 
 // Configure applies operator settings to registered sensors.
@@ -186,6 +189,9 @@ func Configure(st Settings) {
 	}
 	if st.DiskHistory != nil {
 		reg["disk_growth"] = DiskGrowth{History: st.DiskHistory}
+	}
+	if st.Harness != nil {
+		reg["harness"] = Harness{Cfg: *st.Harness}
 	}
 }
 

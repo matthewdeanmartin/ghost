@@ -35,7 +35,14 @@ is spoken to as a member of the household, not as a cog in a bureaucracy
   `cd src && go build -o ../ghost.exe ./cmd/ghost`. Check: `go vet ./... && go test ./...`.
 - **Python, stdlib only**: the frozen model bench in `models/ghostbench/`.
 - **SQLite** at `$GHOST_STATE/ghost.db` (default `%USERPROFILE%\.ghost`), Maildir
-  mail beside it, admin site on `127.0.0.1:8787` (`ghost serve`).
+  mail beside it. Admin site `ghost serve`: `https://ghost.local/` once a
+  certificate exists (`ghost tls`), otherwise `http://127.0.0.1:8787/`. It
+  answers only the Windows user who runs it.
+- **Production vs canary.** `ghost run --once` is a **canary** (state in
+  `%USERPROFILE%\.ghost-canary`) unless you pass `--prod`. Use canary for every
+  test and smoke run; the operator reads production's mail.
+- Three Task Scheduler tasks (`ghost schedule status`): the wake-up, the admin
+  site and the model server. The last two start at logon.
 - There is no Node code in the repo, though Node is installed.
 
 ## Windows gotchas that have cost real time
@@ -45,7 +52,9 @@ is spoken to as a member of the household, not as a cog in a bureaucracy
 - **Bash heredocs can mangle `\\`.** Writing Go literals containing `\n`
   through a heredoc has produced real newlines and literal `\\n` in this repo.
   Write the script to a file first, or use the Edit tool.
-- `ghost.exe` can't be rebuilt while `ghost serve` is running: `taskkill //F //IM ghost.exe` first.
+- `ghost.exe` can't be rebuilt while it runs. Stop the site with
+  `schtasks /End /TN "Ghost admin site"` (not `taskkill /IM ghost.exe`, which
+  also kills a production run in flight), rebuild, then `schtasks /Run` it.
 - **`go build` misses what `go vet` catches.** Always vet.
 - The PowerShell tool fails with "cannot find the path specified" from an odd
   working directory. `cd` somewhere real first.

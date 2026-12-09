@@ -163,6 +163,33 @@ tell it what weights exist, what each is good at and what a switch costs, and
 the ghost may *request* a switch in the weekly window. A request is a proposal
 for the operator, not an action.
 
+## Production and canary
+
+One laptop, one real ghost. Everything else that wakes a ghost (an agent's
+smoke run, a fixture replay, a test, a simulation) is a **canary**: a separate
+avatar in `%USERPROFILE%\.ghost-canary` with its own database, Maildir, diary
+and charter. It isn't a filter on production data. Nothing has to remember a
+WHERE clause, and wiping the canary is `rm -r`.
+
+- **Scheduled runs are production.** `ghost run --once` is canary unless
+  `--prod`. A fixture replay is always canary: a recording written into the real
+  record would be a fabricated observation.
+- **When unsure, canary.** The asymmetry is the reason: a production run
+  mistaken for a canary loses one run, while a canary mistaken for production
+  pollutes the record, the diary and the operator's inbox.
+- **Shared on purpose:** the run lock (one GPU, one resident model), the TLS
+  certificate, and recorded fixtures.
+
+See `spec/sprints/S13-the-ghost-moves-in.md`.
+
+## The ghost watches its own service
+
+The tasks that wake it, its logs, its database and its admin site are a
+sensor like any other (`harness`). An SRE that cannot see its own outage is the
+last to know. The site and the model server start at logon from Task
+Scheduler. **The ghost process still never starts or stops the model:**
+Windows does, at logon, because the operator registered the task.
+
 ## Storage: store what the bot was given, not what the tool returned
 
 > "Total outputs of a tool should not be stored, but the stuff given to the

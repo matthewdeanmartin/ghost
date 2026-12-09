@@ -204,6 +204,22 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]
 		fmt.Fprintf(&b, "  %s has %d of %d MB in use\n", fence(p.GPU), p.VRAMUsedMB, p.VRAMTotalMB)
 		b.WriteString("  the other GPU is the one that draws the screen\n")
 
+	case sensor.HarnessPayload:
+		// This is about the ghost itself: the tasks that wake it, its logs,
+		// its database, its admin site. Go has already named each problem;
+		// the model judges how much it matters and says it.
+		b.WriteString("  this reading is about you: the parts of the harness that keep you running\n")
+		crit, warn := p.Problems()
+		for _, s := range crit {
+			fmt.Fprintf(&b, "  serious: %s\n", s)
+		}
+		for _, s := range warn {
+			fmt.Fprintf(&b, "  problem: %s\n", s)
+		}
+		for _, t := range p.Tasks {
+			fmt.Fprintf(&b, "  task %s: %s\n", fence(t.Name), t.Verdict)
+		}
+
 	case sensor.UptimePayload:
 		// MEASUREMENTS AS DATA, NOT AS PROSE.
 		//

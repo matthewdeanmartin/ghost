@@ -34,6 +34,7 @@ const pages = `
  .entry pre{margin:0;padding:10px;white-space:pre-wrap;font-size:12px}
  .note.warn{border-left:3px solid var(--accent);padding-left:10px}
  nav .brand{font-weight:600;margin-right:8px}
+ .canary{background:#7a4b00;color:#fff;padding:8px 20px;font-size:14px;text-align:center}
  main{max-width:1100px;margin:0 auto;padding:22px 20px 60px}
  h1{font-size:20px;margin:0 0 4px} h2{font-size:15px;margin:26px 0 8px}
  .sub{color:var(--dim);font-size:13px;margin:0 0 18px}
@@ -82,12 +83,15 @@ const pages = `
  <a href="/runs" {{if eq .Nav "runs"}}class="on"{{end}}>runs</a>
  <a href="/sensors" {{if eq .Nav "sensors"}}class="on"{{end}}>sensors</a>
  <a href="/wakings" {{if eq .Nav "wakings"}}class="on"{{end}}>wakings</a>
+ <a href="/tasks" {{if eq .Nav "tasks"}}class="on"{{end}}>tasks</a>
  <span class="navsep">|</span>
  <a href="/buddha" {{if eq .Nav "buddha"}}class="on"{{end}}>self</a>
  <a href="/diary" {{if eq .Nav "diary"}}class="on"{{end}}>diary</a>
  <a href="/memory" {{if eq .Nav "memory"}}class="on"{{end}}>memory</a>
  <a href="/mail" {{if eq .Nav "mail"}}class="on"{{end}}>mail</a>
 </nav>
+{{if .Canary}}<div class="canary">CANARY &mdash; a test avatar. Its record, diary and mail are
+disposable and never reach production. The production ghost is at <b>https://ghost.local/</b>.</div>{{end}}
 {{with .Shell}}<div class="shell" title="asked of the model server live, not read from config">
  <span>in the shell now:
  {{if .Up}}<b>{{.Loaded}}</b>{{if .Ctx}} &middot; ctx {{.Ctx}}{{end}}
@@ -253,6 +257,56 @@ measurements between the points, and a smooth line would imply some.</p>
  <td>{{if .LastOK}}ok{{else}}<span class="tag sev-warn">failed</span>{{end}}</td>
  <td class="dim">{{shortTime .LastSeen}}</td>
 </tr>{{end}}</table>
+{{template "foot"}}{{end}}
+
+{{define "tasks"}}{{template "head" .}}
+<h1>tasks</h1>
+<p class="sub">The ghost's own service. Every value here was read by Go
+{{if .Reading.Sensor}}at {{.Reading.TakenAt.Local.Format "Jan 2 15:04"}}, and is re-read every 5 minutes{{end}}.
+Nothing on this page was written by a model.</p>
+{{if not .Reading.Sensor}}<div class="empty">Not read yet: the first check runs a few seconds after the site starts.</div>
+{{else if not .Reading.OK}}<div class="empty">The harness check failed: {{.Reading.Err}}</div>
+{{else}}
+{{if or .Crit .Warn}}<h2>Needs attention</h2><ul>
+{{range .Crit}}<li><span class="tag sev-crit">critical</span> {{.}}</li>{{end}}
+{{range .Warn}}<li><span class="tag sev-warn">warning</span> {{.}}</li>{{end}}
+</ul>{{else}}<p>All healthy.</p>{{end}}
+
+<h2>Scheduled and logon tasks</h2>
+<table><tr><th>task</th><th>state</th><th>last run</th><th>last result</th><th>next run</th></tr>
+{{range .P.Tasks}}<tr>
+ <td class="mono">{{.Name}}</td>
+ <td>{{if .Registered}}{{.Status}}{{else}}<span class="tag sev-warn">not registered</span>{{end}}</td>
+ <td class="dim">{{.LastRun}}</td>
+ <td>{{if or (eq .Verdict "ok") (eq .Verdict "running") (eq .Verdict "ok (partial run)")}}{{.Verdict}}{{else}}<span class="tag sev-warn">{{.Verdict}}</span>{{end}}</td>
+ <td class="dim">{{.NextRun}}</td>
+</tr>{{end}}</table>
+<p class="note"><b>Ghost</b> wakes the production ghost every {{.P.EveryHours}} hours
+(<code>ghost run --prod</code>). <b>Ghost admin site</b> starts this site at logon and
+re-checks every 5 minutes, starting it again if it has died. <b>Ghost model server</b>
+starts llama-server on the NVIDIA card at logon. All three run as you, unelevated,
+only while you are logged on. Install, inspect or remove them with
+<code>ghost schedule install|status|remove</code>; read the exact XML first with
+<code>ghost schedule xml</code>.</p>
+
+<h2>Record and logs</h2>
+<table><tr><th>what</th><th>size</th><th></th></tr>
+<tr><td>database</td><td>{{printf "%.1f" .P.DBMB}} MB</td><td>{{if eq .P.DBCheck "ok"}}integrity ok{{else}}<span class="tag sev-crit">{{.P.DBCheck}}</span>{{end}}</td></tr>
+<tr><td>write-ahead log</td><td>{{printf "%.1f" .P.WALMB}} MB</td><td class="dim">warns above 256 MB</td></tr>
+{{range .P.Logs}}<tr><td class="mono">{{.Name}}</td><td>{{if .Exists}}{{printf "%.1f" .MB}} MB{{else}}<span class="dim">absent</span>{{end}}</td><td class="dim">warns above 512 MB</td></tr>{{end}}
+<tr><td>last scheduled run</td><td>{{if lt .P.LastScheduledAgeH 0.0}}<span class="dim">none yet</span>{{else}}{{printf "%.1f" .P.LastScheduledAgeH}} h ago{{end}}</td><td class="dim">{{.P.LastScheduledStatus}}</td></tr>
+</table>
+{{end}}
+
+<h2>This site</h2>
+<table>
+<tr><td>address</td><td class="mono">{{.Serve.URL}}</td></tr>
+<tr><td>bound to</td><td>127.0.0.1 only: unreachable from any network, hotel Wi-Fi included</td></tr>
+<tr><td>encryption</td><td>{{if .Serve.TLS}}HTTPS, certificate for {{.Serve.CertNames}}, {{.CertDays}} days left{{else}}<span class="tag sev-warn">plain HTTP</span> &mdash; run <code>ghost tls</code> for the steps{{end}}</td></tr>
+<tr><td>who it answers</td><td>{{if .Serve.SameUser}}only programs running as the Windows user who runs the ghost. No prompt:
+Windows says which process opened each connection. Other accounts, containers, WSL and services are refused.
+It cannot tell your browser from other code running as you.{{else}}<span class="tag sev-warn">any local program</span>{{end}}</td></tr>
+</table>
 {{template "foot"}}{{end}}
 
 {{define "wakings"}}{{template "head" .}}

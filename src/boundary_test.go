@@ -55,10 +55,14 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 		"internal/sensor/docker.go": {
 			"exec.CommandContext(cctx, name, args...)",
 		},
+		// JUSTIFICATION: registering, querying and removing the ghost's own
+		// three tasks. t.name is one of three compile-time constants
+		// (sensor.TaskRun/TaskSite/TaskModel, see buildTasks); the /XML file is
+		// one this program just wrote from a literal template.
 		"cmd/ghost/schedule.go": {
-			`exec.Command("schtasks", "/create", "/TN", taskName,`,
-			`exec.Command("schtasks", "/query", "/TN", taskName,`,
-			`exec.Command("schtasks", "/delete", "/TN", taskName, "/F")`,
+			`exec.Command("schtasks", "/create", "/TN", t.name, "/XML", tmp.Name(), "/F")`,
+			`exec.Command("schtasks", "/query", "/TN", t.name, "/FO", "LIST", "/V")`,
+			`exec.Command("schtasks", "/delete", "/TN", t.name, "/F")`,
 		},
 		// JUSTIFICATION: the process list, read via Get-Process piped to
 		// ConvertTo-Json. Every argument is a compile-time literal with no

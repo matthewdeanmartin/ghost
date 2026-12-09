@@ -44,7 +44,35 @@ type Server struct {
 	tpl    *template.Template
 	mux    *http.ServeMux
 	shellC shellCache
+
+	// Serve describes how the site is served (for the tasks page).
+	Serve   ServeInfo
+	harness harnessBox
+
+	// samePeer, when set, is required of every connection: it reports
+	// whether the process at the other end runs as the same Windows user as
+	// this server. Set by Listen from Options; nil in unit tests, which drive
+	// the handler directly and have no socket.
+	samePeer func(local, remote net.Addr) error
 }
+
+// Options are how the site is served. The bind host is not among them.
+type Options struct {
+	Port int
+	// CertFile and KeyFile, both set, serve HTTPS (mkcert; see
+	// spec/sprints/S13-the-ghost-moves-in.md). Both empty serves HTTP.
+	CertFile, KeyFile string
+	// SameUser refuses any connection whose client process is not running as
+	// the user who runs the ghost. See internal/winauth for what that does
+	// and does not protect against.
+	SameUser bool
+}
+
+type peerKey struct{}
+
+// peerVerdict wraps the check's result: a bare nil error on a context is
+// indistinguishable from no verdict at all.
+type peerVerdict struct{ err error }
 
 func New(st *store.Store, cfg *config.Config, log func(string, ...any)) (*Server, error) {
 	s := &Server{Store: st, Cfg: cfg, Log: log}
@@ -74,8 +102,15 @@ func Addr(port int) string {
 func (s *Server) Handler() http.Handler { return s.mux }
 
 // Listen binds loopback and serves until ctx is done.
-func (s *Server) Listen(ctx context.Context, port int) error {
-	addr := Addr(port)
+func (s *Server) Listen(ctx context.Context, o Options) error {
+	addr := Addr(o.Port)
+	if o.SameUser {
+		chk, err := sameUserCheck()
+		if err != nil {
+			return fmt.Errorf("same-user check unavailable, refusing to serve without it: %w", err)
+		}
+		s.samePeer = chk
+	}
 	// net.Listen on an explicit 127.0.0.1 cannot accidentally become a wildcard
 	// bind the way ":8787" would.
 	ln, err := net.Listen("tcp", addr)
@@ -88,6 +123,14 @@ func (s *Server) Listen(ctx context.Context, port int) error {
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       120 * time.Second,
+		// The peer is looked up ONCE per connection, right after accept, while
+		// the TCP table certainly holds it. The verdict rides on the context.
+		ConnContext: func(c context.Context, conn net.Conn) context.Context {
+			if s.samePeer == nil {
+				return c
+			}
+			return context.WithValue(c, peerKey{}, peerVerdict{s.samePeer(conn.LocalAddr(), conn.RemoteAddr())})
+		},
 	}
 	go func() {
 		<-ctx.Done()
@@ -95,8 +138,13 @@ func (s *Server) Listen(ctx context.Context, port int) error {
 		defer cancel()
 		srv.Shutdown(sh)
 	}()
-	s.logf("admin site on http://%s (loopback only)", addr)
-	err = srv.Serve(ln)
+	if o.CertFile != "" || o.KeyFile != "" {
+		s.logf("admin site on https://%s (loopback only, same user: %t)", addr, o.SameUser)
+		err = srv.ServeTLS(ln, o.CertFile, o.KeyFile)
+	} else {
+		s.logf("admin site on http://%s (loopback only, same user: %t)", addr, o.SameUser)
+		err = srv.Serve(ln)
+	}
 	if errors.Is(err, http.ErrServerClosed) {
 		return nil
 	}
@@ -118,6 +166,19 @@ func (s *Server) secure(next http.Handler) http.Handler {
 			http.Error(w, "loopback only", http.StatusForbidden)
 			s.logf("REFUSED non-loopback request from %s", r.RemoteAddr)
 			return
+		}
+		if s.samePeer != nil {
+			// Fail closed: no verdict on the context is a refusal too.
+			pv, ok := r.Context().Value(peerKey{}).(peerVerdict)
+			v := pv.err
+			if !ok {
+				v = errors.New("no peer verdict for this connection")
+			}
+			if v != nil {
+				http.Error(w, "this site answers only the Windows user who runs the ghost", http.StatusForbidden)
+				s.logf("REFUSED request from %s: %v", r.RemoteAddr, v)
+				return
+			}
 		}
 		// No external resources are referenced, so the CSP can be absolute:
 		// nothing loads from anywhere. That also means no CDN charting library
@@ -151,6 +212,8 @@ func (s *Server) routes() {
 	m.HandleFunc("/diary", s.page(s.handleDiary))
 	m.HandleFunc("/mail", s.page(s.handleMail))
 	m.HandleFunc("/memory", s.page(s.handleMemory))
+	// The ghost's own service: its tasks, logs, database and this site.
+	m.HandleFunc("/tasks", s.page(s.handleTasks))
 
 	// ---- read API
 	m.HandleFunc("/api/health", s.jsonGet(s.apiHealth))
@@ -218,6 +281,9 @@ func (s *Server) page(h func(*http.Request) (string, any, error)) http.HandlerFu
 		// each handler so a new page cannot forget it.
 		if m, ok := data.(map[string]any); ok && err == nil {
 			m["Shell"] = s.shell(r.Context())
+			// And the realm banner: a canary page must never be mistaken
+			// for production.
+			m["Canary"] = s.Cfg != nil && s.Cfg.IsCanary()
 		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)

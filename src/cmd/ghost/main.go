@@ -49,15 +49,16 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `ghost -- the laptop's ghost
 
-  ghost run [--once]        one wake-up. --once marks it manual (runs all tiers).
+  ghost run [--once] [--prod]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
   ghost probe <sensor>      run one sensor, print JSON, store nothing
   ghost probe --all         run every sensor, print JSON, store nothing
   ghost doctor              check everything a run depends on
   ghost letters [--last N]  recent letters from the store
-  ghost schedule <install|status|remove|xml>
   ghost fixtures <list|record NAME|scrub NAME|show NAME>
   ghost runbook check        validate the runbook and print the action allowlist
-  ghost serve [--port N]     admin site on 127.0.0.1 (see and approve)
+  ghost serve [--canary]     admin site on 127.0.0.1 (https://ghost.local/ once ghost tls is done)
+  ghost tls                  certificate status, and how to make one
+  ghost schedule <install|status|remove|xml>   the wake-up, admin-site and model-server tasks
   ghost signal report        is the alerting any good? (not ghostbench)
   ghost signal label ID yes|no   label a finding as worth sending, or noise
 
@@ -113,6 +114,8 @@ func run() int {
 		return cmdRunbook(cfg)
 	case "signal":
 		return cmdSignal(ctx, cfg)
+	case "tls":
+		return cmdTLS(cfg)
 	case "serve":
 		return cmdServe(ctx, cfg)
 	case "-h", "--help", "help":
@@ -144,7 +147,32 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	once := fs.Bool("once", false, "manual run: all tiers, trigger=manual")
 	fixName := fs.String("fixtures", "", "replay a recorded fixture instead of reading the machine")
 	timeout := fs.Duration("timeout", 10*time.Minute, "hard ceiling on one run")
+	prod := fs.Bool("prod", false, "production: the real record, the real diary, real mail")
+	canary := fs.Bool("canary", false, "canary: a separate avatar in its own state dir")
 	fs.Parse(os.Args[2:])
+
+	// WHICH GHOST IS THIS? Decided before anything is opened.
+	//
+	// The operator's rule: development runs are canary unless asked otherwise.
+	// Before S13 every agent smoke run (`ghost run --once`) wrote into the real
+	// record and diary and could mail the operator. The scheduled task is
+	// production. A fixture replay is ALWAYS canary -- a replay recorded into
+	// the production record is a fabricated observation.
+	realm, err := chooseRealm(*once, *prod, *canary, *fixName != "", cfg.IsCanary())
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return exitConfig
+	}
+	if realm == config.RealmCanary && !cfg.IsCanary() {
+		cfg.UseCanary()
+	}
+	if cfg.IsCanary() {
+		if err := ensureCanary(cfg); err != nil {
+			fmt.Fprintln(os.Stderr, "canary:", err)
+			return exitConfig
+		}
+		fmt.Printf("CANARY run: state in %s (production untouched)\n", cfg.StateDir)
+	}
 
 	// Bound the run. See the note on the deadline at the signal context: the
 	// run lock releases on process death, so a process that never dies holds
@@ -165,7 +193,8 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 		return exitOK
 	}
 
-	lock, err := runlock.Acquire(cfg.RunDir())
+	// One lock for the machine, not per realm: one GPU, one resident model.
+	lock, err := runlock.Acquire(cfg.LockDir())
 	if errors.Is(err, runlock.ErrHeld) {
 		// Not a failure. The scheduler overlapping itself is normal.
 		fmt.Println("another ghost run is in progress; nothing to do")
@@ -364,6 +393,14 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 	}
 	if st != nil {
 		s.DiskHistory = diskHistory(st)
+		s.Harness = &sensor.HarnessSettings{
+			DBPath:        cfg.DBPath(),
+			Logs:          sensor.HarnessLogs(cfg.RunDir(), cfg.LockDir()),
+			SitePorts:     []int{portProdTLS, portProdHTTP},
+			EveryHours:    cfg.Schedule.EveryHours,
+			QuickCheck:    st.QuickCheck,
+			LastScheduled: st.LastScheduled,
+		}
 	}
 	sensor.Configure(s)
 }

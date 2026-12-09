@@ -1,3 +1,21 @@
+# Handoff — 2026-12-09 (third session), for Astra
+
+**S13 is built** (`spec/sprints/S13-the-ghost-moves-in.md`):
+- **Harness sensor** (`harness`): tasks, schedule freshness, logs, DB integrity,
+  admin site.
+- **Canary state dir:** `ghost run --once` is canary unless `--prod`.
+- **Three logon/scheduled tasks** via `ghost schedule install`.
+- **A `/tasks` tab.**
+- **Same-user check:** the site answers only processes of the user who runs
+  it (`internal/winauth`; HTTP Negotiate was tried and reverted, see the spec).
+- **HTTPS:** served when an mkcert certificate exists (`ghost tls`). The
+  operator has not run the mkcert steps yet.
+
+**When you smoke-test, you are a canary now.** Use plain `ghost run --once`.
+Don't pass `--prod` unless the operator asks.
+
+---
+
 # Handoff — 2026-12-09 (second session), for Astra
 
 **Since the section below was written:**
