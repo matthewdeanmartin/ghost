@@ -185,12 +185,24 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]
 	case sensor.MemoryPayload:
 		fmt.Fprintf(&b, "  %.1f GB total, %.1f GB available, %.0f%% used\n",
 			p.TotalGB, p.AvailableGB, p.UsedPct)
-		fmt.Fprintf(&b, "  commit %.1f of %.1f GB\n", p.CommitGB, p.CommitTotal)
+		fmt.Fprintf(&b, "  commit %.1f of %.1f GB (%.0f%% of the commit limit)\n",
+			p.CommitGB, p.CommitTotal, p.CommitPct)
 		for _, pr := range p.TopProcesses {
 			// A process NAME is untrusted text -- a program can be named
 			// anything. It is fenced like any other attacker-controlled value.
-			fmt.Fprintf(&b, "  top process: %s using %.0f MB\n", fence(pr.Name), pr.WorkingMB)
+			// Commit first: it is what the ranking and the severity use.
+			fmt.Fprintf(&b, "  top process: %s holding %.0f MB committed (%.0f MB in RAM)\n",
+				fence(pr.Name), pr.CommitMB, pr.WorkingMB)
 		}
+
+	case sensor.ModelGPUPayload:
+		// Only judged when the server is on the wrong card (see Classify),
+		// so this is the prompt for that fault.
+		fmt.Fprintf(&b, "  the model server is running: %t\n", p.ServerRunning)
+		fmt.Fprintf(&b, "  model server processes: %d, of which on %s: %d\n",
+			len(p.ServerPIDs), fence(p.GPU), len(p.NVIDIAPIDs))
+		fmt.Fprintf(&b, "  %s has %d of %d MB in use\n", fence(p.GPU), p.VRAMUsedMB, p.VRAMTotalMB)
+		b.WriteString("  the other GPU is the one that draws the screen\n")
 
 	case sensor.UptimePayload:
 		// MEASUREMENTS AS DATA, NOT AS PROSE.

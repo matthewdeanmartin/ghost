@@ -15,6 +15,11 @@ type ProcMem struct {
 	Name      string  `json:"name"`
 	PID       uint32  `json:"pid"`
 	WorkingMB float64 `json:"working_mb"`
+	// CommitMB is the process's private committed memory: what it holds
+	// against the system commit limit. It is the number that matters for
+	// exhaustion, and it can dwarf the working set. On 2026-12-09 OpenConsole
+	// had a 2.2 GB working set and 70 GB committed.
+	CommitMB float64 `json:"commit_mb"`
 }
 
 type MemoryPayload struct {
@@ -23,6 +28,7 @@ type MemoryPayload struct {
 	UsedPct     float64 `json:"used_pct"` // computed here, never by the model
 	CommitGB    float64 `json:"commit_gb"`
 	CommitTotal float64 `json:"commit_limit_gb"`
+	CommitPct   float64 `json:"commit_pct"` // computed here, never by the model
 	// TopProcesses is capped at 5. The prompt budget is 2048 tokens and the
 	// model fails a brevity probe at 60 output tokens -- a 300-process dump
 	// cannot produce a readable letter.
@@ -64,6 +70,10 @@ func (m Memory) Read(ctx context.Context) Reading {
 		UsedPct:     float64(st.MemoryLoad),
 		CommitGB:    gb(st.TotalPageFile - st.AvailPageFile),
 		CommitTotal: gb(st.TotalPageFile),
+	}
+	if st.TotalPageFile > 0 {
+		used := st.TotalPageFile - st.AvailPageFile
+		p.CommitPct = math.Round(float64(used)/float64(st.TotalPageFile)*1000) / 10
 	}
 	p.TopProcesses = topProcesses(5)
 	sev, interesting := p.Classify()
@@ -134,9 +144,13 @@ func topProcesses(n int) []ProcMem {
 		out = append(out, ProcMem{
 			Name: name, PID: pid,
 			WorkingMB: math.Round(float64(pmc.WorkingSetSize)/(1024*1024)*10) / 10,
+			CommitMB:  math.Round(float64(pmc.PagefileUsage)/(1024*1024)*10) / 10,
 		})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].WorkingMB > out[j].WorkingMB })
+	// Ranked by COMMIT, not working set. Ranked by working set, the process
+	// that took the machine down on 2026-12-09 sat at the top of the list
+	// looking like a 2 GB process while holding 70 GB.
+	sort.Slice(out, func(i, j int) bool { return out[i].CommitMB > out[j].CommitMB })
 	if len(out) > n {
 		out = out[:n]
 	}
@@ -145,11 +159,19 @@ func topProcesses(n int) []ProcMem {
 
 // Classify is the Go-side severity floor. See disk.go for why thresholds live
 // in Go and not in the prompt.
+//
+// COMMIT IS JUDGED, NOT ONLY PHYSICAL RAM. Added after 2026-12-09, when the
+// ghost recorded commit at 67.9 of 71.1 GB (95%) at 08:41 and 69.8 of 71.1 GB
+// (98%) at 09:00, filed both readings as quiet because RAM was 58% and 66%
+// used, and the machine died of commit exhaustion at 09:06. Physical RAM can
+// look comfortable while the commit limit is gone: when it is, nothing can
+// allocate, new processes fail to start, and the graphics stack goes with
+// them.
 func (p MemoryPayload) Classify() (string, bool) {
 	switch {
-	case p.UsedPct >= 95:
+	case p.UsedPct >= 95, p.CommitPct >= 97:
 		return "critical", true
-	case p.UsedPct >= 85:
+	case p.UsedPct >= 85, p.CommitPct >= 90:
 		return "warning", true
 	}
 	return "info", false

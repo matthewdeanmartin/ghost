@@ -23,9 +23,42 @@
 set -euo pipefail
 S=/e/github/gobbonet/llama-cpp/llama-server.exe
 M=/e/github/GobboNet/models/MiniCPM5-2B-Q4_K_M.gguf
+DEVICE=Vulkan1
+
+# THE DEVICE IS PINNED BY POSITION, SO CHECK WHAT IS AT THAT POSITION.
+#
+# Vulkan numbers devices in driver enumeration order. On this laptop today
+# Vulkan0 is the Intel UHD 630 that drives the screen and Vulkan1 is the
+# GTX 1050 Ti. A driver update can reorder them, and then --device Vulkan1
+# silently puts the model on the display GPU -- sharing it with the desktop,
+# with 16 GB of "VRAM" that is really system RAM, invalidating every 4 GB
+# constraint in this repo. Refuse rather than run on the wrong card.
+# The ghost's model_gpu sensor checks the same thing every run, from the
+# other side (nvidia-smi), so a wrong card is caught even if this is bypassed.
+name=$("$S" --list-devices 2>&1 | grep -E "^\s*${DEVICE}:" || true)
+case "$name" in
+  *NVIDIA*) echo "device ok: $name" ;;
+  *) echo "REFUSING TO START: $DEVICE is not the NVIDIA card: '${name:-not listed}'" >&2
+     "$S" --list-devices >&2 || true
+     exit 1 ;;
+esac
+
+# OUTPUT GOES TO A FILE, NEVER TO A CONSOLE.
+#
+# On 2026-12-09 a console host (OpenConsole.exe) attached to a long-lived bash
+# grew to 70 GB of committed memory overnight, exhausted the commit limit and
+# took the graphics stack and the machine down (System event 2004 at 09:04).
+# A server that lives for days and logs every request is exactly the shape of
+# process that must not be attached to a console nobody is reading.
+LOG="${GHOST_STATE:-$HOME/.ghost}/run/llama-server.log"
+mkdir -p "$(dirname "$LOG")"
+# Keep one previous log; never let it grow across restarts.
+[ -f "$LOG" ] && mv -f "$LOG" "$LOG.1"
+echo "logging to $LOG"
 exec "$S" -m "$M" \
   --host 127.0.0.1 --port 18800 \
   --ctx-size 8192 \
   --batch-size 512 --ubatch-size 128 \
-  --device Vulkan1 -ngl 99 \
-  --jinja --chat-template-kwargs '{"enable_thinking":false}'
+  --device "$DEVICE" -ngl 99 \
+  --jinja --chat-template-kwargs '{"enable_thinking":false}' \
+  >"$LOG" 2>&1 </dev/null

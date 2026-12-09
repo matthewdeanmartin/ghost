@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -137,6 +138,35 @@ func cmdDoctor(ctx context.Context, cfg *config.Config, cfgDir string) int {
 					loaded, cfg.Model.Name))
 		} else {
 			add("resident model", true, loaded+" (switch cost is why it stays loaded)")
+		}
+		// WHICH CARD. Objective evidence from the driver, not from the launch
+		// flags: see sensor/modelgpu.go for why a pinned device index is not
+		// proof. Decoded generically so doctor does not depend on the
+		// Windows-only payload type.
+		for _, s := range sensor.All() {
+			if s.Name() != "model_gpu" {
+				continue
+			}
+			r := s.Read(ctx)
+			var g struct {
+				GPU      string `json:"gpu"`
+				Used     int    `json:"vram_used_mb"`
+				Total    int    `json:"vram_total_mb"`
+				Running  bool   `json:"server_running"`
+				OnNVIDIA bool   `json:"on_nvidia"`
+			}
+			switch {
+			case !r.OK:
+				addWarn("model GPU", "no evidence which card the model is on: "+r.Err)
+			case json.Unmarshal([]byte(r.PayloadJSON()), &g) != nil:
+				addWarn("model GPU", "could not read the model_gpu reading")
+			case !g.Running:
+				addWarn("model GPU", "no llama-server process found")
+			case !g.OnNVIDIA || r.Interesting:
+				add("model GPU", false, fmt.Sprintf("llama-server is NOT on %s: it is on the display GPU or split across both", g.GPU))
+			default:
+				add("model GPU", true, fmt.Sprintf("llama-server is on %s (%d of %d MB in use)", g.GPU, g.Used, g.Total))
+			}
 		}
 		add("thinking disabled", true, "no reasoning tokens -- scores are trustworthy")
 	}
