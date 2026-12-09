@@ -20,6 +20,10 @@ PRAGMA foreign_keys = ON;
 -- ---------------------------------------------------------------- observation
 
 -- One row per sensor execution. Raw, unjudged.
+-- Columns added after a table first shipped are NOT in the CREATE statements
+-- below: CREATE IF NOT EXISTS never alters an existing table. They are listed,
+-- with their reasons, in migrate.go, which adds whichever are missing.
+
 CREATE TABLE IF NOT EXISTS reading (
   id          INTEGER PRIMARY KEY,
   run_id      TEXT    NOT NULL,
@@ -102,7 +106,7 @@ CREATE TABLE IF NOT EXISTS proposal (
   kind        TEXT NOT NULL
                 CHECK (kind IN ('ghost_action','operator_action','threshold_change')),
   -- An ALLOWLISTED IDENTIFIER, never a command string. This column is
-  -- constraint #1 of AGENTS.md expressed in the data model: 'docker_prune_builder'
+  -- safety rule #1 of CONTRIBUTING.md expressed in the data model: 'docker_prune_builder'
   -- maps to a Go function with literal arguments. It is never
   -- 'docker builder prune -f'. A proposal the model could author freely is a
   -- shell by another name.

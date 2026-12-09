@@ -1,7 +1,7 @@
 // Package main_test holds the repository's standing safety audits.
 //
 // These are not unit tests of behaviour. They are the automated form of the
-// non-negotiable constraints in AGENTS.md, so that breaking one fails CI
+// non-negotiable rules in CONTRIBUTING.md, so that breaking one fails CI
 // instead of being noticed in review, or not at all.
 package main_test
 
@@ -223,7 +223,7 @@ func TestNoHostnameInCommittedCode(t *testing.T) {
 //
 // runLiteral is the single funnel for sensor subprocesses, so this is the one
 // place to check. A sensor that interpolated a model-produced string into an
-// argument would be the exact failure AGENTS.md constraint #1 forbids, and it
+// argument would be the exact failure CONTRIBUTING.md safety rule #1 forbids, and it
 // would be invisible in a diff without this test.
 func TestSensorCommandsAreLiteral(t *testing.T) {
 	reCall := regexp.MustCompile(`runLiteral\(ctx,\s*(.*)`)

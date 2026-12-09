@@ -43,7 +43,7 @@ func cmdDoctor(ctx context.Context, cfg *config.Config, cfgDir string) int {
 			"not set -- put `owner` in config.local.json or set GHOST_OWNER. "+
 				"Never commit it: this repo is public.")
 	} else {
-		// Deliberately NOT printed. The address is private (AGENTS.md) and
+		// Deliberately NOT printed. The address is private (CONTRIBUTING.md) and
 		// doctor output gets pasted into bug reports.
 		add("owner address", true, "set")
 	}

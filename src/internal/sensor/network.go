@@ -13,7 +13,7 @@ func init() { Register(NetworkProfiles{}) }
 //
 //  1. PRIVACY. An SSID is an operator trace -- it says where the laptop has
 //     been. It may live in $GHOST_STATE (where the database is) but must never
-//     reach a letter SUBJECT, a log line, or any committed file (AGENTS.md
+//     reach a letter SUBJECT, a log line, or any committed file (CONTRIBUTING.md
 //     constraint #6).
 //
 //  2. INJECTION. An SSID is ATTACKER-CONTROLLED TEXT. Anyone can stand up an

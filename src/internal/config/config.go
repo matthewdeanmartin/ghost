@@ -3,7 +3,7 @@
 // config.json        committed. thresholds, cadence, model endpoint.
 // config.local.json  GITIGNORED. the operator's mail address, state dir.
 //
-// The split exists because this repository is public (AGENTS.md). Anything
+// The split exists because this repository is public (CONTRIBUTING.md). Anything
 // identifying the operator goes in the local file and never in git.
 package config
 
@@ -23,6 +23,10 @@ type Config struct {
 		MaxTokens int     `json:"max_tokens"`
 		Temp      float64 `json:"temperature"`
 		TimeoutS  int     `json:"timeout_seconds"`
+		// Voice is the id of the prompt register (internal/voice). Recorded on
+		// every waking, so a finding can be traced to the exact words that
+		// produced it. Unknown ids are refused, never silently defaulted.
+		Voice string `json:"voice"`
 	} `json:"model"`
 	Reflection struct {
 		Enabled       bool `json:"enabled"`
@@ -136,6 +140,7 @@ func Default() *Config {
 	c.Reflection.RecentEntries = 10
 	c.Model.Temp = 0.0
 	c.Model.TimeoutS = 180
+	c.Model.Voice = "v2-household"
 	c.Schedule.EveryHours = 6
 	c.Schedule.MinBatteryPct = 40
 	c.Schedule.HeartbeatDays = 7
@@ -190,7 +195,7 @@ func Load(dir string) (*Config, error) {
 }
 
 func (c *Config) validate() error {
-	// Constraint #3 of AGENTS.md, checked rather than trusted. A model endpoint
+	// Safety rule #3 of CONTRIBUTING.md, checked rather than trusted. A model endpoint
 	// on a non-loopback host would mean prompts (which contain machine details)
 	// crossing a network the operator may not control.
 	if c.Reflection.Enabled && (c.Reflection.PromptTokens <= 0 || c.Reflection.RecentEntries < 0 || c.Model.MaxTokens <= 0) {

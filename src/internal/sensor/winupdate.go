@@ -31,7 +31,7 @@ func (UpdatesPending) Tier() Tier   { return Tier2 }
 // It never triggers an install. The search is read-only; the COM object has
 // download and install methods and this code must never grow a call to them --
 // installing updates is the operator's decision and often needs a reboot they
-// have not agreed to (AGENTS.md constraints #2 and #4).
+// have not agreed to (CONTRIBUTING.md safety rules #2 and #4).
 func (u UpdatesPending) Read(ctx context.Context) Reading {
 	// Fixed command string. No interpolation of any kind.
 	const script = `$s=(New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher();` +

@@ -103,7 +103,7 @@ func countPrefix(head, prefix string) int {
 }
 
 // The filename must not leak the real hostname: this repo is public and a
-// hostname is an operator trace (AGENTS.md).
+// hostname is an operator trace (CONTRIBUTING.md).
 func TestUniqueNameCarriesNoHostname(t *testing.T) {
 	md := New(t.TempDir())
 	if md.Host != "ghost" {

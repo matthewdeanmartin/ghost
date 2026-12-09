@@ -51,6 +51,10 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("store: schema: %w", err)
 	}
+	if err := migrate(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("store: migrate: %w", err)
+	}
 	return &Store{db: db, path: path}, nil
 }
 
@@ -145,6 +149,12 @@ type Finding struct {
 	Stance    string
 	Response  string
 	Because   string
+	// Provenance: the conversation this finding came from, and the sampling
+	// that produced the accepted text. Model is what the server reported.
+	WakingID int64
+	Temp     float64
+	Attempt  int
+	Voice    string
 }
 
 func (s *Store) InsertFinding(ctx context.Context, f Finding) (int64, error) {
@@ -155,10 +165,12 @@ func (s *Store) InsertFinding(ctx context.Context, f Finding) (int64, error) {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO finding
 		   (run_id, reading_id, severity, sensor, body, model,
-		    prompt_tok, out_tok, gen_tok_s, voided, stance, response, because, created_at)
-		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		    prompt_tok, out_tok, gen_tok_s, voided, stance, response, because, created_at,
+		    waking_id, temperature, attempt, voice)
+		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		f.RunID, f.ReadingID, f.Severity, f.Sensor, f.Body, f.Model,
-		f.PromptTok, f.OutTok, f.GenTokS, voided, f.Stance, f.Response, f.Because, nowUTC())
+		f.PromptTok, f.OutTok, f.GenTokS, voided, f.Stance, f.Response, f.Because, nowUTC(),
+		nullIfZero(f.WakingID), f.Temp, f.Attempt, nullIfEmpty(f.Voice))
 	if err != nil {
 		return 0, err
 	}

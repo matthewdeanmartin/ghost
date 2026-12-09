@@ -65,6 +65,14 @@ const pages = `
  .empty{color:var(--dim);padding:14px;background:#fff;border:1px solid var(--line);
         border-radius:6px;font-size:13px}
  code{background:#f2f1ee;padding:1px 4px;border-radius:3px;font-size:12px}
+ .shell{max-width:1100px;margin:0 auto;padding:6px 20px 8px;font-size:12px;color:var(--dim);
+        display:flex;gap:16px;flex-wrap:wrap;align-items:baseline}
+ .shell b{color:var(--ink);font-weight:600}
+ .shell .bad{color:#8c2f26;font-weight:600}
+ .by{font-size:11px;color:var(--dim);white-space:nowrap}
+ .by a{color:var(--dim)}
+ .go{display:inline-block;padding:0 6px;border-radius:8px;font-size:10px;background:#eef3ea;color:#3d5a2e}
+ .llm{display:inline-block;padding:0 6px;border-radius:8px;font-size:10px;background:#efe6fa;color:#5b3d8a}
 </style></head><body>
 <header><nav>
  <span class="brand">ghost</span>
@@ -79,8 +87,25 @@ const pages = `
  <a href="/diary" {{if eq .Nav "diary"}}class="on"{{end}}>diary</a>
  <a href="/memory" {{if eq .Nav "memory"}}class="on"{{end}}>memory</a>
  <a href="/mail" {{if eq .Nav "mail"}}class="on"{{end}}>mail</a>
-</nav></header><main>
+</nav>
+{{with .Shell}}<div class="shell" title="asked of the model server live, not read from config">
+ <span>in the shell now:
+ {{if .Up}}<b>{{.Loaded}}</b>{{if .Ctx}} &middot; ctx {{.Ctx}}{{end}}
+ {{else}}<span class="bad">model server not answering</span>{{end}}</span>
+ {{if .Mismatch}}<span class="bad">config expects {{.Configured}}: findings are labelled with what is actually loaded</span>{{end}}
+ <span>voice <b>{{.Voice}}</b>{{if not .VoiceOK}} <span class="bad">(unknown: runs will refuse to start)</span>{{end}}</span>
+ <span>temperature by attempt <b>{{.Ladder}}</b></span>
+ <span>max out {{.MaxTokens}} tok</span>
+ <span>reflection {{if .Reflection}}<b>on</b>{{else}}off{{end}}</span>
+ {{if .LastRunModel}}{{if or (ne .LastRunModel .Loaded) (ne .LastRunVoice .Voice)}}<span class="bad">last run used {{.LastRunModel}} / {{.LastRunVoice}}</span>{{end}}{{end}}
+</div>{{end}}
+</header><main>
 {{end}}
+
+{{define "by"}}{{if .Model}}<span class="by"><span class="llm">model</span>
+ {{if .WakingID}}<a href="/waking/{{.WakingID}}">{{.Model}}</a>{{else}}{{.Model}}{{end}}
+ <br>t={{printf "%.2f" .Temp}}{{if gt .Attempt 1}}, try {{.Attempt}}{{end}}{{if .Voice}} &middot; {{.Voice}}{{end}}
+ <br><span class="go">go</span> severity</span>{{else}}<span class="go">go</span>{{end}}{{end}}
 
 {{define "foot"}}</main></body></html>{{end}}
 
@@ -106,7 +131,7 @@ the schedule interval. Is the scheduled task still registered?
 <p class="sub">A failing sensor is not necessarily a failing machine -- Docker being
 switched off is an environment fact, and the ghost still delivers.</p>{{end}}
 <h2>Recent findings</h2>
-{{if .Findings}}<table><tr><th>when</th><th>sensor</th><th>severity</th><th>finding</th></tr>
+{{if .Findings}}<table><tr><th>when</th><th>sensor</th><th>severity</th><th>finding</th><th>written by</th></tr>
 {{range .Findings}}<tr>
  <td class="dim">{{shortTime .CreatedAt}}</td>
  <td class="mono">{{.Sensor}}</td>
@@ -114,6 +139,7 @@ switched off is an environment fact, and the ghost still delivers.</p>{{end}}
      {{if eq .Trigger "sim"}}<span class="tag sim">sim</span>{{end}}
      {{if .Voided}}<span class="tag void">void</span>{{end}}</td>
  <td>{{.Body}}{{if .Because}}<div class="because">{{.Because}}</div>{{end}}</td>
+ <td>{{template "by" .}}</td>
 </tr>{{end}}</table>{{else}}<div class="empty">No findings yet. Run <code>ghost run --once</code>.</div>{{end}}
 <h2>Recent runs</h2>
 <table><tr><th>run</th><th>trigger</th><th>outcome</th><th>readings</th><th>findings</th><th>started</th></tr>
@@ -170,9 +196,13 @@ crosses a threshold and the runbook offers an action.</div>{{end}}
 <h1>Findings</h1>
 <p class="sub">Was it worth telling you? Your answer is the ground truth
 <code>ghost signal report</code> uses &mdash; the ghost cannot grade itself.</p>
+<p class="sub"><span class="llm">model</span> marks words a model wrote, with the
+temperature it was sampled at; open it to read the whole conversation.
+<span class="go">go</span> marks what code decided: <b>every severity</b>, stance and count
+is Go's, even on a row whose words are the model's.</p>
 {{if .Findings}}<table>
 <tr><th>when</th><th>sensor</th><th>sev</th><th>stance</th><th>response</th>
-    <th>finding</th><th>worth it?</th></tr>
+    <th>finding</th><th>written by</th><th>worth it?</th></tr>
 {{range .Findings}}<tr>
  <td class="dim">{{shortTime .CreatedAt}}</td>
  <td class="mono">{{.Sensor}}</td>
@@ -182,6 +212,7 @@ crosses a threshold and the runbook offers an action.</div>{{end}}
  <td class="mono dim">{{.Stance}}</td>
  <td class="mono dim">{{.Response}}</td>
  <td>{{.Body}}{{if .Because}}<div class="because">{{.Because}}</div>{{end}}</td>
+ <td>{{template "by" .}}</td>
  <td>{{if .Label}}<span class="tag sev-info">{{.Label}}</span>{{else}}
   <form class="inline" method="post" action="/api/label">
    <input type="hidden" name="id" value="{{.ID}}">
@@ -197,12 +228,13 @@ crosses a threshold and the runbook offers an action.</div>{{end}}
 <p class="sub"><b>sim</b> marks a replayed fixture, not an observation.
 <b>partial</b> means the letter went out but some sensor could not read.</p>
 <table><tr><th>run</th><th>trigger</th><th>outcome</th><th>readings</th>
-<th>findings</th><th>letters</th><th>void</th><th>started</th><th>note</th></tr>
+<th>findings</th><th>letters</th><th>void</th><th>model / voice</th><th>started</th><th>note</th></tr>
 {{range .Runs}}<tr>
  <td class="mono">{{short 24 .RunID}}</td>
  <td>{{if eq .Trigger "sim"}}<span class="tag sim">sim</span>{{else}}{{.Trigger}}{{end}}</td>
  <td>{{.Outcome}}</td><td>{{.Readings}}</td><td>{{.Findings}}</td>
  <td>{{.Letters}}</td><td>{{if .Voids}}<span class="tag void">{{.Voids}}</span>{{end}}</td>
+ <td class="by">{{if .Model}}{{.Model}}<br>{{.Voice}}{{else}}&mdash;{{end}}</td>
  <td class="dim">{{shortTime .StartedAt}}</td>
  <td class="dim">{{short 60 .Note}}</td>
 </tr>{{end}}</table>
@@ -239,11 +271,13 @@ whole run &mdash; so retries, not tokens, are where the time goes.
 </p>
 {{end}}
 <table>
-<tr><th>when</th><th>sensor</th><th>run</th><th>prompt</th><th>attempts</th><th>took</th></tr>
+<tr><th>when</th><th>sensor</th><th>model</th><th>voice</th><th>run</th><th>prompt</th><th>attempts</th><th>took</th></tr>
 {{range .Wakings}}
 <tr>
  <td><a href="/waking/{{.ID}}">{{.Started.Format "01-02 15:04:05"}}</a></td>
  <td>{{.Sensor}}</td>
+ <td class="by">{{if .Model}}{{.Model}}{{else}}&mdash;{{end}}{{if and .Configured (ne .Configured .Model)}} <span class="tag sev-warn">config: {{.Configured}}</span>{{end}}</td>
+ <td class="by">{{if .Voice}}{{.Voice}}{{else}}&mdash;{{end}}</td>
  <td class="dim">{{.RunID}}</td>
  <td class="dim">{{.Waking.Prompt | len}} B</td>
  <td>{{if .Retries}}<b>{{.Chain}}</b>{{else}}{{.Chain}}{{end}}</td>
@@ -258,7 +292,9 @@ needed judging, or this is a fresh database.</p>{{end}}
 {{define "waking"}}{{template "head" .}}
 <h1>waking {{.W.ID}} &middot; {{.W.Sensor}}</h1>
 <p class="note">
-run <code>{{.W.RunID}}</code> &middot; model <code>{{.W.Model}}</code> &middot;
+run <code>{{.W.RunID}}</code> &middot; model <code>{{.W.Model}}</code>
+{{if and .W.Configured (ne .W.Configured .W.Model)}}<span class="tag sev-warn">config expected {{.W.Configured}}</span>{{end}}
+&middot; voice <code>{{if .W.Voice}}{{.W.Voice}}{{else}}unrecorded{{end}}</code> &middot;
 {{.W.Started.Format "2006-01-02 15:04:05"}} UTC &middot;
 {{.W.Attempts}} attempt(s)
 </p>
@@ -280,7 +316,7 @@ validation. A cleaned-up transcript cannot show why something was refused.
 </p>
 {{range .Utterances}}
 <div class="utt {{if .Accepted}}ok{{else}}bad{{end}}">
- <div class="utt-h">attempt {{.Attempt}} &middot; {{.Label}}
+ <div class="utt-h">attempt {{.Attempt}} &middot; t={{printf "%.2f" .Temp}} &middot; {{.Label}}
   <span class="dim">&middot; {{.PromptTok}} tok in &middot; {{.OutTok}} tok out{{if .GenTokS}} &middot; {{printf "%.1f" .GenTokS}} tok/s{{end}}</span>
  </div>
  <pre>{{if .Raw}}{{.Raw}}{{else}}(nothing returned){{end}}</pre>
@@ -315,8 +351,10 @@ Copy the repository's BUDDHA_NATURE.template.md here to give reflection a charte
 <p class="note">
 <code>{{.Path}}</code> &middot; append-only, never trimmed.
 <br>
-Ghost writes for its next waking, including on quiet days. Entries marked
-<b>Go record</b> preserve the observation when reflection is unavailable or disabled.
+Ghost writes for its next waking, including on quiet days. An entry starting
+<b>Ghost (model, t=&hellip;)</b> was written by that model in reflection; one starting
+<b>Go record</b> was written by code, when reflection was unavailable or disabled.
+Entries starting just <b>Ghost:</b> predate bylines.
 Read the context and reply in <a href="/wakings">wakings</a>.
 </p>
 {{if not .Entries}}<p class="note">Nothing recorded yet.</p>{{end}}

@@ -31,6 +31,8 @@ type RunRow struct {
 	Findings  int
 	Letters   int
 	Voids     int
+	Model     string // as the server reported it; empty for runs before 2026-12-09
+	Voice     string
 }
 
 func (s *Store) Runs(ctx context.Context, limit int, trigger string) ([]RunRow, error) {
@@ -45,7 +47,8 @@ func (s *Store) Runs(ctx context.Context, limit int, trigger string) ([]RunRow, 
 	         (SELECT COUNT(*) FROM reading d WHERE d.run_id = r.run_id),
 	         (SELECT COUNT(*) FROM finding f WHERE f.run_id = r.run_id),
 	         (SELECT COUNT(*) FROM letter l WHERE l.run_id = r.run_id),
-	         (SELECT COUNT(*) FROM finding f WHERE f.run_id = r.run_id AND f.voided = 1)
+	         (SELECT COUNT(*) FROM finding f WHERE f.run_id = r.run_id AND f.voided = 1),
+	         COALESCE(r.model,''), COALESCE(r.voice,'')
 	    FROM run r
 	   WHERE (? = '' OR r.trigger = ?)
 	   ORDER BY r.started_at DESC
@@ -58,7 +61,8 @@ func (s *Store) Runs(ctx context.Context, limit int, trigger string) ([]RunRow, 
 	for rows.Next() {
 		var r RunRow
 		if err := rows.Scan(&r.RunID, &r.Trigger, &r.Outcome, &r.Note,
-			&r.StartedAt, &r.EndedAt, &r.Readings, &r.Findings, &r.Letters, &r.Voids); err != nil {
+			&r.StartedAt, &r.EndedAt, &r.Readings, &r.Findings, &r.Letters, &r.Voids,
+			&r.Model, &r.Voice); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -83,6 +87,10 @@ type FindingRow struct {
 	Stance    string
 	Response  string
 	Model     string
+	Temp      float64
+	Attempt   int
+	Voice     string
+	WakingID  int64
 	Voided    bool
 	CreatedAt string
 	Label     string // "mattered", "noise", or ""
@@ -95,7 +103,8 @@ func (s *Store) Findings(ctx context.Context, limit int, sensor, severity string
 	rows, err := s.db.QueryContext(ctx, `
 	  SELECT f.id, f.run_id, r.trigger, f.sensor, f.severity, f.body,
 	         COALESCE(f.because,''), COALESCE(f.stance,''), COALESCE(f.response,''),
-	         f.model, f.voided, f.created_at,
+	         f.model, COALESCE(f.temperature,0), COALESCE(f.attempt,0), COALESCE(f.voice,''),
+	         COALESCE(f.waking_id,0), f.voided, f.created_at,
 	         COALESCE((SELECT CASE WHEN l.mattered = 1 THEN 'mattered' ELSE 'noise' END
 	                     FROM label l WHERE l.finding_id = f.id
 	                    ORDER BY l.labelled_at DESC, l.id DESC LIMIT 1), '')
@@ -114,7 +123,8 @@ func (s *Store) Findings(ctx context.Context, limit int, sensor, severity string
 		var f FindingRow
 		var voided int
 		if err := rows.Scan(&f.ID, &f.RunID, &f.Trigger, &f.Sensor, &f.Severity, &f.Body,
-			&f.Because, &f.Stance, &f.Response, &f.Model, &voided, &f.CreatedAt, &f.Label); err != nil {
+			&f.Because, &f.Stance, &f.Response, &f.Model, &f.Temp, &f.Attempt, &f.Voice,
+			&f.WakingID, &voided, &f.CreatedAt, &f.Label); err != nil {
 			return nil, err
 		}
 		f.Voided = voided == 1

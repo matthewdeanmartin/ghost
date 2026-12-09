@@ -14,7 +14,7 @@
 //  3. It never executes anything. No exec.Command in this package, no action
 //     dispatch. Approving a proposal records an approval; running it is a
 //     separate concern owned by the ghost, which re-checks the allowlist.
-//     Approval is not execution -- see AGENTS.md.
+//     Approval is not execution -- see CONTRIBUTING.md.
 package web
 
 import (
@@ -41,8 +41,9 @@ type Server struct {
 	Cfg   *config.Config
 	Log   func(string, ...any)
 
-	tpl *template.Template
-	mux *http.ServeMux
+	tpl    *template.Template
+	mux    *http.ServeMux
+	shellC shellCache
 }
 
 func New(st *store.Store, cfg *config.Config, log func(string, ...any)) (*Server, error) {
@@ -213,6 +214,11 @@ func (s *Server) jsonGet(h func(*http.Request) (any, error)) http.HandlerFunc {
 func (s *Server) page(h func(*http.Request) (string, any, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		name, data, err := h(r)
+		// Every page carries the shell strip. Injected here rather than in
+		// each handler so a new page cannot forget it.
+		if m, ok := data.(map[string]any); ok && err == nil {
+			m["Shell"] = s.shell(r.Context())
+		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return

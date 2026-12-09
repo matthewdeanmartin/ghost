@@ -4,7 +4,8 @@
     "name": "MiniCPM5-2B-Q4_K_M",
     "max_tokens": 768,
     "temperature": 0.0,
-    "timeout_seconds": 180
+    "timeout_seconds": 180,
+    "voice": "v2-household"
   },
   "reflection": {
     "enabled": true,

@@ -16,7 +16,7 @@ const taskName = `Ghost`
 
 // taskXML is a LITERAL template. The only substitutions are the executable
 // path, the working directory and the repeat interval -- all produced by this
-// program, none by a model, none from user input. That is AGENTS.md
+// program, none by a model, none from user input. That is CONTRIBUTING.md
 // constraint #1 applied to the one place in the ghost that necessarily shells
 // out: registering itself.
 //

@@ -17,7 +17,7 @@ import (
 //
 // A recorded fixture comes off the real machine and can contain volume labels,
 // SSIDs and user paths. It may only be committed after `ghost fixtures scrub`
-// (AGENTS.md constraint #6).
+// (CONTRIBUTING.md safety rule #6).
 func fixturesDir(cfg *config.Config) string {
 	return filepath.Join(cfg.StateDir, "fixtures")
 }

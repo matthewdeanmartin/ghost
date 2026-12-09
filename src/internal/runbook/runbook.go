@@ -52,7 +52,7 @@ const (
 // Response is one option the ghost may choose at a given stance.
 //
 // Action is an ALLOWLISTED IDENTIFIER, never a command string. This is
-// AGENTS.md constraint #1 in the data model: "empty_recycle_bin" maps to a Go
+// CONTRIBUTING.md safety rule #1 in the data model: "empty_recycle_bin" maps to a Go
 // function with literal arguments; it is never "powershell Clear-RecycleBin".
 // A response the model could author freely is a shell by another name.
 type Response struct {
@@ -161,10 +161,17 @@ func (e Entry) Options() []Response { return e.Responses }
 // is bad". The stance is already decided and stated. The model is choosing
 // among labelled options.
 func (e Entry) ForPrompt() string {
+	return e.ForPromptWith("available responses -- put exactly one of these ids on the response line:\n")
+}
+
+// ForPromptWith is ForPrompt with the line introducing the responses supplied
+// by the caller, because that line is register and register belongs to the
+// voice (internal/voice), not to the runbook.
+func (e Entry) ForPromptWith(header string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "runbook: %s at stance %s\n", e.Sensor, e.Stance)
 	fmt.Fprintf(&b, "what this means: %s\n", e.Means)
-	b.WriteString("available responses -- put exactly one of these ids on the response line:\n")
+	b.WriteString(header)
 	for _, r := range e.Responses {
 		who := map[ResponseKind]string{
 			KindSay:          "say only",

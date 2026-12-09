@@ -20,7 +20,7 @@ type LabDrift struct {
 
 type DriftItem struct {
 	// File is reported as a BASENAME only. The full path contains the
-	// operator's username and this repo is public (AGENTS.md constraint #6);
+	// operator's username and this repo is public (CONTRIBUTING.md safety rule #6);
 	// the basename is what identifies the stack anyway.
 	File        string `json:"file"`
 	ModifiedAgo string `json:"modified_ago"`

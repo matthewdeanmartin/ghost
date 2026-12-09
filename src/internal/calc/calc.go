@@ -21,7 +21,7 @@
 // thing you can audit.
 //
 // NEVER add identifiers, function calls, or a variable lookup to this language.
-// Any one of them turns it back into a code-execution sink and breaks AGENTS.md
+// Any one of them turns it back into a code-execution sink and breaks CONTRIBUTING.md
 // constraint #1.
 package calc
 

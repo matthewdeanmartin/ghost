@@ -39,6 +39,10 @@ func TestReflectionAcrossWakings(t *testing.T) {
 		calls := 0
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			switch r.URL.Path {
+			case "/v1/models":
+				// A name deliberately different from config, so the test
+				// proves the REPORTED model is what gets recorded.
+				fmt.Fprint(w, `{"data":[{"id":"some/dir/fake-weights.gguf"}]}`)
 			case "/props":
 				fmt.Fprint(w, `{"default_generation_settings":{"n_ctx":8192}}`)
 			case "/v1/chat/completions/input_tokens":
@@ -101,8 +105,18 @@ func TestReflectionAcrossWakings(t *testing.T) {
 		return entries[0].Body, w, us[0]
 	}
 	first, w, u := run(42, 55, 1)
-	if !u.Accepted || !strings.Contains(w.Prompt, "No recent diary entries") || !strings.HasPrefix(first, "Ghost: ") {
-		t.Fatal("first reflection missing")
+	if !u.Accepted || !strings.Contains(w.Prompt, "No recent diary entries") || !strings.HasPrefix(first, "Ghost (") {
+		t.Fatalf("first reflection missing: %q", first)
+	}
+	if !live {
+		// Provenance: the server's answer, basename only, without .gguf;
+		// the configured name kept beside it; the voice and temperature set.
+		if w.Model != "fake-weights" || w.Configured != cfg.Model.Name || w.Voice == "" {
+			t.Fatalf("provenance: model %q configured %q voice %q", w.Model, w.Configured, w.Voice)
+		}
+		if !strings.HasPrefix(first, "Ghost (fake-weights, t=0.00): ") {
+			t.Fatalf("diary byline: %q", first)
+		}
 	}
 	// The mail gate deliberately ignores fixture mail. Seed a recent real
 	// delivery in this isolated DB to exercise its silent branch on day two.

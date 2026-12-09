@@ -389,7 +389,7 @@ func min(a, b int) int {
 // LoadedModel asks the server which weights are actually resident.
 //
 // WHY THIS MATTERS MORE THAN IT LOOKS. The model stays loaded across runs by
-// design (AGENTS.md, "One model, resident"). That makes a silent swap
+// design (DESIGN.md, "One model, resident"). That makes a silent swap
 // invisible: someone restarts llama-server with a different GGUF, every
 // subsequent run succeeds, and findings from before and after the swap sit in
 // the same table looking comparable. They are not. A number is only comparable

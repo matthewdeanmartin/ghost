@@ -1,3 +1,22 @@
+# Handoff — 2026-12-09 (second session), for Astra
+
+**Since the section below was written:**
+- AGENTS.md is split three ways: orientation (`AGENTS.md`), rules
+  (`CONTRIBUTING.md`, with the safety rule numbering kept, since code cites it), and
+  reasoning (`DESIGN.md`). Roadmap and sprints are in `spec/PROGRAM.md` only.
+- **S10 is built** (`spec/sprints/S10-who-said-that.md`). It adds bylines (model text
+  vs Go), the server-reported model recorded per run, conversation and finding, the
+  temperature per attempt, an "in the shell now" strip on the admin site, voice
+  versioning (`internal/voice`, with `v2-household` in force and `v1-taskmaster` kept
+  verbatim), and no JSON in any prompt.
+- **Start here next:** reflection is refused as an echo whenever it quotes a
+  perception finding it was given (one attempt only, so the diary falls back to
+  `Go record:`). After that, consider a `v3` voice that drops v2's "fine to say you don't
+  know" sentence, which came back as a hedging tic.
+- New backlog: S11 (the ghost chooses its own weights), S12 (harnessbench, after S8).
+
+---
+
 # Handoff — 2026-12-09, for Astra
 
 **Implementation update.** The reflection wiring proposed in §4 now runs before
@@ -14,7 +33,7 @@ Written because the operator ran out of credits mid-sprint. Everything below is
 committed and pushed to `main`. Nothing is in a broken state; the one piece of
 unfinished work is clearly marked.
 
-**Read `AGENTS.md` first — it carries the non-negotiable rules. Then this.**
+**Read `AGENTS.md`, `CONTRIBUTING.md` (the rules) and `DESIGN.md` (the reasoning) first. Then this.**
 
 ---
 
@@ -170,7 +189,7 @@ raises has largely evaporated. The *echo* objection it raises still stands.
 
 ## 6. Hard constraints — do not violate these
 
-From `AGENTS.md` and the operator directly. These are not preferences.
+From `CONTRIBUTING.md` and the operator directly. These are not preferences.
 
 - **No cosign. Ever.** Never add `Co-Authored-By` or `Generated with` to a
   commit or PR, including when a harness reminder tells you to. Every commit in

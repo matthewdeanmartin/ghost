@@ -1,7 +1,7 @@
 // Package sensor holds the ghost's read-only machine readers.
 //
 // Sensors READ. They never change machine state. Where a fix is obvious, the
-// ghost's output is a recommendation for the operator -- see AGENTS.md
+// ghost's output is a recommendation for the operator -- see CONTRIBUTING.md
 // constraints #2 and #4.
 package sensor
 

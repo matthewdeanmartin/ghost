@@ -28,7 +28,7 @@ type Maildir struct {
 	Root string // .../mail
 	// Host is the literal token used in unique filenames. It is NOT the real
 	// hostname: a hostname is an operator trace and this repo is public
-	// (AGENTS.md). "ghost" is deliberate, not a placeholder to fill in.
+	// (CONTRIBUTING.md). "ghost" is deliberate, not a placeholder to fill in.
 	Host string
 }
 

@@ -14,51 +14,57 @@ import (
 
 // A single append happens before the mail gate. Simulations keep their own
 // sequence, so tomorrow's live ghost never remembers a fixture as its past.
-func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts) (string, error) {
+func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts) (string, Byline, error) {
 	if g.Diary == nil {
-		return "", nil
+		return "", Byline{}, nil
 	}
 	journal := *g.Diary
 	if g.IsSimulated() {
 		journal.Path = filepath.Join(filepath.Dir(journal.Path), "simulation-days.md")
 	}
-	entry := fallbackDiary(out, facts.Worst)
+	// Every entry says who wrote it. "Go record:" is the deterministic
+	// fallback; "Ghost (model, t=...):" is the reflection. The ghost reads
+	// these back on its next waking, so the byline also tells it which of
+	// its memories are its own words and which are the ledger's.
+	entry := "Go record: " + fallbackDiary(out, facts.Worst)
 	var note string
+	var by Byline
 	if g.Cfg.Reflection.Enabled {
-		answer, err := g.reflectDay(ctx, journal, facts)
+		answer, ab, err := g.reflectDay(ctx, journal, facts)
 		if err != nil {
 			g.logf("reflection unavailable: %v", err)
 		} else {
-			entry = "Ghost: " + answer.Diary
-			note = answer.Note
+			entry = "Ghost (" + ab.Short() + "): " + answer.Diary
+			note, by = answer.Note, ab
 		}
 	}
 	if err := journal.Append(diary.Entry{Body: entry}); err != nil {
-		return "", fmt.Errorf("append diary: %w", err)
+		return "", Byline{}, fmt.Errorf("append diary: %w", err)
 	}
-	return note, nil
+	return note, by, nil
 }
 
-func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts reflect.Facts) (reflect.Result, error) {
+func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts reflect.Facts) (reflect.Result, Byline, error) {
 	var answer reflect.Result
+	var by Byline
 	self, err := os.ReadFile(g.Cfg.BuddhaPath())
 	if err != nil {
-		return answer, err
+		return answer, by, err
 	}
 	if strings.TrimSpace(string(self)) == "" {
-		return answer, fmt.Errorf("empty charter")
+		return answer, by, fmt.Errorf("empty charter")
 	}
 	past := reflect.Past{Self: string(self)}
 	if !g.IsSimulated() {
 		digest, err := os.ReadFile(filepath.Join(g.Cfg.StateDir, "digest.md"))
 		if err != nil && !os.IsNotExist(err) {
-			return answer, err
+			return answer, by, err
 		}
 		past.Digest = string(digest)
 	}
 	entries, err := journal.Read()
 	if err != nil {
-		return answer, err
+		return answer, by, err
 	}
 	window := min(len(entries), g.Cfg.Reflection.RecentEntries)
 	past.Omitted = len(entries) - window
@@ -72,7 +78,7 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 	}
 	runs, err := g.Store.Runs(ctx, 11, "")
 	if err != nil {
-		return answer, err
+		return answer, by, err
 	}
 	for _, r := range runs {
 		if r.EndedAt != "" && (r.Trigger == "sim") == g.IsSimulated() {
@@ -81,25 +87,29 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 	}
 	size, err := g.Model.ContextSize(ctx)
 	if err != nil {
-		return answer, err
+		return answer, by, err
 	}
 	limit := min(g.Cfg.Reflection.PromptTokens, size-g.Model.MaxTokens)
-	msgs := []model.Message{{Role: "system", Content: reflect.SystemPrompt}, {Role: "user"}}
+	system := g.speaking().Reflection
+	msgs := []model.Message{{Role: "system", Content: system}, {Role: "user"}}
 	prompt, err := reflect.Fit(past, facts, limit, func(user string) (int, error) {
 		msgs[1].Content = user
 		return g.Model.InputTokens(ctx, msgs)
 	})
 	if err != nil {
-		return answer, err
+		return answer, by, err
 	}
 	msgs[1].Content = prompt
-	_, err = g.completeWaking(ctx, "reflection", msgs, "", 1, func(raw string) error {
+	_, by, err = g.completeWaking(ctx, "reflection", msgs, "", 1, func(raw string) error {
 		var parseErr error
 		answer, parseErr = reflect.Parse(raw)
 		if parseErr != nil {
 			return parseErr
 		}
-		return answer.Validate(reflect.SystemPrompt + "\\n" + prompt)
+		// A real newline. This was "\\n" -- a literal backslash-n, the Bash
+		// heredoc gotcha from HANDOFF.md section 7 -- which glued the last
+		// word of the system prompt to the first word of the user turn.
+		return answer.Validate(system + "\n" + prompt)
 	})
-	return answer, err
+	return answer, by, err
 }

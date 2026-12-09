@@ -22,7 +22,7 @@ func init() {
 // distinction matters: Juice Shop and WebGoat in security-lab are deliberately
 // vulnerable, and aws-sandbox holds credentials-shaped material. Reading their
 // logs or touching their endpoints is permanently out of scope -- not merely
-// out of scope for this sprint (AGENTS.md constraint #6).
+// out of scope for this sprint (CONTRIBUTING.md safety rule #6).
 //
 // Do not "improve" this by adding log collection with an exception. There is no
 // version of reaching into those stacks that is in charter.
@@ -70,7 +70,7 @@ func (DockerState) Tier() Tier   { return Tier1 }
 
 func (d DockerState) Read(ctx context.Context) Reading {
 	// LITERAL argument slice. Every element is a compile-time constant; nothing
-	// here derives from model output or user input (AGENTS.md constraint #1).
+	// here derives from model output or user input (CONTRIBUTING.md safety rule #1).
 	out, err := runLiteral(ctx, "docker", "ps", "-a", "--no-trunc", "--format", "{{json .}}")
 	if err != nil {
 		return Fail(d.Name(), err)

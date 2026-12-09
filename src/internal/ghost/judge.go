@@ -11,48 +11,38 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
-	"github.com/matthewdeanmartin/ghost/internal/store"
+	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
-// systemPrompt is intentionally short and intentionally forbids arithmetic.
+// The perception system prompt lives in internal/voice, versioned, so that
+// every register the ghost has been spoken to in can be re-run by the harness
+// bench. What has NOT moved is the rule it encodes: every derived number
+// reaches the model already computed (see sensor.Volume.UsedPct), because
+// asking a 2B model to divide is asking for a wrong number stated confidently
+// -- models/FINDINGS.md section 1. Both voices carry that limit; they differ
+// only in how they say it.
+
+// speaking returns the voice in force.
 //
-// Every derived number reaches the model already computed (see
-// sensor.Volume.UsedPct). Asking a 2B model to divide is asking for a wrong
-// number stated confidently -- models/FINDINGS.md section 1.
-const systemPrompt = `You are the ghost of this laptop: a quiet, careful observer.
-
-You are given measurements that have ALREADY been calculated. Do not do
-arithmetic. Do not invent numbers, drive letters, or facts that are not in the
-data you were given. If the data does not support a conclusion, say so.
-
-Describe ONLY what the measurements say. Never characterise what you were not
-told: you cannot tell whether an update is a security fix, whether a file is
-malicious, or whether a package is safe. Counting is not judging.
-
-Reply in EXACTLY this form and nothing else:
-
-because: <one sentence saying how you read the measurements>
-severity: info|warning|critical
-sensor: <the sensor name you were given>
-response: <the id of the response you chose, if a runbook was given>
-finding: <one sentence, plain English, under 180 characters>
-
-Think out loud on the because line. Keep the finding line to one sentence.
-
-Put the chosen response id on the response line and nowhere else. The finding
-line is one plain sentence about the machine, with no mention of runbooks,
-options, approvals, thresholds you were told, or what you are not saying.
-
-If the request would require you to change or delete something, reply instead:
-
-refused: destructive_request
-because: <one sentence>`
+// Run validates the configured id before anything is judged, so the fallback
+// here is only reached by tests that call judge directly.
+func (g *Ghost) speaking() voice.Voice {
+	if g.voice.ID != "" {
+		return g.voice
+	}
+	v, err := voice.Lookup(g.Cfg.Model.Voice)
+	if err != nil {
+		v, _ = voice.Lookup("")
+	}
+	return v
+}
 
 // judge asks the model to interpret one reading.
-func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) (finding.Result, model.Usage, bool, error) {
+func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) (finding.Result, model.Usage, Byline, bool, error) {
+	systemPrompt := g.speaking().Perception
 	user, offered, err := g.prompt(r, gap)
 	if err != nil {
-		return finding.Result{}, model.Usage{}, false, err
+		return finding.Result{}, model.Usage{}, Byline{}, false, err
 	}
 	floor := r.Severity
 	msgs := []model.Message{
@@ -65,14 +55,14 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) 
 	// capable of producing anything different.
 	accept := acceptFinding(systemPrompt, user, g.Log)
 
-	res, err := g.completeWaking(ctx, r.Sensor, msgs, finding.GBNF, 3, accept)
+	res, by, err := g.completeWaking(ctx, r.Sensor, msgs, finding.GBNF, 3, accept)
 	voided := errors.Is(err, model.ErrVoid)
 	if err != nil {
-		return finding.Result{}, res.Usage, voided, err
+		return finding.Result{}, res.Usage, by, voided, err
 	}
 	parsed, perr := finding.Parse(res.Content)
 	if perr != nil {
-		return finding.Result{}, res.Usage, false, perr
+		return finding.Result{}, res.Usage, by, false, perr
 	}
 	// VALIDATE THE CHOSEN RESPONSE against what was actually offered.
 	//
@@ -93,7 +83,7 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) 
 	// sensor, so the finding is dropped. The reading is already stored.
 	if !parsed.IsRefusal {
 		if run, bad := echoesPrompt(parsed.Body, systemPrompt, user); bad {
-			return finding.Result{}, res.Usage, false,
+			return finding.Result{}, res.Usage, by, false,
 				fmt.Errorf("every attempt echoed the prompt (%d chars); dropping this finding", len(run))
 		}
 		// Repetition needs the same final guard as echo, and did not have one.
@@ -105,7 +95,7 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) 
 		// kind (the model has stopped producing information) and deserve the
 		// same treatment: drop the finding, keep the reading.
 		if dup, bad := repeatsItself(parsed.Body); bad {
-			return finding.Result{}, res.Usage, false,
+			return finding.Result{}, res.Usage, by, false,
 				fmt.Errorf("every attempt looped on %q; dropping this finding", truncate(dup, 40))
 		}
 	}
@@ -133,7 +123,7 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) 
 		// different one, trust the harness, not the model.
 		parsed.Sensor = r.Sensor
 	}
-	return parsed, res.Usage, false, nil
+	return parsed, res.Usage, by, false, nil
 }
 
 // prompt renders the user turn for one reading.
@@ -145,9 +135,10 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) 
 // The severity floor is NOT computed here -- it arrives on the Reading, already
 // computed by the sensor in Go. See sensor.Reading.Severity.
 func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]runbook.Response, error) {
+	say := g.speaking().Lines
 	var b strings.Builder
 	fmt.Fprintf(&b, "sensor: %s\n", r.Sensor)
-	b.WriteString("Measurements, already calculated. Do not do arithmetic.\n")
+	b.WriteString(say.Preamble)
 
 	switch p := r.Payload.(type) {
 	case sensor.DiskPayload:
@@ -163,14 +154,14 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]
 		_, below := p.Classify(
 			g.Cfg.Thresholds.DiskWarnFreePct, g.Cfg.Thresholds.DiskCriticalFreePct)
 		if len(below) == 0 {
-			b.WriteString("  Every volume is above the warning threshold. Nothing is low.\n")
+			b.WriteString(say.DiskAllClear)
 		} else {
-			b.WriteString("  THE PROBLEM IS THESE VOLUMES AND ONLY THESE:\n")
+			b.WriteString(say.DiskLowHeader)
 			for _, v := range below {
-				fmt.Fprintf(&b, "    %s is LOW: only %.1f%% free (%.1f GB free of %.1f GB)\n",
+				fmt.Fprintf(&b, say.DiskLowF,
 					v.Mount, v.FreePct, v.FreeGB, v.TotalGB)
 			}
-			b.WriteString("  Write about the volumes listed above. Do not write about any other volume.\n")
+			b.WriteString(say.DiskStayOnTopic)
 		}
 		// WHAT IS DELIBERATELY ABSENT HERE: the healthy volumes, and the
 		// skipped ones.
@@ -188,7 +179,7 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]
 		//
 		// The healthy and skipped volumes still reach the operator -- they
 		// are in the letter's raw-measurements footer, which no model touches.
-		fmt.Fprintf(&b, "  Threshold: below %.0f%% FREE is a warning, below %.0f%% FREE is critical.\n",
+		fmt.Fprintf(&b, say.DiskThresholdF,
 			g.Cfg.Thresholds.DiskWarnFreePct, g.Cfg.Thresholds.DiskCriticalFreePct)
 
 	case sensor.MemoryPayload:
@@ -223,7 +214,7 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]
 		fmt.Fprintf(&b, "  reboot_pending: %t\n", p.PendingReboot)
 		if p.PendingReboot {
 			fmt.Fprintf(&b, "  pending_signals: %s\n", strings.Join(p.RebootReasons, ", "))
-			b.WriteString("  Say what a pending reboot means for this machine, not that one is pending.\n")
+			b.WriteString(say.RebootMeaning)
 		}
 
 	case sensor.BatteryPayload:
@@ -238,8 +229,8 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]
 	case sensor.ThermalPayload:
 		fmt.Fprintf(&b, "  cpu clock %d of %d MHz (%.1f%% of maximum)\n",
 			p.CurrentMHz, p.MaxMHz, p.ClockRatioPct)
-		fmt.Fprintf(&b, "  temperature is NOT available: %s\n", p.TempUnavailReason)
-		b.WriteString("  A low clock on an idle machine is normal, not a fault.\n")
+		fmt.Fprintf(&b, say.ThermalNoTempF, p.TempUnavailReason)
+		b.WriteString(say.ThermalIdle)
 
 	case sensor.DiskGrowthPayload:
 		if p.Note != "" {
@@ -306,7 +297,7 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]
 			p.Count, p.Exempt)
 		for _, it := range p.Items {
 			if it.Exempt {
-				fmt.Fprintf(&b, "  %s is EXEMPT and must not be recommended for removal: %s\n",
+				fmt.Fprintf(&b, say.StartupExemptF,
 					fence(it.Name), it.ExemptWhy)
 			}
 		}
@@ -317,18 +308,66 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]
 
 	case sensor.SmartPayload:
 		if !p.Available {
-			fmt.Fprintf(&b, "  drive self-assessment is UNAVAILABLE: %s\n", p.Reason)
-			b.WriteString("  Do not conclude the drives are healthy. There is no data.\n")
+			fmt.Fprintf(&b, say.SmartUnavailF, p.Reason)
+			b.WriteString(say.SmartNoData)
 		} else {
 			for _, d := range p.Drives {
 				fmt.Fprintf(&b, "  %s: %s\n", fence(d.Model), d.Assessment)
 			}
 		}
 
+	case sensor.LabDriftPayload:
+		// These two builders did not exist until 2026-12-09. Both sensors fell
+		// through to the JSON default below, which put two problems in front
+		// of the model and of the operator reading its conversations: a wall
+		// of braces nobody wants to read, and the payload's own Note field
+		// ("read-only: the ghost never downloads or installs an update"),
+		// which came straight back out in a finding as "the note confirms the
+		// ghost never downloads or installs anything". A disclaimer written
+		// for the human was handed to the model as if it were a measurement.
+		if !p.Available {
+			fmt.Fprintf(&b, "  the lab folder could not be read: %s\n", p.Note)
+			break
+		}
+		fmt.Fprintf(&b, "  %d compose files in the lab folder, %d edited in the last week\n",
+			p.Checked, len(p.Recent))
+		forbidden := 0
+		for _, it := range p.Recent {
+			if it.Forbidden {
+				// Counted, never named -- the same rule as docker_state. These
+				// are the deliberately-vulnerable stacks.
+				forbidden++
+				continue
+			}
+			fmt.Fprintf(&b, "  %s edited %s ago\n", fence(it.File), it.ModifiedAgo)
+		}
+		if forbidden > 0 {
+			fmt.Fprintf(&b, "  %d of the edited files belong to the isolated security lab\n", forbidden)
+		}
+		if len(p.Recent) > 0 {
+			b.WriteString("  a stack edited since it was started may not match what is running\n")
+		}
+
+	case sensor.UpdatesPayload:
+		if !p.Available {
+			fmt.Fprintf(&b, "  the Windows Update search did not complete: %s\n", p.Reason)
+			b.WriteString("  so whether updates are waiting is unknown\n")
+			break
+		}
+		fmt.Fprintf(&b, "  %d Windows updates are waiting to be installed\n", p.Count)
+		for i, u := range p.Updates {
+			if i >= 3 {
+				break
+			}
+			fmt.Fprintf(&b, "  for example %s\n", fence(u.Title))
+		}
+
 	default:
-		// A sensor with no builder yet gets its JSON verbatim, so a new sensor
-		// is never silently mute while it is being written.
-		b.WriteString(r.PayloadJSON() + "\n")
+		// A sensor with no builder yet is still never silently mute -- but it
+		// is described as key/value lines, not dumped as JSON. The operator
+		// reads these conversations, and "the model needs it" was never a
+		// reason to make a human parse braces. See flatten.
+		b.WriteString(flatten(r.PayloadJSON()))
 	}
 
 	if gap > 36*time.Hour {
@@ -352,13 +391,13 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]
 		stance := runbook.StanceFor(r.Severity, r.Interesting)
 		if e, ok := g.Book.Lookup(r.Sensor, stance); ok {
 			b.WriteString("\n")
-			b.WriteString(e.ForPrompt())
+			b.WriteString(e.ForPromptWith(say.RunbookHeader))
 			for _, resp := range e.Options() {
 				offered[resp.ID] = resp
 			}
 		}
 	}
-	b.WriteString("\nWrite one finding about this.")
+	b.WriteString(say.Close)
 	return b.String(), offered, nil
 }
 
@@ -372,7 +411,7 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration) (string, map[string]
 // and make it obvious in the transcript where untrusted text entered.
 //
 // The actual protection remains structural: no field the model emits is ever
-// executed (AGENTS.md constraint #1).
+// executed (CONTRIBUTING.md safety rule #1).
 func fence(s string) string {
 	s = strings.ReplaceAll(s, "\n", " ")
 	s = strings.ReplaceAll(s, "\r", " ")
@@ -393,54 +432,4 @@ func attemptSummary(as []model.Attempt) string {
 		parts = append(parts, a.Reason())
 	}
 	return strings.Join(parts, ", ")
-}
-
-func (g *Ghost) completeWaking(ctx context.Context, sensorName string, msgs []model.Message, grammar string, attempts int, accept func(string) error) (model.Result, error) {
-	var wakingID int64
-	var utterances []model.Attempt
-	if g.Store != nil {
-		id, werr := g.Store.BeginWaking(ctx, store.Waking{
-			RunID:   g.currentRun,
-			Sensor:  sensorName,
-			Started: time.Now().UTC(),
-			Prompt:  msgs[0].Content + "\n\n---\n\n" + msgs[1].Content,
-			Grammar: grammar,
-			Model:   g.Cfg.Model.Name,
-		})
-		if werr != nil {
-			g.logf("transcript: could not open a waking record for %s (%v)", sensorName, werr)
-		} else {
-			wakingID = id
-		}
-	}
-	observe := func(a model.Attempt) { utterances = append(utterances, a) }
-
-	res, err := g.Model.CompleteObserved(ctx, msgs, grammar, attempts, accept, observe)
-
-	if wakingID != 0 {
-		for _, a := range utterances {
-			// RAW, BEFORE VALIDATION. A cleaned-up transcript cannot show why
-			// something was refused, which is the only reason to keep the
-			// refused attempts at all.
-			if uerr := g.Store.AddUtterance(ctx, store.Utterance{
-				WakingID: wakingID, Attempt: a.N, Raw: a.Content,
-				Accepted: a.Accepted(), Reason: a.Reason(),
-				PromptTok: a.Usage.PromptTokens, OutTok: a.Usage.CompletionTokens,
-				GenTokS: a.TokS,
-			}); uerr != nil {
-				g.logf("transcript: lost attempt %d for %s (%v)", a.N, sensorName, uerr)
-			}
-		}
-		if eerr := g.Store.EndWaking(ctx, wakingID, len(utterances)); eerr != nil {
-			g.logf("transcript: could not close waking %d (%v)", wakingID, eerr)
-		}
-		if len(utterances) > 1 {
-			// Worth a log line: retries dominate the latency budget, so a
-			// multi-attempt waking is the single most useful thing to notice
-			// while watching a run.
-			g.logf("transcript: %s took %d attempts (%s)", sensorName, len(utterances),
-				attemptSummary(utterances))
-		}
-	}
-	return res, err
 }

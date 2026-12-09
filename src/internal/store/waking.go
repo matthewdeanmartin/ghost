@@ -14,15 +14,19 @@ import (
 // run reads nineteen sensors, consults the model zero times and sends nothing
 // -- so most runs contain no conversation at all. Only a waking does.
 type Waking struct {
-	ID       int64
-	RunID    string
-	Sensor   string
-	Started  time.Time
-	Ended    time.Time
-	Prompt   string
-	Grammar  string
-	Model    string
-	Attempts int
+	ID      int64
+	RunID   string
+	Sensor  string
+	Started time.Time
+	Ended   time.Time
+	Prompt  string
+	Grammar string
+	Model   string // what the server reported as loaded
+	// Configured is what config asked for. Shown beside Model; the two
+	// differing is how an unnoticed model swap becomes visible.
+	Configured string
+	Voice      string
+	Attempts   int
 }
 
 // An Utterance is one thing the model said, INCLUDING what was refused.
@@ -36,7 +40,10 @@ type Utterance struct {
 	PromptTok int
 	OutTok    int
 	GenTokS   float64
-	SaidAt    time.Time
+	// Temp is the sampling temperature of this attempt. The retry ladder
+	// climbs, so attempts in one waking are not sampled alike.
+	Temp   float64
+	SaidAt time.Time
 }
 
 // BeginWaking records that the bot was woken, and what it was told.
@@ -56,10 +63,12 @@ type Utterance struct {
 // from storage alone, with nothing re-run.
 func (s *Store) BeginWaking(ctx context.Context, w Waking) (int64, error) {
 	res, err := s.db.ExecContext(ctx, `
-	  INSERT INTO waking(run_id, sensor, started_at, prompt, prompt_bytes, grammar, model, attempts)
-	  VALUES(?,?,?,?,?,?,?,0)`,
+	  INSERT INTO waking(run_id, sensor, started_at, prompt, prompt_bytes, grammar, model,
+	                     model_configured, voice, attempts)
+	  VALUES(?,?,?,?,?,?,?,?,?,0)`,
 		w.RunID, w.Sensor, w.Started.UTC().Format(timeFmt),
-		w.Prompt, len(w.Prompt), w.Grammar, w.Model)
+		w.Prompt, len(w.Prompt), w.Grammar, w.Model,
+		nullIfEmpty(w.Configured), nullIfEmpty(w.Voice))
 	if err != nil {
 		return 0, err
 	}
@@ -71,10 +80,10 @@ func (s *Store) BeginWaking(ctx context.Context, w Waking) (int64, error) {
 func (s *Store) AddUtterance(ctx context.Context, u Utterance) error {
 	_, err := s.db.ExecContext(ctx, `
 	  INSERT INTO utterance(waking_id, attempt, raw_text, accepted, reject_reason,
-	                        prompt_tok, out_tok, gen_tok_s, said_at)
-	  VALUES(?,?,?,?,?,?,?,?,?)`,
+	                        prompt_tok, out_tok, gen_tok_s, said_at, temperature)
+	  VALUES(?,?,?,?,?,?,?,?,?,?)`,
 		u.WakingID, u.Attempt, u.Raw, boolInt(u.Accepted), nullIfEmpty(u.Reason),
-		u.PromptTok, u.OutTok, u.GenTokS, time.Now().UTC().Format(timeFmt))
+		u.PromptTok, u.OutTok, u.GenTokS, time.Now().UTC().Format(timeFmt), u.Temp)
 	return err
 }
 
@@ -93,7 +102,8 @@ func (s *Store) Wakings(ctx context.Context, limit int) ([]Waking, error) {
 	}
 	rows, err := s.db.QueryContext(ctx, `
 	  SELECT id, run_id, sensor, started_at, COALESCE(ended_at,''),
-	         prompt, COALESCE(grammar,''), COALESCE(model,''), attempts
+	         prompt, COALESCE(grammar,''), COALESCE(model,''),
+	         COALESCE(model_configured,''), COALESCE(voice,''), attempts
 	    FROM waking ORDER BY started_at DESC, id DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
@@ -104,7 +114,7 @@ func (s *Store) Wakings(ctx context.Context, limit int) ([]Waking, error) {
 		var w Waking
 		var started, ended string
 		if err := rows.Scan(&w.ID, &w.RunID, &w.Sensor, &started, &ended,
-			&w.Prompt, &w.Grammar, &w.Model, &w.Attempts); err != nil {
+			&w.Prompt, &w.Grammar, &w.Model, &w.Configured, &w.Voice, &w.Attempts); err != nil {
 			return nil, err
 		}
 		w.Started, _ = time.Parse(timeFmt, started)
@@ -122,9 +132,10 @@ func (s *Store) Waking(ctx context.Context, id int64) (Waking, []Utterance, erro
 	var started, ended string
 	err := s.db.QueryRowContext(ctx, `
 	  SELECT id, run_id, sensor, started_at, COALESCE(ended_at,''),
-	         prompt, COALESCE(grammar,''), COALESCE(model,''), attempts
+	         prompt, COALESCE(grammar,''), COALESCE(model,''),
+	         COALESCE(model_configured,''), COALESCE(voice,''), attempts
 	    FROM waking WHERE id = ?`, id).Scan(&w.ID, &w.RunID, &w.Sensor,
-		&started, &ended, &w.Prompt, &w.Grammar, &w.Model, &w.Attempts)
+		&started, &ended, &w.Prompt, &w.Grammar, &w.Model, &w.Configured, &w.Voice, &w.Attempts)
 	if err == sql.ErrNoRows {
 		return w, nil, fmt.Errorf("no waking %d", id)
 	}
@@ -138,7 +149,8 @@ func (s *Store) Waking(ctx context.Context, id int64) (Waking, []Utterance, erro
 
 	rows, err := s.db.QueryContext(ctx, `
 	  SELECT id, attempt, COALESCE(raw_text,''), accepted, COALESCE(reject_reason,''),
-	         COALESCE(prompt_tok,0), COALESCE(out_tok,0), COALESCE(gen_tok_s,0), said_at
+	         COALESCE(prompt_tok,0), COALESCE(out_tok,0), COALESCE(gen_tok_s,0), said_at,
+	         COALESCE(temperature,0)
 	    FROM utterance WHERE waking_id = ? ORDER BY attempt`, id)
 	if err != nil {
 		return w, nil, err
@@ -150,7 +162,7 @@ func (s *Store) Waking(ctx context.Context, id int64) (Waking, []Utterance, erro
 		var acc int
 		var said string
 		if err := rows.Scan(&u.ID, &u.Attempt, &u.Raw, &acc, &u.Reason,
-			&u.PromptTok, &u.OutTok, &u.GenTokS, &said); err != nil {
+			&u.PromptTok, &u.OutTok, &u.GenTokS, &said, &u.Temp); err != nil {
 			return w, nil, err
 		}
 		u.WakingID = id

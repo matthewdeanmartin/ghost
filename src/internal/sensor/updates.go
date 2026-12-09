@@ -34,7 +34,7 @@ func (WingetOutdated) Tier() Tier   { return Tier2 }
 
 func (w WingetOutdated) Read(ctx context.Context) Reading {
 	// RECOMMEND ONLY. The operator performs all upgrades and uninstalls
-	// (AGENTS.md constraint #4). This sensor exists to produce a sentence, and
+	// (CONTRIBUTING.md safety rule #4). This sensor exists to produce a sentence, and
 	// the upgrade command it names is a string in a letter -- never a call.
 	out, err := runLiteral(ctx, "winget", "upgrade",
 		"--include-unknown", "--disable-interactivity")

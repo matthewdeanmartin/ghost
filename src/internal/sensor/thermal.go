@@ -15,7 +15,7 @@ func init() { Register(Thermal{}) }
 //
 // Actual CPU temperature on Windows comes from MSAcpi_ThermalZoneTemperature,
 // which REQUIRES ELEVATION and therefore will always fail for this ghost
-// (AGENTS.md constraint #2). Rather than pretend, this sensor measures what it
+// (CONTRIBUTING.md safety rule #2). Rather than pretend, this sensor measures what it
 // can see unelevated: current clock against maximum clock. The bench observed
 // 1,706 of 2,208 MHz during a long generation run, which is exactly the signal
 // worth catching -- sustained throttling means heat.

@@ -12,7 +12,7 @@ package runbook
 // must be:
 //
 //   - REVERSIBLE if it is ever to be autonomous,
-//   - performable UNELEVATED (AGENTS.md constraint #2),
+//   - performable UNELEVATED (CONTRIBUTING.md safety rule #2),
 //   - implemented with literal arguments only (constraint #1),
 //   - not an application uninstall (constraint #4 -- the operator does those).
 var allowlist = map[string]ActionSpec{

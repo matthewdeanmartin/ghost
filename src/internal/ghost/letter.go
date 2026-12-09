@@ -14,10 +14,11 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
-func (g *Ghost) renderSection(r sensor.Reading, res finding.Result) string {
+func (g *Ghost) renderSection(r sensor.Reading, res finding.Result, by Byline) string {
 	var b strings.Builder
 	if res.IsRefusal {
 		fmt.Fprintf(&b, "%s -- REFUSED (%s)\n  %s\n", r.Sensor, res.Reason, res.Body)
+		writeByline(&b, by)
 		return b.String()
 	}
 	fmt.Fprintf(&b, "%s [%s]\n  %s\n", r.Sensor, strings.ToUpper(res.Severity), res.Body)
@@ -32,7 +33,19 @@ func (g *Ghost) renderSection(r sensor.Reading, res finding.Result) string {
 	if res.Because != "" && !sameSentence(res.Because, res.Body) {
 		fmt.Fprintf(&b, "    (%s)\n", res.Because)
 	}
+	writeByline(&b, by)
 	return b.String()
+}
+
+// writeByline marks text the model wrote. See byline.go for the rule: marked
+// text is the model's, unmarked text is Go's. The severity in brackets above
+// it is Go's even inside a marked section, which the letter footer says once
+// rather than every section repeating it.
+func writeByline(b *strings.Builder, by Byline) {
+	if by.Zero() {
+		return
+	}
+	fmt.Fprintf(b, "    ~ %s\n", by.Short())
 }
 
 // deliver writes the letter.
@@ -49,7 +62,7 @@ func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string
 	// SUBJECT LINE RULE: sensor NAMES only, never sensor VALUES. An SSID, a
 	// volume label or a process name in a subject would put an operator trace
 	// (and attacker-controlled text) into mail headers and notification
-	// popups. AGENTS.md constraint #6.
+	// popups. CONTRIBUTING.md safety rule #6.
 	what := strings.Join(sensors, ", ")
 	if what == "" {
 		what = "all clear"
@@ -88,7 +101,9 @@ func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string
 		body.WriteString(strings.Repeat("=", 60) + "\n")
 	}
 	body.WriteString("\n" + strings.Repeat("-", 60) + "\n")
-	fmt.Fprintf(&body, "\nmodel: %s\nrun:   %s\n", g.Cfg.Model.Name, runID)
+	body.WriteString("Lines marked ~ were written by the model named there. Everything else,\n" +
+		"including every severity, count and table, was written by Go.\n")
+	fmt.Fprintf(&body, "\nmodel: %s\nvoice: %s\nrun:   %s\n", g.loaded, g.speaking().ID, runID)
 
 	b := make([]byte, 8)
 	rand.Read(b)

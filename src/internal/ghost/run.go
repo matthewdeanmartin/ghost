@@ -22,6 +22,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
+	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
 type Ghost struct {
@@ -42,6 +43,12 @@ type Ghost struct {
 	// four arguments deep and this is run-scoped state, not per-reading input.
 	// Not exported: nothing outside this package should set it.
 	currentRun string
+
+	// loaded is the model the server reported at the start of this run, and
+	// voice is the prompt register in force. Both are run-scoped and stamped
+	// on every waking and finding -- see byline.go.
+	loaded string
+	voice  voice.Voice
 
 	// Quiet holds the quiet-time jobs. Nil means none are configured, which
 	// is the default: these read more of the machine than fault detection
@@ -106,8 +113,21 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	// Set before anything can judge, so a transcript can never be orphaned
 	// from the run that produced it.
 	g.currentRun = out.RunID
+	// An unknown voice stops the run before anything is read. Falling back
+	// silently would label a run as testing one register while it used
+	// another -- the one mistake the voice registry exists to prevent.
+	v, err := voice.Lookup(g.Cfg.Model.Voice)
+	if err != nil {
+		out.Note = err.Error()
+		return out, err
+	}
+	g.voice = v
+	g.loaded = g.loadedModel(ctx)
 	if err := g.Store.StartRun(ctx, out.RunID, trigger); err != nil {
 		return out, fmt.Errorf("start run: %w", err)
+	}
+	if err := g.Store.SetRunModel(ctx, out.RunID, g.loaded, g.voice.ID); err != nil {
+		g.logf("run: could not record the model for this run (%v)", err)
 	}
 	defer func() {
 		g.Store.EndRun(ctx, out.RunID, out.Status, out.Note)
@@ -177,7 +197,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	var letterParts []string
 	worst := finding.SevInfo
 	for _, t := range readings {
-		res, usage, voided, err := g.judge(ctx, t.r, gap)
+		res, usage, by, voided, err := g.judge(ctx, t.r, gap)
 		if err != nil {
 			g.logf("judge %s: %v", t.r.Sensor, err)
 			if voided {
@@ -195,7 +215,8 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		}
 		if _, err := g.Store.InsertFinding(ctx, store.Finding{
 			RunID: out.RunID, ReadingID: t.id, Severity: sev,
-			Sensor: t.r.Sensor, Body: res.Body, Model: g.Cfg.Model.Name,
+			Sensor: t.r.Sensor, Body: res.Body, Model: by.Model,
+			WakingID: by.WakingID, Temp: by.Temp, Attempt: by.Attempt, Voice: by.Voice,
 			PromptTok: usage.PromptTokens, OutTok: usage.CompletionTokens,
 			Voided:   voided,
 			Stance:   string(runbook.StanceFor(t.r.Severity, t.r.Interesting)),
@@ -207,7 +228,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		out.Findings++
 		observations = append(observations, t.r.Sensor+" ["+sev+"]: "+res.Body)
 		worst = worseOf(worst, sev)
-		letterParts = append(letterParts, g.renderSection(t.r, res))
+		letterParts = append(letterParts, g.renderSection(t.r, res, by))
 	}
 	// AN ALL-CALM RUN SENDS NOTHING, UNLESS IT HAS SOMETHING TO SAY.
 	//
@@ -288,7 +309,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		Voids: out.Voids, SensorFail: out.SensorFail, Suggestions: out.QuietNotes,
 		Worst: worst, Gap: gap, Lines: observations,
 	}
-	note, diaryErr := g.recordDay(ctx, out, facts)
+	note, noteBy, diaryErr := g.recordDay(ctx, out, facts)
 	if diaryErr != nil {
 		// The operator must still receive a warning when the diary disk is full.
 		g.logf("diary: %v", diaryErr)
@@ -335,7 +356,10 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 				len(quietSensors), strings.Join(quietSensors, ", ")))
 	}
 	if note != "" {
-		letterParts = append([]string{note + "\n"}, letterParts...)
+		var nb strings.Builder
+		nb.WriteString(note + "\n")
+		writeByline(&nb, noteBy)
+		letterParts = append([]string{nb.String()}, letterParts...)
 	}
 	facts.Lines = nil
 	letterParts = append(letterParts, facts.Table())

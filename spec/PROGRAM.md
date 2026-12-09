@@ -19,7 +19,8 @@ afterwards.
 | S5 | admin site, approvals, `rationale_hash`, inferred labels | done |
 | S6 | signal quality: unbalanced-class metrics, priors, calm-day gate | done |
 | S7 | the other 99%: quiet-time jobs, process + browser novelty, suggestions | in progress |
-| S9 | the site shows the ghost's own life: wakings, prompts, diary, mail | next |
+| S9 | the site shows the ghost's own life: wakings, prompts, diary, mail | done; weekly digest open |
+| S10 | who said that: bylines, provenance, shell strip, voices, no JSON to the human | [mostly done](sprints/S10-who-said-that.md) |
 
 PI1 is done when a calm week produces one heartbeat and nothing else, every
 letter's reasoning is reconstructable from storage alone, and the admin site
@@ -33,6 +34,8 @@ second model into a 4 GB card to serve a job that runs weekly.
 | Sprint | What |
 |---|---|
 | S8 | photo curation: weekly batched captioning behind a model switch, album proposals |
+| S11 | **the ghost chooses its own weights**: a read-only tool that tells the model what weights exist, what each is good and bad at (from `models/FINDINGS.md`), and what a switch costs; the ghost may *request* a switch inside the weekly window. The operator expects Granite may end up doing most non-time-sensitive work. The ghost still never starts or stops the server -- a request is a proposal, not an action |
+| S12 | **harnessbench**, after S8: the ghost's real tasks run through the real harness while temperature, voice (`internal/voice`), workflow and weights are varied. Distinct from ghostbench, which asked whether a model can read a document; this asks whether the *harness* gets good work out of a model. Entry condition: the harness has stopped changing weekly |
 | — | home-folder curation beyond Downloads and Desktop |
 | — | whatever S7's suggestion engine turns out to actually want |
 

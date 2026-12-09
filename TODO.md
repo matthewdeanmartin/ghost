@@ -100,8 +100,7 @@ Recorded so these don't get re-proposed.
   4 GB card and no llama-server. Numbers only compare to numbers from the same
   machine.
 - **Starting/stopping llama-server from the ghost.** The model stays resident
-  because switching costs tens of seconds. See AGENTS.md, "One model,
-  resident".
+  because switching costs tens of seconds. See DESIGN.md, "One model, resident".
 
 ---
 
@@ -118,7 +117,7 @@ Recorded so they don't get silently reverted.
 - **GitHub Pages source: Actions**, not deploy-from-branch. Needs
   `.github/workflows/pages.yml`; docs/ alone publishes nothing.
 - **One model stays resident, server never goes down.** Switch costs tens of
-  seconds on a 4 GB card. See AGENTS.md.
+  seconds on a 4 GB card. See DESIGN.md.
 
 ## Done and verified
 
