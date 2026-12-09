@@ -185,3 +185,54 @@ Installing anything — every suggestion is a proposal at most, and the operator
 installs. Fetching the catalogue from the internet (the model has no network, and
 neither should this). Personalised recommendations from usage patterns. Any
 suggestion involving the deliberately-vulnerable lab stacks.
+
+## Status after this session
+
+**Done:**
+- `internal/quiet` framework. Jobs declare what NEW DATA wakes them, not a
+  schedule; a job that cannot say what wakes it fails a test.
+- `TestNothingInThisPackageCanDelete` — the operator's "obv the bot would not
+  be allowed to delete anything", enforced by the build rather than by care.
+  Verified in both directions: it catches `os.Remove`, and it ignores prose
+  that merely mentions it.
+- `internal/quiet/inbox.go` — topical arrangement of Downloads and Desktop.
+  Proposes moves, never performs them; records every origin so the whole
+  arrangement reverses exactly; skips partial downloads; refuses to create a
+  folder for a single file, which is how a tidy-up becomes a worse mess.
+- `sensor.Process` — names and instance counts, never command lines. Not a
+  privacy rule: a command line carries API tokens, adds nothing the catalogue
+  can use, and would put a live credential in the database and in a model
+  prompt for zero benefit.
+- `sensor.Browser` — Firefox novelty, by the operator's explicit decision and
+  reasoning: the model is local, in VRAM, with no network, and a model fed only
+  its own weights "will never say anything new or interesting". Measured live:
+  20,418 places, 38,939 visits, 985 visits in the window, 10 genuinely new
+  hosts, 1.6 KB payload.
+- `spec/catalogue.json` — 8 candidates, each with preconditions about THIS
+  machine. Data, not model output: a 2B model asked what to self-host produces
+  the same plausible unanchored list every time, which is the toilet-bowl
+  problem restated.
+- `TestHistoryNeverReachesACommit` — the one constraint that survived the
+  decision to read everything, and it is not a preference: this repo is PUBLIC.
+  Shape-based rather than a domain list, because a list of forbidden domains
+  would have to be committed in order to work.
+
+**Corrections made during the work:**
+- `browser_novelty` was first judged like any other sensor, and the model wrote
+  "New hosts appeared in the measurement window compared to the baseline" — a
+  restatement of the schema, naming nothing, suggesting nothing. The prompt was
+  not the problem; the ARCHITECTURE was. Browsing novelty is input to a
+  suggestion, not a fault to report. Both new sensors are now recorded and
+  never judged, and generate zero findings.
+- The first live read reported `127.0.0.1` as the top new host with 28 visits:
+  the ghost's own admin site, built an hour earlier. A watchdog counting its
+  own UI as evidence of the operator's curiosity is a feedback loop, and it
+  would have crowded the real signal out of a 10-entry list. Loopback and
+  RFC1918 are now filtered.
+
+**Still to do:**
+- Wire `quiet.Registry` into the calm-run path, so a calm day actually RUNS a
+  job rather than merely being eligible to.
+- Suggestion persistence and the 30-day cooldown. The cooldown logic exists;
+  nothing writes the history it reads, so every suggestion is currently "new".
+- `lab_idle` derived sensor.

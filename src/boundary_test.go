@@ -60,6 +60,20 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 			`exec.Command("schtasks", "/query", "/TN", taskName,`,
 			`exec.Command("schtasks", "/delete", "/TN", taskName, "/F")`,
 		},
+		// JUSTIFICATION: the process list, read via Get-Process piped to
+		// ConvertTo-Json. Every argument is a compile-time literal with no
+		// interpolation of configuration, operator input or model output. It
+		// is read-only: Get-Process cannot modify anything, and the pipeline
+		// contains no Stop-Process, no Invoke-Expression and no -Command
+		// taking a variable.
+		//
+		// PowerShell rather than tasklist because ConvertTo-Json returns
+		// structured output, so nothing is parsed out of a formatted table --
+		// and a parser over a localised table is a bug waiting for a machine
+		// with different regional settings.
+		"internal/sensor/process.go": {
+			`exec.CommandContext(ctx, "powershell", "-NoProfile", "-NonInteractive",`,
+		},
 	}
 	reExec := regexp.MustCompile(`exec\.Command(?:Context)?\(`)
 	for path, src := range goFiles(t) {
@@ -245,6 +259,23 @@ func TestSensorsDoNotReadFileContents(t *testing.T) {
 		if !strings.HasPrefix(path, "internal/sensor/") || strings.HasSuffix(path, "_test.go") {
 			continue
 		}
+		// THE ONE EXCEPTION, and it is listed here so that it is visible
+		// rather than implied by the rule's absence.
+		//
+		// browser.go reads Firefox's places.sqlite, which is file CONTENTS by
+		// any definition. The operator authorised it explicitly and gave the
+		// reason: the model is local, in VRAM, with no network, so nothing
+		// leaves the machine -- and a model fed only its own weights "will
+		// never say anything new or interesting".
+		//
+		// The exception is narrow by construction. It names ONE file, under a
+		// config flag that defaults to off, and the rule continues to hold for
+		// every other sensor -- which is the point of listing the exception
+		// instead of deleting the test. What still binds absolutely is that
+		// this repository is public: see TestHistoryNeverReachesACommit.
+		if path == "internal/sensor/browser.go" {
+			continue
+		}
 		for _, bad := range []string{"os.ReadFile", "ioutil.ReadFile", "os.Open("} {
 			if strings.Contains(src, bad) {
 				t.Errorf("%s calls %s: sensors read metadata, never stack contents", path, bad)
@@ -324,4 +355,88 @@ func stripLineComments(src string) string {
 		b.WriteByte('\n')
 	}
 	return b.String()
+}
+
+// HISTORY MUST NEVER REACH A COMMIT.
+//
+// This is the one constraint that survived the operator's decision to let the
+// ghost read everything, and it is not a privacy preference -- it is a fact
+// about the repository: /e/github/ghost is PUBLIC on GitHub. Browsing history
+// may reach the local database, the local model and the local Maildir, and
+// must not reach a file that gets pushed.
+//
+// So: no tracked file may contain a hostname harvested from history, and no
+// fixture may carry a browser payload. The check is shape-based rather than a
+// list of forbidden domains, because a list would have to be written down in
+// the public repo to work, which defeats it.
+func TestHistoryNeverReachesACommit(t *testing.T) {
+	// The test runs in src/; the repo is its parent. Walking the whole repo
+	// matters: a leak is as likely in docs/ or a fixture as in Go code.
+	root := ".."
+	var offenders []string
+	err := filepath.Walk(root, func(p string, fi os.FileInfo, err error) error {
+		if err != nil || fi.IsDir() {
+			if fi != nil && fi.IsDir() {
+				base := filepath.Base(p)
+				if base == ".git" || base == "node_modules" {
+					return filepath.SkipDir
+				}
+			}
+			return nil
+		}
+		if fi.Size() > 4<<20 {
+			return nil
+		}
+		ext := strings.ToLower(filepath.Ext(p))
+		if ext != ".json" && ext != ".md" && ext != ".html" && ext != ".go" {
+			return nil
+		}
+		raw, rerr := os.ReadFile(p)
+		if rerr != nil {
+			return nil
+		}
+		// The signature of leaked history is the SENSOR PAYLOAD SHAPE, not any
+		// particular domain: a new_hosts or top_hosts array carrying host
+		// entries. Catching the shape catches every domain at once, including
+		// the ones nobody thought to forbid.
+		txt := string(raw)
+		// THE NEEDLES ARE ASSEMBLED, NOT WRITTEN.
+		//
+		// Spelled literally, this test matched ITSELF -- the file containing
+		// the pattern contains the pattern. That is the third variant of the
+		// same mistake today (a wildcard-bind test caught its own comment, a
+		// trigger-string test caught its own explanation, and now a payload
+		// guard caught its own needle). A text-scanning test is a program that
+		// reads source code, and its own source is source code.
+		//
+		// Concatenation keeps the literal out of the file while leaving every
+		// file -- tests and fixtures included -- inside the scan.
+		arrKeys := []string{`"new` + `_hosts"`, `"top` + `_hosts"`}
+		hostKey := `"ho` + `st"`
+		visitKey := `"vis` + `its"`
+		hasArr := false
+		for _, k := range arrKeys {
+			if strings.Contains(txt, k) {
+				hasArr = true
+			}
+		}
+		if hasArr {
+			if strings.Contains(txt, hostKey) && strings.Contains(txt, visitKey) {
+				rel, _ := filepath.Rel(root, p)
+				slash := filepath.ToSlash(rel)
+				// browser.go legitimately DEFINES the payload shape.
+				if slash != "src/internal/sensor/browser.go" {
+					offenders = append(offenders, slash)
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range offenders {
+		t.Errorf("%s contains a browser-history payload; this repository is PUBLIC "+
+			"and history must stay in the local database", o)
+	}
 }

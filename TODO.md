@@ -140,3 +140,34 @@ Recorded so they don't get silently reverted.
   forever
 - Resident-model check, so a silent model swap cannot invalidate comparisons
   without anyone noticing
+
+## Decided 2026-12-08 (late session)
+
+- **Browser history: read all of it.** Operator's call, with the reasoning:
+  the model is local in VRAM with no network, so nothing leaves the machine,
+  and a bot fed only its own weights never says anything new. Summarising is
+  for fitting a 2048-token context, not for secrecy.
+  - The one constraint that remains is not a preference: **this repo is
+    public.** Enforced by `TestHistoryNeverReachesACommit`.
+- **Quiet-time jobs are triggered by new data, not by a clock.** New browsing
+  history, new files in Downloads, new images on the Desktop.
+- **The bot may never delete anything.** Enforced by the build, not by care.
+  Jobs propose moves and record every origin.
+- **No model switching, ever — and it turns out none is needed.** 2666 MiB
+  free with the main model resident; SmolVLM2-256M plus projector is ~500 MB,
+  so a VLM runs as a second permanently-resident server on its own port.
+
+## [op] your own calls, unchanged
+
+- Thunderbird Maildir pref after the reboot, set BEFORE creating Local Folders:
+  `mail.serverDefaultStoreContractID = @mozilla.org/msgstore/maildirstore;1`
+- Delete `E:\github\_ghost-backup-20261208-171617`
+- Decide the real signal cost matrix (mine is a placeholder 100/1)
+
+## [op] new, from S8
+
+- **Spot-check 20 real photos against SmolVLM2-256M before I build anything.**
+  If the captions are generic ("a photo of a person") they carry no clustering
+  signal and S8 should stop. Worth knowing before the work, not after.
+- Check whether EXIF date/GPS alone already groups your photos well enough. It
+  costs no inference, and it may be most of the value.

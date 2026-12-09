@@ -24,6 +24,39 @@ type Config struct {
 		Temp      float64 `json:"temperature"`
 		TimeoutS  int     `json:"timeout_seconds"`
 	} `json:"model"`
+	// Quiet holds the quiet-time jobs: work the ghost does on a calm day,
+	// triggered by NEW DATA rather than by a clock. All opt-in, because they
+	// read more of the machine than fault detection needs.
+	Quiet struct {
+		// Browser lets the ghost read Firefox history. The operator's
+		// position: the model is local, in VRAM, with no network, so nothing
+		// leaves the machine. The constraint that remains is that this repo is
+		// PUBLIC, so history must never reach a commit.
+		Browser struct {
+			Enabled      bool   `json:"enabled"`
+			ProfileDir   string `json:"profile_dir"`
+			WindowDays   int    `json:"window_days"`
+			BaselineDays int    `json:"baseline_days"`
+			TopN         int    `json:"top_n"`
+		} `json:"browser"`
+
+		// Inbox arranges loose files topically. It PROPOSES moves and never
+		// deletes; see internal/quiet.
+		Inbox struct {
+			Enabled  bool     `json:"enabled"`
+			Dirs     []string `json:"dirs"`
+			MinFiles int      `json:"min_files"`
+		} `json:"inbox"`
+
+		Suggest struct {
+			Enabled      bool `json:"enabled"`
+			CooldownDays int  `json:"cooldown_days"`
+		} `json:"suggest"`
+
+		// MaxJobsPerRun caps suggestions per letter. The scarce resource is
+		// the reader's attention, not the compute.
+		MaxJobsPerRun int `json:"max_jobs_per_run"`
+	} `json:"quiet"`
 	Schedule struct {
 		EveryHours int `json:"every_hours"`
 
@@ -95,6 +128,12 @@ func Default() *Config {
 	c.Schedule.EveryHours = 6
 	c.Schedule.MinBatteryPct = 40
 	c.Schedule.HeartbeatDays = 7
+	c.Quiet.Browser.WindowDays = 7
+	c.Quiet.Browser.BaselineDays = 90
+	c.Quiet.Browser.TopN = 10
+	c.Quiet.Inbox.MinFiles = 8
+	c.Quiet.Suggest.CooldownDays = 30
+	c.Quiet.MaxJobsPerRun = 2
 	c.Schedule.ExecLimitMinutes = 30
 	c.Thresholds.DiskWarnFreePct = 15.0
 	c.Thresholds.DiskCriticalFreePct = 7.0

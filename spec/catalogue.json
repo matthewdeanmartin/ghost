@@ -1,0 +1,66 @@
+{
+  "note": "Candidates for home-lab additions. DATA, not model output: a 2B model asked what to self-host produces a plausible list drawn from its weights, unanchored to this machine, and roughly the same list every time. Here Go evaluates preconditions about THIS machine and the model only writes the sentence. Every 'because' must reference the machine, not the idea's popularity.",
+  "candidates": [
+    {
+      "id": "local-whisper",
+      "what": "whisper.cpp for offline transcription",
+      "needs_process": ["llama-server.exe", "ollama.exe"],
+      "needs_interest": ["whisper", "transcri", "subtitle", "huggingface"],
+      "because": "you already run a llama.cpp server, so the build toolchain and the GGUF habit are in place; whisper.cpp uses the same ggml runtime and the tiny model is 75 MB",
+      "cost": "one build, ~75 MB for the base model, no new server to keep running"
+    },
+    {
+      "id": "vlm-second-server",
+      "what": "a second llama-server holding SmolVLM2-256M for image captioning",
+      "needs_process": ["llama-server.exe"],
+      "needs_interest": ["huggingface", "smolvlm", "vision", "caption", "photo"],
+      "because": "your GTX 1050 Ti has 2.6 GB free with the main model resident, and a 256M VLM plus projector needs about 500 MB -- so it runs alongside permanently and costs no model switch",
+      "cost": "a second port, ~500 MB VRAM, one more service to keep up"
+    },
+    {
+      "id": "paperless",
+      "what": "paperless-ngx for document scanning and OCR",
+      "needs_process": ["docker.exe", "Docker Desktop.exe"],
+      "needs_interest": ["paperless", "ocr", "scan", "document"],
+      "because": "you already run Docker compose stacks in the lab directory, so this is one more compose file rather than new infrastructure",
+      "cost": "a compose stack, a few GB of disk, and a scanner workflow you would need to actually adopt"
+    },
+    {
+      "id": "immich",
+      "what": "Immich for photo management with on-device ML",
+      "needs_process": ["docker.exe", "Docker Desktop.exe"],
+      "needs_interest": ["immich", "photoprism", "photo", "album"],
+      "because": "you have compose stacks running already and have been reading about photo organisation; Immich does face and object search locally with no cloud",
+      "cost": "a compose stack, and it wants real disk -- plan tens of GB, which matters on a volume at 9% free"
+    },
+    {
+      "id": "syncthing",
+      "what": "Syncthing for peer-to-peer file sync",
+      "needs_interest": ["syncthing", "backup", "sync", "nextcloud"],
+      "because": "you have said you have no NAS, which is exactly the case Syncthing covers -- it needs no server, just two machines that both run it",
+      "cost": "one binary per machine, no server, but it syncs rather than backs up: a deletion propagates"
+    },
+    {
+      "id": "restic",
+      "what": "restic for versioned local backups",
+      "needs_interest": ["restic", "borg", "backup", "snapshot"],
+      "because": "with no NAS and a volume at 9% free, the gap here is versioned backup rather than sync; restic deduplicates and can target an external disk",
+      "cost": "one binary, an external disk, and a scheduled task -- the ghost already knows how to register one"
+    },
+    {
+      "id": "local-search",
+      "what": "an offline documentation mirror (devdocs or zeal)",
+      "needs_process": ["firefox.exe", "Code.exe"],
+      "needs_interest": ["devdocs", "zeal", "offline", "documentation"],
+      "because": "you work on hotel wifi, where an offline docs mirror is the difference between reading a reference and waiting for it",
+      "cost": "a few hundred MB per docset, no running service"
+    },
+    {
+      "id": "smart-monitoring",
+      "what": "smartmontools with scheduled short self-tests",
+      "needs_interest": ["smart", "ssd", "disk health", "crystaldiskinfo"],
+      "because": "the ghost reads SMART attributes already but cannot run a self-test; this closes the gap between observing the disk and actually exercising it",
+      "cost": "one install, a scheduled task, and it needs admin to read some attributes"
+    }
+  ]
+}

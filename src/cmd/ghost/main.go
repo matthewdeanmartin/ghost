@@ -339,6 +339,19 @@ func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
 // disk` reported a volume the operator had declared dead, which is exactly the
 // nagging this setting exists to stop.
 func configureSensors(cfg *config.Config, st *store.Store) {
+	// The browser sensor is registered ALWAYS and gated INTERNALLY by
+	// Enabled, rather than registered conditionally. A conditionally-present
+	// sensor makes a fixture unreplayable on a machine configured differently
+	// -- which is exactly the class of bug that made a replay serve 4 of 16
+	// sensors earlier today.
+	sensor.Register(sensor.Process{})
+	sensor.Register(sensor.Browser{
+		Enabled:      cfg.Quiet.Browser.Enabled,
+		ProfileDir:   cfg.Quiet.Browser.ProfileDir,
+		WindowDays:   cfg.Quiet.Browser.WindowDays,
+		BaselineDays: cfg.Quiet.Browser.BaselineDays,
+		TopN:         cfg.Quiet.Browser.TopN,
+	})
 	s := sensor.Settings{
 		IgnoreVolumes:   cfg.Known.IgnoreVolumes,
 		DiskWarnFreePct: cfg.Thresholds.DiskWarnFreePct,
