@@ -75,13 +75,21 @@ func (s *Store) EndRun(ctx context.Context, runID, outcome, note string) error {
 	return err
 }
 
-// LastCompletedRun returns when the ghost last finished successfully. Used for
-// the observation-gap line in a catch-up letter (S2) and by `ghost doctor`.
+// LastCompletedRun returns when the ghost last DELIVERED. Used for the
+// observation-gap line in a catch-up letter (S2) and by `ghost doctor`.
+//
+// "Delivered" is ok OR partial, deliberately. A run that read 15 of 17 sensors
+// and sent the letter did its job; the two Docker sensors fail permanently on
+// this machine whenever the daemon is off. Requiring 'ok' here meant the gap
+// line was silently absent from every letter and doctor claimed the ghost had
+// never run successfully, after a dozen good runs.
+//
+// Simulated runs are excluded: a replay is not an observation.
 func (s *Store) LastCompletedRun(ctx context.Context, before string) (time.Time, bool, error) {
 	var ts string
 	err := s.db.QueryRowContext(ctx,
 		`SELECT started_at FROM run
-		  WHERE outcome='ok' AND run_id<>? AND trigger<>'sim'
+		  WHERE outcome IN ('ok','partial') AND run_id<>? AND trigger<>'sim'
 		  ORDER BY started_at DESC LIMIT 1`, before).Scan(&ts)
 	if err == sql.ErrNoRows {
 		return time.Time{}, false, nil
@@ -217,7 +225,7 @@ func (s *Store) Stats(ctx context.Context) (Stats, error) {
 	         (SELECT COUNT(*) FROM reading),
 	         (SELECT COUNT(*) FROM finding),
 	         (SELECT COUNT(*) FROM letter),
-	         (SELECT started_at FROM run WHERE outcome='ok'
+	         (SELECT started_at FROM run WHERE outcome IN ('ok','partial')
 	           ORDER BY started_at DESC LIMIT 1)`)
 	var last sql.NullString
 	if err := row.Scan(&st.Runs, &st.Readings, &st.Findings, &st.Letters, &last); err != nil {

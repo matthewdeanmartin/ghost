@@ -65,15 +65,15 @@ func cmdDoctor(ctx context.Context, cfg *config.Config, cfgDir string) int {
 				age := time.Since(stats.LastRunAt)
 				limit := 2 * time.Duration(cfg.Schedule.EveryHours) * time.Hour
 				if age > limit {
-					addWarn("last successful run",
+					addWarn("last delivered run",
 						fmt.Sprintf("%.1f hours ago, which is over twice the %dh cadence -- is the scheduled task still registered?",
 							age.Hours(), cfg.Schedule.EveryHours))
 				} else {
-					add("last successful run", true,
+					add("last delivered run", true,
 						fmt.Sprintf("%.1f hours ago", age.Hours()))
 				}
 			} else {
-				addWarn("last successful run", "never -- run `ghost run --once`")
+				addWarn("last delivered run", "never delivered -- run `ghost run --once`")
 			}
 		}
 	}

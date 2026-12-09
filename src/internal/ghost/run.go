@@ -173,12 +173,23 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	path, err := g.deliver(ctx, out.RunID, worst, letterParts, readings, quiet, gap)
 	if err != nil {
 		out.Note = strings.TrimSpace(out.Note + " letter failed: " + err.Error())
-		out.Status = "partial"
+		// FAILED, not partial. The ghost's one job is to deliver the letter; a
+		// run that could not is a failure, however many sensors read fine.
+		//
+		// Keeping this as "partial" conflated it with the ordinary case below
+		// (delivered, but some sensor could not read), which made "did this run
+		// do its job?" unanswerable from the outcome column.
+		out.Status = "failed"
 		return out, err
 	}
 	out.Letters = 1
 	g.logf("letter -> %s", path)
 
+	// Delivered. "partial" now means exactly one thing: the letter went out,
+	// but some measurement is missing. Docker being switched off is an
+	// environment fact, not a ghost failure, and on this machine it is the
+	// PERMANENT state -- so treating partial as unsuccessful meant the ghost
+	// reported "last successful run: never" after a dozen good runs.
 	out.Status = "ok"
 	if out.SensorFail > 0 || out.Voids > 0 {
 		out.Status = "partial"
