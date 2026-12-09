@@ -226,16 +226,37 @@ func (s *Server) routes() {
 	m.HandleFunc("/api/series", s.jsonGet(s.apiSeries))
 
 	// ---- THE ENTIRE WRITE SURFACE. Three endpoints, all POST.
-	m.HandleFunc("/api/decide", s.postOnly(s.apiDecide))
-	m.HandleFunc("/api/undecide", s.postOnly(s.apiUndecide))
-	m.HandleFunc("/api/label", s.postOnly(s.apiLabel))
+	// Each takes a form (classic pages) or JSON (the Angular UI, S16).
+	m.HandleFunc("/api/decide", s.postOnly(s.apiDecide, DecideRequest{}))
+	m.HandleFunc("/api/undecide", s.postOnly(s.apiUndecide, UndecideRequest{}))
+	m.HandleFunc("/api/label", s.postOnly(s.apiLabel, LabelRequest{}))
+
+	// ---- typed read API for the Angular UI (S16). GET only, every one.
+	for path, h := range map[string]func(*http.Request) (any, error){
+		"/api/v1/shell":     s.v1Shell,
+		"/api/v1/overview":  s.v1Overview,
+		"/api/v1/runs":      s.v1Runs,
+		"/api/v1/runs/":     s.v1Run,
+		"/api/v1/findings":  s.v1Findings,
+		"/api/v1/approvals": s.v1Approvals,
+		"/api/v1/sensors":   s.v1Sensors,
+		"/api/v1/wakings":   s.v1Wakings,
+		"/api/v1/wakings/":  s.v1Waking,
+		"/api/v1/self":      s.v1Self,
+		"/api/v1/diary":     s.v1Diary,
+		"/api/v1/mail":      s.v1Mail,
+		"/api/v1/memory":    s.v1Memory,
+		"/api/v1/tasks":     s.v1Tasks,
+	} {
+		m.HandleFunc(path, s.jsonGet(h))
+	}
 
 	s.mux = m
 }
 
 // postOnly refuses anything but POST, so a write can never be triggered by a
 // link, a prefetch, or a browser restoring tabs.
-func (s *Server) postOnly(h func(http.ResponseWriter, *http.Request) error) http.HandlerFunc {
+func (s *Server) postOnly(h func(http.ResponseWriter, *http.Request) error, req any) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", "POST")
@@ -246,6 +267,13 @@ func (s *Server) postOnly(h func(http.ResponseWriter, *http.Request) error) http
 			http.Error(w, "cross-site request refused", http.StatusForbidden)
 			s.logf("REFUSED cross-site POST %s: %s", r.URL.Path, why)
 			return
+		}
+		if isJSON(r) {
+			if err := jsonToForm(r, req); err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				s.logf("write refused (400): %v", err)
+				return
+			}
 		}
 		if err := h(w, r); err != nil {
 			code := http.StatusBadRequest
@@ -271,7 +299,11 @@ func (s *Server) jsonGet(h func(*http.Request) (any, error)) http.HandlerFunc {
 		}
 		v, err := h(r)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			code := http.StatusBadRequest
+			if _, nf := err.(errNotFound); nf {
+				code = http.StatusNotFound
+			}
+			http.Error(w, err.Error(), code)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")

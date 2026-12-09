@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
@@ -175,6 +176,10 @@ func (s *Server) apiLabel(w http.ResponseWriter, r *http.Request) error {
 // redirectBack returns to the page the form was on, so the operator keeps
 // their place. Only same-site paths are honoured.
 func (s *Server) redirectBack(w http.ResponseWriter, r *http.Request, def string) error {
+	if isJSON(r) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		return json.NewEncoder(w).Encode(WriteResult{OK: true})
+	}
 	to := r.FormValue("back")
 	if to == "" || !isLocalPath(to) {
 		to = def

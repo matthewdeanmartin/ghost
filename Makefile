@@ -16,7 +16,8 @@ CANARY_DIR := $$HOME/.ghost-canary
 
 help:
 	@echo "build          stop the site, rebuild ghost.exe, start the site"
-	@echo "check          gofmt + go vet + go test (do this before every commit)"
+	@echo "check          gofmt + go vet + go test + TS types current (before every commit)"
+	@echo "types          regenerate ui/src/app/api/types.ts from the Go API structs"
 	@echo "site-restart   restart the admin site task (https://ghost.local/)"
 	@echo "site-start / site-stop"
 	@echo "model-start    start the model server task (no-op if one is already up)"
@@ -37,7 +38,14 @@ build: site-stop
 	cd src && go build -o ../ghost.exe ./cmd/ghost
 	schtasks /Run /TN $(SITE)
 
-check: fmt vet test
+check: fmt vet test types-check
+
+# The UI's TypeScript types are generated from the Go API structs (S16).
+types:
+	cd src && go run ./cmd/tsgen
+
+types-check:
+	cd src && go run ./cmd/tsgen -check
 
 fmt:
 	@cd src && out=$$(gofmt -l .) && if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi

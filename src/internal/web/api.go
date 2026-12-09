@@ -1,0 +1,702 @@
+package web
+
+// THE TYPED API (S16). Every page of the Angular UI reads exactly one GET
+// here, under /api/v1/. Rules:
+//
+//   - One Go struct per response, with JSON tags. No map[string]any: the
+//     TypeScript interfaces in ui/src/app/api/types.ts are GENERATED from these
+//     structs (tsgen.go), and an untyped map would generate `any`, which is
+//     where a frontend contract quietly stops being one.
+//   - These are API types, not store types. The store's rows are mapped
+//     explicitly, so a column rename is a compile error here rather than a
+//     silent change in what the browser receives.
+//   - Rendering that is Go's by decision (operator, 2026-12-09) arrives as
+//     fields beside the raw text: *Html is Markdown rendered by internal/md,
+//     already escaped, and sanitised AGAIN by Angular when bound; mapSvg is
+//     the conversation map, whose labels are Go's alone (convmap.go).
+//   - Still read-only. The write surface remains the three POST endpoints in
+//     routes(), which accept JSON as well as forms.
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"reflect"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/md"
+	"github.com/matthewdeanmartin/ghost/internal/sensor"
+	"github.com/matthewdeanmartin/ghost/internal/store"
+)
+
+// ---------------------------------------------------------------- shared types
+
+type Run struct {
+	RunID     string `json:"runId"`
+	Trigger   string `json:"trigger"`
+	Outcome   string `json:"outcome"`
+	Note      string `json:"note"`
+	StartedAt string `json:"startedAt"`
+	EndedAt   string `json:"endedAt"`
+	Readings  int    `json:"readings"`
+	Findings  int    `json:"findings"`
+	Letters   int    `json:"letters"`
+	Voids     int    `json:"voids"`
+	Model     string `json:"model"`
+	Voice     string `json:"voice"`
+}
+
+type Finding struct {
+	ID        int64   `json:"id"`
+	RunID     string  `json:"runId"`
+	Trigger   string  `json:"trigger"`
+	Sensor    string  `json:"sensor"`
+	Severity  string  `json:"severity"`
+	Body      string  `json:"body"`
+	Because   string  `json:"because"`
+	Response  string  `json:"response"`
+	Model     string  `json:"model"`
+	Temp      float64 `json:"temp"`
+	Attempt   int     `json:"attempt"`
+	Voice     string  `json:"voice"`
+	WakingID  int64   `json:"wakingId"`
+	Voided    bool    `json:"voided"`
+	CreatedAt string  `json:"createdAt"`
+	Label     string  `json:"label"`
+}
+
+type SensorHealth struct {
+	Sensor   string `json:"sensor"`
+	Readings int    `json:"readings"`
+	Failures int    `json:"failures"`
+	LastSeen string `json:"lastSeen"`
+	LastOK   bool   `json:"lastOk"`
+}
+
+type Proposal struct {
+	ID            int64  `json:"id"`
+	RunID         string `json:"runId"`
+	FindingID     int64  `json:"findingId"`
+	Kind          string `json:"kind"`
+	Action        string `json:"action"`
+	Params        string `json:"params"`
+	Rationale     string `json:"rationale"`
+	CreatedAt     string `json:"createdAt"`
+	ExpiresAt     string `json:"expiresAt"`
+	Decision      string `json:"decision"`
+	DecidedAt     string `json:"decidedAt"`
+	Note          string `json:"note"`
+	Sensor        string `json:"sensor"`
+	Severity      string `json:"severity"`
+	Finding       string `json:"finding"`
+	RationaleHash string `json:"rationaleHash"`
+}
+
+// Shell is the strip on every page: what is in the shell right now, and which
+// ghost this site is showing.
+type Shell struct {
+	Up           bool   `json:"up"`
+	Loaded       string `json:"loaded"`
+	Ctx          int    `json:"ctx"`
+	Configured   string `json:"configured"`
+	Mismatch     bool   `json:"mismatch"`
+	Voice        string `json:"voice"`
+	VoiceOK      bool   `json:"voiceOk"`
+	Ladder       string `json:"ladder"`
+	MaxTokens    int    `json:"maxTokens"`
+	Reflection   bool   `json:"reflection"`
+	LastRunModel string `json:"lastRunModel"`
+	LastRunVoice string `json:"lastRunVoice"`
+	Realm        string `json:"realm"`
+	Canary       bool   `json:"canary"`
+}
+
+// ---------------------------------------------------------------- pages
+
+type Overview struct {
+	Runs        int            `json:"runs"`
+	Readings    int            `json:"readings"`
+	FindingsN   int            `json:"findingsTotal"`
+	Letters     int            `json:"letters"`
+	LastRunAgoH float64        `json:"lastRunAgoH"` // -1: never
+	Stale       bool           `json:"stale"`
+	EveryHours  int            `json:"everyHours"`
+	RecentRuns  []Run          `json:"recentRuns"`
+	Pending     []Proposal     `json:"pending"`
+	Findings    []Finding      `json:"findings"`
+	Failing     []SensorHealth `json:"failing"`
+}
+
+type RunDetail struct {
+	Run      Run             `json:"run"`
+	Readings int             `json:"readings"`
+	Failed   int             `json:"failed"`
+	Wakings  []WakingSummary `json:"wakings"`
+	Letters  []string        `json:"letters"`
+	MapSvg   string          `json:"mapSvg"`
+}
+
+type WakingSummary struct {
+	ID       int64  `json:"id"`
+	Sensor   string `json:"sensor"`
+	Attempts int    `json:"attempts"`
+}
+
+type SeriesPoint struct {
+	At    string  `json:"at"`
+	Value float64 `json:"value"`
+}
+
+type SensorsPage struct {
+	Sensors  []SensorHealth `json:"sensors"`
+	DiskFree []SeriesPoint  `json:"diskFree"` // disk free_pct, 30 days
+}
+
+type WakingRow struct {
+	ID         int64  `json:"id"`
+	RunID      string `json:"runId"`
+	Sensor     string `json:"sensor"`
+	Started    string `json:"started"`
+	Model      string `json:"model"`
+	Configured string `json:"configured"`
+	Voice      string `json:"voice"`
+	PromptB    int    `json:"promptBytes"`
+	Attempts   int    `json:"attempts"`
+	Chain      string `json:"chain"`
+	Retries    int    `json:"retries"`
+	Duration   string `json:"duration"`
+}
+
+type WakingsPage struct {
+	Wakings  []WakingRow    `json:"wakings"`
+	Stats    map[string]int `json:"stats"` // refusal kind -> count, last 7 days
+	RunCount int            `json:"runCount"`
+}
+
+type Utterance struct {
+	Attempt   int     `json:"attempt"`
+	Temp      float64 `json:"temp"`
+	Accepted  bool    `json:"accepted"`
+	Reason    string  `json:"reason"`
+	Label     string  `json:"label"`
+	PromptTok int     `json:"promptTok"`
+	OutTok    int     `json:"outTok"`
+	GenTokS   float64 `json:"genTokS"`
+	Raw       string  `json:"raw"`
+	RawHtml   string  `json:"rawHtml"`
+}
+
+type WakingDetail struct {
+	ID         int64       `json:"id"`
+	RunID      string      `json:"runId"`
+	Sensor     string      `json:"sensor"`
+	Started    string      `json:"started"`
+	Model      string      `json:"model"`
+	Configured string      `json:"configured"`
+	Voice      string      `json:"voice"`
+	Attempts   int         `json:"attempts"`
+	Prompt     string      `json:"prompt"`
+	PromptHtml string      `json:"promptHtml"`
+	PromptKB   float64     `json:"promptKb"`
+	Grammar    string      `json:"grammar"`
+	Severity   string      `json:"severity"`
+	Utterances []Utterance `json:"utterances"`
+	MapSvg     string      `json:"mapSvg"`
+}
+
+type Text struct {
+	Missing bool   `json:"missing"`
+	Path    string `json:"path"`
+	Text    string `json:"text"`
+	Html    string `json:"html"`
+	Bytes   int    `json:"bytes"`
+}
+
+type DiaryEntry struct {
+	At   string `json:"at"` // "" when undated
+	Body string `json:"body"`
+	Html string `json:"html"`
+}
+
+type DiaryPage struct {
+	Path    string       `json:"path"`
+	Entries []DiaryEntry `json:"entries"`
+}
+
+type MailLetter struct {
+	File    string `json:"file"`
+	Folder  string `json:"folder"`
+	Subject string `json:"subject"`
+	Date    string `json:"date"`
+	Body    string `json:"body"`
+	Html    string `json:"html"`
+}
+
+type MailPage struct {
+	Dir     string       `json:"dir"`
+	Letters []MailLetter `json:"letters"`
+}
+
+type MemoryItem struct {
+	When string `json:"when"`
+	Kind string `json:"kind"`
+	What string `json:"what"`
+	Who  string `json:"who"`
+}
+
+type MemoryPage struct {
+	Memories []MemoryItem   `json:"memories"`
+	Counts   map[string]int `json:"counts"`
+}
+
+type TaskState struct {
+	Name       string `json:"name"`
+	Registered bool   `json:"registered"`
+	Status     string `json:"status"`
+	LastRun    string `json:"lastRun"`
+	LastResult string `json:"lastResult"`
+	NextRun    string `json:"nextRun"`
+	Verdict    string `json:"verdict"`
+}
+
+type FileSize struct {
+	Name   string  `json:"name"`
+	Exists bool    `json:"exists"`
+	MB     float64 `json:"mb"`
+}
+
+type TasksPage struct {
+	Read            bool        `json:"read"` // false until the first harness reading
+	ReadOK          bool        `json:"readOk"`
+	ReadErr         string      `json:"readErr"`
+	TakenAt         string      `json:"takenAt"`
+	Critical        []string    `json:"critical"`
+	Warning         []string    `json:"warning"`
+	Tasks           []TaskState `json:"tasks"`
+	Logs            []FileSize  `json:"logs"`
+	DBMB            float64     `json:"dbMb"`
+	WALMB           float64     `json:"walMb"`
+	DBCheck         string      `json:"dbCheck"`
+	EveryH          int         `json:"everyHours"`
+	LastSchedAgoH   float64     `json:"lastScheduledAgoH"` // -1: never
+	LastSchedStatus string      `json:"lastScheduledStatus"`
+	URL             string      `json:"url"`
+	TLS             bool        `json:"tls"`
+	CertNames       string      `json:"certNames"`
+	CertDays        int         `json:"certDays"`
+	SameUser        bool        `json:"sameUser"`
+}
+
+// WriteResult is what a JSON write returns.
+type WriteResult struct {
+	OK bool `json:"ok"`
+}
+
+// APITypes lists every response type, for the TypeScript generator.
+func APITypes() []any {
+	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
+		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
+		WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}}
+}
+
+// ---------------------------------------------------------------- mapping
+
+func toRun(r store.RunRow) Run {
+	return Run{RunID: r.RunID, Trigger: r.Trigger, Outcome: r.Outcome, Note: r.Note,
+		StartedAt: r.StartedAt, EndedAt: r.EndedAt, Readings: r.Readings, Findings: r.Findings,
+		Letters: r.Letters, Voids: r.Voids, Model: r.Model, Voice: r.Voice}
+}
+
+func toRuns(rs []store.RunRow) []Run {
+	out := make([]Run, 0, len(rs))
+	for _, r := range rs {
+		out = append(out, toRun(r))
+	}
+	return out
+}
+
+func toFindings(fs []store.FindingRow) []Finding {
+	out := make([]Finding, 0, len(fs))
+	for _, f := range fs {
+		out = append(out, Finding{ID: f.ID, RunID: f.RunID, Trigger: f.Trigger, Sensor: f.Sensor,
+			Severity: f.Severity, Body: f.Body, Because: f.Because, Response: f.Response,
+			Model: f.Model, Temp: f.Temp, Attempt: f.Attempt, Voice: f.Voice, WakingID: f.WakingID,
+			Voided: f.Voided, CreatedAt: f.CreatedAt, Label: f.Label})
+	}
+	return out
+}
+
+func toSensors(ss []store.SensorRow) []SensorHealth {
+	out := make([]SensorHealth, 0, len(ss))
+	for _, s := range ss {
+		out = append(out, SensorHealth{Sensor: s.Sensor, Readings: s.Readings, Failures: s.Failures,
+			LastSeen: s.LastSeen, LastOK: s.LastOK})
+	}
+	return out
+}
+
+func toProposals(ps []store.Proposal) []Proposal {
+	out := make([]Proposal, 0, len(ps))
+	for _, p := range ps {
+		out = append(out, Proposal{ID: p.ID, RunID: p.RunID, FindingID: p.FindingID, Kind: p.Kind,
+			Action: p.Action, Params: p.Params, Rationale: p.Rationale, CreatedAt: p.CreatedAt,
+			ExpiresAt: p.ExpiresAt, Decision: p.Decision, DecidedAt: p.DecidedAt, Note: p.Note,
+			Sensor: p.Sensor, Severity: p.Severity, Finding: p.FindingTxt,
+			RationaleHash: store.RationaleHash(p.Action, p.Params, p.Rationale)})
+	}
+	return out
+}
+
+func stamp(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
+}
+
+// ---------------------------------------------------------------- handlers
+
+func (s *Server) v1Shell(r *http.Request) (any, error) {
+	v := s.shell(r.Context())
+	return Shell{Up: v.Up, Loaded: v.Loaded, Ctx: v.Ctx, Configured: v.Configured, Mismatch: v.Mismatch,
+		Voice: v.Voice, VoiceOK: v.VoiceOK, Ladder: v.Ladder, MaxTokens: v.MaxTokens,
+		Reflection: v.Reflection, LastRunModel: v.LastRunModel, LastRunVoice: v.LastRunVoice,
+		Realm: s.Cfg.Realm, Canary: s.Cfg.IsCanary()}, nil
+}
+
+func (s *Server) v1Overview(r *http.Request) (any, error) {
+	ctx := r.Context()
+	st, err := s.Store.Stats(ctx)
+	if err != nil {
+		return nil, err
+	}
+	o := Overview{Runs: st.Runs, Readings: st.Readings, FindingsN: st.Findings, Letters: st.Letters,
+		LastRunAgoH: -1, EveryHours: s.Cfg.Schedule.EveryHours}
+	if st.HaveLastRun {
+		o.LastRunAgoH = time.Since(st.LastRunAt).Hours()
+		o.Stale = time.Since(st.LastRunAt) > 2*time.Duration(s.Cfg.Schedule.EveryHours)*time.Hour
+	}
+	runs, err := s.Store.Runs(ctx, 8, "")
+	if err != nil {
+		return nil, err
+	}
+	o.RecentRuns = toRuns(runs)
+	ps, err := s.Store.Proposals(ctx, true, 20)
+	if err != nil {
+		return nil, err
+	}
+	o.Pending = toProposals(ps)
+	fs, err := s.Store.Findings(ctx, 10, "", "")
+	if err != nil {
+		return nil, err
+	}
+	o.Findings = toFindings(fs)
+	ss, err := s.Store.Sensors(ctx)
+	if err != nil {
+		return nil, err
+	}
+	o.Failing = []SensorHealth{}
+	for _, h := range toSensors(ss) {
+		if !h.LastOK {
+			o.Failing = append(o.Failing, h)
+		}
+	}
+	return o, nil
+}
+
+func (s *Server) v1Runs(r *http.Request) (any, error) {
+	rs, err := s.Store.Runs(r.Context(), qint(r, "limit", 100), r.URL.Query().Get("trigger"))
+	return toRuns(rs), err
+}
+
+func (s *Server) v1Run(r *http.Request) (any, error) {
+	id := strings.TrimPrefix(r.URL.Path, "/api/v1/runs/")
+	m, ok, err := s.Store.RunMapFor(r.Context(), id)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, errNotFound{fmt.Sprintf("no run %q among the 500 most recent", id)}
+	}
+	d := RunDetail{Run: toRun(m.Run), Readings: m.Readings, Failed: m.Failed,
+		Wakings: []WakingSummary{}, Letters: m.Letters, MapSvg: string(runMap(m))}
+	if d.Letters == nil {
+		d.Letters = []string{}
+	}
+	for _, w := range m.Wakings {
+		d.Wakings = append(d.Wakings, WakingSummary{ID: w.ID, Sensor: w.Sensor, Attempts: len(w.Attempts)})
+	}
+	return d, nil
+}
+
+func (s *Server) v1Findings(r *http.Request) (any, error) {
+	q := r.URL.Query()
+	fs, err := s.Store.Findings(r.Context(), qint(r, "limit", 100), q.Get("sensor"), q.Get("severity"))
+	return toFindings(fs), err
+}
+
+func (s *Server) v1Approvals(r *http.Request) (any, error) {
+	all := r.URL.Query().Get("state") == "all"
+	ps, err := s.Store.Proposals(r.Context(), !all, 200)
+	return toProposals(ps), err
+}
+
+func (s *Server) v1Sensors(r *http.Request) (any, error) {
+	ss, err := s.Store.Sensors(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	pts, err := s.Store.Series(r.Context(), "disk", "free_pct", 30)
+	if err != nil {
+		return nil, err
+	}
+	p := SensorsPage{Sensors: toSensors(ss), DiskFree: make([]SeriesPoint, 0, len(pts))}
+	for _, pt := range pts {
+		p.DiskFree = append(p.DiskFree, SeriesPoint{At: stamp(pt.At), Value: pt.Value})
+	}
+	return p, nil
+}
+
+func (s *Server) v1Wakings(r *http.Request) (any, error) {
+	ws, err := s.Store.Wakings(r.Context(), 200)
+	if err != nil {
+		return nil, err
+	}
+	p := WakingsPage{Wakings: make([]WakingRow, 0, len(ws)), RunCount: s.runCount(r)}
+	for _, w := range ws {
+		row := WakingRow{ID: w.ID, RunID: w.RunID, Sensor: w.Sensor, Started: stamp(w.Started),
+			Model: w.Model, Configured: w.Configured, Voice: w.Voice, PromptB: len(w.Prompt), Attempts: w.Attempts}
+		if !w.Ended.IsZero() {
+			row.Duration = w.Ended.Sub(w.Started).Round(100 * time.Millisecond).String()
+		}
+		if w.Attempts > 1 {
+			row.Retries = w.Attempts - 1
+		}
+		if _, us, err := s.Store.Waking(r.Context(), w.ID); err == nil {
+			parts := make([]string, 0, len(us))
+			for _, u := range us {
+				if u.Accepted {
+					parts = append(parts, "accepted")
+				} else {
+					parts = append(parts, u.Reason)
+				}
+			}
+			row.Chain = strings.Join(parts, " → ")
+		}
+		p.Wakings = append(p.Wakings, row)
+	}
+	p.Stats, err = s.Store.RetryStats(r.Context(), time.Now().AddDate(0, 0, -7))
+	if p.Stats == nil {
+		p.Stats = map[string]int{}
+	}
+	return p, err
+}
+
+func (s *Server) v1Waking(r *http.Request) (any, error) {
+	idStr := strings.TrimPrefix(r.URL.Path, "/api/v1/wakings/")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		return nil, errNotFound{fmt.Sprintf("not a waking id: %q", idStr)}
+	}
+	w, us, err := s.Store.Waking(r.Context(), id)
+	if err != nil {
+		return nil, err
+	}
+	sev, _, err := s.Store.FindingForWaking(r.Context(), w.ID)
+	if err != nil {
+		return nil, err
+	}
+	d := WakingDetail{ID: w.ID, RunID: w.RunID, Sensor: w.Sensor, Started: stamp(w.Started),
+		Model: w.Model, Configured: w.Configured, Voice: w.Voice, Attempts: w.Attempts,
+		Prompt: w.Prompt, PromptHtml: string(md.Render(w.Prompt)),
+		PromptKB: float64(len(w.Prompt)) / 1024, Grammar: w.Grammar, Severity: sev,
+		Utterances: make([]Utterance, 0, len(us)), MapSvg: string(wakingMap(w, us, sev))}
+	for _, u := range us {
+		label := "refused: " + u.Reason
+		switch {
+		case u.Accepted:
+			label = "accepted"
+		case u.Reason == "void":
+			label = "void (no content returned; this is a missing measurement, not a wrong answer)"
+		}
+		d.Utterances = append(d.Utterances, Utterance{Attempt: u.Attempt, Temp: u.Temp, Accepted: u.Accepted,
+			Reason: u.Reason, Label: label, PromptTok: u.PromptTok, OutTok: u.OutTok, GenTokS: u.GenTokS,
+			Raw: u.Raw, RawHtml: string(md.Pretty(u.Raw))})
+	}
+	return d, nil
+}
+
+func (s *Server) v1Self(r *http.Request) (any, error) {
+	raw, err := os.ReadFile(s.Cfg.BuddhaPath())
+	missing := os.IsNotExist(err)
+	if err != nil && !missing {
+		return nil, err
+	}
+	return Text{Missing: missing, Path: s.Cfg.BuddhaPath(), Text: string(raw),
+		Html: string(md.Render(string(raw))), Bytes: len(raw)}, nil
+}
+
+func (s *Server) v1Diary(r *http.Request) (any, error) {
+	es, err := diary.Diary{Path: s.Cfg.DiaryPath()}.Read()
+	if err != nil {
+		return nil, err
+	}
+	p := DiaryPage{Path: s.Cfg.DiaryPath(), Entries: make([]DiaryEntry, 0, len(es))}
+	for _, e := range es {
+		p.Entries = append(p.Entries, DiaryEntry{At: stamp(e.At), Body: e.Body, Html: string(md.Render(e.Body))})
+	}
+	return p, nil
+}
+
+func (s *Server) v1Mail(r *http.Request) (any, error) {
+	ls := s.readMail()
+	p := MailPage{Dir: s.Cfg.MaildirPath(), Letters: make([]MailLetter, 0, len(ls))}
+	for _, l := range ls {
+		p.Letters = append(p.Letters, MailLetter{File: l.File, Folder: l.Folder, Subject: l.Subject,
+			Date: stamp(l.Date), Body: l.Body, Html: string(md.Render(l.Body))})
+	}
+	return p, nil
+}
+
+func (s *Server) v1Memory(r *http.Request) (any, error) {
+	ms, err := s.Store.Memories(r.Context(), 300)
+	if err != nil {
+		return nil, err
+	}
+	p := MemoryPage{Memories: make([]MemoryItem, 0, len(ms)), Counts: map[string]int{}}
+	for _, m := range ms {
+		p.Memories = append(p.Memories, MemoryItem{When: stamp(m.When), Kind: m.Kind, What: m.What, Who: m.Who})
+		p.Counts[m.Kind]++
+	}
+	return p, nil
+}
+
+func (s *Server) v1Tasks(r *http.Request) (any, error) {
+	s.harness.mu.Lock()
+	rd := s.harness.r
+	s.harness.mu.Unlock()
+	t := TasksPage{Read: rd.Sensor != "", ReadOK: rd.OK, ReadErr: rd.Err, TakenAt: stamp(rd.TakenAt),
+		Critical: []string{}, Warning: []string{}, Tasks: []TaskState{}, Logs: []FileSize{},
+		LastSchedAgoH: -1, URL: s.Serve.URL, TLS: s.Serve.TLS, CertNames: s.Serve.CertNames,
+		SameUser: s.Serve.SameUser}
+	if !s.Serve.CertExpiry.IsZero() {
+		t.CertDays = int(time.Until(s.Serve.CertExpiry).Hours() / 24)
+	}
+	if p, ok := rd.Payload.(sensor.HarnessPayload); ok {
+		crit, warn := p.Problems()
+		t.Critical = append(t.Critical, crit...)
+		t.Warning = append(t.Warning, warn...)
+		for _, x := range p.Tasks {
+			t.Tasks = append(t.Tasks, TaskState{Name: x.Name, Registered: x.Registered, Status: x.Status,
+				LastRun: x.LastRun, LastResult: x.LastResult, NextRun: x.NextRun, Verdict: x.Verdict})
+		}
+		for _, l := range p.Logs {
+			t.Logs = append(t.Logs, FileSize{Name: l.Name, Exists: l.Exists, MB: l.MB})
+		}
+		t.DBMB, t.WALMB, t.DBCheck, t.EveryH = p.DBMB, p.WALMB, p.DBCheck, p.EveryHours
+		t.LastSchedAgoH, t.LastSchedStatus = p.LastScheduledAgeH, p.LastScheduledStatus
+	}
+	return t, nil
+}
+
+// errNotFound makes jsonGet answer 404 rather than 500.
+type errNotFound struct{ msg string }
+
+func (e errNotFound) Error() string { return e.msg }
+
+// readMail lists the newest 100 letters in the Maildir. Shared by the
+// classic page and the API until the classic pages are retired.
+func (s *Server) readMail() []Letter {
+	var out []Letter
+	for _, folder := range []string{"new", "cur"} {
+		dir := s.Cfg.MaildirPath() + string(os.PathSeparator) + folder
+		ents, err := os.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+		for _, e := range ents {
+			if e.IsDir() {
+				continue
+			}
+			raw, err := os.ReadFile(dir + string(os.PathSeparator) + e.Name())
+			if err != nil {
+				continue
+			}
+			l := Letter{File: e.Name(), Folder: folder}
+			if fi, err := e.Info(); err == nil {
+				l.Date = fi.ModTime()
+			}
+			l.Subject, l.Body = splitMessage(string(raw))
+			out = append(out, l)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Date.After(out[j].Date) })
+	if len(out) > 100 {
+		out = out[:100]
+	}
+	return out
+}
+
+// ---------------------------------------------------------------- writes
+
+// The three writes, as JSON. Field names match the form fields the classic
+// pages post, so one handler serves both until the classic pages are gone.
+type DecideRequest struct {
+	ID            int64  `json:"id"`
+	Decision      string `json:"decision"` // approved | rejected | deferred
+	Note          string `json:"note"`
+	RationaleHash string `json:"rationale_hash"`
+}
+
+type UndecideRequest struct {
+	ID int64 `json:"id"`
+}
+
+type LabelRequest struct {
+	ID       int64  `json:"id"`
+	Mattered string `json:"mattered"` // yes | no
+	Note     string `json:"note"`
+}
+
+// WriteHeader must accompany every JSON write. A cross-site <form> cannot set
+// a custom header, and a cross-site fetch() that sets one needs a CORS
+// preflight this server never grants. Belt to crossSite()'s braces.
+const WriteHeader = "X-Ghost-Write"
+
+func isJSON(r *http.Request) bool {
+	return strings.HasPrefix(r.Header.Get("Content-Type"), "application/json")
+}
+
+// jsonToForm decodes a JSON write into r.Form, strictly: unknown fields and
+// trailing data are refused, and only the request type's fields are copied.
+func jsonToForm(r *http.Request, proto any) error {
+	if r.Header.Get(WriteHeader) != "1" {
+		return fmt.Errorf("JSON writes need the %s: 1 header", WriteHeader)
+	}
+	v := reflect.New(reflect.TypeOf(proto))
+	dec := json.NewDecoder(io.LimitReader(r.Body, 64<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v.Interface()); err != nil {
+		return fmt.Errorf("bad JSON: %w", err)
+	}
+	if dec.More() {
+		return fmt.Errorf("bad JSON: trailing data")
+	}
+	form := url.Values{}
+	e := v.Elem()
+	for i := 0; i < e.NumField(); i++ {
+		tag := strings.Split(e.Type().Field(i).Tag.Get("json"), ",")[0]
+		if f := e.Field(i); !f.IsZero() {
+			form.Set(tag, fmt.Sprint(f.Interface()))
+		}
+	}
+	r.Form, r.PostForm = form, form
+	return nil
+}
