@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
@@ -121,6 +122,22 @@ func cmdDoctor(ctx context.Context, cfg *config.Config, cfgDir string) int {
 		add("thinking disabled", false, h.Err)
 	default:
 		add("llama-server", true, cfg.Model.BaseURL+" replied "+shorten(h.Content, 20))
+		// A SILENT MODEL SWAP is the failure this catches.
+		//
+		// The model stays resident across runs by design, so if someone
+		// restarts llama-server with a different GGUF, every later run
+		// succeeds and the findings sit in one table looking comparable to the
+		// earlier ones. They are not. Config says what was intended; the
+		// server says what is actually loaded. Trust the server.
+		if loaded, lerr := mc.LoadedModel(ctx); lerr != nil {
+			addWarn("resident model", "could not ask the server what is loaded: "+lerr.Error())
+		} else if cfg.Model.Name != "" && !strings.Contains(loaded, cfg.Model.Name) {
+			addWarn("resident model",
+				fmt.Sprintf("server has %q loaded but config expects %q -- findings from before and after a swap are NOT comparable",
+					loaded, cfg.Model.Name))
+		} else {
+			add("resident model", true, loaded+" (switch cost is why it stays loaded)")
+		}
 		add("thinking disabled", true, "no reasoning tokens -- scores are trustworthy")
 	}
 

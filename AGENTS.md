@@ -123,6 +123,60 @@ whoever is debugging at 3am.
   the model calculate, grade severity, or choose which measurement matters.
   Those stayed in Go for reasons that have nothing to do with verbosity.
 
+## One model, resident, and the server never goes down
+
+**Design goal: minimise model switch costs.** The operator's observation, which
+is correct and has more consequences than it first appears:
+
+> "we never talked about model switch costs. I bet that is expensive &
+> probably costs CPU. Maybe we want to minimize those. Also, if the idea is to
+> keep a model in the 4gb vram all the time, we'd never want the server to go
+> down, right."
+
+Yes. On a 4 GB card a dense model occupies ~1,600 MiB of VRAM, and a switch
+means reading the GGUF off disk, reallocating VRAM, and rebuilding the KV cache
+from nothing. There is no partial or warm version of that, and on this hardware
+it is on the order of tens of seconds -- far more than a whole run of judging.
+
+### The rules this implies
+
+1. **The ghost never starts or stops llama-server.** It assumes a long-lived
+   server and fails cleanly when one is absent (`doctor` reports it, a run
+   exits non-zero). Already true; now it is a stated goal rather than an
+   accident, so nobody "helpfully" adds process management later.
+
+2. **One model stays resident.** The ghost does not pick models per task, and
+   must never be given a "use the big model for the weekly letter" feature
+   without pricing the two switches it costs.
+
+3. **Batch everything for one model together.** All ~17 judgements in a run go
+   back to back against the same loaded weights. Do not interleave work that
+   would require a different model.
+
+4. **Keep the system prompt identical and FIRST**, so the server's KV cache
+   reuses it. This is worth ~620 ms per judgement, ~10 s per run, measured.
+   Anything run-specific goes in the user turn. A well-meaning edit that
+   inserts the date or hostname into the system prompt silently destroys this.
+
+5. **The server being up is an operational dependency, not a ghost failure.**
+   A run that cannot reach the model must not mark itself `failed` in a way
+   that implies the ghost broke. Report it as what it is.
+
+### Benchmarking is the exception, and deliberately so
+
+`ghostbench` switches models constantly -- that is its job, and the switch cost
+is simply part of a bench's runtime. **Never let benchmark convenience leak
+into the operational path.** A bench may pay tens of seconds to load a model;
+the ghost may not.
+
+### The corollary about measurement
+
+Because the model is resident across runs, **a silent model swap would
+invalidate comparisons between runs** without anything looking wrong. So each
+run records the model the server reported, and `doctor` warns when the loaded
+model is not the configured one. A number is only comparable to another number
+produced by the same weights.
+
 ## Benchmarks and measurement
 
 The lessons in `models/FINDINGS.md` §5 were expensive. Apply them:

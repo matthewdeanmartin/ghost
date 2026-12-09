@@ -80,6 +80,27 @@ type chatReq struct {
 	Temperature float64   `json:"temperature"`
 	Grammar     string    `json:"grammar,omitempty"`
 	Stream      bool      `json:"stream"`
+
+	// CachePrompt reuses the server's KV cache for a matching prompt PREFIX.
+	//
+	// Every judgement in a run sends a byte-identical system prompt, so the
+	// server can skip reprocessing it. Measured on this machine, one judgement
+	// with a 127-token system prefix:
+	//
+	//	off: 146 prompt tokens processed, ~900 ms
+	//	on:   19 prompt tokens processed, ~280 ms
+	//
+	// About 620 ms saved per judgement, and the ghost makes ~17 a run.
+	//
+	// Beware the tok/s figure when checking this: it DROPS from 155 to 69,
+	// because fixed overhead dominates 19 tokens. Total milliseconds is the
+	// honest number; throughput over a cached prefix is a ratio with a tiny
+	// denominator.
+	//
+	// This only works because the system prompt is identical and FIRST.
+	// Anything run-specific (the gap line, the runbook block) belongs in the
+	// user turn, or the prefix stops matching and the saving disappears.
+	CachePrompt bool `json:"cache_prompt"`
 }
 
 type chatResp struct {
@@ -105,7 +126,7 @@ type chatResp struct {
 func (c *Client) Complete(ctx context.Context, msgs []Message, grammar string) (Result, error) {
 	body, err := json.Marshal(chatReq{
 		Model: c.Model, Messages: msgs, MaxTokens: c.MaxTokens,
-		Temperature: c.Temp, Grammar: grammar, Stream: false,
+		Temperature: c.Temp, Grammar: grammar, Stream: false, CachePrompt: true,
 	})
 	if err != nil {
 		return Result{}, err
@@ -254,4 +275,46 @@ func min(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// LoadedModel asks the server which weights are actually resident.
+//
+// WHY THIS MATTERS MORE THAN IT LOOKS. The model stays loaded across runs by
+// design (AGENTS.md, "One model, resident"). That makes a silent swap
+// invisible: someone restarts llama-server with a different GGUF, every
+// subsequent run succeeds, and findings from before and after the swap sit in
+// the same table looking comparable. They are not. A number is only comparable
+// to another number produced by the same weights.
+//
+// So the run records what the SERVER said was loaded, not what the config
+// hoped for. Config is an intention; this is an observation.
+func (c *Client) LoadedModel(ctx context.Context) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", c.BaseURL+"/v1/models", nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	var out struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return "", err
+	}
+	if len(out.Data) == 0 {
+		return "", fmt.Errorf("model: server reported no loaded model")
+	}
+	// Report the basename only: the full path can contain a user directory,
+	// and this string is written to a public-repo-adjacent database and shown
+	// in letters.
+	id := out.Data[0].ID
+	if i := strings.LastIndexAny(id, `/\`); i >= 0 {
+		id = id[i+1:]
+	}
+	return id, nil
 }

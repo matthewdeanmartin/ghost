@@ -1,0 +1,55 @@
+# Publish docs/ to GitHub Pages.
+#
+# The Pages source is set to "GitHub Actions", not "deploy from a branch", so
+# nothing is published without this workflow -- the docs/ folder alone does
+# nothing.
+#
+# WHAT THIS DOES NOT DO: build, test, or run the ghost. It publishes already-
+# generated pages. The bench and report pages are regenerated locally, on real
+# hardware, and committed -- a GitHub runner has no Vulkan GPU, no 4 GB card
+# and no llama-server, so any "regenerate in CI" step would either fail or
+# silently produce numbers from different hardware. Numbers are only comparable
+# to numbers from the same machine.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+# Least privilege: read the repo, write Pages, and mint the deploy token.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a queued run supersedes rather than racing.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # A .nojekyll file stops Jekyll discarding files that begin with an
+      # underscore. Cheap insurance against a confusing missing-asset bug.
+      - name: Disable Jekyll processing
+        run: touch docs/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
