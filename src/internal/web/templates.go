@@ -22,6 +22,12 @@ const pages = `
  nav{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;gap:18px;align-items:baseline}
  nav a{color:var(--dim);text-decoration:none;font-size:14px}
  nav a.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+ pre.prompt{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);padding:12px;border-radius:6px;font-size:12px;max-height:420px;overflow:auto}
+ .utt{border:1px solid var(--line);border-radius:6px;margin:10px 0;overflow:hidden}
+ .utt-h{padding:6px 10px;font-size:13px;background:var(--panel);border-bottom:1px solid var(--line)}
+ .utt.ok .utt-h{border-left:3px solid var(--accent)}
+ .utt.bad .utt-h{border-left:3px solid var(--dim)}
+ .utt pre{margin:0;padding:10px;white-space:pre-wrap;font-size:12px}
  nav .brand{font-weight:600;margin-right:8px}
  main{max-width:1100px;margin:0 auto;padding:22px 20px 60px}
  h1{font-size:20px;margin:0 0 4px} h2{font-size:15px;margin:26px 0 8px}
@@ -62,6 +68,7 @@ const pages = `
  <a href="/findings" {{if eq .Nav "findings"}}class="on"{{end}}>findings</a>
  <a href="/runs" {{if eq .Nav "runs"}}class="on"{{end}}>runs</a>
  <a href="/sensors" {{if eq .Nav "sensors"}}class="on"{{end}}>sensors</a>
+ <a href="/wakings" {{if eq .Nav "wakings"}}class="on"{{end}}>wakings</a>
 </nav></header><main>
 {{end}}
 
@@ -205,4 +212,79 @@ measurements between the points, and a smooth line would imply some.</p>
  <td class="dim">{{shortTime .LastSeen}}</td>
 </tr>{{end}}</table>
 {{template "foot"}}{{end}}
+
+{{define "wakings"}}{{template "head" .}}
+<h1>wakings</h1>
+<p class="note">
+A <b>waking</b> is a moment the bot was actually awake. A <b>run</b> is a
+wake-up of the scheduler, and most runs are not wakings: a calm run reads
+every sensor, consults the model <b>zero</b> times and sends nothing.
+<br>
+<b>{{len .Wakings}}</b> wakings against <b>{{.RunCount}}</b> runs. The gap is
+the ghost choosing to stay quiet.
+</p>
+{{if .Stats}}
+<p class="note">last 7 days, by outcome:
+{{range $k, $v := .Stats}}<code>{{$k}}&times;{{$v}}</code> {{end}}
+<br>
+A refusal costs roughly 10 s, which is about what prompt caching saves over a
+whole run &mdash; so retries, not tokens, are where the time goes.
+</p>
+{{end}}
+<table>
+<tr><th>when</th><th>sensor</th><th>run</th><th>prompt</th><th>attempts</th><th>took</th></tr>
+{{range .Wakings}}
+<tr>
+ <td><a href="/waking/{{.ID}}">{{.Started.Format "01-02 15:04:05"}}</a></td>
+ <td>{{.Sensor}}</td>
+ <td class="dim">{{.RunID}}</td>
+ <td class="dim">{{.Waking.Prompt | len}} B</td>
+ <td>{{if .Retries}}<b>{{.Chain}}</b>{{else}}{{.Chain}}{{end}}</td>
+ <td class="dim">{{.Duration}}</td>
+</tr>
+{{end}}
+</table>
+{{if not .Wakings}}<p class="note">No wakings recorded. Either nothing has
+needed judging, or this is a fresh database.</p>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "waking"}}{{template "head" .}}
+<h1>waking {{.W.ID}} &middot; {{.W.Sensor}}</h1>
+<p class="note">
+run <code>{{.W.RunID}}</code> &middot; model <code>{{.W.Model}}</code> &middot;
+{{.W.Started.Format "2006-01-02 15:04:05"}} UTC &middot;
+{{.W.Attempts}} attempt(s)
+</p>
+
+<h2>what the bot was told</h2>
+<p class="note">
+This is the prompt <b>as sent</b> &mdash; {{.PromptKB}} KB, already scrubbed and
+already summarised. It is stored rather than the upstream sensor output,
+because what matters is what the bot was given, not what a tool returned.
+Shown in full: a truncated prompt cannot answer &ldquo;what did it
+know?&rdquo;, which is the only question this page exists to answer.
+</p>
+<pre class="prompt">{{.W.Prompt}}</pre>
+
+<h2>what the bot said</h2>
+<p class="note">
+Every attempt, <b>including the refused ones</b>, verbatim and before
+validation. A cleaned-up transcript cannot show why something was refused.
+</p>
+{{range .Utterances}}
+<div class="utt {{if .Accepted}}ok{{else}}bad{{end}}">
+ <div class="utt-h">attempt {{.Attempt}} &middot; {{.Label}}
+  <span class="dim">&middot; {{.OutTok}} tok out{{if .GenTokS}} &middot; {{printf "%.1f" .GenTokS}} tok/s{{end}}</span>
+ </div>
+ <pre>{{if .Raw}}{{.Raw}}{{else}}(nothing returned){{end}}</pre>
+</div>
+{{end}}
+
+<h2>the grammar in force</h2>
+<p class="note">
+The grammar is half of what constrains the answer, so a transcript without it
+cannot explain why the answer looks as it does.
+</p>
+<pre class="dim">{{.W.Grammar}}</pre>
+{{template "foot" .}}{{end}}
 `

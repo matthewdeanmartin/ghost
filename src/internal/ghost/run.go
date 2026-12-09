@@ -31,6 +31,13 @@ type Ghost struct {
 	Book   *runbook.Book
 	Log    func(string, ...any)
 
+	// currentRun is the run id, so that judge() can attach a transcript to it.
+	//
+	// A field rather than a threaded parameter because judge() is already
+	// four arguments deep and this is run-scoped state, not per-reading input.
+	// Not exported: nothing outside this package should set it.
+	currentRun string
+
 	// Quiet holds the quiet-time jobs. Nil means none are configured, which
 	// is the default: these read more of the machine than fault detection
 	// needs and are opt-in.
@@ -91,6 +98,9 @@ func newRunID() string {
 // mid-run is visible afterwards as outcome IS NULL rather than vanishing.
 func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	out := Outcome{RunID: newRunID(), Status: "failed"}
+	// Set before anything can judge, so a transcript can never be orphaned
+	// from the run that produced it.
+	g.currentRun = out.RunID
 	if err := g.Store.StartRun(ctx, out.RunID, trigger); err != nil {
 		return out, fmt.Errorf("start run: %w", err)
 	}

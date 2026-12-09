@@ -138,6 +138,11 @@ func (s *Server) routes() {
 	m.HandleFunc("/findings", s.page(s.handleFindings))
 	m.HandleFunc("/approvals", s.page(s.handleApprovals))
 	m.HandleFunc("/sensors", s.page(s.handleSensors))
+	// /wakings is deliberately a separate list from /runs: most runs contain
+	// no conversation at all, and the gap between the two counts is the
+	// calm-day gate being visible rather than merely documented.
+	m.HandleFunc("/wakings", s.page(s.handleWakings))
+	m.HandleFunc("/waking/", s.page(s.handleWaking))
 
 	// ---- read API
 	m.HandleFunc("/api/health", s.jsonGet(s.apiHealth))

@@ -1,0 +1,195 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"time"
+)
+
+// A Waking is a moment the BOT was awake, as opposed to a run.
+//
+// THE DISTINCTION, which is the operator's and is sharper than it first looks:
+// a run is a wake-up of the SCHEDULER. Since the calm-day gate landed, a calm
+// run reads nineteen sensors, consults the model zero times and sends nothing
+// -- so most runs contain no conversation at all. Only a waking does.
+type Waking struct {
+	ID       int64
+	RunID    string
+	Sensor   string
+	Started  time.Time
+	Ended    time.Time
+	Prompt   string
+	Grammar  string
+	Model    string
+	Attempts int
+}
+
+// An Utterance is one thing the model said, INCLUDING what was refused.
+type Utterance struct {
+	ID        int64
+	WakingID  int64
+	Attempt   int
+	Raw       string
+	Accepted  bool
+	Reason    string
+	PromptTok int
+	OutTok    int
+	GenTokS   float64
+	SaidAt    time.Time
+}
+
+// BeginWaking records that the bot was woken, and what it was told.
+//
+// THE PROMPT IS STORED AS SENT, which is the operator's rule:
+//
+//	"Total outputs of a tool should not be stored, but the stuff given to the
+//	 bot. e.g. if ls returns a gb, we store what we told the bot."
+//
+// The prompt is the right artifact and not merely the cheap one. It is already
+// scrubbed, already summarised, and already bounded by the context window --
+// so it is simultaneously the smallest record and the most faithful one. The
+// upstream payload is neither: unbounded, possibly containing material the
+// scrubber stripped on the way to the prompt, and not what the model saw.
+//
+// The test of this record is that "what did the bot know?" must be answerable
+// from storage alone, with nothing re-run.
+func (s *Store) BeginWaking(ctx context.Context, w Waking) (int64, error) {
+	res, err := s.db.ExecContext(ctx, `
+	  INSERT INTO waking(run_id, sensor, started_at, prompt, prompt_bytes, grammar, model, attempts)
+	  VALUES(?,?,?,?,?,?,?,0)`,
+		w.RunID, w.Sensor, w.Started.UTC().Format(timeFmt),
+		w.Prompt, len(w.Prompt), w.Grammar, w.Model)
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+// AddUtterance appends one attempt. Append-only, enforced by a trigger: a
+// transcript that can be rewritten is not evidence.
+func (s *Store) AddUtterance(ctx context.Context, u Utterance) error {
+	_, err := s.db.ExecContext(ctx, `
+	  INSERT INTO utterance(waking_id, attempt, raw_text, accepted, reject_reason,
+	                        prompt_tok, out_tok, gen_tok_s, said_at)
+	  VALUES(?,?,?,?,?,?,?,?,?)`,
+		u.WakingID, u.Attempt, u.Raw, boolInt(u.Accepted), nullIfEmpty(u.Reason),
+		u.PromptTok, u.OutTok, u.GenTokS, time.Now().UTC().Format(timeFmt))
+	return err
+}
+
+// EndWaking closes the record.
+func (s *Store) EndWaking(ctx context.Context, id int64, attempts int) error {
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE waking SET ended_at = ?, attempts = ? WHERE id = ?`,
+		time.Now().UTC().Format(timeFmt), attempts, id)
+	return err
+}
+
+// Wakings lists conversations, newest first.
+func (s *Store) Wakings(ctx context.Context, limit int) ([]Waking, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 100
+	}
+	rows, err := s.db.QueryContext(ctx, `
+	  SELECT id, run_id, sensor, started_at, COALESCE(ended_at,''),
+	         prompt, COALESCE(grammar,''), COALESCE(model,''), attempts
+	    FROM waking ORDER BY started_at DESC, id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Waking
+	for rows.Next() {
+		var w Waking
+		var started, ended string
+		if err := rows.Scan(&w.ID, &w.RunID, &w.Sensor, &started, &ended,
+			&w.Prompt, &w.Grammar, &w.Model, &w.Attempts); err != nil {
+			return nil, err
+		}
+		w.Started, _ = time.Parse(timeFmt, started)
+		if ended != "" {
+			w.Ended, _ = time.Parse(timeFmt, ended)
+		}
+		out = append(out, w)
+	}
+	return out, rows.Err()
+}
+
+// Waking returns one conversation and everything said in it.
+func (s *Store) Waking(ctx context.Context, id int64) (Waking, []Utterance, error) {
+	var w Waking
+	var started, ended string
+	err := s.db.QueryRowContext(ctx, `
+	  SELECT id, run_id, sensor, started_at, COALESCE(ended_at,''),
+	         prompt, COALESCE(grammar,''), COALESCE(model,''), attempts
+	    FROM waking WHERE id = ?`, id).Scan(&w.ID, &w.RunID, &w.Sensor,
+		&started, &ended, &w.Prompt, &w.Grammar, &w.Model, &w.Attempts)
+	if err == sql.ErrNoRows {
+		return w, nil, fmt.Errorf("no waking %d", id)
+	}
+	if err != nil {
+		return w, nil, err
+	}
+	w.Started, _ = time.Parse(timeFmt, started)
+	if ended != "" {
+		w.Ended, _ = time.Parse(timeFmt, ended)
+	}
+
+	rows, err := s.db.QueryContext(ctx, `
+	  SELECT id, attempt, COALESCE(raw_text,''), accepted, COALESCE(reject_reason,''),
+	         COALESCE(prompt_tok,0), COALESCE(out_tok,0), COALESCE(gen_tok_s,0), said_at
+	    FROM utterance WHERE waking_id = ? ORDER BY attempt`, id)
+	if err != nil {
+		return w, nil, err
+	}
+	defer rows.Close()
+	var us []Utterance
+	for rows.Next() {
+		var u Utterance
+		var acc int
+		var said string
+		if err := rows.Scan(&u.ID, &u.Attempt, &u.Raw, &acc, &u.Reason,
+			&u.PromptTok, &u.OutTok, &u.GenTokS, &said); err != nil {
+			return w, nil, err
+		}
+		u.WakingID = id
+		u.Accepted = acc == 1
+		u.SaidAt, _ = time.Parse(timeFmt, said)
+		us = append(us, u)
+	}
+	return w, us, rows.Err()
+}
+
+// RetryStats summarises refusals by reason.
+//
+// This is the number that matters for both quality and latency: a rising
+// repetition count means the prompt has drifted out of distribution, and every
+// retry is ~10 s that prompt caching cannot win back.
+func (s *Store) RetryStats(ctx context.Context, since time.Time) (map[string]int, error) {
+	rows, err := s.db.QueryContext(ctx, `
+	  SELECT COALESCE(u.reject_reason,'accepted'), COUNT(*)
+	    FROM utterance u JOIN waking w ON w.id = u.waking_id
+	   WHERE w.started_at >= ?
+	   GROUP BY 1`, since.UTC().Format(timeFmt))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var k string
+		var n int
+		if rows.Scan(&k, &n) == nil {
+			out[k] = n
+		}
+	}
+	return out, rows.Err()
+}
+
+func nullIfEmpty(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}

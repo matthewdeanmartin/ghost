@@ -11,6 +11,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
+	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
 // systemPrompt is intentionally short and intentionally forbids arithmetic.
@@ -63,7 +64,67 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) 
 	// legitimately fix, and the temperature ladder is what makes a retry
 	// capable of producing anything different.
 	accept := acceptFinding(systemPrompt, user, g.Log)
-	res, err := g.Model.CompleteWithRetry(ctx, msgs, finding.GBNF, 3, accept)
+
+	// RECORD THE WAKING: what the bot was told, and everything it said.
+	//
+	// This is the moment the distinction becomes concrete. A calm run never
+	// reaches here, so there is no waking for it -- which is exactly right,
+	// and is why `run` and `waking` had to be separate records.
+	//
+	// The PROMPT AS SENT is what gets stored, per the operator's rule: store
+	// what the bot was given, not what the tool returned. Both messages are
+	// concatenated because both are what it was given; storing only the user
+	// turn would hide the instructions, which are more than half of what
+	// determines the answer.
+	//
+	// Failures here never block judging. A transcript is evidence about the
+	// system, not part of it, and losing a transcript must not cost a letter.
+	var wakingID int64
+	var utterances []model.Attempt
+	if g.Store != nil {
+		id, werr := g.Store.BeginWaking(ctx, store.Waking{
+			RunID:   g.currentRun,
+			Sensor:  r.Sensor,
+			Started: time.Now().UTC(),
+			Prompt:  systemPrompt + "\n\n---\n\n" + user,
+			Grammar: finding.GBNF,
+			Model:   g.Cfg.Model.Name,
+		})
+		if werr != nil {
+			g.logf("transcript: could not open a waking record for %s (%v)", r.Sensor, werr)
+		} else {
+			wakingID = id
+		}
+	}
+	observe := func(a model.Attempt) { utterances = append(utterances, a) }
+
+	res, err := g.Model.CompleteObserved(ctx, msgs, finding.GBNF, 3, accept, observe)
+
+	if wakingID != 0 {
+		for _, a := range utterances {
+			// RAW, BEFORE VALIDATION. A cleaned-up transcript cannot show why
+			// something was refused, which is the only reason to keep the
+			// refused attempts at all.
+			if uerr := g.Store.AddUtterance(ctx, store.Utterance{
+				WakingID: wakingID, Attempt: a.N, Raw: a.Content,
+				Accepted: a.Accepted(), Reason: a.Reason(),
+				PromptTok: a.Usage.PromptTokens, OutTok: a.Usage.CompletionTokens,
+				GenTokS: a.TokS,
+			}); uerr != nil {
+				g.logf("transcript: lost attempt %d for %s (%v)", a.N, r.Sensor, uerr)
+			}
+		}
+		if eerr := g.Store.EndWaking(ctx, wakingID, len(utterances)); eerr != nil {
+			g.logf("transcript: could not close waking %d (%v)", wakingID, eerr)
+		}
+		if len(utterances) > 1 {
+			// Worth a log line: retries dominate the latency budget, so a
+			// multi-attempt waking is the single most useful thing to notice
+			// while watching a run.
+			g.logf("transcript: %s took %d attempts (%s)", r.Sensor, len(utterances),
+				attemptSummary(utterances))
+		}
+	}
 	voided := errors.Is(err, model.ErrVoid)
 	if err != nil {
 		return finding.Result{}, res.Usage, voided, err
@@ -378,4 +439,17 @@ func fence(s string) string {
 		s = s[:80] + "..."
 	}
 	return "<" + s + ">"
+}
+
+// attemptSummary renders "echo, repetition, accepted" for a log line.
+func attemptSummary(as []model.Attempt) string {
+	parts := make([]string, 0, len(as))
+	for _, a := range as {
+		if a.Accepted() {
+			parts = append(parts, "accepted")
+			continue
+		}
+		parts = append(parts, a.Reason())
+	}
+	return strings.Join(parts, ", ")
 }

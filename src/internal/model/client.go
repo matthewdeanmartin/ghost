@@ -195,6 +195,103 @@ var RetryTemps = []float64{0.0, 0.35, 0.8}
 // feeding it back turns a test of the model into a test of the harness.
 func (c *Client) CompleteWithRetry(ctx context.Context, msgs []Message, grammar string,
 	attempts int, accept func(string) error) (Result, error) {
+	return c.CompleteObserved(ctx, msgs, grammar, attempts, accept, nil)
+}
+
+// Attempt is one thing the model said, accepted or not.
+//
+// WHY THIS TYPE EXISTS. Until now a rejected attempt was discarded inside the
+// retry loop: only the surviving answer escaped, so the record showed a clean
+// answer where there had been an argument. "The model said X, the echo
+// validator refused it, it tried again hotter and said Y" is the most
+// informative thing there is about how this system behaves -- and it was
+// thrown away at the exact moment it was generated.
+//
+// It is also the latency record. One retry costs ~10 s median on this
+// hardware, which wipes out roughly 95% of everything prompt caching saves.
+// A table of retries IS the performance budget.
+type Attempt struct {
+	N       int
+	Temp    float64
+	Content string
+	Usage   Usage
+	// TokS is this attempt's throughput. Per attempt rather than per waking,
+	// because the retry ladder raises temperature and a hotter sample is not
+	// guaranteed to generate at the same rate.
+	TokS float64
+	// Err is a transport failure or a void result: the model did not produce
+	// usable output at all.
+	Err error
+	// Reject is a validator refusal: the model produced output and it was not
+	// acceptable. Distinct from Err, because the two have different causes and
+	// different fixes -- one is infrastructure, the other is the prompt.
+	Reject error
+}
+
+// Accepted reports whether this attempt was the one that survived.
+func (a Attempt) Accepted() bool { return a.Err == nil && a.Reject == nil }
+
+// Reason gives a short label for why an attempt was refused, for storage.
+func (a Attempt) Reason() string {
+	switch {
+	case a.Err != nil:
+		if errors.Is(a.Err, ErrVoid) {
+			return "void"
+		}
+		return "transport"
+	case a.Reject != nil:
+		// ASK THE ERROR, do not read its prose.
+		//
+		// The first version sniffed the message text, and it was wrong within
+		// minutes: it looked for "repeat" while the validator says
+		// "repetition", so every repetition refusal was filed as "other" --
+		// silently, and the retry statistics would have been quietly useless.
+		//
+		// The validators already have TYPED errors. Letting each declare its
+		// own kind puts the knowledge where it belongs and means rewording a
+		// message cannot break the statistics. The string fallback remains for
+		// errors from elsewhere, and "other" is honest about what it means.
+		var k Classified
+		if errors.As(a.Reject, &k) {
+			return k.RefusalKind()
+		}
+		return rejectKind(a.Reject.Error())
+	}
+	return ""
+}
+
+// Classified is implemented by a validator error that knows what kind of
+// refusal it is. Preferred over inspecting the message, which drifts.
+type Classified interface {
+	error
+	RefusalKind() string
+}
+
+func rejectKind(msg string) string {
+	m := strings.ToLower(msg)
+	switch {
+	case strings.Contains(m, "echo"):
+		return "echo"
+	case strings.Contains(m, "repeat"), strings.Contains(m, "repet"),
+		strings.Contains(m, "loop"):
+		return "repetition"
+	case strings.Contains(m, "parse"), strings.Contains(m, "grammar"):
+		return "grammar"
+	case strings.Contains(m, "sever"):
+		return "severity"
+	}
+	return "other"
+}
+
+// CompleteObserved is CompleteWithRetry with a window into every attempt.
+//
+// The observer is called for each attempt, accepted or not, BEFORE the function
+// returns -- so a caller recording a transcript sees the rejected attempts even
+// when the call ultimately fails. An observer that panics or blocks would break
+// judging, so it is documented as required to be cheap and non-failing: it
+// writes to a slice, and persistence happens afterwards.
+func (c *Client) CompleteObserved(ctx context.Context, msgs []Message, grammar string,
+	attempts int, accept func(string) error, observe func(Attempt)) (Result, error) {
 
 	if attempts < 1 {
 		attempts = 1
@@ -208,9 +305,15 @@ func (c *Client) CompleteWithRetry(ctx context.Context, msgs []Message, grammar 
 		if i < len(RetryTemps) {
 			c.Temp = RetryTemps[i]
 		}
+		at := Attempt{N: i + 1, Temp: c.Temp}
 		res, err := c.Complete(ctx, msgs, grammar)
 		last, lastErr = res, err
+		at.Content, at.Usage, at.TokS = res.Content, res.Usage, res.TokensPerSec()
 		if err != nil {
+			at.Err = err
+			if observe != nil {
+				observe(at)
+			}
 			// A void result is worth retrying hotter: a lower-effort sample may
 			// fit the budget. A transport error is not the model's fault and
 			// retrying will not help, so stop.
@@ -219,12 +322,18 @@ func (c *Client) CompleteWithRetry(ctx context.Context, msgs []Message, grammar 
 			}
 			return res, err
 		}
-		if accept == nil {
-			return res, nil
+		if accept != nil {
+			if aerr := accept(res.Content); aerr != nil {
+				at.Reject = aerr
+				if observe != nil {
+					observe(at)
+				}
+				lastErr = aerr
+				continue
+			}
 		}
-		if aerr := accept(res.Content); aerr != nil {
-			lastErr = aerr
-			continue
+		if observe != nil {
+			observe(at)
 		}
 		return res, nil
 	}

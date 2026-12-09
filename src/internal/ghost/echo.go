@@ -208,3 +208,14 @@ func (e errRepeat) Error() string {
 // So prompts state the requirement and stop. "Keep the finding line to one
 // sentence" -- not why, not who reads it, not what it is for. The reasoning
 // lives in comments like this one, where the only reader is a person.
+
+// RefusalKind lets the transcript classify this refusal without parsing prose.
+//
+// The kind lives with the error that knows it. The alternative -- a classifier
+// elsewhere matching on message text -- was tried and broke immediately: it
+// looked for "repeat" while this package says "repetition", so every
+// repetition refusal was silently filed as "other".
+func (errEcho) RefusalKind() string { return "echo" }
+
+// RefusalKind: see errEcho.RefusalKind.
+func (errRepeat) RefusalKind() string { return "repetition" }
