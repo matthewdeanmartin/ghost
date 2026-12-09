@@ -46,8 +46,8 @@ const taskXML = `<?xml version="1.0" encoding="UTF-16"?>
   </Principals>
   <Settings>
     <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
-    <DisallowStartIfOnBatteries>%t</DisallowStartIfOnBatteries>
-    <StopIfGoingOnBatteries>true</StopIfGoingOnBatteries>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
     <AllowHardTerminate>true</AllowHardTerminate>
     <StartWhenAvailable>true</StartWhenAvailable>
     <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
@@ -117,10 +117,19 @@ func buildXML(cfg *config.Config) (string, error) {
 	}
 	// A fixed near-past start boundary with a daily trigger plus repetition is
 	// the shape Task Scheduler wants; the date just has to be in the past.
+	// BATTERY POLICY LIVES IN THE GHOST, NOT IN THE TASK.
+	//
+	// Task Scheduler can only express "never on battery", which is too blunt:
+	// the operator travels, and a ghost that goes blind for an unplugged trip
+	// loses exactly the history the disk-growth sensor needs. So the task
+	// allows battery runs and `ghost run` declines below min_battery_pct.
+	//
+	// StopIfGoingOnBatteries is also false: killing a run mid-flight because
+	// someone unplugged the laptop leaves a half-finished run for no benefit,
+	// and the run is already bounded by its own deadline.
 	return fmt.Sprintf(taskXML,
 		"2026-01-01T09:00:00",
 		hours,
-		cfg.Schedule.SkipOnBattery,
 		limit,
 		xmlEscape(exe),
 		xmlEscape(filepath.Dir(exe)),
@@ -163,8 +172,8 @@ func scheduleInstall(cfg *config.Config) int {
 		fmt.Fprintln(os.Stderr, "schtasks /create failed:", err)
 		return exitFailed
 	}
-	fmt.Printf("\nregistered %q: every %dh, unelevated, skip-on-battery=%t\n",
-		taskName, cfg.Schedule.EveryHours, cfg.Schedule.SkipOnBattery)
+	fmt.Printf("\nregistered %q: every %dh, unelevated, runs on battery above %d%%\n",
+		taskName, cfg.Schedule.EveryHours, cfg.Schedule.MinBatteryPct)
 	fmt.Println("verify with: ghost schedule status")
 	return exitOK
 }

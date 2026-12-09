@@ -10,13 +10,6 @@ Convention: **[op]** needs the human, **[ghost]** is mine to implement,
 
 ## Waiting on you, in rough priority order
 
-### [op] Register the scheduled task
-```
-ghost schedule install      # then: ghost schedule status
-```
-Until this runs, the ghost only observes when invoked by hand. Everything else
-is built and verified. **This is the last step to make it live.**
-
 ### [op] Thunderbird: set the Maildir pref BEFORE creating the local account
 Blocked on your reboot (the installed version was too old).
 
@@ -112,6 +105,21 @@ Recorded so these don't get re-proposed.
 
 ---
 
+## Decisions you have made
+
+Recorded so they don't get silently reverted.
+
+- **Battery policy: run on battery above 40%** (2026-12-08). Task Scheduler can
+  only express "never on battery", which went too far -- you travel, and a
+  ghost blind for a whole unplugged trip loses exactly the history the
+  disk-growth sensor needs. The task now permits battery runs and the ghost
+  declines below the floor itself. `schedule.min_battery_pct`, set to 0 to
+  disable.
+- **GitHub Pages source: Actions**, not deploy-from-branch. Needs
+  `.github/workflows/pages.yml`; docs/ alone publishes nothing.
+- **One model stays resident, server never goes down.** Switch costs tens of
+  seconds on a 4 GB card. See AGENTS.md.
+
 ## Done and verified
 
 - S1 scaffold, store, run lock, Maildir delivery
@@ -123,4 +131,9 @@ Recorded so these don't get re-proposed.
 - Prompt-prefix caching: ~620 ms saved per judgement, measured
 - Cosign removed from history, verified by tree hash
 - Python/Node gitignore, `__pycache__` untracked
-- GitHub Pages publishing via Actions workflow
+- GitHub Pages publishing via Actions workflow (live, HTTP 200)
+- Scheduled task `\Ghost` registered: every 6h, unelevated, battery floor 40%
+- Run deadline (--timeout, default 10m) so a wedged run cannot hold the lock
+  forever
+- Resident-model check, so a silent model swap cannot invalidate comparisons
+  without anyone noticing

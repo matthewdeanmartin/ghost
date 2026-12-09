@@ -25,9 +25,22 @@ type Config struct {
 		TimeoutS  int     `json:"timeout_seconds"`
 	} `json:"model"`
 	Schedule struct {
-		EveryHours       int  `json:"every_hours"`
-		SkipOnBattery    bool `json:"skip_on_battery"`
-		ExecLimitMinutes int  `json:"execution_limit_minutes"`
+		EveryHours int `json:"every_hours"`
+
+		// MinBatteryPct is the charge below which the ghost declines to run
+		// while unplugged. 0 disables the check entirely.
+		//
+		// This replaced a plain skip_on_battery boolean, which Task Scheduler
+		// CAN express but which went too far: the operator travels, and a
+		// ghost that goes blind for a whole unplugged trip loses exactly the
+		// history its disk-growth sensor needs. A trip is when you most want
+		// it watching.
+		//
+		// Task Scheduler cannot express "only above 40%", so the task now
+		// allows battery runs and the ghost makes the call itself.
+		MinBatteryPct int `json:"min_battery_pct"`
+
+		ExecLimitMinutes int `json:"execution_limit_minutes"`
 	} `json:"schedule"`
 	Thresholds struct {
 		// Disk free percentages at which a volume becomes interesting.
@@ -75,7 +88,7 @@ func Default() *Config {
 	c.Model.Temp = 0.0
 	c.Model.TimeoutS = 180
 	c.Schedule.EveryHours = 6
-	c.Schedule.SkipOnBattery = true
+	c.Schedule.MinBatteryPct = 40
 	c.Schedule.ExecLimitMinutes = 30
 	c.Thresholds.DiskWarnFreePct = 15.0
 	c.Thresholds.DiskCriticalFreePct = 7.0

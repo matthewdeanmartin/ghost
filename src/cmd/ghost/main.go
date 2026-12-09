@@ -153,6 +153,13 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	ctx, cancelRun := context.WithTimeout(ctx, *timeout)
 	defer cancelRun()
 
+	// Battery policy BEFORE taking the lock: declining to observe should not
+	// make a concurrent run look blocked.
+	if ok, why := batteryGate(ctx, cfg); !ok {
+		fmt.Println(why)
+		return exitOK
+	}
+
 	lock, err := runlock.Acquire(cfg.RunDir())
 	if errors.Is(err, runlock.ErrHeld) {
 		// Not a failure. The scheduler overlapping itself is normal.

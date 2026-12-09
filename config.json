@@ -9,7 +9,8 @@
   "schedule": {
     "every_hours": 6,
     "skip_on_battery": true,
-    "execution_limit_minutes": 30
+    "execution_limit_minutes": 30,
+    "min_battery_pct": 40
   },
   "thresholds": {
     "disk_warn_free_pct": 15.0,
