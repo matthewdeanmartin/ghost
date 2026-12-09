@@ -15,7 +15,7 @@ package web
 //     already escaped, and sanitised AGAIN by Angular when bound; mapSvg is
 //     the conversation map, whose labels are Go's alone (convmap.go).
 //   - Still read-only. The write surface remains the three POST endpoints in
-//     routes(), which accept JSON as well as forms.
+//     routes(), which take JSON only (with the X-Ghost-Write header).
 
 import (
 	"encoding/json"
@@ -574,6 +574,23 @@ func (s *Server) v1Mail(r *http.Request) (any, error) {
 	return p, nil
 }
 
+// v1Memory shows what the ghost has learned.
+//
+// WHAT COUNTS AS A MEMORY, and this needed a decision rather than a guess.
+// Not the sensor history -- that is the machine's past, shown on /runs. Not
+// the diary -- that is the ghost's own narration, shown on /diary. A MEMORY
+// here is something that CHANGES FUTURE BEHAVIOUR:
+//
+//   - a label: the operator said a finding mattered or did not, which moves
+//     the thresholds and the priors
+//   - a decision: a proposal approved, declined or deferred, which is standing
+//     instruction about what may happen again
+//   - a suggestion: something already offered, which must not be offered again
+//     until its cooldown expires
+//
+// All three already exist in append-only tables, so this invents no new
+// storage: "what does it remember" should be answerable from what already
+// constrains it, not from a separate memory file that could disagree.
 func (s *Server) v1Memory(r *http.Request) (any, error) {
 	ms, err := s.Store.Memories(r.Context(), 300)
 	if err != nil {
@@ -620,8 +637,8 @@ type errNotFound struct{ msg string }
 
 func (e errNotFound) Error() string { return e.msg }
 
-// readMail lists the newest 100 letters in the Maildir. Shared by the
-// classic page and the API until the classic pages are retired.
+// readMail lists the newest 100 letters in the Maildir, flat and newest first.
+// Capped: this is a reading page, not an archive; Thunderbird has the spool.
 func (s *Server) readMail() []Letter {
 	var out []Letter
 	for _, folder := range []string{"new", "cur"} {
@@ -655,8 +672,8 @@ func (s *Server) readMail() []Letter {
 
 // ---------------------------------------------------------------- writes
 
-// The three writes, as JSON. Field names match the form fields the classic
-// pages post, so one handler serves both until the classic pages are gone.
+// The three writes, as JSON. jsonToForm copies them into r.Form, which is
+// what the handlers read: a leftover of the form-posting pages, harmless.
 type DecideRequest struct {
 	ID            int64  `json:"id"`
 	Decision      string `json:"decision"` // approved | rejected | deferred

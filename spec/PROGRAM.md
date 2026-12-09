@@ -22,7 +22,7 @@ afterwards.
 | S9 | the site shows the ghost's own life: wakings, prompts, diary, mail | done; weekly digest open |
 | S10 | who said that: bylines, provenance, shell strip, voices, no JSON to the human | [mostly done](sprints/S10-who-said-that.md) |
 | S17 | **after S16.** The disk sensor believes C: is full. On 2026-12-09 it reported "0.2 GB free out of 463.0 GB" (critical, twice) and `free_pct` 0, while C: had about 65 GB free. The ghost wrote two critical letters about a disk that was fine. Find out whether it reads the wrong volume, the wrong field or the wrong units; fix it, and add a fixture from a real reading. Then check what else trusted it (the Reckoning, the letters). | planned |
-| S16 | **in progress.** The admin site moves to Angular: a typed Go JSON API, generated TypeScript types, and a strangler migration that retires `templates.go` | [planned](sprints/S16-angular.md) |
+| S16 | The admin site moves to Angular: a typed Go JSON API, generated TypeScript types, and a strangler migration that retired `templates.go` | [done](sprints/S16-angular.md) |
 | S14 | reading the ghost: conversation maps (waking and run), Markdown by default, raw text as a diagnostic popup | [done](sprints/S14-reading-the-ghost.md) |
 | S15 | the voice holds: prompt rubric, charter rev 2, `v3-household`, quoting vs copying, the weekly Reckoning (`digest.md`) | [done](sprints/S15-the-voice-holds.md) |
 | S13 | the ghost moves in: harness sensor, canary vs production, logon tasks, `/tasks` tab, HTTPS + same-user site | [built; mkcert steps are the operator's](sprints/S13-the-ghost-moves-in.md) |

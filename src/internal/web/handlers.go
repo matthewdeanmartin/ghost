@@ -4,88 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
-
-// ---------------------------------------------------------------- read API
-
-func (s *Server) apiHealth(r *http.Request) (any, error) {
-	st, err := s.Store.Stats(r.Context())
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]any{
-		"db":       s.Store.Path(),
-		"runs":     st.Runs,
-		"readings": st.Readings,
-		"findings": st.Findings,
-		"letters":  st.Letters,
-	}
-	if st.HaveLastRun {
-		out["last_delivered_run"] = st.LastRunAt.Format(time.RFC3339)
-		out["hours_since"] = time.Since(st.LastRunAt).Hours()
-	} else {
-		// Absent, not zero. The same discipline as void detection: "never
-		// delivered" and "delivered 0 hours ago" are different facts.
-		out["last_delivered_run"] = nil
-	}
-	return out, nil
-}
-
-func (s *Server) apiRuns(r *http.Request) (any, error) {
-	return s.Store.Runs(r.Context(), qint(r, "limit", 50), r.URL.Query().Get("trigger"))
-}
-
-func (s *Server) apiFindings(r *http.Request) (any, error) {
-	q := r.URL.Query()
-	return s.Store.Findings(r.Context(), qint(r, "limit", 100),
-		q.Get("sensor"), q.Get("severity"))
-}
-
-func (s *Server) apiSensors(r *http.Request) (any, error) {
-	return s.Store.Sensors(r.Context())
-}
-
-func (s *Server) apiProposals(r *http.Request) (any, error) {
-	pending := r.URL.Query().Get("state") != "all"
-	ps, err := s.Store.Proposals(r.Context(), pending, qint(r, "limit", 100))
-	if err != nil {
-		return nil, err
-	}
-	// Attach the hash the client must echo back. Computed from the SAME fields
-	// the operator is about to read, so a tab left open overnight cannot
-	// approve revised prose.
-	out := make([]map[string]any, 0, len(ps))
-	for _, p := range ps {
-		out = append(out, map[string]any{
-			"id": p.ID, "run_id": p.RunID, "kind": p.Kind, "action": p.Action,
-			"params": p.Params, "rationale": p.Rationale,
-			"created_at": p.CreatedAt, "expires_at": p.ExpiresAt,
-			"decision": p.Decision, "sensor": p.Sensor, "severity": p.Severity,
-			"rationale_hash": store.RationaleHash(p.Action, p.Params, p.Rationale),
-		})
-	}
-	return out, nil
-}
-
-func (s *Server) apiSeries(r *http.Request) (any, error) {
-	q := r.URL.Query()
-	sensor, field := q.Get("sensor"), q.Get("field")
-	if sensor == "" {
-		return store.SeriesFields(), nil // discoverability without guessing
-	}
-	pts, err := s.Store.Series(r.Context(), sensor, field, qint(r, "days", 30))
-	if err != nil {
-		return nil, err
-	}
-	out := make([][2]any, 0, len(pts))
-	for _, p := range pts {
-		out = append(out, [2]any{p.At.Format(time.RFC3339), p.Value})
-	}
-	return map[string]any{"sensor": sensor, "field": field, "points": out}, nil
-}
 
 // ---------------------------------------------------------------- writes
 
@@ -126,7 +47,7 @@ func (s *Server) apiDecide(w http.ResponseWriter, r *http.Request) error {
 			s.Store.InsertInferredLabel(r.Context(), p.FindingID, false, "rejected proposal "+itoa(id))
 		}
 	}
-	return s.redirectBack(w, r, "/classic/approvals")
+	return wrote(w)
 }
 
 // apiUndecide appends a 'deferred' row. It never deletes, because how an
@@ -148,7 +69,7 @@ func (s *Server) apiUndecide(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	s.logf("proposal %d: undecided (appended deferred)", id)
-	return s.redirectBack(w, r, "/classic/approvals")
+	return wrote(w)
 }
 
 // apiLabel is the explicit thumb up/down that feeds internal/signal.
@@ -170,29 +91,13 @@ func (s *Server) apiLabel(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	s.logf("finding %d labelled mattered=%t", id, mattered)
-	return s.redirectBack(w, r, "/classic/findings")
+	return wrote(w)
 }
 
-// redirectBack returns to the page the form was on, so the operator keeps
-// their place. Only same-site paths are honoured.
-func (s *Server) redirectBack(w http.ResponseWriter, r *http.Request, def string) error {
-	if isJSON(r) {
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		return json.NewEncoder(w).Encode(WriteResult{OK: true})
-	}
-	to := r.FormValue("back")
-	if to == "" || !isLocalPath(to) {
-		to = def
-	}
-	http.Redirect(w, r, to, http.StatusSeeOther)
-	return nil
-}
-
-// isLocalPath rejects anything that could leave the site. A redirect target
-// from a form field is caller-controlled, and "//evil.example" is a valid
-// protocol-relative URL that most naive checks let through.
-func isLocalPath(p string) bool {
-	return len(p) > 0 && p[0] == '/' && (len(p) == 1 || p[1] != '/')
+// wrote answers a write that succeeded.
+func wrote(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	return json.NewEncoder(w).Encode(WriteResult{OK: true})
 }
 
 func itoa(i int64) string { return fmt.Sprintf("%d", i) }

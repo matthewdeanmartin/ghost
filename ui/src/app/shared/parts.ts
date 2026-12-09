@@ -4,7 +4,7 @@ import { errorText } from '../api/api';
 
 /**
  * The raw-text diagnostic popup: a <details> that opens as an overlay, CSS
- * only, exactly as on the classic pages. The text is bound as text, never
+ * only. The text is bound as text, never
  * as HTML.
  */
 @Component({

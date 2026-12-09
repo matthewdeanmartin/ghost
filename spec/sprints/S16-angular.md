@@ -85,7 +85,13 @@ being done now, before the endpoints multiply.
   writes send the displayed rationale hash and show the server's refusal
   (`approvals.spec.ts`). The disk chart gained a hover value per point and a
   "show the numbers" table.
-- [ ] **5. Delete** `templates.go` and the classic routes.
+- [x] **5. Delete**: `templates.go`, `pages.go`, `self.go` and every
+  `/classic/` route are gone, with the unversioned `/api/health|runs|findings|
+  sensors|proposals|series` reads nobody called. The three writes now take
+  JSON only (415 for a form; `TestFormWritesAreRefused`), since a form is what
+  a hostile page can submit. An unknown route is a "no such page" page.
+  Porting the tests found one that had never tested anything: the waking
+  page's `<table class="kv">` assertion matched the page's own stylesheet.
 
 ## Done when
 

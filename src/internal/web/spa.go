@@ -68,5 +68,5 @@ const placeholder = `<!DOCTYPE html>
 <body style="font:15px/1.5 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 20px">
 <h1 style="font-size:20px">The UI was not built into this ghost.exe</h1>
 <p>Build it with <code>make build</code> (or <code>make ui</code>, then <code>go build</code>).</p>
-<p>The classic pages still work: <a href="/classic/">/classic/</a>.</p>
+<p>The JSON API is unaffected: <a href="/api/v1/overview">/api/v1/overview</a>.</p>
 </body></html>`

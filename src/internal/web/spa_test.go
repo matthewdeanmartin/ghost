@@ -53,7 +53,7 @@ func TestSPAServesAppAndFallsBack(t *testing.T) {
 func TestSPAPlaceholderWhenNotBuilt(t *testing.T) {
 	s, _ := newTestServer(t)
 	w := serveUI(s, s.spa(nil), "/")
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "make build") || !strings.Contains(w.Body.String(), "/classic/") {
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "make build") || !strings.Contains(w.Body.String(), "/api/v1/") {
 		t.Errorf("placeholder: %d %s", w.Code, w.Body.String())
 	}
 }
@@ -80,13 +80,5 @@ func TestUnknownAPIIsNotTheApp(t *testing.T) {
 	s, _ := newTestServer(t)
 	if w := get(t, s, "/api/nonsense", context.Background()); w.Code != http.StatusNotFound {
 		t.Errorf("/api/nonsense: %d, want 404", w.Code)
-	}
-}
-
-func TestClassicPagesLinkWithinClassic(t *testing.T) {
-	s, _ := newTestServer(t)
-	body := get(t, s, "/classic/runs", context.Background()).Body.String()
-	if !strings.Contains(body, `href="/classic/wakings"`) || strings.Contains(body, `href="/wakings"`) {
-		t.Errorf("classic nav does not stay in /classic/")
 	}
 }

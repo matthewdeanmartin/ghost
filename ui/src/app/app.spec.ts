@@ -28,7 +28,7 @@ describe('App shell', () => {
   it('shows what is in the shell, and every page in the nav', async () => {
     const el = await render(shell);
     expect(el.querySelector('.shell')?.textContent).toContain('MiniCPM5-2B');
-    expect(el.querySelectorAll('nav a').length).toBe(12);
+    expect(el.querySelectorAll('nav a').length).toBe(11);
     expect(el.querySelector('.canary')).toBeNull();
   });
 

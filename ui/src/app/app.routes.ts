@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { ClassicFallback } from './classic';
+import { NotFound } from './notfound';
 import { ApprovalsPage } from './pages/approvals';
 import { FindingsPage } from './pages/findings';
 import { OverviewPage } from './pages/overview';
@@ -11,8 +11,8 @@ import { TasksPage } from './pages/tasks';
 import { WakingPage } from './pages/waking';
 import { WakingsPage } from './pages/wakings';
 
-// Route names match the classic pages', so a link written for one works in
-// the other, including those inside the Go-drawn conversation maps.
+// The Go-drawn run map links to /waking/:id, so that route name is a contract
+// with convmap.go.
 export const routes: Routes = [
   { path: '', component: OverviewPage, title: 'ghost - overview' },
   { path: 'approvals', component: ApprovalsPage, title: 'ghost - approvals' },
@@ -27,6 +27,5 @@ export const routes: Routes = [
   { path: 'diary', component: DiaryPage, title: 'ghost - diary' },
   { path: 'memory', component: MemoryPage, title: 'ghost - memory' },
   { path: 'mail', component: MailPage, title: 'ghost - mail' },
-  // Anything else: the classic page of that name, if there is one (S16).
-  { path: '**', component: ClassicFallback },
+  { path: '**', component: NotFound, title: 'ghost - not found' },
 ];

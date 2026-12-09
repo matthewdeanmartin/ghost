@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -38,54 +39,39 @@ func seedConversation(t *testing.T, st *store.Store) (string, int64) {
 	return run, id
 }
 
-func TestWakingPageHasMapMarkdownAndRaw(t *testing.T) {
+func TestWakingMapAndMarkdown(t *testing.T) {
 	s, st := newTestServer(t)
-	run, id := seedConversation(t, st)
-	body := get(t, s, fmt.Sprintf("/classic/waking/%d", id), context.Background()).Body.String()
-	if !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
-		t.Fatal("waking page stopped rendering part way: a template error")
+	_, id := seedConversation(t, st)
+	var d WakingDetail
+	if err := json.Unmarshal(get(t, s, fmt.Sprintf("/api/v1/wakings/%d", id), context.Background()).Body.Bytes(), &d); err != nil {
+		t.Fatal(err)
 	}
-	for _, want := range []string{`<svg class="convmap"`, "refused: echo", "attempt 2 · t=0.35", "310 tok in",
-		`<table class="kv">`, "<h3>Here&#39;s what was measured</h3>", `<details class="raw">`, "/classic/run/" + run} {
-		if !strings.Contains(body, want) {
-			t.Errorf("waking page lacks %q", want)
+	for _, want := range []string{`<svg class="convmap"`, "refused: echo", "attempt 2 · t=0.35", "310 tok in"} {
+		if !strings.Contains(d.MapSvg, want) {
+			t.Errorf("waking map lacks %q", want)
 		}
 	}
-	if strings.Contains(body, "<script>") {
-		t.Fatal("model text reached the page unescaped")
+	if !strings.Contains(d.PromptHtml, "<h3>Here&#39;s what was measured</h3>") {
+		t.Errorf("rendered prompt lacks its heading: %s", d.PromptHtml)
 	}
-	svg := body[strings.Index(body, "<svg"):strings.Index(body, "</svg>")]
-	if strings.Contains(svg, "alert") {
-		t.Fatal("model text was drawn into the map")
+	// The answer's "field: value" lines render as a table. (The classic test
+	// matched `table.kv` in the page's own stylesheet, so it never checked this.)
+	if len(d.Utterances) != 2 || !strings.Contains(d.Utterances[1].RawHtml, `<table class="kv">`) {
+		t.Errorf("accepted answer not rendered as a table: %+v", d.Utterances)
 	}
 }
 
-func TestRunPageMap(t *testing.T) {
+func TestRunMap(t *testing.T) {
 	s, st := newTestServer(t)
 	run, id := seedConversation(t, st)
-	w := get(t, s, "/classic/run/"+run, context.Background())
-	body := w.Body.String()
-	if w.Code != 200 || !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
-		t.Fatalf("run page: %d, complete=%t", w.Code, strings.HasSuffix(strings.TrimSpace(body), "</html>"))
+	var d RunDetail
+	w := get(t, s, "/api/v1/runs/"+run, context.Background())
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &d) != nil {
+		t.Fatalf("run: %d %s", w.Code, w.Body.String())
 	}
 	for _, want := range []string{`<svg class="convmap"`, fmt.Sprintf(`href="/waking/%d"`, id), "echo → ok", "no letter"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("run page lacks %q", want)
-		}
-	}
-	if get(t, s, "/classic/run/nope", context.Background()).Code != 500 {
-		t.Error("an unknown run did not error")
-	}
-}
-
-// Every page must render to its closing tag on an empty database. A template
-// error stops output silently half way, which a status code does not show.
-func TestEveryPageRendersCompletely(t *testing.T) {
-	s, _ := newTestServer(t)
-	for _, p := range []string{"/classic/", "/classic/approvals", "/classic/findings", "/classic/runs", "/classic/sensors", "/classic/wakings", "/classic/tasks", "/classic/buddha", "/classic/diary", "/classic/memory", "/classic/mail"} {
-		body := get(t, s, p, context.Background()).Body.String()
-		if !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
-			t.Errorf("%s stopped rendering part way", p)
+		if !strings.Contains(d.MapSvg, want) {
+			t.Errorf("run map lacks %q", want)
 		}
 	}
 }

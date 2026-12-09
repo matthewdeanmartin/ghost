@@ -11,8 +11,9 @@ import (
 
 // THE CONVERSATION MAP: a drawing of who said what to whom, above the text.
 //
-// Server-rendered inline SVG, because the site runs no JavaScript (strict
-// CSP). Every label in a map is written by Go from stored fields: sensor
+// Inline SVG drawn by Go, which the Angular UI shows through its one
+// sanitizer bypass (the goMap pipe). Go draws it because the operator decided
+// (S16) that the drawing stays on the side that owns the data. Every label in a map is written by Go from stored fields: sensor
 // names, attempt numbers, temperatures, refusal kinds, token counts. No model
 // text is ever drawn, so nothing a model says can end up inside the SVG; and
 // every label is escaped anyway.

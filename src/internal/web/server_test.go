@@ -40,7 +40,7 @@ func TestAddrIsAlwaysLoopback(t *testing.T) {
 
 func TestNonLoopbackRequestIsRefused(t *testing.T) {
 	s, _ := newTestServer(t)
-	req := httptest.NewRequest("GET", "/api/health", nil)
+	req := httptest.NewRequest("GET", "/api/v1/runs", nil)
 	req.RemoteAddr = "192.168.1.50:51000" // a laptop on the hotel wifi
 	w := httptest.NewRecorder()
 	s.secure(s.mux).ServeHTTP(w, req)
@@ -51,7 +51,7 @@ func TestNonLoopbackRequestIsRefused(t *testing.T) {
 
 func TestLoopbackRequestIsAllowed(t *testing.T) {
 	s, _ := newTestServer(t)
-	req := httptest.NewRequest("GET", "/api/health", nil)
+	req := httptest.NewRequest("GET", "/api/v1/runs", nil)
 	req.RemoteAddr = "127.0.0.1:51000"
 	w := httptest.NewRecorder()
 	s.secure(s.mux).ServeHTTP(w, req)
@@ -75,19 +75,6 @@ func TestWriteEndpointsRefuseGET(t *testing.T) {
 	}
 }
 
-func TestReadEndpointsRefusePOST(t *testing.T) {
-	s, _ := newTestServer(t)
-	for _, path := range []string{"/api/health", "/api/runs", "/api/findings", "/api/proposals"} {
-		req := httptest.NewRequest("POST", path, nil)
-		req.RemoteAddr = "127.0.0.1:1"
-		w := httptest.NewRecorder()
-		s.secure(s.mux).ServeHTTP(w, req)
-		if w.Code != http.StatusMethodNotAllowed {
-			t.Errorf("POST %s = %d, want 405", path, w.Code)
-		}
-	}
-}
-
 // THE RATIONALE HASH GUARD. The operator must not be able to approve prose
 // they did not read.
 func TestApprovalWithStaleRationaleIs409(t *testing.T) {
@@ -105,21 +92,34 @@ func TestApprovalWithStaleRationaleIs409(t *testing.T) {
 	}
 
 	post := func(hash string) int {
-		form := url.Values{"id": {itoa(id)}, "decision": {"approved"}, "rationale_hash": {hash}}
-		req := httptest.NewRequest("POST", "/api/decide", strings.NewReader(form.Encode()))
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		req.RemoteAddr = "127.0.0.1:1"
-		w := httptest.NewRecorder()
-		s.secure(s.mux).ServeHTTP(w, req)
-		return w.Code
+		return postJSON(s, "/api/decide", DecideRequest{ID: id, Decision: "approved", RationaleHash: hash}, true).Code
 	}
 
 	if code := post("deadbeef"); code != http.StatusConflict {
 		t.Errorf("stale hash gave %d, want 409 -- approving unread text must be refused", code)
 	}
 	good := store.RationaleHash("empty_recycle_bin", "{}", "the bin holds 3.1 GB")
-	if code := post(good); code != http.StatusSeeOther {
-		t.Errorf("correct hash gave %d, want 303", code)
+	if code := post(good); code != http.StatusOK {
+		t.Errorf("correct hash gave %d, want 200", code)
+	}
+}
+
+// The writes take JSON only. An HTML form is what a hostile page can submit
+// without asking, so since the classic pages went (S16) no form is accepted,
+// even a well-formed one from this site.
+func TestFormWritesAreRefused(t *testing.T) {
+	s, _ := newTestServer(t)
+	for _, path := range []string{"/api/decide", "/api/undecide", "/api/label"} {
+		form := url.Values{"id": {"1"}, "decision": {"approved"}, "rationale_hash": {"x"}, "mattered": {"yes"}}
+		req := httptest.NewRequest("POST", path, strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set(WriteHeader, "1")
+		req.RemoteAddr = "127.0.0.1:1"
+		w := httptest.NewRecorder()
+		s.secure(s.mux).ServeHTTP(w, req)
+		if w.Code != http.StatusUnsupportedMediaType {
+			t.Errorf("form POST %s: %d, want 415", path, w.Code)
+		}
 	}
 }
 
@@ -171,22 +171,6 @@ func TestDecisionsAreAppendOnly(t *testing.T) {
 	}
 }
 
-// A redirect target from a form field is caller-controlled. "//evil.example"
-// is a valid protocol-relative URL that a naive prefix check lets through.
-func TestRedirectTargetCannotLeaveTheSite(t *testing.T) {
-	bad := []string{"//evil.example", "https://evil.example", "http://x", "", "evil"}
-	for _, b := range bad {
-		if isLocalPath(b) {
-			t.Errorf("isLocalPath(%q) = true; that leaves the site", b)
-		}
-	}
-	for _, g := range []string{"/", "/findings", "/approvals?state=all"} {
-		if !isLocalPath(g) {
-			t.Errorf("isLocalPath(%q) = false; that is a local path", g)
-		}
-	}
-}
-
 // PROPERTY 3: a charting field cannot be supplied by the caller.
 func TestSeriesFieldMustBeAllowlisted(t *testing.T) {
 	_, st := newTestServer(t)
@@ -207,8 +191,9 @@ func TestSeriesFieldMustBeAllowlisted(t *testing.T) {
 func TestCrossSiteWriteIsRefused(t *testing.T) {
 	s, _ := newTestServer(t)
 	post := func(set func(*http.Request)) int {
-		req := httptest.NewRequest("POST", "/api/label", strings.NewReader("finding_id=1&mattered=yes"))
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req := httptest.NewRequest("POST", "/api/label", strings.NewReader(`{"id":1,"mattered":"yes"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set(WriteHeader, "1")
 		req.RemoteAddr = "127.0.0.1:51000"
 		req.Host = "ghost.local"
 		set(req)
@@ -226,9 +211,9 @@ func TestCrossSiteWriteIsRefused(t *testing.T) {
 			t.Errorf("%s: status %d, want 403", name, code)
 		}
 	}
-	// The site's own forms, and non-browser clients, are not refused as cross-site.
+	// The site's own app, and non-browser clients, are not refused as cross-site.
 	for name, set := range map[string]func(*http.Request){
-		"own form": func(r *http.Request) {
+		"own app": func(r *http.Request) {
 			r.Header.Set("Sec-Fetch-Site", "same-origin")
 			r.Header.Set("Origin", "https://ghost.local")
 		},

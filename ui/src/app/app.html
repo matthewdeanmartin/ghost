@@ -8,8 +8,6 @@
     @for (n of self; track n.to) {
       <a [routerLink]="n.to" routerLinkActive="on">{{ n.label }}</a>
     }
-    <span class="navsep">|</span>
-    <a href="/classic/">classic</a>
   </nav>
   @if (shell.hasValue()) {
     @let s = shell.value();

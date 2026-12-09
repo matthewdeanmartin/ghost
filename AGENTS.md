@@ -38,8 +38,8 @@ is spoken to as a member of the household, not as a cog in a bureaucracy
   `src/internal/web/webui/dist` and embedded in `ghost.exe`. Go serves a typed
   JSON API (`/api/v1/`, `internal/web/api.go`). The TypeScript types are
   generated from it (`make types`), never hand-edited. A Go-only build works
-  but serves a "UI not built" page at `/`. The old server-rendered pages are at
-  `/classic/` until each one is ported.
+  but serves a "UI not built" page at `/`. The server-rendered pages
+  (`templates.go`) are gone; there is no `/classic/`.
 - **Python, stdlib only**: the frozen model bench in `models/ghostbench/`.
 - **SQLite** at `$GHOST_STATE/ghost.db` (default `%USERPROFILE%\.ghost`), Maildir
   mail beside it. Admin site `ghost serve`: `https://ghost.local/` once a

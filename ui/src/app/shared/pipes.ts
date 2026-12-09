@@ -1,7 +1,7 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
-/** "Dec 9 15:20" in local time, like the classic pages. */
+/** "Dec 9 15:20" in local time. */
 @Pipe({ name: 'shortTime' })
 export class ShortTimePipe implements PipeTransform {
   transform(s: string | null | undefined): string {

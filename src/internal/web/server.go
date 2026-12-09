@@ -22,7 +22,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"html/template"
 	"net"
 	"net/http"
 	"net/url"
@@ -42,7 +41,6 @@ type Server struct {
 	Cfg   *config.Config
 	Log   func(string, ...any)
 
-	tpl    *template.Template
 	mux    *http.ServeMux
 	shellC shellCache
 
@@ -77,11 +75,6 @@ type peerVerdict struct{ err error }
 
 func New(st *store.Store, cfg *config.Config, log func(string, ...any)) (*Server, error) {
 	s := &Server{Store: st, Cfg: cfg, Log: log}
-	t, err := template.New("").Funcs(tplFuncs()).Parse(pages)
-	if err != nil {
-		return nil, err
-	}
-	s.tpl = t
 	s.routes()
 	return s, nil
 }
@@ -194,51 +187,20 @@ func (s *Server) secure(next http.Handler) http.Handler {
 func (s *Server) routes() {
 	m := http.NewServeMux()
 
-	// ---- the Angular UI (S16): everything not matched below.
+	// ---- the Angular UI (S16): everything not matched below. The
+	// server-rendered pages it replaced (templates.go) are gone.
 	m.HandleFunc("/", s.spa(uiFS()))
-
-	// ---- the classic server-rendered pages, retiring page by page as the
-	// Angular UI reaches parity (S16, strangler). Same handlers as before,
-	// under /classic/.
-	m.HandleFunc("/classic/", s.page(s.handleIndex))
-	m.HandleFunc("/classic/runs", s.page(s.handleRuns))
-	m.HandleFunc("/classic/findings", s.page(s.handleFindings))
-	m.HandleFunc("/classic/approvals", s.page(s.handleApprovals))
-	m.HandleFunc("/classic/sensors", s.page(s.handleSensors))
-	// /wakings is deliberately a separate list from /runs: most runs contain
-	// no conversation at all, and the gap between the two counts is the
-	// calm-day gate being visible rather than merely documented.
-	m.HandleFunc("/classic/wakings", s.page(s.handleWakings))
-	m.HandleFunc("/classic/waking/", s.page(s.handleWaking))
-	m.HandleFunc("/classic/run/", s.page(s.handleRun))
-	// The ghost itself, rather than the machine. Read-only, every one of them:
-	// /mail in particular must never write, because Thunderbird reads the same
-	// Maildir and two writers to one spool is how a Maildir gets corrupted.
-	m.HandleFunc("/classic/buddha", s.page(s.handleBuddha))
-	m.HandleFunc("/classic/diary", s.page(s.handleDiary))
-	m.HandleFunc("/classic/memory", s.page(s.handleMemory))
-	m.HandleFunc("/classic/mail", s.page(s.handleMail))
-	// The ghost's own service: its tasks, logs, database and this site.
-	m.HandleFunc("/classic/tasks", s.page(s.handleTasks))
 
 	// An unknown API path is a 404, never the app's index.html.
 	m.HandleFunc("/api/", http.NotFound)
 
-	// ---- read API
-	m.HandleFunc("/api/health", s.jsonGet(s.apiHealth))
-	m.HandleFunc("/api/runs", s.jsonGet(s.apiRuns))
-	m.HandleFunc("/api/findings", s.jsonGet(s.apiFindings))
-	m.HandleFunc("/api/sensors", s.jsonGet(s.apiSensors))
-	m.HandleFunc("/api/proposals", s.jsonGet(s.apiProposals))
-	m.HandleFunc("/api/series", s.jsonGet(s.apiSeries))
-
-	// ---- THE ENTIRE WRITE SURFACE. Three endpoints, all POST.
-	// Each takes a form (classic pages) or JSON (the Angular UI, S16).
+	// ---- THE ENTIRE WRITE SURFACE. Three endpoints, all POST, all JSON
+	// with the X-Ghost-Write header (S16).
 	m.HandleFunc("/api/decide", s.postOnly(s.apiDecide, DecideRequest{}))
 	m.HandleFunc("/api/undecide", s.postOnly(s.apiUndecide, UndecideRequest{}))
 	m.HandleFunc("/api/label", s.postOnly(s.apiLabel, LabelRequest{}))
 
-	// ---- typed read API for the Angular UI (S16). GET only, every one.
+	// ---- the read API (S16): typed, versioned, GET only, every one.
 	for path, h := range map[string]func(*http.Request) (any, error){
 		"/api/v1/shell":     s.v1Shell,
 		"/api/v1/overview":  s.v1Overview,
@@ -275,12 +237,17 @@ func (s *Server) postOnly(h func(http.ResponseWriter, *http.Request) error, req 
 			s.logf("REFUSED cross-site POST %s: %s", r.URL.Path, why)
 			return
 		}
-		if isJSON(r) {
-			if err := jsonToForm(r, req); err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				s.logf("write refused (400): %v", err)
-				return
-			}
+		// JSON only. The HTML forms that posted here went with the classic
+		// pages, and a form is exactly what a cross-site page can send.
+		if !isJSON(r) {
+			http.Error(w, "writes are JSON", http.StatusUnsupportedMediaType)
+			s.logf("write refused (415): %s %s", r.URL.Path, r.Header.Get("Content-Type"))
+			return
+		}
+		if err := jsonToForm(r, req); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			s.logf("write refused (400): %v", err)
+			return
 		}
 		if err := h(w, r); err != nil {
 			code := http.StatusBadRequest
@@ -317,28 +284,6 @@ func (s *Server) jsonGet(h func(*http.Request) (any, error)) http.HandlerFunc {
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "  ")
 		enc.Encode(v)
-	}
-}
-
-func (s *Server) page(h func(*http.Request) (string, any, error)) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		name, data, err := h(r)
-		// Every page carries the shell strip. Injected here rather than in
-		// each handler so a new page cannot forget it.
-		if m, ok := data.(map[string]any); ok && err == nil {
-			m["Shell"] = s.shell(r.Context())
-			// And the realm banner: a canary page must never be mistaken
-			// for production.
-			m["Canary"] = s.Cfg != nil && s.Cfg.IsCanary()
-		}
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := s.tpl.ExecuteTemplate(w, name, data); err != nil {
-			s.logf("template %s: %v", name, err)
-		}
 	}
 }
 
