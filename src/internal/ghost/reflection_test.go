@@ -1,0 +1,158 @@
+package ghost
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/config"
+	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/fixture"
+	"github.com/matthewdeanmartin/ghost/internal/mail"
+	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/sensor"
+	"github.com/matthewdeanmartin/ghost/internal/store"
+)
+
+type trendReplay struct{ from, to float64 }
+
+func (r trendReplay) Sensors() []sensor.Sensor { return []sensor.Sensor{r} }
+func (r trendReplay) Name() string             { return "disk_growth" }
+func (r trendReplay) Tier() sensor.Tier        { return sensor.Tier0 }
+func (r trendReplay) Read(context.Context) sensor.Reading {
+	return sensor.Reading{Sensor: r.Name(), TakenAt: time.Now(), OK: true, Payload: sensor.DiskGrowthPayload{Points: []sensor.GrowthPoint{{Mount: "Q:", FromPct: r.from, ToPct: r.to, OverHours: 24}}}}
+}
+
+// Use GHOST_TEST_RESIDENT=1 to run the same sequence with the resident weights.
+// Only synthetic observations, a temporary charter and a temporary DB are used.
+func TestReflectionAcrossWakings(t *testing.T) {
+	cfg := config.Default()
+	live := os.Getenv("GHOST_TEST_RESIDENT") == "1"
+	if !live {
+		calls := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/props":
+				fmt.Fprint(w, `{"default_generation_settings":{"n_ctx":8192}}`)
+			case "/v1/chat/completions/input_tokens":
+				fmt.Fprint(w, `{"input_tokens":320}`)
+			case "/v1/chat/completions":
+				reply := "note: Disk use grew.\ndiary: Will the climb continue?"
+				if calls == 1 {
+					reply = "note: Disk use fell.\ndiary: The rise reversed."
+				}
+				if calls == 2 {
+					reply = "note: incomplete"
+				}
+				calls++
+				json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": reply}}}})
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer server.Close()
+		cfg.Model.BaseURL = server.URL
+	}
+	cfg.StateDir = t.TempDir()
+	cfg.Owner = "operator@localhost"
+	template, err := os.ReadFile(filepath.Join("..", "..", "..", "BUDDHA_NATURE.template.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	charter := strings.NewReplacer("{{MACHINE_NAME}}", "Test laptop", "{{MACHINE_MODEL}}", "synthetic laptop", "{{OWNER_HANDLE}}", "the operator", "{{MODEL_NAME}}", cfg.Model.Name).Replace(string(template))
+	if err := os.WriteFile(cfg.BuddhaPath(), []byte(charter), 0600); err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.Open(cfg.DBPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	ctx := context.Background()
+	g := Ghost{Cfg: cfg, Store: st, Model: model.New(cfg.Model.BaseURL, cfg.Model.Name, cfg.Model.MaxTokens, 0, time.Minute), Mail: mail.New(cfg.MaildirPath()), Diary: &diary.Diary{Path: cfg.DiaryPath()}, Simulated: fixture.Manifest{Name: "continuity"}, AllTiers: true, Log: t.Logf}
+	journal := diary.Diary{Path: filepath.Join(cfg.StateDir, "simulation-days.md")}
+	run := func(from, to float64, letters int) (string, store.Waking, store.Utterance) {
+		t.Helper()
+		g.Source = trendReplay{from, to}
+		out, err := g.Run(ctx, "sim")
+		if err != nil || out.Letters != letters {
+			t.Fatalf("run = %+v, %v", out, err)
+		}
+		entries, err := journal.Read()
+		if err != nil || len(entries) == 0 {
+			t.Fatalf("diary: %v", err)
+		}
+		ws, err := st.Wakings(ctx, 1)
+		if err != nil || len(ws) != 1 || ws[0].RunID != out.RunID || ws[0].Sensor != "reflection" {
+			t.Fatalf("missing reflection: %v", err)
+		}
+		w, us, err := st.Waking(ctx, ws[0].ID)
+		if err != nil || len(us) != 1 {
+			t.Fatalf("transcript: %v", err)
+		}
+		t.Logf("recall %d, tokens %d/%d, %s", cfg.Reflection.RecentEntries, us[0].PromptTok, us[0].OutTok, us[0].Raw)
+		return entries[0].Body, w, us[0]
+	}
+	first, w, u := run(42, 55, 1)
+	if !u.Accepted || !strings.Contains(w.Prompt, "No recent diary entries") || !strings.HasPrefix(first, "Ghost: ") {
+		t.Fatal("first reflection missing")
+	}
+	// The mail gate deliberately ignores fixture mail. Seed a recent real
+	// delivery in this isolated DB to exercise its silent branch on day two.
+	if err := st.StartRun(ctx, "heartbeat", "manual"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertLetter(ctx, store.Letter{RunID: "heartbeat", MessageID: "local-heartbeat", Subject: "heartbeat", Path: "test"}); err != nil {
+		t.Fatal(err)
+	}
+	// Replay the reversal with a short and a longer window. The intervening
+	// quiet entry makes access to the earlier trend depend on the window.
+	if live {
+		if err := journal.Append(diary.Entry{Body: "Go record: Only the battery was sampled during this look."}); err != nil {
+			t.Fatal(err)
+		}
+		cfg.Reflection.RecentEntries = 1
+	}
+	_, w, u = run(55, 44, 0)
+	if !u.Accepted || !strings.Contains(w.Prompt, "55.0% to 44.0%") {
+		t.Fatal("reversal missing")
+	}
+	if live {
+		if strings.Contains(w.Prompt, first) {
+			t.Fatal("short window included old entry")
+		}
+		cfg.Reflection.RecentEntries = 10
+		// Hold today's evidence and the prior diary fixed between comparisons.
+		// Use the saved pre-reversal entries in a second isolated state file.
+		g.Diary = &diary.Diary{Path: filepath.Join(t.TempDir(), "days.md")}
+		journal = diary.Diary{Path: filepath.Join(filepath.Dir(g.Diary.Path), "simulation-days.md")}
+		for _, v := range []string{first, "Go record: Only the battery was sampled during this look."} {
+			if err := journal.Append(diary.Entry{Body: v}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		_, w, u = run(55, 44, 0)
+		if !u.Accepted {
+			t.Fatal("long-window reflection missing")
+		}
+	}
+	if !strings.Contains(w.Prompt, first) {
+		t.Fatal("second waking lost the first diary entry")
+	}
+	if !live {
+		body, _, attempt := run(44, 44, 0)
+		if attempt.Accepted || !strings.HasPrefix(body, "Go record:") {
+			t.Fatal("incomplete reflection escaped fallback")
+		}
+	}
+	if _, err := os.Stat(cfg.DiaryPath()); !os.IsNotExist(err) {
+		t.Fatal("simulation touched live diary")
+	}
+}

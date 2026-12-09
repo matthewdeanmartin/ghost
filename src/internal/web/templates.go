@@ -226,12 +226,9 @@ measurements between the points, and a smooth line would imply some.</p>
 {{define "wakings"}}{{template "head" .}}
 <h1>wakings</h1>
 <p class="note">
-A <b>waking</b> is a moment the bot was actually awake. A <b>run</b> is a
-wake-up of the scheduler, and most runs are not wakings: a calm run reads
-every sensor, consults the model <b>zero</b> times and sends nothing.
-<br>
-<b>{{len .Wakings}}</b> wakings against <b>{{.RunCount}}</b> runs. The gap is
-the ghost choosing to stay quiet.
+Each waking records a conversation. Open a <b>reflection</b> to read what Ghost
+knew and what it wrote. A quiet run can have a diary entry and send no mail.
+<br>Showing {{len .Wakings}} recent wakings across a history of {{.RunCount}} recent runs.
 </p>
 {{if .Stats}}
 <p class="note">last 7 days, by outcome:
@@ -284,18 +281,18 @@ validation. A cleaned-up transcript cannot show why something was refused.
 {{range .Utterances}}
 <div class="utt {{if .Accepted}}ok{{else}}bad{{end}}">
  <div class="utt-h">attempt {{.Attempt}} &middot; {{.Label}}
-  <span class="dim">&middot; {{.OutTok}} tok out{{if .GenTokS}} &middot; {{printf "%.1f" .GenTokS}} tok/s{{end}}</span>
+  <span class="dim">&middot; {{.PromptTok}} tok in &middot; {{.OutTok}} tok out{{if .GenTokS}} &middot; {{printf "%.1f" .GenTokS}} tok/s{{end}}</span>
  </div>
  <pre>{{if .Raw}}{{.Raw}}{{else}}(nothing returned){{end}}</pre>
 </div>
 {{end}}
 
-<h2>the grammar in force</h2>
+{{if .W.Grammar}}<h2>the grammar in force</h2>
 <p class="note">
 The grammar is half of what constrains the answer, so a transcript without it
 cannot explain why the answer looks as it does.
 </p>
-<pre class="dim">{{.W.Grammar}}</pre>
+<pre class="dim">{{.W.Grammar}}</pre>{{end}}
 {{template "foot" .}}{{end}}
 
 {{define "buddha"}}{{template "head" .}}
@@ -304,34 +301,11 @@ cannot explain why the answer looks as it does.
 <p class="note">
 No <code>buddha_nature.md</code> yet at <code>{{.Path}}</code>.
 <br><br>
-<b>Note that nothing reads it yet in any case</b> &mdash; the judging prompt is
-compiled in. Creating the file is safe and changes no behaviour; see the
-pending decision in <code>TODO.md</code>.
-<br><br>
-The repository carries <code>BUDDHA_NATURE.template.md</code> with
-placeholders. The live copy is deliberately NOT in the repository: it
-accumulates specifics about a real machine and a real household, and the
-repository is public. Copy the template there and edit it.
+Copy the repository's BUDDHA_NATURE.template.md here to give reflection a charter.
 </p>
 {{else}}
-<p class="note warn">
-<b>This file is not currently read by the judging prompt.</b> The system prompt
-is compiled in, so what you see below affects nothing yet.
-<br><br>
-That is a pending decision rather than an oversight. Wiring it in would add
-roughly 700 tokens to a 2048-token context, where the sensor prompts already
-run 470&ndash;570 &mdash; which fits. The real objection is different: the echo
-and repetition problems were fixed by taking text <i>out</i> of prompts, on the
-finding that every token in a prompt is a candidate for the output. Adding 700
-tokens of identity prose runs directly against that, and the first sign of
-trouble would be letters that quote the ghost's self-description back at the
-operator.
-</p>
-<p class="note">
-<code>{{.Path}}</code> &middot; {{.Bytes}} bytes, roughly {{.AboutTok}} tokens.
-The spec budgets 600&ndash;800: a self elaborate enough to crowd out the task is
-a design failure, not a richer identity.
-</p>
+<p class="note">Ghost reads this charter when it reflects on a run.
+<code>{{.Path}}</code> &middot; {{.Bytes}} bytes.</p>
 <pre class="prompt">{{.Text}}</pre>
 {{end}}
 {{template "foot" .}}{{end}}
@@ -341,10 +315,9 @@ a design failure, not a richer identity.
 <p class="note">
 <code>{{.Path}}</code> &middot; append-only, never trimmed.
 <br>
-Written <b>as the day happens</b>, never at exit: an entry owed at shutdown is
-an entry lost to a power cut, and it would give the ghost a reason to want to
-finish before being stopped. A calm day writes nothing &mdash; &ldquo;19 sensors
-were fine&rdquo; is not something that happened to the machine.
+Ghost writes for its next waking, including on quiet days. Entries marked
+<b>Go record</b> preserve the observation when reflection is unavailable or disabled.
+Read the context and reply in <a href="/wakings">wakings</a>.
 </p>
 {{if not .Entries}}<p class="note">Nothing recorded yet.</p>{{end}}
 {{range .Entries}}

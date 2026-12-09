@@ -55,6 +55,8 @@ config.local.*
 # live self documents (templates below are explicitly re-included)
 buddha_nature.md
 days.md
+simulation-days.md
+digest.md
 !**/BUDDHA_NATURE.template.md
 !**/DAYS.template.md
 

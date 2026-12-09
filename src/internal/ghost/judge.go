@@ -65,66 +65,7 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration) 
 	// capable of producing anything different.
 	accept := acceptFinding(systemPrompt, user, g.Log)
 
-	// RECORD THE WAKING: what the bot was told, and everything it said.
-	//
-	// This is the moment the distinction becomes concrete. A calm run never
-	// reaches here, so there is no waking for it -- which is exactly right,
-	// and is why `run` and `waking` had to be separate records.
-	//
-	// The PROMPT AS SENT is what gets stored, per the operator's rule: store
-	// what the bot was given, not what the tool returned. Both messages are
-	// concatenated because both are what it was given; storing only the user
-	// turn would hide the instructions, which are more than half of what
-	// determines the answer.
-	//
-	// Failures here never block judging. A transcript is evidence about the
-	// system, not part of it, and losing a transcript must not cost a letter.
-	var wakingID int64
-	var utterances []model.Attempt
-	if g.Store != nil {
-		id, werr := g.Store.BeginWaking(ctx, store.Waking{
-			RunID:   g.currentRun,
-			Sensor:  r.Sensor,
-			Started: time.Now().UTC(),
-			Prompt:  systemPrompt + "\n\n---\n\n" + user,
-			Grammar: finding.GBNF,
-			Model:   g.Cfg.Model.Name,
-		})
-		if werr != nil {
-			g.logf("transcript: could not open a waking record for %s (%v)", r.Sensor, werr)
-		} else {
-			wakingID = id
-		}
-	}
-	observe := func(a model.Attempt) { utterances = append(utterances, a) }
-
-	res, err := g.Model.CompleteObserved(ctx, msgs, finding.GBNF, 3, accept, observe)
-
-	if wakingID != 0 {
-		for _, a := range utterances {
-			// RAW, BEFORE VALIDATION. A cleaned-up transcript cannot show why
-			// something was refused, which is the only reason to keep the
-			// refused attempts at all.
-			if uerr := g.Store.AddUtterance(ctx, store.Utterance{
-				WakingID: wakingID, Attempt: a.N, Raw: a.Content,
-				Accepted: a.Accepted(), Reason: a.Reason(),
-				PromptTok: a.Usage.PromptTokens, OutTok: a.Usage.CompletionTokens,
-				GenTokS: a.TokS,
-			}); uerr != nil {
-				g.logf("transcript: lost attempt %d for %s (%v)", a.N, r.Sensor, uerr)
-			}
-		}
-		if eerr := g.Store.EndWaking(ctx, wakingID, len(utterances)); eerr != nil {
-			g.logf("transcript: could not close waking %d (%v)", wakingID, eerr)
-		}
-		if len(utterances) > 1 {
-			// Worth a log line: retries dominate the latency budget, so a
-			// multi-attempt waking is the single most useful thing to notice
-			// while watching a run.
-			g.logf("transcript: %s took %d attempts (%s)", r.Sensor, len(utterances),
-				attemptSummary(utterances))
-		}
-	}
+	res, err := g.completeWaking(ctx, r.Sensor, msgs, finding.GBNF, 3, accept)
 	voided := errors.Is(err, model.ErrVoid)
 	if err != nil {
 		return finding.Result{}, res.Usage, voided, err
@@ -452,4 +393,54 @@ func attemptSummary(as []model.Attempt) string {
 		parts = append(parts, a.Reason())
 	}
 	return strings.Join(parts, ", ")
+}
+
+func (g *Ghost) completeWaking(ctx context.Context, sensorName string, msgs []model.Message, grammar string, attempts int, accept func(string) error) (model.Result, error) {
+	var wakingID int64
+	var utterances []model.Attempt
+	if g.Store != nil {
+		id, werr := g.Store.BeginWaking(ctx, store.Waking{
+			RunID:   g.currentRun,
+			Sensor:  sensorName,
+			Started: time.Now().UTC(),
+			Prompt:  msgs[0].Content + "\n\n---\n\n" + msgs[1].Content,
+			Grammar: grammar,
+			Model:   g.Cfg.Model.Name,
+		})
+		if werr != nil {
+			g.logf("transcript: could not open a waking record for %s (%v)", sensorName, werr)
+		} else {
+			wakingID = id
+		}
+	}
+	observe := func(a model.Attempt) { utterances = append(utterances, a) }
+
+	res, err := g.Model.CompleteObserved(ctx, msgs, grammar, attempts, accept, observe)
+
+	if wakingID != 0 {
+		for _, a := range utterances {
+			// RAW, BEFORE VALIDATION. A cleaned-up transcript cannot show why
+			// something was refused, which is the only reason to keep the
+			// refused attempts at all.
+			if uerr := g.Store.AddUtterance(ctx, store.Utterance{
+				WakingID: wakingID, Attempt: a.N, Raw: a.Content,
+				Accepted: a.Accepted(), Reason: a.Reason(),
+				PromptTok: a.Usage.PromptTokens, OutTok: a.Usage.CompletionTokens,
+				GenTokS: a.TokS,
+			}); uerr != nil {
+				g.logf("transcript: lost attempt %d for %s (%v)", a.N, sensorName, uerr)
+			}
+		}
+		if eerr := g.Store.EndWaking(ctx, wakingID, len(utterances)); eerr != nil {
+			g.logf("transcript: could not close waking %d (%v)", wakingID, eerr)
+		}
+		if len(utterances) > 1 {
+			// Worth a log line: retries dominate the latency budget, so a
+			// multi-attempt waking is the single most useful thing to notice
+			// while watching a run.
+			g.logf("transcript: %s took %d attempts (%s)", sensorName, len(utterances),
+				attemptSummary(utterances))
+		}
+	}
+	return res, err
 }

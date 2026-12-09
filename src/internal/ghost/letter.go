@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -37,11 +36,6 @@ func (g *Ghost) renderSection(r sensor.Reading, res finding.Result) string {
 }
 
 // deliver writes the letter.
-//
-// The body ends with the RAW MEASUREMENTS. That footer is not padding: it lets
-// the operator check the model's claim against ground truth without opening
-// SQLite, which is the same reason schema.sql keeps readings separate from
-// findings. A letter the operator cannot audit is a letter they have to trust.
 func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string,
 	readings []taken, quiet []string, gap time.Duration) (string, error) {
 
@@ -94,10 +88,6 @@ func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string
 		body.WriteString(strings.Repeat("=", 60) + "\n")
 	}
 	body.WriteString("\n" + strings.Repeat("-", 60) + "\n")
-	body.WriteString("Raw measurements, so you can check the above:\n\n")
-	for _, t := range readings {
-		body.WriteString(indentJSON(t.r.Sensor, t.r.PayloadJSON()))
-	}
 	fmt.Fprintf(&body, "\nmodel: %s\nrun:   %s\n", g.Cfg.Model.Name, runID)
 
 	b := make([]byte, 8)
@@ -124,18 +114,6 @@ func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string
 		return path, fmt.Errorf("letter written to %s but not recorded: %w", path, err)
 	}
 	return path, nil
-}
-
-func indentJSON(name, raw string) string {
-	var any1 any
-	if err := json.Unmarshal([]byte(raw), &any1); err != nil {
-		return "  " + name + ": " + raw + "\n"
-	}
-	pretty, err := json.MarshalIndent(any1, "  ", "  ")
-	if err != nil {
-		return "  " + name + ": " + raw + "\n"
-	}
-	return "  " + name + ":\n  " + string(pretty) + "\n"
 }
 
 // sameSentence reports whether two strings say the same thing modulo case,

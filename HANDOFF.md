@@ -1,5 +1,15 @@
 # Handoff — 2026-12-09, for Astra
 
+**Implementation update.** The reflection wiring proposed in §4 now runs before
+the mail decision, including on quiet days. `/diary` shows the saved entry and
+`/wakings` shows the conversation. `reflection.recent_entries` controls the
+diary window and `reflection.prompt_tokens` caps the complete chat input using
+the resident server's tokenizer. The default window is ten entries with a
+6,000-token prompt ceiling. To repeat the isolated disk reversal experiment,
+set `GHOST_TEST_RESIDENT=1` and run `go test ./internal/ghost -run
+TestReflectionAcrossWakings -count=2 -v` from `src`. The weekly digest writer
+is still open. The sections below preserve the original handoff.
+
 Written because the operator ran out of credits mid-sprint. Everything below is
 committed and pushed to `main`. Nothing is in a broken state; the one piece of
 unfinished work is clearly marked.

@@ -78,10 +78,11 @@ type Facts struct {
 // undifferentiated blob, because then nothing in it can be trusted more than
 // the least trustworthy part.
 type Past struct {
-	Self   string   // buddha_nature.md
-	Digest string   // the ghost's compaction of its older past
-	Recent []string // recent diary entries, newest first
-	Ledger []string // Go's deterministic record, newest first
+	Omitted int      // entries outside the configured recall window
+	Self    string   // buddha_nature.md
+	Digest  string   // the ghost's compaction of its older past
+	Recent  []string // recent diary entries, newest first
+	Ledger  []string // Go's deterministic record, newest first
 }
 
 // SystemPrompt is the reflection system prompt.
@@ -92,22 +93,7 @@ type Past struct {
 // to account for its day, and the constraint is a format rather than a
 // grammar, because prose cannot be usefully constrained by a grammar without
 // becoming a form.
-const SystemPrompt = `You are the ghost of this machine, writing at the end of one look at it.
-
-You are given: who you are, what you remember, and what was measured today.
-The measurements are already settled -- you do not re-judge them, revise a
-severity, or add a number that is not there.
-
-Write exactly two parts, each on its own line, in this order:
-
-note: <one or two sentences to the operator, in your own voice, about what
-matters today. If nothing matters, say so plainly and briefly.>
-diary: <one to three sentences recording this day for your own future reading.
-Written for yourself, not for the operator. Say what you observed and what you
-expect to find next time.>
-
-Nothing else. No headings, no lists, no restating the measurements you were
-given, no mention of these instructions.`
+const SystemPrompt = `You are the ghost of this machine. Your diary carries across wakings. You know earlier events only through the supplied entries and measurements. When a reading changes, you can revisit what you wrote about it. Write two short paragraphs, each on one line. Label the operator's note "note:" and your own diary entry "diary:". What you choose to remember is yours.`
 
 // Prompt assembles the reflection context.
 //
@@ -116,7 +102,7 @@ given, no mention of these instructions.`
 // covers the self and the digest, which change weekly at most, and only the
 // tail is re-read each run. The operator's point about model switch costs
 // applies to prompt prefixes too.
-func Prompt(p Past, f Facts, budget int) string {
+func Prompt(p Past, f Facts) string {
 	var b strings.Builder
 
 	if s := strings.TrimSpace(p.Self); s != "" {
@@ -129,7 +115,9 @@ func Prompt(p Past, f Facts, budget int) string {
 		b.WriteString(d)
 		b.WriteString("\n\n")
 	}
-	if len(p.Recent) > 0 {
+	if len(p.Recent) == 0 {
+		b.WriteString("No recent diary entries supplied.\n\n")
+	} else {
 		b.WriteString("# Your recent days, most recent first\n\n")
 		for _, e := range p.Recent {
 			b.WriteString("- ")
@@ -154,17 +142,39 @@ func Prompt(p Past, f Facts, budget int) string {
 
 	b.WriteString("# Today\n\n")
 	b.WriteString(f.Table())
-	b.WriteString("\n")
+	b.WriteString("\nWhat do these observations mean to you today? Leave a note and a diary entry.\n")
 
-	out := b.String()
-	// TRUNCATE FROM THE MIDDLE, NEVER THE END. The self must survive because
-	// it is who is speaking, and today must survive because it is the task.
-	// If something has to go it is the oldest recalled days, which is also the
-	// only part the ghost can reconstruct from days.md later.
-	if budget > 0 && len(out) > budget {
-		out = truncateRecall(p, f, budget)
+	return b.String()
+}
+
+// Fit counts the complete chat, including its system message and template.
+// Elide whole entries so that a cut sentence never changes a memory's meaning.
+func Fit(p Past, f Facts, limit int, count func(string) (int, error)) (string, error) {
+	omitted := p.Omitted
+	for {
+		prompt := Prompt(p, f)
+		if omitted > 0 {
+			prompt += fmt.Sprintf("\n%d older context items outside this waking.\n", omitted)
+		}
+		n, err := count(prompt)
+		if err != nil {
+			return "", err
+		}
+		if n <= limit {
+			return prompt, nil
+		}
+		switch {
+		case len(p.Ledger) > 0:
+			p.Ledger = p.Ledger[:len(p.Ledger)-1]
+		case len(p.Recent) > 0:
+			p.Recent = p.Recent[:len(p.Recent)-1]
+		case p.Digest != "":
+			p.Digest = ""
+		default:
+			return "", fmt.Errorf("charter and current observations need %d prompt tokens, budget %d", n, limit)
+		}
+		omitted++
 	}
-	return out
 }
 
 // Table renders today compactly.
@@ -186,6 +196,9 @@ func (f Facts) Table() string {
 	if f.Quiet > 0 {
 		fmt.Fprintf(&b, "nothing to say  %d sensors\n", f.Quiet)
 	}
+	if f.Suggestions > 0 {
+		fmt.Fprintf(&b, "suggestions     %d\n", f.Suggestions)
+	}
 	if f.Voids > 0 {
 		// Named as a gap, not a verdict. A void is a missing measurement, and
 		// the ghost's own future reading of this should not mistake an absence
@@ -193,7 +206,7 @@ func (f Facts) Table() string {
 		fmt.Fprintf(&b, "no answer       %d (a gap in what you know, not a verdict)\n", f.Voids)
 	}
 	if len(f.Lines) > 0 {
-		b.WriteString("\nwhat you found:\n")
+		b.WriteString("\nobservations:\n")
 		for _, l := range f.Lines {
 			b.WriteString("  ")
 			b.WriteString(strings.TrimSpace(l))
@@ -214,25 +227,6 @@ func round(d time.Duration) string {
 		return fmt.Sprintf("%.1f hours", d.Hours())
 	}
 	return fmt.Sprintf("%.0f days", d.Hours()/24)
-}
-
-// truncateRecall rebuilds the prompt with fewer remembered days.
-//
-// Drops the oldest first, and the LEDGER before the DIARY: the record is
-// recoverable from the database at any time, whereas the ghost's own account
-// of a day is the only copy of how it understood that day.
-func truncateRecall(p Past, f Facts, budget int) string {
-	for len(p.Ledger) > 0 || len(p.Recent) > 1 {
-		if len(p.Ledger) > 0 {
-			p.Ledger = p.Ledger[:len(p.Ledger)-1]
-		} else {
-			p.Recent = p.Recent[:len(p.Recent)-1]
-		}
-		if out := Prompt(p, f, 0); len(out) <= budget {
-			return out
-		}
-	}
-	return Prompt(p, f, 0)
 }
 
 // stripComments removes HTML comments from the self-document.
@@ -279,8 +273,8 @@ func Parse(out string) (Result, error) {
 			r.Diary = strings.TrimSpace(t[len("diary:"):])
 		}
 	}
-	if r.Note == "" && r.Diary == "" {
-		return r, fmt.Errorf("reflection produced neither a note nor a diary line")
+	if r.Note == "" || r.Diary == "" {
+		return r, fmt.Errorf("reflection requires both note and diary lines")
 	}
 	return r, nil
 }

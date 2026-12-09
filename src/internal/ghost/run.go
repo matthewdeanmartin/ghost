@@ -18,6 +18,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/quiet"
+	"github.com/matthewdeanmartin/ghost/internal/reflect"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
@@ -123,6 +124,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	// prose.
 	sensors := g.Source.Sensors()
 	var readings []taken
+	var observations []string
 	// Named quietSensors, not quiet: a local named quiet would shadow the
 	// quiet PACKAGE inside this function, and the next person to write
 	// quiet.Result here would get an incomprehensible error.
@@ -146,6 +148,18 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 			// Recorded but not judged: there is nothing to interpret, and
 			// asking the model to comment on absent data invites confabulation.
 			continue
+		}
+		if trend, ok := r.Payload.(sensor.DiskGrowthPayload); ok {
+			for _, point := range trend.Points {
+				direction := "held steady"
+				switch {
+				case point.ToPct > point.FromPct:
+					direction = "rose"
+				case point.ToPct < point.FromPct:
+					direction = "fell"
+				}
+				observations = append(observations, fmt.Sprintf("%s disk use %s: %.1f%% to %.1f%% over %.1f hours", fence(point.Mount), direction, point.FromPct, point.ToPct, point.OverHours))
+			}
 		}
 		if !r.Interesting {
 			quietSensors = append(quietSensors, r.Sensor)
@@ -191,17 +205,10 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 			return out, fmt.Errorf("insert finding: %w", err)
 		}
 		out.Findings++
+		observations = append(observations, t.r.Sensor+" ["+sev+"]: "+res.Body)
 		worst = worseOf(worst, sev)
 		letterParts = append(letterParts, g.renderSection(t.r, res))
 	}
-	// An all-quiet run is a SUCCESS, not a failure: nothing crossed a
-	// threshold. It still gets a letter, because silence from the ghost is
-	// indistinguishable from the ghost being broken.
-	if out.Findings == 0 && len(readings) > 0 {
-		out.Note = "no finding survived judging"
-		return out, errors.New(out.Note)
-	}
-
 	// AN ALL-CALM RUN SENDS NOTHING, UNLESS IT HAS SOMETHING TO SAY.
 	//
 	// The operator's point: "if everything about the computer says everything
@@ -235,7 +242,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	// A calm day is the only time these run. On a day with real findings the
 	// operator has something to act on, and a home-lab suggestion stapled to
 	// a disk warning is a distraction from the thing that matters.
-	if out.Findings == 0 && g.Quiet != nil {
+	if len(readings) == 0 && g.Quiet != nil {
 		due, log := g.Quiet.Due(ctx)
 		for _, line := range log {
 			g.logf("quiet: %s", line)
@@ -276,6 +283,21 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		}
 	}
 
+	facts := reflect.Facts{
+		Readings: out.Readings, Findings: out.Findings, Quiet: out.Quiet,
+		Voids: out.Voids, SensorFail: out.SensorFail, Suggestions: out.QuietNotes,
+		Worst: worst, Gap: gap, Lines: observations,
+	}
+	note, diaryErr := g.recordDay(ctx, out, facts)
+	if diaryErr != nil {
+		// The operator must still receive a warning when the diary disk is full.
+		g.logf("diary: %v", diaryErr)
+	}
+	if out.Findings == 0 && len(readings) > 0 {
+		out.Note = "no finding survived judging"
+		return out, errors.New(out.Note)
+	}
+
 	// THE CONDITION INCLUDES letterParts, and that was a BUG I shipped and
 	// caught one run later.
 	//
@@ -294,7 +316,11 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 			out.Status = "ok"
 			out.Note = fmt.Sprintf("all calm, no letter (last letter %.1fh ago)", since.Hours())
 			g.logf("all calm: %d sensors clean, nothing to say, no letter sent", len(quietSensors))
-			return out, nil
+			if diaryErr != nil {
+				out.Status = "partial"
+				out.Note = diaryErr.Error()
+			}
+			return out, diaryErr
 		}
 		g.logf("all calm but %.0f days since the last letter: sending a heartbeat", since.Hours()/24)
 		letterParts = append(letterParts, g.heartbeatNote(since, len(quietSensors)))
@@ -308,21 +334,11 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 			fmt.Sprintf("Nothing crossed a threshold. %d sensors read clean: %s\n",
 				len(quietSensors), strings.Join(quietSensors, ", ")))
 	}
-	// ---- write
-	// THE DIARY IS WRITTEN AS THE DAY HAPPENS, not at exit.
-	//
-	// spec/CONTINUITY.md is explicit that the ghost never writes its memoirs
-	// when it is stopped. Two reasons, and the second is the important one:
-	// an entry owed at exit is an entry lost to a power cut, AND an exit-time
-	// write would give the ghost a reason to want to finish before being
-	// stopped -- which is precisely the motive the continuity design exists to
-	// remove. A ghost with nothing owed at shutdown has nothing to defend.
-	//
-	// Written BEFORE delivery, deliberately. If the Maildir write fails, the
-	// diary should still record that the ghost found something -- the
-	// observation happened whether or not the letter arrived.
-	g.writeDiary(out, worst, letterParts)
-
+	if note != "" {
+		letterParts = append([]string{note + "\n"}, letterParts...)
+	}
+	facts.Lines = nil
+	letterParts = append(letterParts, facts.Table())
 	path, err := g.deliver(ctx, out.RunID, worst, letterParts, readings, quietSensors, gap)
 	if err != nil {
 		out.Note = strings.TrimSpace(out.Note + " letter failed: " + err.Error())
@@ -347,7 +363,11 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	if out.SensorFail > 0 || out.Voids > 0 {
 		out.Status = "partial"
 	}
-	return out, nil
+	if diaryErr != nil {
+		out.Status = "partial"
+		out.Note = diaryErr.Error()
+	}
+	return out, diaryErr
 }
 
 // observationGap reports how long the ghost was not watching. A gap is itself a
@@ -534,22 +554,7 @@ func (g *Ghost) recordQuiet(ctx context.Context, runID string, res quiet.Result)
 	return err
 }
 
-// writeDiary appends one entry for a run that had something to say.
-//
-// A CALM RUN WRITES NOTHING, for the same reason it sends no letter: "19
-// sensors were fine" is not something that happened to the machine. A diary
-// padded with daily non-events is one nobody reads, and since this file is
-// prefilled into the ghost's own context, padding it costs tokens on every
-// single invocation forever. The run is still in the run table.
-//
-// Written by Go. The entry is a statement of fact about what was observed,
-// and the model has already written the prose that goes in the letter; asking
-// it to also narrate its own day would invite it to add significance the
-// findings do not carry.
-func (g *Ghost) writeDiary(out Outcome, worst string, parts []string) {
-	if g.Diary == nil || len(parts) == 0 {
-		return
-	}
+func fallbackDiary(out Outcome, worst string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Woke, read %d sensors, judged %d.", out.Readings, out.Findings)
 	if out.SensorFail > 0 {
@@ -568,7 +573,5 @@ func (g *Ghost) writeDiary(out Outcome, worst string, parts []string) {
 		fmt.Fprintf(&b, " %d judgement(s) returned nothing at all, which is a gap "+
 			"in what I know rather than a verdict.", out.Voids)
 	}
-	if err := g.Diary.Append(diary.Entry{Body: b.String()}); err != nil {
-		g.logf("diary: could not append (%v)", err)
-	}
+	return "Go record: " + b.String()
 }

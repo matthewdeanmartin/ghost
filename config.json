@@ -6,6 +6,11 @@
     "temperature": 0.0,
     "timeout_seconds": 180
   },
+  "reflection": {
+    "enabled": true,
+    "prompt_tokens": 6000,
+    "recent_entries": 10
+  },
   "schedule": {
     "every_hours": 6,
     "skip_on_battery": true,

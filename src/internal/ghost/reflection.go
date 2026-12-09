@@ -1,0 +1,105 @@
+package ghost
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/reflect"
+)
+
+// A single append happens before the mail gate. Simulations keep their own
+// sequence, so tomorrow's live ghost never remembers a fixture as its past.
+func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts) (string, error) {
+	if g.Diary == nil {
+		return "", nil
+	}
+	journal := *g.Diary
+	if g.IsSimulated() {
+		journal.Path = filepath.Join(filepath.Dir(journal.Path), "simulation-days.md")
+	}
+	entry := fallbackDiary(out, facts.Worst)
+	var note string
+	if g.Cfg.Reflection.Enabled {
+		answer, err := g.reflectDay(ctx, journal, facts)
+		if err != nil {
+			g.logf("reflection unavailable: %v", err)
+		} else {
+			entry = "Ghost: " + answer.Diary
+			note = answer.Note
+		}
+	}
+	if err := journal.Append(diary.Entry{Body: entry}); err != nil {
+		return "", fmt.Errorf("append diary: %w", err)
+	}
+	return note, nil
+}
+
+func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts reflect.Facts) (reflect.Result, error) {
+	var answer reflect.Result
+	self, err := os.ReadFile(g.Cfg.BuddhaPath())
+	if err != nil {
+		return answer, err
+	}
+	if strings.TrimSpace(string(self)) == "" {
+		return answer, fmt.Errorf("empty charter")
+	}
+	past := reflect.Past{Self: string(self)}
+	if !g.IsSimulated() {
+		digest, err := os.ReadFile(filepath.Join(g.Cfg.StateDir, "digest.md"))
+		if err != nil && !os.IsNotExist(err) {
+			return answer, err
+		}
+		past.Digest = string(digest)
+	}
+	entries, err := journal.Read()
+	if err != nil {
+		return answer, err
+	}
+	window := min(len(entries), g.Cfg.Reflection.RecentEntries)
+	past.Omitted = len(entries) - window
+	for _, entry := range entries[:window] {
+		body := entry.Body
+		// The previous writer produced these entries before source labels existed.
+		if strings.HasPrefix(body, "Woke, read ") {
+			body = "Go record: " + body
+		}
+		past.Recent = append(past.Recent, entry.At.Format("2006-01-02 15:04Z")+" "+body)
+	}
+	runs, err := g.Store.Runs(ctx, 11, "")
+	if err != nil {
+		return answer, err
+	}
+	for _, r := range runs {
+		if r.EndedAt != "" && (r.Trigger == "sim") == g.IsSimulated() {
+			past.Ledger = append(past.Ledger, fmt.Sprintf("%s %s: %d readings, %d findings", r.StartedAt, r.Outcome, r.Readings, r.Findings))
+		}
+	}
+	size, err := g.Model.ContextSize(ctx)
+	if err != nil {
+		return answer, err
+	}
+	limit := min(g.Cfg.Reflection.PromptTokens, size-g.Model.MaxTokens)
+	msgs := []model.Message{{Role: "system", Content: reflect.SystemPrompt}, {Role: "user"}}
+	prompt, err := reflect.Fit(past, facts, limit, func(user string) (int, error) {
+		msgs[1].Content = user
+		return g.Model.InputTokens(ctx, msgs)
+	})
+	if err != nil {
+		return answer, err
+	}
+	msgs[1].Content = prompt
+	_, err = g.completeWaking(ctx, "reflection", msgs, "", 1, func(raw string) error {
+		var parseErr error
+		answer, parseErr = reflect.Parse(raw)
+		if parseErr != nil {
+			return parseErr
+		}
+		return answer.Validate(reflect.SystemPrompt + "\\n" + prompt)
+	})
+	return answer, err
+}

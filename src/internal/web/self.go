@@ -32,12 +32,7 @@ func (s *Server) handleBuddha(r *http.Request) (string, any, error) {
 		"Missing": missing,
 		"Path":    s.Cfg.BuddhaPath(),
 		"Text":    string(raw),
-		// Shown because this file is prefilled into every single prompt: the
-		// spec budgets it at 600-800 tokens, and a self so elaborate that it
-		// crowds out the task is a design failure rather than a richer
-		// identity. The number is the only way to notice that happening.
-		"Bytes":    len(raw),
-		"AboutTok": len(raw) / 4,
+		"Bytes":   len(raw),
 	}, nil
 }
 

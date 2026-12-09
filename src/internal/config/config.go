@@ -24,6 +24,11 @@ type Config struct {
 		Temp      float64 `json:"temperature"`
 		TimeoutS  int     `json:"timeout_seconds"`
 	} `json:"model"`
+	Reflection struct {
+		Enabled       bool `json:"enabled"`
+		PromptTokens  int  `json:"prompt_tokens"`
+		RecentEntries int  `json:"recent_entries"`
+	} `json:"reflection"`
 	// Quiet holds the quiet-time jobs: work the ghost does on a calm day,
 	// triggered by NEW DATA rather than by a clock. All opt-in, because they
 	// read more of the machine than fault detection needs.
@@ -126,6 +131,9 @@ func Default() *Config {
 	// 768 not 256. ghostbench measured models whose answers were truncated at
 	// 256 and scored as wrong -- see models/FINDINGS.md section 5.
 	c.Model.MaxTokens = 768
+	c.Reflection.Enabled = true
+	c.Reflection.PromptTokens = 6000
+	c.Reflection.RecentEntries = 10
 	c.Model.Temp = 0.0
 	c.Model.TimeoutS = 180
 	c.Schedule.EveryHours = 6
@@ -185,6 +193,9 @@ func (c *Config) validate() error {
 	// Constraint #3 of AGENTS.md, checked rather than trusted. A model endpoint
 	// on a non-loopback host would mean prompts (which contain machine details)
 	// crossing a network the operator may not control.
+	if c.Reflection.Enabled && (c.Reflection.PromptTokens <= 0 || c.Reflection.RecentEntries < 0 || c.Model.MaxTokens <= 0) {
+		return fmt.Errorf("config: invalid reflection budget, recall window or output reserve")
+	}
 	u := c.Model.BaseURL
 	if !strings.HasPrefix(u, "http://127.0.0.1") && !strings.HasPrefix(u, "http://localhost") {
 		return fmt.Errorf("config: model base_url must be loopback, got %q", u)
