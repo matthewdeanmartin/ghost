@@ -1,3 +1,4 @@
+import { READ_ONLY } from '../api/read-only';
 import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
@@ -14,6 +15,7 @@ import { DEFAULT_THEME, Theme, THEMES, themeFrom } from './themes';
   templateUrl: './frame.html',
 })
 export class Frame {
+  protected readOnly = inject(READ_ONLY);
   shell = input<Shell>();
   theme = model<Theme>(DEFAULT_THEME);
   protected themes = THEMES;

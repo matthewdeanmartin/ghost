@@ -34,6 +34,13 @@
             }
           },
           "configurations": {
+            "demo": {
+              "fileReplacements": [
+                { "replace": "src/app/runtime.ts", "with": "src/app/demo/runtime.ts" }
+              ],
+              "baseHref": "/ghost/",
+              "outputPath": { "base": "dist/pages", "browser": "" }
+            },
             "production": {
               "budgets": [
                 {

@@ -1,0 +1,41 @@
+# Installation
+
+Ghost runs under your Windows account. The reference machine is a Windows 11 Lenovo with a GeForce GTX 1050 Ti Max-Q, 4 GB of dedicated VRAM, and a Vulkan-capable driver. The model launch settings were measured on that card.
+
+## Build the application
+
+Install Git for Windows (including Git Bash), GNU Make, Go 1.22 or newer, Node.js 26, and npm 12. From Git Bash, build the UI first so the executable embeds it. The `ui` target installs JavaScript dependencies from the committed lockfile.
+
+```bash
+git clone https://github.com/matthewdeanmartin/ghost.git
+cd ghost
+make ui
+(cd src && go build -o ../ghost.exe ./cmd/ghost)
+./ghost.exe help
+```
+
+Keep the executable in the checkout alongside `config.json`, `spec/`, and `BUDDHA_NATURE.template.md`. On an existing installation, `make build` also cycles the scheduled admin sites to release the Windows executable.
+
+## Configure the model and the owner
+
+1. Download the Windows x64 Vulkan build of llama.cpp and extract the executable with its accompanying DLLs. For the default model, download `granite-4.1-3b-Q3_K_S.gguf`. [llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases) · [Granite GGUF files](https://huggingface.co/bartowski/ibm-granite_granite-4.1-3b-GGUF/tree/main)
+2. Open [start-model.sh](../start-model.sh). Set `S` to your `llama-server.exe` and the Granite branch’s `M` to your GGUF, using Git Bash paths. Run your server executable with `--list-devices` and set `DEVICE` to the NVIDIA entry. The launcher checks that selection before starting. The measured Granite profile uses 5,120 context tokens and an 8-bit KV cache.
+3. Copy [config.local.example.json](../config.local.example.json) to `config.local.json`. Set `owner` to the address you want to use for local mail. Remove the example `state_dir` field to use the default `%USERPROFILE%\.ghost`, or replace it with your own absolute path. Review the machine-specific drive settings in [config.json](../config.json).
+4. From the repo root, run `./start-model.sh` in its own Git Bash terminal. In a second terminal, run `curl -fsS http://127.0.0.1:18800/health`. A ready server returns an `ok` status. Startup diagnostics are in the state directory under `run/llama-server.log`.
+
+## See a first wake-up
+
+With the laptop on mains power, run these from the repo root in the second terminal.
+
+```bash
+./ghost.exe run --once
+./ghost.exe serve --canary --http
+```
+
+Open **http://127.0.0.1:8788/** in a browser under the same Windows account. Start at Today, open a run under Workflows, then follow a waking to read its conversation. The canary seeds its own charter from the template and writes to a separate state directory (by default `%USERPROFILE%\.ghost-canary`). Ctrl-C stops the foreground site.
+
+## Set up the resident Ghost
+
+For the production instance, put a personalized copy of [the charter template](../BUDDHA_NATURE.template.md) at `buddha_nature.md` in the production state directory and fill in its placeholders. From the repo root, use `./ghost.exe schedule install` to register the wake-up, sites, and model launcher for your Windows account. Use `./ghost.exe schedule status` to inspect them and `./ghost.exe doctor` to check the installation. The production HTTP site uses port 8787. Run `./ghost.exe tls` for the local HTTPS setup.
+
+Downloads tidying, private backups, and photo curation have separate setup. For Pictures, the import needs a running local Immich instance and an API key. The weekly caption job also needs the vision weights and matching projector. [Pictures setup and undo](../spec/sprints/PI2-S8-photo-curation.md#running-the-jobs)

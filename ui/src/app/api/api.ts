@@ -12,7 +12,7 @@ import {
   HistorySeries, WRITE_HEADER, WriteResult,
 } from './types';
 
-const v1 = '/api/v1';
+export const v1 = '/api/v1';
 
 // Reads are signals-based resources. Call these in an injection context
 // (a component field initialiser). Parameterised reads take a signal-ish

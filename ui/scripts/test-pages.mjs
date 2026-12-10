@@ -1,0 +1,125 @@
+// Smoke-test the published artifact using a plain subdirectory server with no SPA fallback.
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright-core';
+import { MODULES, titleOf } from '../src/app/modules.ts';
+
+const root = new URL('../dist/pages/', import.meta.url);
+const server = createServer(async (req, res) => {
+  const path = new URL(req.url, 'http://localhost').pathname;
+  if (!path.startsWith('/ghost/')) {
+    res.writeHead(404).end();
+    return;
+  }
+  const relative = path.slice(7) + (path.endsWith('/') ? 'index.html' : '');
+  try {
+    const data = await readFile(new URL(relative, root));
+    const types = {
+      js: 'text/javascript',
+      css: 'text/css',
+      html: 'text/html',
+      svg: 'image/svg+xml',
+      ico: 'image/x-icon',
+    };
+    res
+      .writeHead(200, { 'Content-Type': types[relative.split('.').pop()] ?? 'application/octet-stream' })
+      .end(data);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+let base = process.env.PAGES_TEST_URL;
+if (!base) {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  base = 'http://127.0.0.1:' + server.address().port + '/ghost/';
+}
+let browser;
+try {
+  browser = await chromium.launch({
+    channel: process.env.BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),
+  });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('response', (r) => {
+    if (r.status() >= 400) errors.push(r.status() + ' ' + r.url());
+  });
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    if (
+      request.method() === 'GET' &&
+      request.url().startsWith(base) &&
+      !new URL(request.url()).pathname.includes('/api/')
+    ) {
+      await route.continue();
+    } else {
+      errors.push(request.method() + ' ' + request.url());
+      await route.abort();
+    }
+  });
+  const goto = async (path) => {
+    await page.goto(base + '#/' + path);
+    await page.locator('main h1').first().waitFor();
+    assert.equal(await page.locator('main .err').count(), 0, path);
+  };
+  for (const module of MODULES) {
+    for (const view of module.pages.length ? module.pages : [{ path: module.path }]) {
+      await goto(view.path);
+      await page.waitForFunction((title) => document.title === title, titleOf(module, view.label));
+      assert.equal(await page.locator('main .err').count(), 0, view.path);
+    }
+  }
+  await goto('');
+  await page.getByText('Demo · simulated data').waitFor();
+  await page.getByRole('combobox').selectOption('mainframe');
+  await page.reload();
+  assert.equal(await page.getByRole('combobox').inputValue(), 'mainframe');
+  await page.locator('.news').getByRole('link', { name: 'docker_cpu' }).click();
+  await page.locator('h1').filter({ hasText: 'docker_cpu' }).waitFor();
+  await page.locator('g-by a').first().click();
+  await page.getByText('what the bot was told', { exact: true }).waitFor();
+  await page.reload();
+  await page.getByText('the whole prompt, raw', { exact: true }).click();
+  await page.locator('details.raw[open] .rawbox pre').first().waitFor();
+  await goto('work/runs/wakeup-29');
+  await page.locator('.mapwrap a[href="#/ghost/mail"]').click();
+  await page.getByText('The import is in. One worker is still busy.', { exact: true }).waitFor();
+  await page.goBack();
+  await page.locator('.mapwrap svg').waitFor();
+  for (const [path, label] of [
+    ['work/approvals', 'approve'],
+    ['observe/findings', 'worth it'],
+    ['work/suggestions', 'Not interested'],
+  ]) {
+    await goto(path);
+    const button = page.getByRole('button', { name: label, exact: true }).first();
+    await button.waitFor();
+    assert(await button.isDisabled());
+    const original = await page.locator('main').innerText();
+    await button.evaluate((el) => el.click());
+    await page.reload();
+    await button.waitFor();
+    assert.equal(await page.locator('main').innerText(), original);
+  }
+  await goto('work/approvals?state=all');
+  await page.getByText('Started the Immich stack.', { exact: false }).first().waitFor();
+  for (const name of ['approve', 'reject', 'defer', 'undecide']) {
+    assert(await page.getByRole('button', { name, exact: true }).first().isDisabled(), name);
+  }
+  await goto('findings');
+  await page.waitForURL('**/#/observe/findings');
+  await goto('observe/findings?severity=critical');
+  await page.getByText('No findings yet.').waitFor();
+  for (const path of ['bench/', 'frontier.html', 'report.html']) {
+    const response = await page.goto(base + path);
+    assert.equal(response.status(), 200);
+  }
+  assert.deepEqual(errors, []);
+  console.log(
+    'Shared routes, letter tour, refresh, filters, disabled decisions and benchmark URLs passed at ' + base,
+  );
+} finally {
+  await browser?.close();
+  if (server.listening) server.close();
+}
