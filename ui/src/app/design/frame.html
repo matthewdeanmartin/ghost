@@ -1,0 +1,82 @@
+<a class="skip" href="#page-content" (click)="$event.preventDefault(); content.focus()">Skip to content</a>
+<aside class="navigation" [class.open]="menuOpen()" [class.compact]="compact()">
+  <div class="brand-row">
+    <a class="wordmark" routerLink="/" aria-label="Ghost overview"><g-icon name="ghost" />ghost</a>
+    @if (theme() === 'postbox') {
+      <button class="drawer-toggle" type="button" [attr.aria-expanded]="!compact()"
+        [attr.aria-label]="compact() ? 'Expand navigation' : 'Compact navigation'"
+        (click)="compact.set(!compact())"><g-icon name="menu" /></button>
+    }
+    <button type="button" class="menu-toggle" aria-controls="destinations" [attr.aria-expanded]="menuOpen()"
+      (click)="menuOpen.set(!menuOpen())"><g-icon name="menu" /> Menu</button>
+  </div>
+  <div class="destinations" id="destinations">
+    <nav class="primary" aria-label="Modules" (keydown)="jumpModule($event)">
+      @for (m of modules; track m.path; let i = $index) {
+        <div class="nav-group" [class.current]="m === current()">
+          <a class="module-link" [title]="theme() === 'mainframe' ? m.label + ' (key ' + (i + 1) + ')' : m.label"
+             [attr.aria-keyshortcuts]="theme() === 'mainframe' && i < 9 ? i + 1 : null"
+             [attr.aria-label]="m.label" [routerLink]="'/' + m.path" [class.on]="m === current()"
+             [attr.aria-current]="m === current() ? (m.pages.length ? 'location' : 'page') : null"
+             (click)="closeMenu(content)">
+            @if (theme() === 'mainframe') {<span class="address" aria-hidden="true">{{ (i + 1).toString().padStart(2, '0') }}</span>}
+            <g-icon [name]="m.path" /><span class="nav-label">{{ m.label }}</span>
+            @if (theme() === 'metro') {<span class="station-name" lang="zh-Hant">{{ stationNames[m.path] }}</span>}
+          </a>
+          @if ((theme() === 'explorer' || theme() === 'workspace') && m.pages.length) {
+            <button type="button" class="branch" [attr.aria-expanded]="expanded(m)"
+              [attr.aria-label]="(expanded(m) ? 'Collapse ' : 'Expand ') + m.label"
+              (click)="toggleFolder(m)"><g-icon name="chevron" /></button>
+          }
+          @if (expanded(m) && m.pages.length) {
+            <div class="children" role="group" [attr.aria-label]="m.label + ' pages'">
+              @for (p of m.pages; track p.path) {
+                <a [routerLink]="'/' + p.path" routerLinkActive="on" ariaCurrentWhenActive="location"
+                   (click)="closeMenu(content)">{{ p.label }}</a>
+              }
+            </div>
+          }
+        </div>
+      }
+    </nav>
+  </div>
+</aside>
+<div class="work-area">
+  <header class="toolbar">
+    <div class="location"><g-icon [name]="current().path" />{{ current().label }}
+      @if (page(); as p) {<g-icon name="chevron" /><b>{{ p.label }}</b>}
+    </div>
+    <label class="appearance"><span>Theme</span>
+      <select #choice (change)="select(choice.value)">
+        @for (t of themes; track t.id) {<option [value]="t.id" [selected]="t.id === theme()">{{ t.name }}</option>}
+      </select>
+    </label>
+  </header>
+  @if (shell(); as s) {
+    @if (s.canary) {
+      <div class="canary">CANARY: a test avatar. Its record, diary and mail are disposable and
+        never reach production. No promises about stability.
+        @if (s.otherUrl) {The production ghost is at <a [href]="s.otherUrl">{{ s.otherUrl }}</a>.}</div>
+    }
+    <details class="shell">
+      <summary><i class="status-light" [class.down]="!s.up"></i> In the shell
+        @if (s.up) {<b>{{ s.loaded }}</b>} @else {<b class="bad">model server not answering</b>}
+        @if (s.mismatch) {<span class="bad">model mismatch</span>}
+        @if (!s.voiceOk) {<span class="bad">unknown voice</span>}
+        @if (s.lastRunModel && (s.lastRunModel !== s.loaded || s.lastRunVoice !== s.voice)) {
+          <span class="bad">last run used {{ s.lastRunModel }} / {{ s.lastRunVoice }}</span>
+        }
+        <span class="disclosure" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="shell-info">
+        @if (s.ctx) {<span>context <b>{{ s.ctx }}</b></span>}
+        @if (s.mismatch) {<span class="bad">config expects {{ s.configured }}: findings are labelled with what is actually loaded</span>}
+        <span>voice <b>{{ s.voice }}</b>@if (!s.voiceOk) { <span class="bad">(unknown: runs will refuse to start)</span>}</span>
+        <span>temperature by attempt <b>{{ s.ladder }}</b></span>
+        <span>max out <b>{{ s.maxTokens }} tok</b></span>
+        <span>reflection <b>{{ s.reflection ? 'on' : 'off' }}</b></span>
+      </div>
+    </details>
+  }
+  <main #content id="page-content" tabindex="-1"><ng-content /></main>
+</div>

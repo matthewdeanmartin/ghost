@@ -123,3 +123,46 @@ never edited; a change is a new voice.
   re-run them.
 - Database columns added after a table shipped go in `store/migrate.go`, not
   only in `schema.sql`.
+
+## The admin site: themes
+
+The site has a design system with six themes (`ui/src/app/design/`):
+Workspace (the default), Postbox, Timeline, Taipei Metro, Big Blue (dark)
+and Explorer. A page that looks right in one theme can be unreadable in
+another. These rules keep every page working in all six:
+
+- **Colour comes only from tokens.** Use the roles in `design/tokens.css`:
+  `--ink`, `--dim`, `--surface`, `--panel`, `--line` and `--accent`; the
+  status colours `--good`, `--warn`, `--danger` and `--info`, with their
+  `-bg` and `-edge` variants; and `--model` and `--tools`. **No hex, rgb()
+  or hsl() outside `ui/src/app/design/`.** That covers inline SVG
+  `fill`/`stroke` and `style=""` attributes. `make ui-colours` enforces it
+  and is part of `make check`. Spec files may use literal colours as test
+  data.
+- **Go-drawn markup carries classes, not colours.** The run map
+  (`convmap.go`) marks its nodes and edges with classes, and
+  `ui/src/styles.css` colours them from tokens. `TestRunMap` fails on a
+  `fill="#…"` or `stroke="#…"`.
+- **A new colour is a new token.** Add it to `tokens.css` with a default
+  that works on light surfaces. Then check it against Big Blue's dark
+  surface, and override it in `appearances.css` if it fails. Text needs
+  4.5:1 against the surface it sits on.
+- **Status is never colour alone.** A severity or state carries its word
+  (`warning`, `waiting for you`) as well as its colour. Some themes recolour
+  status, and Taipei Metro inverts it.
+- **Layout per theme lives in `appearances.css`, keyed by `[data-theme=…]`.**
+  Pages don't branch on the theme. The one exception is the frame
+  (`design/frame.html`), which owns navigation.
+- **Pages are registered, not hand-linked.** Add a page to `modules.ts`
+  and its component to `app.routes.ts`. Every theme's navigation reads that
+  registry; a link written into one theme's nav misses the other five.
+- **The canary banner shows in every theme.** A theme may restyle
+  `.canary` through `--canary-bg` and `--canary-ink`, but never hide it.
+- **Look at it in more than one theme.** Before calling a page done, see it
+  in Workspace and Big Blue at least, either with the Theme selector in the
+  site's header or in Storybook (`npm run storybook` in `ui/`, which serves
+  on 127.0.0.1 only, telemetry off). New shared components get a story in
+  `ui/stories/`.
+- **Storybook is a dev dependency**, recorded in `ui/package.json`
+  `allowScripts` like every other dependency. It is never built into
+  `ghost.exe`.

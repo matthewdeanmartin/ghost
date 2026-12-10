@@ -43,7 +43,7 @@ build: ui site-stop
 	schtasks /Run /TN $(SITE)
 	-schtasks /Run /TN $(CANARY_SITE)
 
-check: fmt vet test types-check ui-test
+check: fmt vet test types-check ui-colours ui-test
 
 # ---- the Angular UI (S16). Built into src/internal/web/webui/dist, which
 # ghost.exe embeds. node_modules is installed from the lock file only.
@@ -54,6 +54,14 @@ ui-deps:
 
 ui: types-check ui-deps
 	cd ui && npx ng build
+
+# THEMES. A colour is a token from ui/src/app/design/tokens.css, overridden per
+# theme in appearances.css; nowhere else may write one, or a theme breaks
+# (CONTRIBUTING.md, "Themes"). Spec files may use literal colours as data.
+ui-colours:
+	@out=$$(grep -rnE '#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?\b|rgba?\(|hsla?\(' ui/src --include=*.ts --include=*.html --include=*.css \
+	  | grep -v 'ui/src/app/design/' | grep -v '\.spec\.ts:' | grep -v 'ui/src/app/api/types.ts'); \
+	  if [ -n "$$out" ]; then echo "hard-coded colour outside ui/src/app/design (use a token):"; echo "$$out"; exit 1; fi
 
 ui-test: ui-deps
 	cd ui && npx ng test --watch=false

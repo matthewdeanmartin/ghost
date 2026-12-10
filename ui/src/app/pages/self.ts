@@ -38,7 +38,7 @@ export class SelfPage {
   @let d = r.value();
   <p class="note"><code>{{ d.path }}</code> · append-only, never trimmed.<br>
     Ghost writes for its next waking, including on quiet days. <b>Bold</b> words, with a
-    blue rule, are the ghost's own, written by the model named in the byline during
+    coloured rule, are the ghost's own, written by the model named in the byline during
     reflection. Plain grey words are a Go record, written by code when reflection was
     unavailable or disabled. A byline of just "Ghost" predates bylines.
     Read the context and reply in <a routerLink="/work/wakings">wakings</a>.</p>

@@ -1,21 +1,23 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { read } from './api/api';
-import { MODULES, moduleFor } from './modules';
+import { Frame } from './design/frame';
+import { savedTheme, saveTheme, Theme } from './design/themes';
 
-/** The frame of every page: the two-row nav, the canary banner, the shell strip. */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
-  templateUrl: './app.html',
+  imports: [RouterOutlet, Frame],
+  template: `<g-frame [shell]="shell.hasValue() ? shell.value() : undefined" [theme]="theme()" (themeChange)="choose($event)">
+    <router-outlet /></g-frame>`,
 })
 export class App {
-  protected modules = MODULES;
-  private url = signal('/');
-  /** The module the URL is under; its pages make the second row. */
-  protected current = computed(() => moduleFor(this.url()));
+  protected theme = signal(savedTheme());
+  protected choose(theme: Theme) {
+    this.theme.set(theme);
+    saveTheme(theme);
+  }
 
   /** Asked of the model server live (cached 10 s by Go), refreshed per page. */
   protected shell = read.shell();
@@ -23,9 +25,6 @@ export class App {
   constructor() {
     const router = inject(Router);
     router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe((e) => {
-        this.url.set((e as NavigationEnd).urlAfterRedirects);
-        this.shell.reload();
-      });
+      .subscribe(() => this.shell.reload());
   }
 }

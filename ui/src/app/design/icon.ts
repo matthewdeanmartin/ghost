@@ -1,0 +1,28 @@
+import { Component, computed, input } from '@angular/core';
+
+// A single outline family for navigation. Unknown module paths get a folder.
+const paths: Record<string, string> = {
+  '': 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  ghost: 'M4 20V10a8 8 0 0 1 16 0v10l-3-2-2.5 2-2.5-2-2.5 2L7 18z M9 10v1 M15 10v1',
+  work: 'M3 3h6v6H3z M15 15h6v6h-6z M6 9v7a2 2 0 0 0 2 2h7 M9 6h7a2 2 0 0 1 2 2v3',
+  observe: 'M2 12h5l3-8 4 16 3-8h5',
+  files: 'M3 6a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
+  docker: 'm12 2 9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10 M7 4.8l9 5',
+  harness: 'M3 3h18v7H3z M3 14h18v7H3z M6 6.5h2 M6 17.5h2',
+  menu: 'M3 6h18 M3 12h18 M3 18h18',
+  chevron: 'm9 5 7 7-7 7',
+  appearance: 'M4 4h16v16H4z M12 4v16 M16 8v1 M16 12v1 M16 16v1',
+  activity: 'M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2',
+  book: 'M4 4h13a2 2 0 0 1 2 2v15H6a2 2 0 0 1-2-2z M4 17h15 M8 8h7',
+};
+
+@Component({
+  selector: 'g-icon',
+  host: { 'aria-hidden': 'true' },
+  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+    stroke-linejoin="round" stroke-linecap="round"><path [attr.d]="path()" /></svg>`,
+})
+export class Icon {
+  name = input.required<string>();
+  protected path = computed(() => paths[this.name()] ?? paths['files']);
+}

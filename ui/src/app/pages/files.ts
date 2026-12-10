@@ -25,8 +25,8 @@ import { Spark } from '../shared/spark';
         <h2>{{ d.mount }} <span class="tag" [class]="statusClass(d)">{{ d.status }}</span></h2>
         <p class="free">{{ d.freeGb }} GB free of {{ d.totalGb }} GB</p>
         <svg class="bar" viewBox="0 0 720 18" width="100%" height="18" role="img" aria-label="space used">
-          <rect x="0" y="0" width="720" height="18" rx="4" fill="#fbfbfa" stroke="#ddd" />
-          <rect x="0" y="0" [attr.width]="usedW(d)" height="18" rx="4" fill="#3b6ea5" />
+          <rect x="0" y="0" width="720" height="18" rx="4" fill="var(--panel)" stroke="var(--line)" />
+          <rect x="0" y="0" [attr.width]="usedW(d)" height="18" rx="4" fill="var(--accent)" />
         </svg>
         <p class="rate">{{ rate(d) }}</p>
         <p class="day">Since yesterday: {{ signed(d.dayGb) }} GB</p>

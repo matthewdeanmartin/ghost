@@ -6,6 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { Shell } from './api/types';
 import { routes } from './app.routes';
+import { DEFAULT_THEME, THEMES } from './design/themes';
 
 @Component({ selector: 'g-stub', template: '' })
 class Stub {}
@@ -38,20 +39,42 @@ const labels = (el: HTMLElement, sel: string) =>
   [...el.querySelectorAll(sel)].map((a) => a.textContent?.trim());
 
 describe('App shell', () => {
+  afterEach(() => localStorage.removeItem('ghost.appearance'));
   it('shows what is in the shell, and the seven modules', async () => {
     const el = await render(shell);
     expect(el.querySelector('.shell')?.textContent).toContain('MiniCPM5-2B');
-    expect(labels(el, 'nav:not(.sub) a')).toEqual(
+    expect(labels(el, '.module-link .nav-label')).toEqual(
       ['overview', 'ghost', 'workflows', 'observability', 'files', 'docker', 'harness']);
-    expect(el.querySelector('nav.sub')).toBeNull();
+    expect(el.querySelector('.module-link[aria-current="page"]')?.getAttribute('href')).toBe('/');
     expect(el.querySelector('.canary')).toBeNull();
   });
 
   it('shows the module\'s pages under it, the current one marked', async () => {
     const el = await render(shell, '/work/runs');
-    expect(labels(el, 'nav.sub a')).toEqual(['approvals', 'suggestions', 'runs', 'wakings']);
-    expect(el.querySelector('nav.sub a.on')?.textContent?.trim()).toBe('runs');
-    expect(el.querySelector('nav:not(.sub) a.on')?.textContent?.trim()).toBe('workflows');
+    expect(labels(el, '.current .children a')).toEqual(['approvals', 'suggestions', 'runs', 'wakings']);
+    expect(el.querySelector('.children a.on')?.textContent?.trim()).toBe('runs');
+    expect(el.querySelector('.module-link.on')?.textContent?.trim()).toBe('workflows');
+  });
+
+  it('switches every appearance in place and preserves a deep route and its active parent', async () => {
+    localStorage.setItem('ghost.appearance', 'retired-theme');
+    const el = await render(shell, '/work/runs/sample-42');
+    const frame = el.querySelector('g-frame')!;
+    const choice = el.querySelector('select')!;
+    expect(frame.getAttribute('data-theme')).toBe(DEFAULT_THEME);
+    expect([...choice.options].map(option => option.value)).toEqual(THEMES.map(theme => theme.id));
+    // Start with a change. Selecting the already-active default emits no change.
+    for (const { id } of [THEMES[1], ...THEMES]) {
+      choice.value = id;
+      choice.dispatchEvent(new Event('change'));
+      TestBed.tick();
+      expect(frame.getAttribute('data-theme')).toBe(id);
+      expect(localStorage.getItem('ghost.appearance')).toBe(id);
+      expect(TestBed.inject(Router).url).toBe('/work/runs/sample-42');
+      expect(el.querySelector('.children [aria-current]')?.textContent?.trim()).toBe('runs');
+    }
+    TestBed.resetTestingModule();
+    expect((await render(shell)).querySelector('select')?.value).toBe('explorer');
   });
 
   it('says when the model server is down, and when this is the canary', async () => {

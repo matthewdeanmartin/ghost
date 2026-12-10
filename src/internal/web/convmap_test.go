@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -75,6 +76,11 @@ func TestRunMap(t *testing.T) {
 		if !strings.Contains(d.MapSvg, want) {
 			t.Errorf("run map lacks %q", want)
 		}
+	}
+	// Themes (the design system): the map is coloured by class from the
+	// theme's tokens, never by a colour Go wrote into it.
+	if c := regexp.MustCompile(`(fill|stroke|color)="#`).FindString(d.MapSvg); c != "" {
+		t.Errorf("run map hard-codes a colour (%s...): use a class styled in ui/src/styles.css", c)
 	}
 }
 

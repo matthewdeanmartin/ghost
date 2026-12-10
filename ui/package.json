@@ -6,7 +6,9 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "storybook": "storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry",
+    "build-storybook": "storybook build --disable-telemetry"
   },
   "private": true,
   "packageManager": "npm@12.0.1",
@@ -24,14 +26,17 @@
     "@angular/build": "22.3.0",
     "@angular/cli": "22.3.0",
     "@angular/compiler-cli": "22.3.2",
+    "@storybook/angular-vite": "11.0.4",
     "jsdom": "31.0.1",
     "prettier": "3.10.2",
+    "storybook": "11.0.4",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   },
   "allowScripts": {
     "@parcel/watcher": false,
     "esbuild": false,
+    "fsevents": false,
     "lmdb": false,
     "msgpackr-extract": false
   }

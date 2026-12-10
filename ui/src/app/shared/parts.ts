@@ -23,11 +23,11 @@ export class Raw {
 @Component({
   selector: 'g-legend',
   template: `<p class="legend">who wrote each box:
-    <i style="background:#e6eef7;border-color:#7d9cc4"></i>Go
-    <i style="background:#e4f2e3;border-color:#6aa463"></i>the model, accepted
-    <i style="background:#fbefdc;border-color:#c99a4b"></i>the model, refused
-    <i style="background:#f1f1ef;border-color:#9a9a95"></i>nothing returned
-    <i style="background:#fff;border-color:#1a1a18"></i>what came of it.
+    <i class="map-go"></i>Go
+    <i class="map-ok"></i>the model, accepted
+    <i class="map-bad"></i>the model, refused
+    <i class="map-void"></i>nothing returned
+    <i class="map-out"></i>what came of it.
     Labels are Go's; no model text is drawn here.</p>`,
 })
 export class Legend {}

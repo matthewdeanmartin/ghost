@@ -71,7 +71,7 @@ func flowSVG(title string, cols [][]mnode, edges []medge) template.HTML {
 	var b strings.Builder
 	fmt.Fprintf(&b, `<svg class="convmap" role="img" xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><title>%s</title>`,
 		width, height, width, height, esc(title))
-	b.WriteString(`<defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8a8a85"/></marker></defs>`)
+	b.WriteString(`<defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0,0 L8,4 L0,8 z"/></marker></defs>`)
 	for _, e := range edges {
 		a, ok1 := pos[e.from]
 		z, ok2 := pos[e.to]
@@ -81,7 +81,7 @@ func flowSVG(title string, cols [][]mnode, edges []medge) template.HTML {
 		x1, y1 := a.x+nodeW, a.y+a.h/2
 		x2, y2 := z.x-2, z.y+z.h/2
 		mx := (x1 + x2) / 2
-		fmt.Fprintf(&b, `<path d="M%d,%d C%d,%d %d,%d %d,%d" fill="none" stroke="#a9a8a2" stroke-width="1.3" marker-end="url(#arr)"/>`,
+		fmt.Fprintf(&b, `<path d="M%d,%d C%d,%d %d,%d %d,%d" class="edge" fill="none" stroke-width="1.3" marker-end="url(#arr)"/>`,
 			x1, y1, mx, y1, mx, y2, x2, y2)
 		if e.label != "" {
 			fmt.Fprintf(&b, `<text x="%d" y="%d" class="el" text-anchor="middle">%s</text>`, mx, (y1+y2)/2-4, esc(e.label))

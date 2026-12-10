@@ -28,8 +28,8 @@ import { ShortTimePipe } from '../shared/pipes';
     <p class="vram-text">{{ h.gpu.usedMb }} of {{ h.gpu.totalMb }} MB in use, {{ h.gpu.processes }} process(es)
       <span class="dim">· {{ h.gpu.gpu }} · read {{ h.gpu.takenAt | shortTime }}</span></p>
     <svg class="bar" viewBox="0 0 720 18" width="100%" height="18" role="img" aria-label="video memory in use">
-      <rect x="0" y="0" width="720" height="18" rx="4" fill="#fbfbfa" stroke="#ddd" />
-      <rect x="0" y="0" [attr.width]="vramW()" height="18" rx="4" fill="#3b6ea5" />
+      <rect x="0" y="0" width="720" height="18" rx="4" fill="var(--panel)" stroke="var(--line)" />
+      <rect x="0" y="0" [attr.width]="vramW()" height="18" rx="4" fill="var(--accent)" />
     </svg>
   } @else {<p class="empty">No GPU reading yet.</p>}
 

@@ -18,8 +18,8 @@ import { ShortTimePipe } from './pipes';
 @if (geo(); as g) {
   <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" width="100%" [attr.height]="H" role="img"
        [attr.aria-label]="label()">
-    <rect x="0" y="0" [attr.width]="W" [attr.height]="H" fill="#fbfbfa" />
-    <polyline fill="none" stroke="#3b6ea5" stroke-width="2" stroke-linejoin="round" [attr.points]="g.line" />
+    <rect x="0" y="0" [attr.width]="W" [attr.height]="H" fill="var(--panel)" />
+    <polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" [attr.points]="g.line" />
     @for (p of g.pts; track $index) {
       <circle class="hit" [attr.cx]="p.x" [attr.cy]="p.y" r="5"><title>{{ p.at | shortTime }}: {{ p.v.toFixed(1) }}{{ unit() }}</title></circle>
     }
