@@ -2,6 +2,7 @@ package reflect
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 )
 
@@ -87,10 +88,16 @@ const (
 	MaxCharterLine = 300
 )
 
+// reckonLabel is a label at the start of a line, plain or in Markdown.
+var reckonLabel = regexp.MustCompile(`(?im)^[#>*_ \t-]*(note|digest|charter)[*_ \t]*:[*_ \t]*`)
+
 // ParseReckoning reads "note:" (one or more lines) then "digest:" (the rest,
 // which may run over several lines: the digest is the ghost's to shape).
 func ParseReckoning(raw string) (Reckoning, error) {
 	var r Reckoning
+	// Markdown labels ("**note:**", "### Digest:") are made plain first (S24:
+	// Granite writes them bold), so the rest reads one spelling.
+	raw = reckonLabel.ReplaceAllString(raw, "$1: ")
 	// The charter line may come anywhere; it is taken out first, so it can
 	// never become part of the digest that follows it.
 	var kept []string

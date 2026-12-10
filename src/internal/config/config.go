@@ -173,8 +173,10 @@ func Default() *Config {
 	// 256 and scored as wrong -- see models/FINDINGS.md section 5.
 	c.Model.MaxTokens = 768
 	c.Reflection.Enabled = true
-	c.Reflection.PromptTokens = 6000
-	c.Reflection.RecentEntries = 10
+	// S24: a life of about 3,000 tokens (operator, 2026-12-09), plus today.
+	// Granite 4.1's 5120 context less 768 out would allow 4352.
+	c.Reflection.PromptTokens = 3500
+	c.Reflection.RecentEntries = 60
 	c.Model.Temp = 0.0
 	c.Model.TimeoutS = 180
 	c.Model.Voice = voice.Default

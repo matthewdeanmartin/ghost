@@ -82,9 +82,12 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 	if err != nil {
 		return answer, by, err
 	}
-	window := min(len(entries), g.Cfg.Reflection.RecentEntries)
+	window := recallWindow(entries, g.Cfg.Reflection.RecentEntries, time.Now().UTC())
 	past.Omitted = len(entries) - window
-	for _, entry := range entries[:window] {
+	// Oldest first (S24): a new entry is appended, so the prompt up to it is
+	// the previous waking's, and the server serves it from cache.
+	for i := window - 1; i >= 0; i-- {
+		entry := entries[i]
 		body := entry.Body
 		// The previous writer produced these entries before source labels existed.
 		if strings.HasPrefix(body, "Woke, read ") {
@@ -131,4 +134,35 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 		return answer.Validate(system+"\n"+prompt, facts.Lines)
 	})
 	return answer, by, err
+}
+
+// recallMin is how many of the newest entries are kept however old they
+// are, so a ghost waking after a long quiet still has its last words.
+const recallMin = 3
+
+// recallWindow is how many of the newest entries (entries are newest first)
+// the reflection is shown: those written since the start of last week, at
+// most `most`, and at least recallMin.
+//
+// ANCHORED TO THE WEEK, NOT A COUNT (S24). A window of the last N entries
+// slides by one every waking, which changes the first entry shown, which
+// breaks the cached prefix right after the digest. Anchored to Monday of last
+// week, the window only grows until the week turns; older days belong to the
+// weekly digest. The budget (reflection.prompt_tokens) still trims the
+// oldest when the window outgrows it.
+func recallWindow(entries []diary.Entry, most int, now time.Time) int {
+	n := min(len(entries), most)
+	since := weekStart(now).AddDate(0, 0, -7)
+	keep := 0
+	for keep < n && !entries[keep].At.Before(since) {
+		keep++
+	}
+	return max(keep, min(n, recallMin))
+}
+
+// weekStart is 00:00 UTC on the Monday of t's week.
+func weekStart(t time.Time) time.Time {
+	t = t.UTC()
+	back := (int(t.Weekday()) + 6) % 7
+	return time.Date(t.Year(), t.Month(), t.Day()-back, 0, 0, 0, 0, time.UTC)
 }

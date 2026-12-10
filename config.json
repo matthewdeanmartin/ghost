@@ -9,8 +9,8 @@
   },
   "reflection": {
     "enabled": true,
-    "prompt_tokens": 6000,
-    "recent_entries": 10
+    "prompt_tokens": 3500,
+    "recent_entries": 60
   },
   "schedule": {
     "every_hours": 6,

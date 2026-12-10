@@ -36,6 +36,7 @@ package reflect
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -87,7 +88,7 @@ type Past struct {
 	Omitted int      // entries outside the configured recall window
 	Self    string   // buddha_nature.md
 	Digest  string   // the ghost's compaction of its older past
-	Recent  []string // recent diary entries, newest first
+	Recent  []string // recent diary entries, OLDEST first (S24)
 	Ledger  []string // Go's deterministic record, newest first
 	// Notes are the open notes to self (S19), oldest first. Not memories:
 	// each was left to be read and then put away.
@@ -118,6 +119,11 @@ const SystemPrompt = `You are the ghost of this machine. Your diary carries acro
 // covers the self and the digest, which change weekly at most, and only the
 // tail is re-read each run. The operator's point about model switch costs
 // applies to prompt prefixes too.
+//
+// RECENT DAYS ARE OLDEST FIRST (S24). Newest first put each waking's new
+// entry directly after the digest, so everything after it was re-read every
+// time. Oldest first, a new entry is appended: the previous waking's prompt
+// up to the end of its diary is this waking's prefix, and comes from cache.
 func Prompt(p Past, f Facts) string {
 	var b strings.Builder
 
@@ -169,6 +175,11 @@ func Prompt(p Past, f Facts) string {
 	b.WriteString(HeadToday + "\n\n")
 	b.WriteString(f.Table())
 	b.WriteString("\nWhat do these observations mean to you today? Leave a note and a diary entry.\n")
+	// The limits, said where the answer is asked for (S24). MiniCPM kept
+	// under them unprompted; Granite 4.1 wrote 480-character notes and was
+	// refused on every attempt. Here, after today, the line costs nothing
+	// of the cached prefix.
+	fmt.Fprintf(&b, "Each is a few sentences on one line: the note under %d characters, the diary under %d.\n", MaxNote, MaxDiary)
 	// The two optional lines are offered here, where the answer is asked
 	// for, rather than in the system prompt: the reflection's system prompt
 	// is shared with every waking's cached prefix, and these lines are only
@@ -201,7 +212,7 @@ func Fit(p Past, f Facts, limit int, count func(string) (int, error)) (string, e
 		case len(p.Ledger) > 0:
 			p.Ledger = p.Ledger[:len(p.Ledger)-1]
 		case len(p.Recent) > 0:
-			p.Recent = p.Recent[:len(p.Recent)-1]
+			p.Recent = p.Recent[1:] // the oldest
 		case p.Digest != "":
 			p.Digest = ""
 		default:
@@ -314,26 +325,54 @@ type Done struct {
 // that still allows it to be prose.
 func Parse(out string) (Result, error) {
 	var r Result
+	// cur is a label that stood alone on its line ("**note:**", then the
+	// text below it): the next non-empty line is its text. Only an EMPTY
+	// field is continued, so a one-line answer followed by stray lines
+	// reads exactly as it did before S24.
+	var cur *string
 	for _, line := range strings.Split(out, "\n") {
 		t := strings.TrimSpace(line)
-		switch {
-		case strings.HasPrefix(strings.ToLower(t), "note:"):
-			r.Note = strings.TrimSpace(t[len("note:"):])
-		case strings.HasPrefix(strings.ToLower(t), "diary:"):
-			r.Diary = strings.TrimSpace(t[len("diary:"):])
-		case strings.HasPrefix(strings.ToLower(t), "to self:"):
-			r.ToSelf = strings.TrimSpace(t[len("to self:"):])
-		case strings.HasPrefix(strings.ToLower(t), "done:"):
-			if d, ok := parseDone(t[len("done:"):]); ok {
+		m := labelLine.FindStringSubmatch(t)
+		if m == nil {
+			if cur != nil && *cur == "" && t != "" {
+				*cur = strings.TrimSpace(strings.Trim(t, "*_"))
+				cur = nil
+			}
+			continue
+		}
+		label, text := strings.ToLower(m[1]), strings.TrimSpace(m[2])
+		cur = nil
+		switch label {
+		case "note":
+			r.Note, cur = text, &r.Note
+		case "diary":
+			r.Diary, cur = text, &r.Diary
+		case "to self":
+			r.ToSelf, cur = text, &r.ToSelf
+		case "done":
+			if d, ok := parseDone(text); ok {
 				r.Done = append(r.Done, d)
 			}
 		}
 	}
+	r.Diary = strings.TrimSpace(copiedHeader.ReplaceAllString(r.Diary, ""))
 	if r.Note == "" || r.Diary == "" {
 		return r, fmt.Errorf("reflection requires both note and diary lines")
 	}
 	return r, nil
 }
+
+// labelLine is a "note:", "diary:", "to self:" or "done:" line, plain or in
+// Markdown: "**note:**", "**Note**:", "### Diary:". S24: Granite 4.1 writes
+// its labels in bold, and every one of its reflections was refused until
+// this accepted them (canary, 2026-12-10).
+var labelLine = regexp.MustCompile(`(?i)^[#>*_\s-]*(note|diary|to self|done)[*_\s]*:[*_\s]*(.*)$`)
+
+// copiedHeader is a diary entry's own header, copied into the body: the
+// timestamp and byline the diary writer adds itself ("2026-12-10 01:45Z
+// Ghost (some-model, t=0.00):"). Granite copied it from the recent days, with
+// the wrong model's name in the byline. The writer adds the true one.
+var copiedHeader = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?Z?\s*[-–—]?\s*((Ghost\s*\([^)]*\))|Go record)?\s*:?\s*`)
 
 // parseDone reads " #3 C: recovered". A line without a number is ignored:
 // the note is optional, and a malformed one must not cost the diary.

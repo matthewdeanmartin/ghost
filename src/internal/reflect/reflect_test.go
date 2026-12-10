@@ -6,10 +6,10 @@ import (
 )
 
 func TestFitKeepsCharterAndToday(t *testing.T) {
-	p := Past{Self: "my charter", Recent: []string{"latest diary", strings.Repeat("old ", 100)}, Ledger: []string{"ledger"}}
+	p := Past{Self: "my charter", Recent: []string{strings.Repeat("old ", 100), "latest diary"}, Ledger: []string{"ledger"}}
 	facts := Facts{Lines: []string{"current observation"}}
 	count := func(s string) (int, error) { return len(strings.Fields(s)) + 50, nil }
-	prompt, err := Fit(p, facts, 135, count)
+	prompt, err := Fit(p, facts, 155, count)
 	if err != nil || !strings.Contains(prompt, p.Self) || !strings.Contains(prompt, "current observation") || !strings.Contains(prompt, "latest diary") || !strings.Contains(prompt, "outside this waking") || strings.Contains(prompt, "old old") {
 		t.Fatalf("fit: %v, %q", err, prompt)
 	}
@@ -62,5 +62,65 @@ func TestNotesToSelfInAndOut(t *testing.T) {
 	long := Result{Note: "n", Diary: "d", ToSelf: strings.Repeat("x", MaxToSelf+1)}
 	if long.Validate("", nil) == nil {
 		t.Error("an overlong note to self was accepted")
+	}
+}
+
+// S24: two wakings in a row share everything up to the end of the first's
+// diary, so the second reads only its new tail fresh. Newest first, the new
+// entry landed right after the digest and broke the prefix there.
+func TestNextWakingExtendsThePrefix(t *testing.T) {
+	one := Past{Self: "my charter", Digest: "what I know", Recent: []string{"monday", "tuesday"},
+		Ledger: []string{"run 2"}, Notes: []Note{{ID: 1, When: "2026-12-08", Body: "check C:"}}}
+	two := one
+	two.Recent = append(append([]string{}, one.Recent...), "wednesday")
+	two.Ledger = []string{"run 3", "run 2"}
+	a := Prompt(one, Facts{Lines: []string{"today one"}})
+	b := Prompt(two, Facts{Lines: []string{"today two"}})
+	diaryEnd := strings.Index(a, "- tuesday\n") + len("- tuesday\n")
+	if !strings.HasPrefix(b, a[:diaryEnd]) {
+		t.Fatalf("the second waking does not extend the first's prefix:\n%s\n----\n%s", a[:diaryEnd], b)
+	}
+}
+
+// S24: Granite 4.1 writes its labels in Markdown, sometimes alone on their
+// line, and copies the diary's own header into its entry. Each of these was
+// refused before; MiniCPM's plain one-liners must read as they always did.
+func TestParseReadsMarkdownLabels(t *testing.T) {
+	cases := []struct{ name, in, note, diary string }{
+		{"plain", "note: Disk is fine.\ndiary: A quiet night.", "Disk is fine.", "A quiet night."},
+		{"plain with stray lines after", "note: Disk is fine.\ndiary: A quiet night.\nThat is all.", "Disk is fine.", "A quiet night."},
+		{"bold, text below", "**note:**  \nDisk is fine.\n\n**diary:**  \nA quiet night.", "Disk is fine.", "A quiet night."},
+		{"bold, inline", "**Note**: Disk is fine.\n**Diary:** A quiet night.", "Disk is fine.", "A quiet night."},
+		{"heading", "### Note:\nDisk is fine.\n### Diary:\nA quiet night.", "Disk is fine.", "A quiet night."},
+		{"copied header", "note: Disk is fine.\ndiary: 2026-12-10 01:45Z Ghost (some-model, t=0.00): A quiet night.", "Disk is fine.", "A quiet night."},
+		{"copied header with a dash", "note: Disk is fine.\ndiary: 2026-12-09 16:08Z – Ghost (some-model, t=0.00): A quiet night.", "Disk is fine.", "A quiet night."},
+		{"copied stamp only", "note: Disk is fine.\ndiary: 2026-12-09 16:07:24Z A quiet night.", "Disk is fine.", "A quiet night."},
+	}
+	for _, c := range cases {
+		r, err := Parse(c.in)
+		if err != nil || r.Note != c.note || r.Diary != c.diary {
+			t.Errorf("%s: got note %q diary %q err %v", c.name, r.Note, r.Diary, err)
+		}
+	}
+	if _, err := Parse("**note:** fine\n**diary:**\n2026-12-10 01:45Z Ghost (m):"); err == nil {
+		t.Error("a diary that was only a copied header was accepted")
+	}
+}
+
+// S24: the reckoning reads Markdown labels too, without keeping the marks.
+func TestParseReckoningReadsMarkdownLabels(t *testing.T) {
+	for _, in := range []string{
+		"note: A steady week.\ndigest: C: fills in bursts.",
+		"**note:** A steady week.\n\n**digest:**\nC: fills in bursts.",
+		"**Note**: A steady week.\n### Digest:\nC: fills in bursts.",
+	} {
+		r, err := ParseReckoning(in)
+		if err != nil || r.Note != "A steady week." || r.Digest != "C: fills in bursts." {
+			t.Errorf("%q: got %+v, %v", in, r, err)
+		}
+	}
+	r, _ := ParseReckoning("**charter:** I keep short letters.\nnote: n\ndigest: d")
+	if r.Charter != "I keep short letters." {
+		t.Errorf("bold charter line: got %q", r.Charter)
 	}
 }
