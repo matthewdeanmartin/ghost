@@ -51,6 +51,13 @@ type Message struct {
 type Usage struct {
 	PromptTokens     int `json:"prompt_tokens"`
 	CompletionTokens int `json:"completion_tokens"`
+	// CachedTokens and FreshTokens are llama-server's own accounting
+	// (timings.cache_n, timings.prompt_n): prompt tokens served from the KV
+	// cache vs read fresh. S22: a long shared prefix is only affordable if
+	// it comes from cache, so every call records whether it did. Zero from a
+	// server that does not report timings.
+	CachedTokens int `json:"-"`
+	FreshTokens  int `json:"-"`
 }
 
 type Result struct {
@@ -111,7 +118,11 @@ type chatResp struct {
 		} `json:"message"`
 		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
-	Usage Usage `json:"usage"`
+	Usage   Usage `json:"usage"`
+	Timings struct {
+		CacheN  int `json:"cache_n"`
+		PromptN int `json:"prompt_n"`
+	} `json:"timings"`
 	Error *struct {
 		Message string `json:"message"`
 	} `json:"error"`
@@ -168,6 +179,7 @@ func (c *Client) Complete(ctx context.Context, msgs []Message, grammar string) (
 		Usage:     cr.Usage,
 		Elapsed:   time.Since(start),
 	}
+	res.Usage.CachedTokens, res.Usage.FreshTokens = cr.Timings.CacheN, cr.Timings.PromptN
 	// THE VOID CHECK. Order matters: this runs before any grading or parsing,
 	// so no downstream code can mistake emptiness for a bad answer.
 	if strings.TrimSpace(res.Content) == "" && res.Usage.CompletionTokens > 0 {

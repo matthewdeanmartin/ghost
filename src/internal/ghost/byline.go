@@ -133,6 +133,7 @@ func (g *Ghost) completeWaking(ctx context.Context, sensorName string, msgs []mo
 				Accepted: a.Accepted(), Reason: a.Reason(),
 				PromptTok: a.Usage.PromptTokens, OutTok: a.Usage.CompletionTokens,
 				GenTokS: a.TokS, Temp: a.Temp,
+				CacheTok: a.Usage.CachedTokens, FreshTok: a.Usage.FreshTokens,
 			}); uerr != nil {
 				g.logf("transcript: lost attempt %d for %s (%v)", a.N, sensorName, uerr)
 			}

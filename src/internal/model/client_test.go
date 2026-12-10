@@ -119,3 +119,15 @@ func TestRetryStopsOnTransportError(t *testing.T) {
 		t.Fatalf("validator ran %d times on an unreachable server", attempts)
 	}
 }
+
+// S22: llama-server's own cache accounting is read from its timings block.
+func TestCacheCountsAreRead(t *testing.T) {
+	c := serve(t, `{"choices":[{"message":{"content":"ok"}}],"usage":{"prompt_tokens":1100,"completion_tokens":1},"timings":{"cache_n":1000,"prompt_n":100}}`)
+	res, err := c.Complete(context.Background(), []Message{{Role: "user", Content: "hi"}}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Usage.CachedTokens != 1000 || res.Usage.FreshTokens != 100 {
+		t.Fatalf("got %+v", res.Usage)
+	}
+}

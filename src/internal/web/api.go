@@ -206,8 +206,12 @@ type Utterance struct {
 	PromptTok int     `json:"promptTok"`
 	OutTok    int     `json:"outTok"`
 	GenTokS   float64 `json:"genTokS"`
-	Raw       string  `json:"raw"`
-	RawHtml   string  `json:"rawHtml"`
+	// CacheTok and FreshTok (S22): prompt tokens the server served from its
+	// cache, and read fresh. Both zero when the server did not say.
+	CacheTok int    `json:"cacheTok"`
+	FreshTok int    `json:"freshTok"`
+	Raw      string `json:"raw"`
+	RawHtml  string `json:"rawHtml"`
 }
 
 // PromptPart is one part of what a bot was told: the system prompt, its
@@ -607,6 +611,7 @@ func (s *Server) v1Waking(r *http.Request) (any, error) {
 		}
 		d.Utterances = append(d.Utterances, Utterance{Attempt: u.Attempt, Temp: u.Temp, Accepted: u.Accepted,
 			Reason: u.Reason, Label: label, PromptTok: u.PromptTok, OutTok: u.OutTok, GenTokS: u.GenTokS,
+			CacheTok: u.CacheTok, FreshTok: u.FreshTok,
 			Raw: u.Raw, RawHtml: string(md.Pretty(u.Raw))})
 	}
 	d.Outcome = outcomeOf(w.Sensor, accepted, sev).lines

@@ -38,6 +38,10 @@ var added = []struct{ table, column, decl string }{
 	// and why). Approval is the operator's decision; this is the act.
 	{"proposal", "done_at", "TEXT"},
 	{"proposal", "done_note", "TEXT"},
+	// S22: what the server's prompt cache did for each attempt -- tokens
+	// served from cache, and tokens read fresh.
+	{"utterance", "cache_tok", "INTEGER"},
+	{"utterance", "fresh_tok", "INTEGER"},
 }
 
 func migrate(db *sql.DB) error {

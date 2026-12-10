@@ -44,6 +44,9 @@ type Utterance struct {
 	PromptTok int
 	OutTok    int
 	GenTokS   float64
+	// CacheTok and FreshTok are the server's prompt-cache accounting (S22):
+	// prompt tokens served from cache, and read fresh. Zero when unreported.
+	CacheTok, FreshTok int
 	// Temp is the sampling temperature of this attempt. The retry ladder
 	// climbs, so attempts in one waking are not sampled alike.
 	Temp   float64
@@ -84,10 +87,12 @@ func (s *Store) BeginWaking(ctx context.Context, w Waking) (int64, error) {
 func (s *Store) AddUtterance(ctx context.Context, u Utterance) error {
 	_, err := s.db.ExecContext(ctx, `
 	  INSERT INTO utterance(waking_id, attempt, raw_text, accepted, reject_reason,
-	                        prompt_tok, out_tok, gen_tok_s, said_at, temperature)
-	  VALUES(?,?,?,?,?,?,?,?,?,?)`,
+	                        prompt_tok, out_tok, gen_tok_s, said_at, temperature,
+	                        cache_tok, fresh_tok)
+	  VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
 		u.WakingID, u.Attempt, u.Raw, boolInt(u.Accepted), nullIfEmpty(u.Reason),
-		u.PromptTok, u.OutTok, u.GenTokS, time.Now().UTC().Format(timeFmt), u.Temp)
+		u.PromptTok, u.OutTok, u.GenTokS, time.Now().UTC().Format(timeFmt), u.Temp,
+		u.CacheTok, u.FreshTok)
 	return err
 }
 
@@ -154,7 +159,7 @@ func (s *Store) Waking(ctx context.Context, id int64) (Waking, []Utterance, erro
 	rows, err := s.db.QueryContext(ctx, `
 	  SELECT id, attempt, COALESCE(raw_text,''), accepted, COALESCE(reject_reason,''),
 	         COALESCE(prompt_tok,0), COALESCE(out_tok,0), COALESCE(gen_tok_s,0), said_at,
-	         COALESCE(temperature,0)
+	         COALESCE(temperature,0), COALESCE(cache_tok,0), COALESCE(fresh_tok,0)
 	    FROM utterance WHERE waking_id = ? ORDER BY attempt`, id)
 	if err != nil {
 		return w, nil, err
@@ -166,7 +171,7 @@ func (s *Store) Waking(ctx context.Context, id int64) (Waking, []Utterance, erro
 		var acc int
 		var said string
 		if err := rows.Scan(&u.ID, &u.Attempt, &u.Raw, &acc, &u.Reason,
-			&u.PromptTok, &u.OutTok, &u.GenTokS, &said, &u.Temp); err != nil {
+			&u.PromptTok, &u.OutTok, &u.GenTokS, &said, &u.Temp, &u.CacheTok, &u.FreshTok); err != nil {
 			return w, nil, err
 		}
 		u.WakingID = id

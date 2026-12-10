@@ -75,6 +75,15 @@ LOG="${GHOST_STATE:-$HOME/.ghost}/run/llama-server.log"
 # from, through /slots/0?action=save|restore. The flag only enables those
 # endpoints: nothing is saved until a client asks. --cache-reuse lets a
 # prompt reuse a matching chunk after an earlier part changed.
+#
+# --cache-ram CAPS THE HOST-MEMORY PROMPT CACHE (S22). The server keeps old
+# prompts' KV in system RAM so a later request can restore a matching
+# prefix; that is what lets the reflection's charter survive the
+# perception calls that run between two reflections in one slot. Its
+# default is 8 GiB, on a laptop whose commit limit has already been
+# exhausted once (2026-12-09). 1 GiB holds about two of Granite's full
+# 5120-token contexts at 8-bit (estimated ~87 KB a token), far more of
+# the ~1,500-token prompts the ghost actually sends.
 SLOTS="${GHOST_STATE:-$HOME/.ghost}/run/slots"
 mkdir -p "$SLOTS"
 mkdir -p "$(dirname "$LOG")"
@@ -85,7 +94,7 @@ echo "model $M, ctx $CTX ${KV[*]}"
 exec "$S" -m "$M" \
   --host 127.0.0.1 --port 18800 \
   --ctx-size "$CTX" "${KV[@]}" \
-  -np 1 --slot-save-path "$SLOTS" --cache-reuse 256 \
+  -np 1 --slot-save-path "$SLOTS" --cache-reuse 256 --cache-ram 1024 \
   --batch-size 512 --ubatch-size 128 \
   --device "$DEVICE" -ngl 99 \
   --jinja --chat-template-kwargs '{"enable_thinking":false}' \

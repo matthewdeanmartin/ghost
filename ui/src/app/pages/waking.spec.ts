@@ -18,9 +18,9 @@ const w: WakingDetail = {
     part('task', 'today', '<p>what happened today</p>'),
   ],
   utterances: [
-    { attempt: 1, temp: 0, accepted: false, reason: 'echo', label: 'refused: echo', promptTok: 1, outTok: 9, genTokS: 0,
+    { attempt: 1, temp: 0, accepted: false, reason: 'echo', label: 'refused: echo', promptTok: 1, outTok: 9, genTokS: 0, cacheTok: 0, freshTok: 0,
       raw: 'echo echo', rawHtml: '<p>echo echo</p>' },
-    { attempt: 2, temp: 0.35, accepted: true, reason: '', label: 'accepted', promptTok: 1, outTok: 2, genTokS: 0,
+    { attempt: 2, temp: 0.35, accepted: true, reason: '', label: 'accepted', promptTok: 1, outTok: 2, genTokS: 0, cacheTok: 900, freshTok: 40,
       raw: 'finding: hi <script>alert(1)</script>',
       rawHtml: '<table class="kv"><tr><td>hi</td></tr></table><img src=x onerror="alert(1)"><script>alert(1)</script>' },
   ],
@@ -39,6 +39,13 @@ describe('Waking page', () => {
       [...s.querySelectorAll('span')].map((x) => x.textContent?.trim()).join(' '));
     expect(said).toEqual(['attempt 1 refused: echo 9 tok', 'attempt 2 accepted 2 tok', "what came of it diary entry · in the ghost's words"]);
     expect(el.querySelector('.zombie')).toBeNull();
+  });
+
+  it('says what the prompt cache did, and only when the server said', async () => {
+    const { el } = await render(w);
+    const heads = [...el.querySelectorAll('.utt-h')].map((h) => h.textContent ?? '');
+    expect(heads[0]).not.toContain('from cache');
+    expect(heads[1]).toContain('900 from cache, 40 read fresh');
   });
 
   it('folds what repeats every waking, and the map opens it', async () => {

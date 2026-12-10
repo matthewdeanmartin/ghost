@@ -259,6 +259,8 @@ export interface Utterance {
   promptTok: number;
   outTok: number;
   genTokS: number;
+  cacheTok: number;
+  freshTok: number;
   raw: string;
   rawHtml: string;
 }

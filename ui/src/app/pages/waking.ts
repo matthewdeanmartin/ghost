@@ -101,7 +101,8 @@ const KIND: Record<string, string> = {
     <div class="utt" [id]="'att-' + u.attempt" [class.ok]="u.accepted" [class.bad]="!u.accepted">
       <div class="utt-h">attempt {{ u.attempt }} · t={{ u.temp.toFixed(2) }} · {{ u.label }}
         <span class="dim">· {{ u.promptTok }} tok in · {{ u.outTok }} tok out
-          @if (u.genTokS) { · {{ u.genTokS.toFixed(1) }} tok/s}</span></div>
+          @if (u.genTokS) { · {{ u.genTokS.toFixed(1) }} tok/s}
+          @if (u.cacheTok) { · {{ u.cacheTok }} from cache, {{ u.freshTok }} read fresh}</span></div>
       <div class="md" style="padding:6px 10px">
         @if (u.raw) {<g-raw [text]="u.raw" /><div [innerHTML]="u.rawHtml"></div>}
         @else {<span class="dim">(nothing returned)</span>}
