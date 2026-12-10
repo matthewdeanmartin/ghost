@@ -71,6 +71,7 @@ type Ghost struct {
 	// StartDocker starts Docker Desktop (S26). Nil means the real launcher;
 	// tests set it so nothing is started.
 	StartDocker func() error
+	ComposeUp   func(dir string) error
 }
 
 // IsSimulated reports whether this run is a replay.
@@ -238,6 +239,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	if !g.IsSimulated() {
 		// Approved runbook acts that need this run's readings (S26).
 		g.applyStartDocker(ctx, all)
+		g.applyRestartImmich(ctx, all)
 	}
 	var ruled []ruledReading
 	for _, t := range perceived {
@@ -274,6 +276,15 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		}
 		out.Findings++
 		out.Ruled++
+		if c.Response == "restart_immich" && !g.IsSimulated() {
+			proposed, err := g.proposeService(ctx, out.RunID, fid, "restart_immich", immichRationale)
+			if err != nil {
+				g.logf("immich: proposal not filed (%v)", err)
+			}
+			if proposed {
+				c.Says += ". I've asked to bring Immich back up: once you approve it on the admin site, the next wake-up does it"
+			}
+		}
 		if c.Response == startDockerAction && !g.IsSimulated() {
 			proposed, perr := g.proposeStartDocker(ctx, out.RunID, fid)
 			if perr != nil {

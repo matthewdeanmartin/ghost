@@ -108,6 +108,15 @@ func brief(f Facts, name string) string {
 		return fmt.Sprintf("%d Windows updates queued", p.Count)
 	case sensor.WingetPayload:
 		return fmt.Sprintf("%d programs have upgrades", p.Count)
+	case sensor.ImmichPayload:
+		if p.DockerDown {
+			return "docker not running"
+		}
+		answer := "not answering"
+		if p.Answering {
+			answer = "answering"
+		}
+		return fmt.Sprintf("%d of 3 up, %s", 3-len(p.Missing()), answer)
 	case sensor.DockerDiskPayload:
 		if p.DaemonDown {
 			return "docker not running"

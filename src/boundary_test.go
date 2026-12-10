@@ -78,6 +78,8 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 		// JUSTIFICATION (S26): starts Docker Desktop, on the operator's
 		// approval only. dockerDesktop is a const path literal and there are
 		// no arguments; nothing derives from model output or input.
+		// JUSTIFICATION (S27): brings Immich's compose stack up, on the operator's approval only. Every argument is a literal; the working folder comes from config and is checked to be inside lab_dir and to hold docker-compose.yml.
+		"internal/ghost/immich.go": {`exec.CommandContext(ctx, "docker", "compose", "up", "-d")`},
 		"internal/ghost/docker.go": {
 			`exec.Command(dockerDesktop)`,
 		},

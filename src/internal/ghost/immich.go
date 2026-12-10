@@ -1,0 +1,105 @@
+package ghost
+
+import (
+	"context"
+	"fmt"
+	"github.com/matthewdeanmartin/ghost/internal/runbook"
+	"github.com/matthewdeanmartin/ghost/internal/sensor"
+	"github.com/matthewdeanmartin/ghost/internal/store"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+const immichRationale = `Immich is down or unwell. Approved, Go runs "docker compose up -d" in its folder on the next wake-up, unless memory commit is then at 80% or more. Rejected, the ghost does not ask again for a week.`
+
+func (g *Ghost) applyRestartImmich(ctx context.Context, readings []sensor.Reading) {
+	todo, err := g.Store.ApprovedToDo(ctx, "restart_immich")
+	if err != nil {
+		g.logf("immich: %v", err)
+		return
+	}
+	started := false
+	for _, p := range todo {
+		note := "not needed: Immich was already up"
+		if !started {
+			note = g.restartImmich(ctx, p, readings)
+			started = note == "started: docker compose up -d"
+		}
+		if err := g.Store.MarkProposalDone(ctx, p.ID, note); err != nil {
+			g.logf("immich: proposal %d: %v", p.ID, err)
+		}
+	}
+}
+func (g *Ghost) restartImmich(ctx context.Context, p store.Proposal, readings []sensor.Reading) string {
+	if ok, why := runbook.MayGhostPerform("restart_immich"); !ok {
+		return "refused: " + why
+	}
+	if expired(p, time.Now()) {
+		return "refused: expired " + p.ExpiresAt
+	}
+	var stack *sensor.ImmichPayload
+	var memory *sensor.MemoryPayload
+	for _, r := range readings {
+		if !r.OK {
+			continue
+		}
+		switch v := r.Payload.(type) {
+		case sensor.ImmichPayload:
+			if r.Sensor == "immich" {
+				stack = &v
+			}
+		case sensor.MemoryPayload:
+			if r.Sensor == "memory" {
+				memory = &v
+			}
+		}
+	}
+	if stack == nil {
+		return "refused: Immich could not be read"
+	}
+	if stack.DockerDown {
+		return "refused: Docker isn't running"
+	}
+	if len(stack.Missing()) == 0 && stack.Answering && stack.Unhealthy() == "" {
+		return "not needed: Immich was already up"
+	}
+	if memory == nil {
+		return "refused: memory could not be read, so there is no knowing whether Immich fits"
+	}
+	if memory.CommitPct >= dockerMaxCommitPct {
+		return fmt.Sprintf("refused: memory commit is at %.0f%%, at or over 80%%", memory.CommitPct)
+	}
+	lab, err := filepath.EvalSymlinks(g.Cfg.LabDir)
+	dir, derr := filepath.EvalSymlinks(g.Cfg.Immich.Dir)
+	rel, rerr := filepath.Rel(lab, dir)
+	if !filepath.IsAbs(g.Cfg.LabDir) || !filepath.IsAbs(g.Cfg.Immich.Dir) || err != nil || derr != nil || rerr != nil || rel == "." || !filepath.IsLocal(rel) {
+		return "refused: the Immich folder is not inside lab_dir"
+	}
+	fi, err := os.Lstat(filepath.Join(dir, "docker-compose.yml"))
+	if err != nil || !fi.Mode().IsRegular() {
+		return "refused: no docker-compose.yml in the Immich folder"
+	}
+	if g.ComposeUp != nil {
+		err = g.ComposeUp(dir)
+	} else {
+		ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, "docker", "compose", "up", "-d")
+		cmd.Dir = dir
+		_, err = cmd.Output()
+		if exit, ok := err.(*exec.ExitError); ok {
+			msg := strings.TrimSpace(string(exit.Stderr))
+			if len(msg) > 300 {
+				msg = msg[:300]
+			}
+			err = fmt.Errorf("%w: %s", err, msg)
+		}
+	}
+	if err != nil {
+		return "refused: " + err.Error()
+	}
+	return "started: docker compose up -d"
+}

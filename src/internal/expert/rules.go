@@ -10,6 +10,61 @@ import (
 
 // Rules, in order. For each sensor the first that fires settles it.
 var Rules = []Rule{
+	immichRule("docker_down", "Docker is stopped.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
+		if p.DockerDown {
+			return Conclusion{Quiet: true, Because: []string{"immich: Docker not running"}}, true
+		}
+		return Conclusion{}, false
+	}),
+	immichRule("down", "All containers are stopped.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
+		up := false
+		for _, c := range p.Containers {
+			if c.Name != "immich_machine_learning" && c.State == "running" {
+				up = true
+			}
+		}
+		if !up {
+			return immichFinding("Immich isn't running: none of its containers are up", "none running"), true
+		}
+		return Conclusion{}, false
+	}),
+	immichRule("partial", "All three services must be running.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
+		if miss := p.Missing(); len(miss) > 0 {
+			names := strings.Join(miss, ", ")
+			return immichFinding("Immich is partly down: "+names+" not running", names+" not running"), true
+		}
+		return Conclusion{}, false
+	}),
+	immichRule("unhealthy", "A running container can be unhealthy.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
+		if name := p.Unhealthy(); name != "" {
+			return immichFinding("Immich's "+name+" reports itself unhealthy", name+" unhealthy"), true
+		}
+		return Conclusion{}, false
+	}),
+	immichRule("not_answering", "A running server must answer its ping.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
+		if !p.Answering {
+			return immichFinding("Immich's containers are up but its server isn't answering at "+p.URL, "server ping failed"), true
+		}
+		return Conclusion{}, false
+	}),
+	immichRule("exposed", "A wildcard port publishes the service on every address.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
+		for _, c := range p.Containers {
+			if c.Exposed && c.Name != "immich_machine_learning" {
+				return Conclusion{Severity: "warning", Response: "describe_only", Says: "Immich can be reached from other machines on this network: port 2283 is published on every address. To keep it on this laptop, change its ports line to '127.0.0.1:2283:2283'", Because: []string{"immich: " + c.Name + " port published on every address"}}, true
+			}
+		}
+		return Conclusion{}, false
+	}),
+	immichRule("outdated", "Compare the running version with the cached release.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
+		latest, _ := get[sensor.ImmichReleasePayload](f, "immich_release")
+		if latest.Latest != "" && p.Version != "" && latest.Latest != p.Version {
+			return Conclusion{Severity: "info", Response: "describe_only", Says: "Immich " + latest.Latest + " is out; this laptop runs " + p.Version, Because: []string{"immich: " + p.Version, "immich_release: " + latest.Latest}}, true
+		}
+		return Conclusion{}, false
+	}),
+	{ID: "immich_release.latest", Speaks: "immich_release", Knows: "The release is read by the version comparison.", Decide: func(Facts) (Conclusion, bool) {
+		return Conclusion{Quiet: true, Because: []string{"immich_release: used by immich.outdated"}}, true
+	}},
 	{ID: "disk.low", Speaks: "disk", Decide: diskLow,
 		Knows: "A low disk is a question of how fast it is filling and what can go, not of a percentage."},
 	{ID: "disk.filling", Speaks: "disk_growth", Decide: diskFilling,
@@ -32,6 +87,19 @@ var Rules = []Rule{
 		Knows: "Docker not running is a fact with a remedy the operator can approve: start Docker Desktop."},
 	{ID: "docker.disk_unknown", Speaks: "docker_disk", Decide: dockerDiskUnknown,
 		Knows: "With Docker stopped its disk use is unknown, and that is said once, with the stop."},
+}
+
+func immichRule(id, knows string, decide func(sensor.ImmichPayload, Facts) (Conclusion, bool)) Rule {
+	return Rule{ID: "immich." + id, Speaks: "immich", Knows: knows, Decide: func(f Facts) (Conclusion, bool) {
+		p, ok := get[sensor.ImmichPayload](f, "immich")
+		if !ok {
+			return Conclusion{}, false
+		}
+		return decide(p, f)
+	}}
+}
+func immichFinding(says, fact string) Conclusion {
+	return Conclusion{Severity: "warning", Response: "restart_immich", Says: says, Because: []string{"immich: " + fact}}
 }
 
 // ---- docker (S26)

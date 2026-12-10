@@ -237,3 +237,7 @@ its shape):
 Library size and growth (needs an API key, or a scan of the library, and
 scans on this machine are budgeted: see S17). Backups. Machine learning.
 Editing the operator's compose file. Updating Immich.
+
+## What was built
+
+Configuring an Immich folder enables container and loopback HTTP readings. Go checks the release at most daily, explains faults, and brings up the compose project on an approved wake-up after rechecking its location, state and memory. Synthetic containers, HTTP servers and a fake launcher exercise these paths. The unset-config canary is paired with the S28 scratch Downloads run.

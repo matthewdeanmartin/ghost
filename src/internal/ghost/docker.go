@@ -56,13 +56,17 @@ func launchDockerDesktop() error {
 // and not yet done, or was rejected in the last week. It reports whether it
 // filed one.
 func (g *Ghost) proposeStartDocker(ctx context.Context, runID string, findingID int64) (bool, error) {
-	ps, err := g.Store.Proposals(ctx, false, 500)
+	return g.proposeService(ctx, runID, findingID, startDockerAction, "Docker isn't running. Approved, Go starts Docker Desktop on the next wake-up, "+
+		fmt.Sprintf("unless memory commit is then at %.0f%% or more. ", dockerMaxCommitPct)+"Quit it from the tray to undo. Rejected, the ghost takes Docker being stopped as meant and does not ask again for a week.")
+}
+func (g *Ghost) proposeService(ctx context.Context, runID string, findingID int64, action, rationale string) (bool, error) {
+	ps, err := g.Store.ServiceProposals(ctx, action)
 	if err != nil {
 		return false, err
 	}
 	now := time.Now()
 	for _, p := range ps {
-		if p.Action != startDockerAction {
+		if p.Action != action {
 			continue
 		}
 		switch p.Decision {
@@ -81,11 +85,7 @@ func (g *Ghost) proposeStartDocker(ctx context.Context, runID string, findingID 
 		}
 	}
 	_, err = g.Store.InsertProposal(ctx, store.Proposal{
-		RunID: runID, FindingID: findingID, Kind: "ghost_action", Action: startDockerAction, Params: "{}",
-		Rationale: "Docker isn't running. Approved, Go starts Docker Desktop on the next wake-up, " +
-			fmt.Sprintf("unless memory commit is then at %.0f%% or more. ", dockerMaxCommitPct) +
-			"Quit it from the tray to undo. Rejected, the ghost takes Docker being stopped as meant " +
-			"and does not ask again for a week.",
+		RunID: runID, FindingID: findingID, Kind: "ghost_action", Action: action, Params: "{}", Rationale: rationale,
 		ExpiresAt: now.UTC().Add(dockerProposalLife).Format(time.RFC3339),
 	})
 	return err == nil, err

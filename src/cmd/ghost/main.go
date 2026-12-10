@@ -403,6 +403,7 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 		TopN:         cfg.Quiet.Browser.TopN,
 	})
 	s := sensor.Settings{
+		ImmichDir: cfg.Immich.Dir, ImmichURL: cfg.Immich.URL, CheckImmichReleases: cfg.Immich.CheckReleases, RunDir: cfg.RunDir(),
 		IgnoreVolumes:   cfg.Known.IgnoreVolumes,
 		DiskWarnFreePct: cfg.Thresholds.DiskWarnFreePct,
 		DiskCritFreePct: cfg.Thresholds.DiskCriticalFreePct,

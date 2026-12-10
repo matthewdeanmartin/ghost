@@ -93,6 +93,15 @@ func (s *Store) Proposals(ctx context.Context, pendingOnly bool, limit int) ([]P
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
+	return s.proposals(ctx, pendingOnly, limit, "")
+}
+
+// ServiceProposals includes older approvals even when other actions filled the UI page.
+func (s *Store) ServiceProposals(ctx context.Context, action string) ([]Proposal, error) {
+	return s.proposals(ctx, false, -1, action)
+}
+
+func (s *Store) proposals(ctx context.Context, pendingOnly bool, limit int, action string) ([]Proposal, error) {
 	rows, err := s.db.QueryContext(ctx, `
 	  SELECT p.id, p.run_id, COALESCE(p.finding_id,0), p.kind, p.action, p.params,
 	         p.rationale, p.created_at, COALESCE(p.expires_at,''),
@@ -105,8 +114,9 @@ func (s *Store) Proposals(ctx context.Context, pendingOnly bool, limit int) ([]P
 	          SELECT id FROM approval WHERE proposal_id = p.id
 	           ORDER BY decided_at DESC, id DESC LIMIT 1)
 	   WHERE (? = 0 OR a.decision IS NULL OR a.decision = 'deferred')
-	   ORDER BY p.id DESC
-	   LIMIT ?`, boolInt(pendingOnly), limit)
+	   AND (? = '' OR p.action = ?)
+ ORDER BY p.id DESC
+ LIMIT ?`, boolInt(pendingOnly), action, action, limit)
 	if err != nil {
 		return nil, err
 	}

@@ -160,7 +160,9 @@ func Live() Source { return liveSource{} }
 // configuration cannot be tested in isolation, and S4's fixtures depend on
 // constructing them freely. Settings are pushed in, never pulled.
 type Settings struct {
-	IgnoreVolumes map[string]string
+	ImmichDir, ImmichURL, RunDir string
+	CheckImmichReleases          bool
+	IgnoreVolumes                map[string]string
 	// LabDir is where the docker-compose stacks live. An operator trace (it
 	// contains a username), so it arrives from gitignored config.
 	LabDir          string
@@ -194,6 +196,14 @@ func Configure(st Settings) {
 		d.Home = st.Home
 		d.Last = st.DiskUsageLast
 		reg["disk_usage"] = d
+	}
+	delete(reg, "immich")
+	delete(reg, "immich_release")
+	if st.ImmichDir != "" {
+		reg["immich"] = Immich{URL: st.ImmichURL}
+		if st.CheckImmichReleases {
+			reg["immich_release"] = ImmichRelease{RunDir: st.RunDir}
+		}
 	}
 	if st.LabDir != "" {
 		reg["lab_drift"] = LabDrift{LabDir: st.LabDir}

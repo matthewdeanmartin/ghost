@@ -81,7 +81,7 @@ code. The open-ended sprints stay with Claude.
 
 | Sprint | What | Who | State |
 |---|---|---|---|
-| S27 | **Managing Immich**, the first lab container: up, healthy, answering, exposed to the network, out of date; restart on approval | Astra | [spec](sprints/S27-immich.md) |
+| S27 | **Managing Immich**, the first lab container: up, healthy, answering, exposed to the network, out of date; restart on approval | Astra | built ([spec](sprints/S27-immich.md)) |
 | S28 | **Tidying Downloads**: the ghost moves files itself, inside Downloads only, never overwriting, at most 3 folders deep, with an undo log | Astra | [spec](sprints/S28-tidy-downloads.md) |
 | S29 | **Voice variety**: many forms of the reflection prompt, so the diary is not the same entry every day | Claude | [brief](sprints/S29-voice-variety.md) |
 | S30 | **ROADMAP reconciled** with PROGRAM.md: what is done ticked, what is superseded marked | Astra | [spec](sprints/S30-roadmap-reconcile.md) |

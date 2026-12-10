@@ -13,6 +13,14 @@ import "encoding/json"
 // the truth.
 func revivePayload(name string, raw []byte, s Sensor) (Reading, error) {
 	switch s.(type) {
+	case Immich:
+		var p ImmichPayload
+		err := json.Unmarshal(raw, &p)
+		return ok(name, p, "info", false), err
+	case ImmichRelease:
+		var p ImmichReleasePayload
+		err := json.Unmarshal(raw, &p)
+		return ok(name, p, "info", false), err
 	case Disk:
 		var p DiskPayload
 		if err := json.Unmarshal(raw, &p); err != nil {

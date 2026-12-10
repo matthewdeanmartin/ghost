@@ -10,6 +10,8 @@ package config
 import (
 	"encoding/json"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,6 +20,11 @@ import (
 )
 
 type Config struct {
+	Immich struct {
+		Dir           string `json:"dir"`
+		URL           string `json:"url"`
+		CheckReleases bool   `json:"check_releases"`
+	} `json:"immich"`
 	// Public settings.
 	Model struct {
 		BaseURL   string  `json:"base_url"`
@@ -167,6 +174,8 @@ func (c *Config) TLSDir() string { return filepath.Join(c.ProdStateDir, "tls") }
 
 func Default() *Config {
 	var c Config
+	c.Immich.URL = "http://127.0.0.1:2283"
+	c.Immich.CheckReleases = true
 	c.Model.BaseURL = "http://127.0.0.1:18800"
 	c.Model.Name = "MiniCPM5-2B-Q4_K_M"
 	// 768 not 256. ghostbench measured models whose answers were truncated at
@@ -243,6 +252,17 @@ func Load(dir string) (*Config, error) {
 }
 
 func (c *Config) validate() error {
+	if c.Immich.Dir != "" && !filepath.IsAbs(c.Immich.Dir) {
+		return fmt.Errorf("config: immich.dir must be absolute")
+	}
+	endpoint, err := url.Parse(c.Immich.URL)
+	if err != nil || endpoint.Scheme != "http" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" || endpoint.Path != "" {
+		return fmt.Errorf("config: invalid immich.url")
+	}
+	host, port, err := net.SplitHostPort(endpoint.Host)
+	if err != nil || port == "" || (host != "127.0.0.1" && host != "localhost") {
+		return fmt.Errorf("config: immich.url must be loopback with a port")
+	}
 	// Safety rule #3 of CONTRIBUTING.md, checked rather than trusted. A model endpoint
 	// on a non-loopback host would mean prompts (which contain machine details)
 	// crossing a network the operator may not control.
