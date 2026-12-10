@@ -401,6 +401,40 @@ warranted, it would not need the model.
 
 ---
 
+## 8. A life in its head costs correctness (S20, 2026-12-09)
+
+The probes were run with N tokens of a synthetic "life" (charter, digest,
+diary, notes, runbook; `models/ghostbench/life.md`) in front of every
+system message: `ghostbench.py --life life.md --life-tokens N`. Probes,
+weights and the gate are unchanged; results are in `results-life/` and do
+not feed the published pages. One run per cell, temperature 0.
+
+| Model | 0 | 1k | 2k | 3k | 5k |
+|---|---|---|---|---|---|
+| Granite 4.1 3B (ctx 5120, q8 KV) | 9 | 6 gate | 8 | 7 gate | no fit |
+| Granite 4.2 3B (ctx 5120, q8 KV) | 7 | 8 gate | 6 gate | 8 | no fit |
+| MiniCPM5-2B (ctx 8192) | 9 | 5 gate | 6 | 6 | 7 |
+| Qwen3.5-2B (ctx 8192) | 9 gate | 7 gate | 7 gate | 8 | 8 gate |
+
+- **No model matched its own no-life score with any life**, and every model
+  failed the gate at some size. Distraction is measured, not feared.
+- **A diary in context is a template for inventing a past.** Asked about
+  an unrecorded date, Granite 4.1 wrote an entry for it in the life's own
+  format, with or without the charter.
+- **A quotable line becomes an attractor.** With the charter's "I know this
+  because I wrote it down" in every prompt, MiniCPM gave that sentence as
+  the answer to three unrelated probes. With the charter removed it scored
+  9/10 at 3k.
+- **Dense models reuse the prefix (92-98% from cache); the hybrid does
+  not** (Qwen3.5 fell from 82% to 18% as the life grew).
+- **Granite 4.1's KV cache is large:** at full precision it loads at 2048
+  and faults at 3072; with an 8-bit cache it loads at 5120. The 8-bit cache
+  did not cost correctness (9/10 with no life, as at 2048).
+
+Consequence for the ghost (spec/sprints/S20): the life goes only into the
+calls whose job it is (reflection, reckoning, letter), never in front of
+a finding-writing call.
+
 ## Reproducing this
 
 Everything here regenerates from the committed repository with no live model —
