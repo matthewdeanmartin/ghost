@@ -79,7 +79,8 @@ func cmdServe(ctx context.Context, cfg *config.Config) int {
 		fmt.Fprintln(os.Stderr, err)
 		return exitFailed
 	}
-	srv.Serve = web.ServeInfo{URL: siteURL(useTLS, *port), TLS: useTLS, SameUser: *sameUser}
+	srv.Serve = web.ServeInfo{URL: siteURL(useTLS, *port), OtherURL: otherSiteURL(cfg.IsCanary(), useTLS),
+		TLS: useTLS, SameUser: *sameUser}
 	if useTLS {
 		if b, err := os.ReadFile(cert); err == nil {
 			if c, err := parseCert(b); err == nil {
@@ -123,6 +124,20 @@ func watchHarness(ctx context.Context, cfg *config.Config, st *store.Store, srv 
 			t.Reset(5 * time.Minute)
 		}
 	}
+}
+
+// otherSiteURL is where the other realm's site listens by default: both run
+// always, each as its own scheduled task.
+func otherSiteURL(canary, tls bool) string {
+	switch {
+	case canary && tls:
+		return siteURL(true, portProdTLS)
+	case canary:
+		return siteURL(false, portProdHTTP)
+	case tls:
+		return siteURL(true, portCanaryTLS)
+	}
+	return siteURL(false, portCanaryHTTP)
 }
 
 func tlsFiles(cfg *config.Config) (cert, key string) {

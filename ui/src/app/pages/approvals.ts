@@ -14,8 +14,8 @@ import { SevClassPipe, ShortPipe, ShortTimePipe } from '../shared/pipes';
 <p class="sub">Approving records a decision. It does <b>not</b> run anything: the ghost re-checks its
   compiled-in allowlist at execution time, so an action that is permanently yours stays yours even
   when approved here.</p>
-<p class="sub">@if (all()) {<a routerLink="/approvals">show pending only</a>}
-  @else {<a routerLink="/approvals" [queryParams]="{ state: 'all' }">show all, including decided</a>}</p>
+<p class="sub">@if (all()) {<a routerLink="/work/approvals">show pending only</a>}
+  @else {<a routerLink="/work/approvals" [queryParams]="{ state: 'all' }">show all, including decided</a>}</p>
 @if (refused()) {<div class="err">Not recorded: {{ refused() }}</div>}
 <g-err [error]="r.error()" what="the proposals" />
 @if (r.hasValue()) {

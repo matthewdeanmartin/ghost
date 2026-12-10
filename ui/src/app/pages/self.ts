@@ -41,7 +41,7 @@ export class SelfPage {
     blue rule, are the ghost's own, written by the model named in the byline during
     reflection. Plain grey words are a Go record, written by code when reflection was
     unavailable or disabled. A byline of just "Ghost" predates bylines.
-    Read the context and reply in <a routerLink="/wakings">wakings</a>.</p>
+    Read the context and reply in <a routerLink="/work/wakings">wakings</a>.</p>
   @if (!d.entries.length) {<p class="note">Nothing recorded yet.</p>}
   @for (e of d.entries; track $index) {
     <div class="day" [class.by-ghost]="e.author === 'ghost'" [class.by-go]="e.author === 'go'">
@@ -65,8 +65,8 @@ export class DiaryPage {
 @if (r.hasValue()) {
   @let m = r.value();
   <p class="note">A memory here is something that <b>changes future behaviour</b>: not the
-    machine's past, which is on <a routerLink="/runs">runs</a>, and not the ghost's own
-    narration, which is on <a routerLink="/diary">diary</a>.<br><br>
+    machine's past, which is on <a routerLink="/work/runs">runs</a>, and not the ghost's own
+    narration, which is on <a routerLink="/ghost/diary">diary</a>.<br><br>
     <b>labels</b> are the operator saying a finding mattered or did not, which moves the
     thresholds and the priors. <b>decisions</b> are proposals approved, declined or deferred:
     standing instruction about what may happen again. <b>suggestions</b> are things already
@@ -91,7 +91,7 @@ export class DiaryPage {
       @for (n of m.notes; track n.id) {<tr [class.dim]="n.putAwayAt">
         <td class="mono">{{ n.id }}</td><td class="dim">{{ n.writtenAt | shortTime }}</td>
         <td>{{ n.body }}</td><td>{{ n.shown }}</td>
-        <td>@if (n.wakingId) {<a [routerLink]="['/waking', n.wakingId]">{{ n.writtenBy }}</a>} @else {{{ n.writtenBy }}}</td>
+        <td>@if (n.wakingId) {<a [routerLink]="['/work/wakings', n.wakingId]">{{ n.writtenBy }}</a>} @else {{{ n.writtenBy }}}</td>
         <td>@if (n.putAwayAt) {{{ n.putAwayAt | shortTime }}: {{ n.why }}} @else {<span class="tag sev-info">open</span>}</td>
       </tr>}
     </table>

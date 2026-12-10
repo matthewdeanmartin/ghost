@@ -48,7 +48,7 @@ export class Err {
   selector: 'g-by',
   imports: [RouterLink],
   template: `@if (model()) {<span class="by"><span class="llm">model</span>
-      @if (wakingId()) {<a [routerLink]="['/waking', wakingId()]">{{ model() }}</a>} @else {{{ model() }}}
+      @if (wakingId()) {<a [routerLink]="['/work/wakings', wakingId()]">{{ model() }}</a>} @else {{{ model() }}}
       <br>t={{ temp().toFixed(2) }}@if (attempt() > 1) {, try {{ attempt() }}}@if (voice()) { · {{ voice() }}}
       <br><span class="go">go</span> severity</span>
     } @else if (rule()) {<span class="by"><span class="go">go</span> rule<br><span class="mono">{{ rule() }}</span></span>

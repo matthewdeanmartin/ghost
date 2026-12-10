@@ -3,9 +3,12 @@ package model
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"path/filepath"
 )
 
 // THE WARM CACHE (S25). llama-server can write a slot's KV cache to a file
@@ -75,4 +78,16 @@ func (c *Client) slotAction(ctx context.Context, action, name string, out any) e
 		return err
 	}
 	return c.readBudget(ctx, http.MethodPost, "/slots/0?action="+action, bytes.NewReader(body), out)
+}
+
+// WarmName is the slot file a ghost saves its warm cache to: one per model and
+// state folder, since production and canary share the server's slot folder.
+// The admin site names it the same way to show it (S38).
+func WarmName(model, stateDir string) string {
+	abs, err := filepath.Abs(stateDir)
+	if err != nil {
+		abs = stateDir
+	}
+	sum := sha256.Sum256([]byte(model + "\x00" + abs))
+	return "ghost-" + hex.EncodeToString(sum[:8]) + ".bin"
 }

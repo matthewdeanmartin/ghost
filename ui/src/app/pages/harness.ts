@@ -1,0 +1,90 @@
+import { Component, computed } from '@angular/core';
+import { read } from '../api/api';
+import { Err } from '../shared/parts';
+import { ShortTimePipe } from '../shared/pipes';
+
+/** The model server the ghost thinks with (S38). */
+@Component({
+  selector: 'g-harness-model',
+  imports: [Err, ShortTimePipe],
+  template: `
+<h1>model</h1>
+<g-err [error]="r.error()" what="the model server" />
+@if (r.hasValue()) {
+  @let h = r.value();
+  <h2>In the shell</h2>
+  <table class="kv">
+    <tr><th>loaded</th><td>@if (h.shell.up) {<b>{{ h.shell.loaded }}</b>} @else {<span class="bad">model server not answering</span>}</td></tr>
+    <tr><th>context size</th><td>{{ h.shell.ctx || '—' }}</td></tr>
+    <tr><th>configured</th><td>{{ h.shell.configured }}@if (h.shell.mismatch) { <span class="bad">(not what is loaded)</span>}</td></tr>
+    <tr><th>voice</th><td>{{ h.shell.voice }}</td></tr>
+    <tr><th>temperature by attempt</th><td>{{ h.shell.ladder }}</td></tr>
+    <tr><th>max out</th><td>{{ h.shell.maxTokens }} tok</td></tr>
+    <tr><th>reflection</th><td>{{ h.shell.reflection ? 'on' : 'off' }}</td></tr>
+  </table>
+
+  <h2>Video memory</h2>
+  @if (h.gpu.read) {
+    <p class="vram-text">{{ h.gpu.usedMb }} of {{ h.gpu.totalMb }} MB in use, {{ h.gpu.processes }} process(es)
+      <span class="dim">· {{ h.gpu.gpu }} · read {{ h.gpu.takenAt | shortTime }}</span></p>
+    <svg class="bar" viewBox="0 0 720 18" width="100%" height="18" role="img" aria-label="video memory in use">
+      <rect x="0" y="0" width="720" height="18" rx="4" fill="#fbfbfa" stroke="#ddd" />
+      <rect x="0" y="0" [attr.width]="vramW()" height="18" rx="4" fill="#3b6ea5" />
+    </svg>
+  } @else {<p class="empty">No GPU reading yet.</p>}
+
+  <h2>The slot</h2>
+  @if (h.slot.up) {
+    <p class="slot-text">{{ h.slot.tokens }} tokens held · {{ h.slot.busy ? 'busy' : 'idle' }}</p>
+  } @else {<p class="empty">The model server did not answer.</p>}
+
+  <h2>Warm start</h2>
+  @if (h.warm.file) {
+    <p class="warm-text"><code>{{ h.warm.file }}</code>, {{ h.warm.sizeMb.toFixed(1) }} MB, saved {{ h.warm.savedAt | shortTime }}</p>
+  } @else {<p class="empty">No warm-start file yet: one is saved after the first successful reflection.</p>}
+
+  <h2>What the cache saved</h2>
+  @if (h.cache.length) {
+    <table class="cache">
+      <tr><th>waking</th><th>attempts</th><th>from cache</th><th>read fresh</th><th>share</th><th>saved</th></tr>
+      @for (c of h.cache; track c.kind) {<tr>
+        <td>{{ c.kind }}</td><td>{{ c.attempts }}</td><td>{{ c.cached }}</td><td>{{ c.fresh }}</td>
+        <td>{{ c.sharePct }}%</td><td>@if (c.savedS) {{{ c.savedS }} s} @else {<span class="dim">—</span>}</td>
+      </tr>}
+    </table>
+  } @else {<p class="empty">No wakings in the last 7 days.</p>}
+}`,
+})
+export class HarnessModelPage {
+  protected r = read.harnessModel();
+  protected vramW = computed(() => {
+    const g = this.r.hasValue() ? this.r.value().gpu : null;
+    if (!g || !g.totalMb) return 0;
+    return Math.max(0, Math.min(720, (720 * g.usedMb) / g.totalMb));
+  });
+}
+
+/** Where the ghost keeps itself, by size (S38). */
+@Component({
+  selector: 'g-harness-storage',
+  imports: [Err, ShortTimePipe],
+  template: `
+<h1>storage</h1>
+<p class="note">Where the ghost keeps itself. Sizes only; nothing here is read.</p>
+<g-err [error]="r.error()" what="the state folder" />
+@if (r.hasValue()) {
+  @let s = r.value();
+  <p class="sub"><code>{{ s.stateDir }}</code></p>
+  <table class="storage">
+    <tr><th>file</th><th>size</th><th>changed</th></tr>
+    @for (f of s.files; track f.name) {<tr>
+      <td class="mono">{{ f.name }}</td>
+      <td>@if (f.exists) {{{ f.mb.toFixed(1) }} MB@if (f.files) {&nbsp;<span class="dim">in {{ f.files }} file(s)</span>}} @else {<span class="dim">none</span>}</td>
+      <td class="dim">{{ f.changed | shortTime }}</td>
+    </tr>}
+  </table>
+}`,
+})
+export class HarnessStoragePage {
+  protected r = read.harnessStorage();
+}

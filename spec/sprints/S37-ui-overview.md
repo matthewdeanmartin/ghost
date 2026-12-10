@@ -89,3 +89,20 @@ Sections, in this order, with these headings verbatim:
 
 `make check` passes; after one canary run with a reflection, the overview
 shows its note. This file gains "What was built"; PROGRAM.md marks S37 built.
+
+## What was built
+
+Built by Claude, 2026-12-10. Differences from the spec:
+
+- **`note` and `diary` are values, not pointers.** An empty `body` means
+  "none yet". The type generator has no nullable types, and
+  `TestEveryV1EndpointAnswersItsType` forbids `null` in any answer.
+- **`did` lists any action whose done note says it was carried out**: not
+  `refused…` and not `not needed…`. Matching only `started` and `restarted`
+  would have missed charter amendments. Tidy runs whose files were partly
+  put back say so. A run's undo command carries `--prod` on production's
+  site.
+- `Needs you` shows each proposal's rationale, because proposals have no
+  separate summary.
+- Production's overview ends with a link to the canary's site (S36's
+  addendum).

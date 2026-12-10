@@ -51,6 +51,14 @@ func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts)
 			note, by = answer.Note, ab
 			if !g.IsSimulated() {
 				g.keepNotes(ctx, out.RunID, ab, shown, answer)
+				// The note to the owner, kept for the overview (S37). A day
+				// that fell back to the Go record has none.
+				if strings.TrimSpace(answer.Note) != "" && g.Store != nil {
+					if err := g.Store.AddDayNote(ctx, store.DayNote{RunID: out.RunID, Body: answer.Note,
+						Model: ab.Model, Voice: ab.Voice}); err != nil {
+						g.logf("note to the owner not kept: %v", err)
+					}
+				}
 			}
 		}
 	}

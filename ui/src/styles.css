@@ -42,6 +42,8 @@ pre.prompt{white-space:pre-wrap;background:var(--panel);border:1px solid var(--l
 .entry pre{margin:0;padding:10px;white-space:pre-wrap;font-size:12px}
 .note.warn{border-left:3px solid var(--accent);padding-left:10px}
 nav .brand{font-weight:600;margin-right:8px}
+nav.sub{padding-top:0;padding-left:76px;gap:14px}
+nav.sub a{font-size:13px}
 .canary{background:#7a4b00;color:#fff;padding:8px 20px;font-size:14px;text-align:center}
 main{max-width:1100px;margin:0 auto;padding:22px 20px 60px}
 h1{font-size:20px;margin:0 0 4px} h2{font-size:15px;margin:26px 0 8px}
@@ -121,3 +123,10 @@ details.part>summary{padding:6px 10px;cursor:pointer;font-size:13px}
 [id^="part-"],[id^="att-"],#outcome{scroll-margin-top:12px}
 .zombie-tag{background:#fbeeee;border:1px solid #d29b97;color:#8a3d38}
 .space{background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:12px;overflow-x:auto}
+
+/* Today (S37) */
+.today-list{list-style:none;padding:0;margin:0 0 14px}
+.today-list li{padding:6px 0;border-bottom:1px solid var(--line)}
+.today-list .undo{font-size:12px;color:var(--dim);margin-top:2px}
+table.news td{vertical-align:top}
+.counters{margin-top:28px}

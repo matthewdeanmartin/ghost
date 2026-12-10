@@ -19,6 +19,7 @@ export interface Shell {
   lastRunVoice: string;
   realm: string;
   canary: boolean;
+  otherUrl: string;
 }
 
 export interface Overview {
@@ -33,6 +34,12 @@ export interface Overview {
   pending: Proposal[];
   findings: Finding[];
   failing: SensorHealth[];
+  note: DayNote;
+  did: DidItem[];
+  needsYou: Proposal[];
+  news: Finding[];
+  diary: DiaryEntry;
+  canaryUrl: string;
 }
 
 export interface Run {
@@ -179,6 +186,19 @@ export interface TasksPage {
   sameUser: boolean;
 }
 
+export interface HarnessModel {
+  shell: Shell;
+  gpu: GPUState;
+  slot: SlotState;
+  cache: CacheRow[];
+  warm: WarmState;
+}
+
+export interface HarnessStorage {
+  stateDir: string;
+  files: StoredFile[];
+}
+
 export interface Suggestion {
   id: number;
   kind: string;
@@ -221,6 +241,29 @@ export interface SensorHealth {
   failures: number;
   lastSeen: string;
   lastOk: boolean;
+}
+
+export interface DayNote {
+  body: string;
+  model: string;
+  voice: string;
+  writtenAt: string;
+  runId: string;
+}
+
+export interface DidItem {
+  when: string;
+  what: string;
+  undo: string;
+  link: string;
+}
+
+export interface DiaryEntry {
+  at: string;
+  author: string;
+  byline: string;
+  body: string;
+  html: string;
 }
 
 export interface WakingSummary {
@@ -290,14 +333,6 @@ export interface Utterance {
   rawHtml: string;
 }
 
-export interface DiaryEntry {
-  at: string;
-  author: string;
-  byline: string;
-  body: string;
-  html: string;
-}
-
 export interface MailLetter {
   file: string;
   folder: string;
@@ -339,4 +374,33 @@ export interface FileSize {
   name: string;
   exists: boolean;
   mb: number;
+}
+
+export interface GPUState {
+  read: boolean;
+  takenAt: string;
+  gpu: string;
+  usedMb: number;
+  totalMb: number;
+  processes: number;
+}
+
+export interface SlotState {
+  up: boolean;
+  tokens: number;
+  busy: boolean;
+}
+
+export interface WarmState {
+  file: string;
+  sizeMb: number;
+  savedAt: string;
+}
+
+export interface StoredFile {
+  name: string;
+  exists: boolean;
+  mb: number;
+  files: number;
+  changed: string;
 }

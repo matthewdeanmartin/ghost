@@ -17,6 +17,7 @@ import (
 // ServeInfo is how the site is being served, set once by `ghost serve`.
 type ServeInfo struct {
 	URL        string
+	OtherURL   string // the other realm's site (canary from prod, prod from canary)
 	TLS        bool
 	CertNames  string
 	CertExpiry time.Time

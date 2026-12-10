@@ -71,7 +71,7 @@ func TestRunMap(t *testing.T) {
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &d) != nil {
 		t.Fatalf("run: %d %s", w.Code, w.Body.String())
 	}
-	for _, want := range []string{`<svg class="convmap"`, fmt.Sprintf(`href="/waking/%d"`, id), "echo → ok", "no letter", "zombie: no self given"} {
+	for _, want := range []string{`<svg class="convmap"`, fmt.Sprintf(`href="/work/wakings/%d"`, id), "echo → ok", "no letter", "zombie: no self given"} {
 		if !strings.Contains(d.MapSvg, want) {
 			t.Errorf("run map lacks %q", want)
 		}

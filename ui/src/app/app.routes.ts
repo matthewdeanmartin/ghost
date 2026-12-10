@@ -1,33 +1,69 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
+import { MODULES, OLD_PATHS, titleOf } from './modules';
 import { NotFound } from './notfound';
 import { ApprovalsPage } from './pages/approvals';
 import { FindingsPage } from './pages/findings';
+import { HarnessModelPage, HarnessStoragePage } from './pages/harness';
 import { OverviewPage } from './pages/overview';
+import { DockerPage, FilesPage } from './pages/placeholders';
 import { RunPage } from './pages/run';
 import { RunsPage } from './pages/runs';
 import { DiaryPage, MailPage, MemoryPage, SelfPage } from './pages/self';
-import { SuggestionsPage } from './pages/suggestions';
 import { SensorsPage } from './pages/sensors';
+import { SuggestionsPage } from './pages/suggestions';
 import { TasksPage } from './pages/tasks';
 import { WakingPage } from './pages/waking';
 import { WakingsPage } from './pages/wakings';
 
-// The Go-drawn run map links to /waking/:id, so that route name is a contract
-// with convmap.go.
-export const routes: Routes = [
-  { path: '', component: OverviewPage, title: 'ghost - overview' },
-  { path: 'approvals', component: ApprovalsPage, title: 'ghost - approvals' },
-  { path: 'findings', component: FindingsPage, title: 'ghost - findings' },
-  { path: 'runs', component: RunsPage, title: 'ghost - runs' },
-  { path: 'run/:id', component: RunPage, title: 'ghost - run' },
-  { path: 'suggestions', component: SuggestionsPage, title: 'ghost - suggestions' },
-  { path: 'sensors', component: SensorsPage, title: 'ghost - sensors' },
-  { path: 'wakings', component: WakingsPage, title: 'ghost - wakings' },
-  { path: 'waking/:id', component: WakingPage, title: 'ghost - waking' },
-  { path: 'tasks', component: TasksPage, title: 'ghost - tasks' },
-  { path: 'buddha', component: SelfPage, title: 'ghost - self' },
-  { path: 'diary', component: DiaryPage, title: 'ghost - diary' },
-  { path: 'memory', component: MemoryPage, title: 'ghost - memory' },
-  { path: 'mail', component: MailPage, title: 'ghost - mail' },
-  { path: '**', component: NotFound, title: 'ghost - not found' },
+/**
+ * The component behind every path in MODULES, plus the detail pages that are
+ * not in the sub-nav. A path in MODULES without a component here fails the
+ * routes spec.
+ */
+export const COMPONENTS: Record<string, Route['component']> = {
+  '': OverviewPage,
+  'ghost/diary': DiaryPage,
+  'ghost/self': SelfPage,
+  'ghost/memory': MemoryPage,
+  'ghost/mail': MailPage,
+  'work/approvals': ApprovalsPage,
+  'work/suggestions': SuggestionsPage,
+  'work/runs': RunsPage,
+  'work/wakings': WakingsPage,
+  'observe/findings': FindingsPage,
+  'observe/sensors': SensorsPage,
+  files: FilesPage,
+  docker: DockerPage,
+  'harness/model': HarnessModelPage,
+  'harness/tasks': TasksPage,
+  'harness/storage': HarnessStoragePage,
+};
+
+/** Detail pages: reached by a link, not in the sub-nav. */
+const DETAILS: Routes = [
+  // The Go-drawn run map (convmap.go) links here: a contract.
+  { path: 'work/wakings/:id', component: WakingPage, title: 'ghost - workflows - waking' },
+  { path: 'work/runs/:id', component: RunPage, title: 'ghost - workflows - run' },
 ];
+
+function build(): Routes {
+  const out: Routes = [];
+  for (const m of MODULES) {
+    if (m.pages.length === 0) {
+      out.push({ path: m.path, component: COMPONENTS[m.path], title: titleOf(m), pathMatch: 'full' });
+      continue;
+    }
+    out.push({ path: m.path, redirectTo: m.pages[0].path, pathMatch: 'full' });
+    for (const p of m.pages) {
+      out.push({ path: p.path, component: COMPONENTS[p.path], title: titleOf(m, p.label) });
+    }
+  }
+  out.push(...DETAILS);
+  for (const [from, to] of Object.entries(OLD_PATHS)) {
+    out.push({ path: from, redirectTo: to, pathMatch: 'full' });
+  }
+  out.push({ path: '**', component: NotFound, title: 'ghost - not found' });
+  return out;
+}
+
+export const routes: Routes = build();

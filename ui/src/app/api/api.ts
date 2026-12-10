@@ -7,7 +7,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  DeclineRequest, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
+  DeclineRequest, HarnessModel, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
   Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
   WRITE_HEADER, WriteResult,
 } from './types';
@@ -36,6 +36,8 @@ export const read = {
   mail: () => httpResource<MailPage>(() => `${v1}/mail`),
   memory: () => httpResource<MemoryPage>(() => `${v1}/memory`),
   tasks: () => httpResource<TasksPage>(() => `${v1}/tasks`),
+  harnessModel: () => httpResource<HarnessModel>(() => `${v1}/harness/model`),
+  harnessStorage: () => httpResource<HarnessStorage>(() => `${v1}/harness/storage`),
 };
 
 function clean(q: Record<string, string | undefined>): Record<string, string> {

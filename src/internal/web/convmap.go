@@ -174,7 +174,7 @@ func runMap(m store.RunMap, zombies map[int64]bool) template.HTML {
 	var extra []mnode
 	for _, w := range m.Wakings {
 		id := fmt.Sprintf("w%d", w.ID)
-		n := mnode{id: id, href: fmt.Sprintf("/waking/%d", w.ID), lines: []string{w.Sensor}}
+		n := mnode{id: id, href: fmt.Sprintf("/work/wakings/%d", w.ID), lines: []string{w.Sensor}}
 		accepted := false
 		var chain []string
 		for _, a := range w.Attempts {

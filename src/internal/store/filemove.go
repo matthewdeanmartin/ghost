@@ -43,3 +43,37 @@ func (s *Store) MovesToUndo(ctx context.Context, run string) ([]FileMove, error)
 	}
 	return moves, rows.Err()
 }
+
+// RunMoves is what one run moved: the overview's "Done by the ghost" and the
+// files page's tidy history.
+type RunMoves struct {
+	RunID  string
+	Moved  int
+	Undone int
+	Last   string // when the run's last move was made
+}
+
+// MovesByRun groups moves since a time by run, newest first.
+func (s *Store) MovesByRun(ctx context.Context, since string, limit int) ([]RunMoves, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 50
+	}
+	rows, err := s.db.QueryContext(ctx, `
+	  SELECT m.run_id, COUNT(*), SUM(EXISTS(SELECT 1 FROM file_move u WHERE u.undo_of=m.id)), MAX(m.moved_at)
+	    FROM file_move m
+	   WHERE m.kind='move' AND m.moved_at >= ?
+	GROUP BY m.run_id ORDER BY MAX(m.moved_at) DESC LIMIT ?`, since, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []RunMoves
+	for rows.Next() {
+		var r RunMoves
+		if err := rows.Scan(&r.RunID, &r.Moved, &r.Undone, &r.Last); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}

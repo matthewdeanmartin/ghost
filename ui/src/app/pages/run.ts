@@ -21,7 +21,7 @@ import { GoMapPipe, ShortTimePipe } from '../shared/pipes';
   <h2>wakings</h2>
   <table><tr><th>waking</th><th>sensor</th><th>attempts</th></tr>
     @for (w of d.wakings; track w.id) {
-      <tr><td><a [routerLink]="['/waking', w.id]">{{ w.id }}</a></td><td>{{ w.sensor }}@if (w.zombie) { <span class="tag zombie-tag" title="given a task and no self: no charter, no diary">zombie</span>}</td><td>{{ w.attempts }}</td></tr>
+      <tr><td><a [routerLink]="['/work/wakings', w.id]">{{ w.id }}</a></td><td>{{ w.sensor }}@if (w.zombie) { <span class="tag zombie-tag" title="given a task and no self: no charter, no diary">zombie</span>}</td><td>{{ w.attempts }}</td></tr>
     }
   </table>
   @if (!d.wakings.length) {<p class="note">No conversations in this run: every sensor read clean,

@@ -34,6 +34,8 @@ func v1Routes(run string, waking int64) map[string]any {
 		"/api/v1/mail":                    MailPage{},
 		"/api/v1/memory":                  MemoryPage{},
 		"/api/v1/tasks":                   TasksPage{},
+		"/api/v1/harness/model":           HarnessModel{},
+		"/api/v1/harness/storage":         HarnessStorage{},
 	}
 }
 
@@ -200,5 +202,59 @@ func TestSensorsPageShowsTheLatestScan(t *testing.T) {
 	}
 	if len(p.Space) != 1 || p.Space[0].Mount != "C:" || p.Space[0].Report != "Where the space is on C:" {
 		t.Errorf("space: %+v", p.Space)
+	}
+}
+
+// S37: "Done by the ghost" merges carried-out actions and tidy runs from the
+// last 48 hours, newest first, and leaves out refusals and older ones.
+func TestOverviewToday(t *testing.T) {
+	s, st := newTestServer(t)
+	ctx := context.Background()
+	st.StartRun(ctx, "r-old", "manual")
+	st.StartRun(ctx, "r-new", "manual")
+	st.RecordMove(ctx, "r-new", `d\a.msi`, `d\Installers\a.msi`, 0)
+	st.RecordMove(ctx, "r-new", `d\b.msi`, `d\Installers\b.msi`, 0)
+	mk := func(run, note string) {
+		id, err := st.InsertProposal(ctx, store.Proposal{RunID: run, Kind: "ghost_action", Action: "restart_docker_desktop",
+			Params: "{}", Rationale: "r"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := st.MarkProposalDone(ctx, id, note); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mk("r-new", "restarted Docker Desktop and its VM")
+	mk("r-new", "refused: expired yesterday")
+	st.AddDayNote(ctx, store.DayNote{RunID: "r-old", Body: "older", Model: "m", Voice: "v"})
+	st.AddDayNote(ctx, store.DayNote{RunID: "r-new", Body: "All is calm.", Model: "m", Voice: "v"})
+
+	var o Overview
+	w := get(t, s, "/api/v1/overview", ctx)
+	if err := json.Unmarshal(w.Body.Bytes(), &o); err != nil {
+		t.Fatal(err, w.Body.String())
+	}
+	if o.Note.Body != "All is calm." {
+		t.Errorf("note: %+v", o.Note)
+	}
+	if len(o.Did) != 2 {
+		t.Fatalf("did: %+v", o.Did)
+	}
+	var moved, restarted bool
+	for _, d := range o.Did {
+		switch {
+		case d.What == "moved 2 file(s) in Downloads":
+			moved = d.Undo == "ghost tidy undo --run r-new --prod" && d.Link == "/work/runs/r-new"
+		case strings.HasSuffix(d.What, ": restarted Docker Desktop and its VM"):
+			restarted = true
+		}
+	}
+	if !moved || !restarted {
+		t.Errorf("did: %+v", o.Did)
+	}
+	// Nothing older than the window.
+	got, err := s.did(httptest.NewRequest("GET", "/", nil), time.Now().Add(time.Hour))
+	if err != nil || len(got) != 0 {
+		t.Errorf("did from the future: %+v %v", got, err)
 	}
 }

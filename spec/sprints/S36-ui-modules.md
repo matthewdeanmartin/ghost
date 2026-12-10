@@ -90,3 +90,23 @@ Route titles become `ghost - <module> - <page>`, e.g.
 `make check` passes; every page reachable from the nav; every old URL
 redirects; checked by hand in a browser. This file gains "What was built";
 `spec/PROGRAM.md` marks S36 built.
+
+## What was built
+
+Built by Claude, 2026-12-10, as specified.
+
+- `ui/src/app/modules.ts` holds `MODULES` and `OLD_PATHS`. `app.routes.ts`
+  builds every route from them, with a `COMPONENTS` map from path to page.
+  `modules.spec.ts` fails if a nav page has no component, and checks every
+  old URL and every module root against the table.
+- The nav has two rows: the module row, and `nav.sub` when the module has
+  more than one page. The active module is worked out from the URL, so the
+  detail pages (`/work/runs/:id`) keep `workflows` lit.
+- `convmap.go` now emits `/work/wakings/<id>`, and its test asserts that.
+  `/waking/:id` still redirects.
+- **The canary site is always up** (operator, same day). A fourth
+  scheduled task, `Ghost canary site`, runs `ghost serve --canary` with the
+  same 5-minute watchdog as production's site. The harness sensor queries
+  it. `make build` stops and starts both sites. `Shell.otherUrl` names the
+  other realm's site: the canary's banner links to production, and
+  production's overview links to the canary.

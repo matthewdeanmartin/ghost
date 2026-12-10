@@ -1,0 +1,70 @@
+/**
+ * The admin site's modules and their pages (S36), as data. The nav draws
+ * from this and app.routes.ts builds its routes from it, so a page cannot be
+ * in the nav without a route, or the reverse.
+ */
+export interface PageDef { path: string; label: string; }
+export interface ModuleDef { path: string; label: string; pages: PageDef[]; }
+
+export const MODULES: ModuleDef[] = [
+  { path: '', label: 'overview', pages: [] },
+  {
+    path: 'ghost', label: 'ghost', pages: [
+      { path: 'ghost/diary', label: 'diary' },
+      { path: 'ghost/self', label: 'self' },
+      { path: 'ghost/memory', label: 'memory' },
+      { path: 'ghost/mail', label: 'mail' },
+    ],
+  },
+  {
+    path: 'work', label: 'workflows', pages: [
+      { path: 'work/approvals', label: 'approvals' },
+      { path: 'work/suggestions', label: 'suggestions' },
+      { path: 'work/runs', label: 'runs' },
+      { path: 'work/wakings', label: 'wakings' },
+    ],
+  },
+  {
+    path: 'observe', label: 'observability', pages: [
+      { path: 'observe/findings', label: 'findings' },
+      { path: 'observe/sensors', label: 'sensors' },
+    ],
+  },
+  { path: 'files', label: 'files', pages: [] },
+  { path: 'docker', label: 'docker', pages: [] },
+  {
+    path: 'harness', label: 'harness', pages: [
+      { path: 'harness/model', label: 'model' },
+      { path: 'harness/tasks', label: 'tasks' },
+      { path: 'harness/storage', label: 'storage' },
+    ],
+  },
+];
+
+/** Old flat URLs (before S36) and where they live now. Letters link to them. */
+export const OLD_PATHS: Record<string, string> = {
+  approvals: 'work/approvals',
+  suggestions: 'work/suggestions',
+  findings: 'observe/findings',
+  runs: 'work/runs',
+  'run/:id': 'work/runs/:id',
+  sensors: 'observe/sensors',
+  wakings: 'work/wakings',
+  'waking/:id': 'work/wakings/:id',
+  tasks: 'harness/tasks',
+  buddha: 'ghost/self',
+  diary: 'ghost/diary',
+  memory: 'ghost/memory',
+  mail: 'ghost/mail',
+};
+
+/** The module a URL belongs to: the first path segment, '' for the overview. */
+export function moduleFor(url: string): ModuleDef {
+  const seg = url.replace(/^\//, '').split(/[/?#]/)[0];
+  return MODULES.find((m) => m.path !== '' && m.path === seg) ?? MODULES[0];
+}
+
+/** The title of a page: ghost - module - page. */
+export function titleOf(m: ModuleDef, page?: string): string {
+  return page ? `ghost - ${m.label} - ${page}` : `ghost - ${m.label}`;
+}

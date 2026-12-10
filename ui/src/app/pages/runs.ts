@@ -16,7 +16,7 @@ import { ShortPipe, ShortTimePipe } from '../shared/pipes';
   <table><tr><th>run</th><th>trigger</th><th>outcome</th><th>readings</th><th>findings</th><th>letters</th>
     <th>void</th><th>model / voice</th><th>started</th><th>note</th></tr>
     @for (x of r.value(); track x.runId) {<tr>
-      <td class="mono"><a [routerLink]="['/run', x.runId]">{{ x.runId | short: 24 }}</a></td>
+      <td class="mono"><a [routerLink]="['/work/runs', x.runId]">{{ x.runId | short: 24 }}</a></td>
       <td>@if (x.trigger === 'sim') {<span class="tag sim">sim</span>} @else {{{ x.trigger }}}</td>
       <td>{{ x.outcome }}</td><td>{{ x.readings }}</td><td>{{ x.findings }}</td><td>{{ x.letters }}</td>
       <td>@if (x.voids) {<span class="tag void">{{ x.voids }}</span>}</td>

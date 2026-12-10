@@ -484,3 +484,16 @@ func (s *Store) RecordSuggestion(ctx context.Context, runID, candidateID, job st
 		runID, candidateID, job, time.Now().UTC().Format(timeFmt))
 	return err
 }
+
+// LatestPayloadAt is LatestPayload with when it was taken (RFC 3339), for
+// pages that show a reading's age. sql.ErrNoRows when there is none.
+func (s *Store) LatestPayloadAt(ctx context.Context, sensor string) ([]byte, string, error) {
+	var raw []byte
+	var at string
+	err := s.db.QueryRowContext(ctx, `
+	  SELECT d.payload, d.taken_at FROM reading d
+	    JOIN run r ON r.run_id = d.run_id
+	   WHERE d.sensor = ? AND d.ok = 1 AND r.trigger <> 'sim'
+	   ORDER BY d.taken_at DESC LIMIT 1`, sensor).Scan(&raw, &at)
+	return raw, at, err
+}

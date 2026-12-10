@@ -367,3 +367,15 @@ CREATE TRIGGER IF NOT EXISTS file_move_no_update BEFORE UPDATE ON file_move
  BEGIN SELECT RAISE(ABORT,'file_move is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS file_move_no_delete BEFORE DELETE ON file_move
  BEGIN SELECT RAISE(ABORT,'file_move is append-only'); END;
+
+-- day_note: the reflection's note to the OWNER (S37, 2026-12-10). The diary is
+-- the ghost writing to itself; this is the ghost writing to the operator. It
+-- went into the letter and nowhere else until the overview needed it.
+CREATE TABLE IF NOT EXISTS day_note (
+ id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES run(run_id),
+ body TEXT NOT NULL, model TEXT NOT NULL, voice TEXT NOT NULL, written_at TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS day_note_no_update BEFORE UPDATE ON day_note
+ BEGIN SELECT RAISE(ABORT,'day_note is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS day_note_no_delete BEFORE DELETE ON day_note
+ BEGIN SELECT RAISE(ABORT,'day_note is append-only'); END;

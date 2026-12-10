@@ -7,6 +7,7 @@ export MSYS_NO_PATHCONV=1
 
 SITE  := "Ghost admin site"
 MODEL := "Ghost model server"
+CANARY_SITE := "Ghost canary site"
 RUN   := "Ghost"
 CANARY_DIR := $$HOME/.ghost-canary
 
@@ -31,7 +32,7 @@ help:
 	@echo "open           open the admin site in the browser"
 	@echo "run-canary     one wake-up as the CANARY (safe: production untouched)"
 	@echo "run-prod       one wake-up as PRODUCTION (real record, real mail)"
-	@echo "canary-site    serve the canary's record on https://ghost.local:8443/ (ctrl-c stops)"
+	@echo "canary-site    serve the canary in this console (the "Ghost canary site" task serves it always)"
 	@echo "canary-reset   delete the canary's state; it reseeds on the next canary run"
 
 # Stops the SITE only, never `taskkill /IM ghost.exe`: that would also kill a
@@ -40,6 +41,7 @@ help:
 build: ui site-stop
 	cd src && go build -o ../ghost.exe ./cmd/ghost
 	schtasks /Run /TN $(SITE)
+	-schtasks /Run /TN $(CANARY_SITE)
 
 check: fmt vet test types-check ui-test
 
@@ -78,9 +80,11 @@ test:
 
 site-start:
 	schtasks /Run /TN $(SITE)
+	-schtasks /Run /TN $(CANARY_SITE)
 
 site-stop:
 	-schtasks /End /TN $(SITE)
+	-schtasks /End /TN $(CANARY_SITE)
 	@sleep 2
 
 site-restart: site-stop site-start

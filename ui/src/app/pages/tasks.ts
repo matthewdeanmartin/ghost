@@ -10,6 +10,8 @@ const okVerdicts = new Set(['ok', 'running', 'ok (partial run)']);
   imports: [Err, ShortTimePipe],
   template: `
 <h1>tasks</h1>
+<p class="note">The four Windows scheduled tasks that keep the ghost alive: the wake-up, this site, the canary's site, and the model server.</p>
+<p class="note">The three Windows scheduled tasks that keep the ghost alive: the wake-up, this site, and the model server.</p>
 <g-err [error]="r.error()" what="the harness reading" />
 @if (r.hasValue()) {
   @let t = r.value();
@@ -39,7 +41,8 @@ const okVerdicts = new Set(['ok', 'running', 'ok (partial run)']);
     <p class="note"><b>Ghost</b> wakes the production ghost every {{ t.everyHours }} hours
       (<code>ghost run --prod</code>). <b>Ghost admin site</b> starts this site at logon and re-checks
       every 5 minutes, starting it again if it has died. <b>Ghost model server</b> starts llama-server
-      on the NVIDIA card at logon. All three run as you, unelevated, only while you are logged on.
+      on the NVIDIA card at logon. <b>Ghost canary site</b> serves the canary's record the same way,
+      always up, with no promises about stability. All four run as you, unelevated, only while you are logged on.
       Install, inspect or remove them with <code>ghost schedule install|status|remove</code>; read the
       exact XML first with <code>ghost schedule xml</code>.</p>
 

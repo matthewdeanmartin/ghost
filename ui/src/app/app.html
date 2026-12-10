@@ -1,19 +1,23 @@
 <header>
   <nav>
     <span class="brand">ghost</span>
-    @for (n of nav; track n.to) {
-      <a [routerLink]="n.to" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: !!n.exact }">{{ n.label }}</a>
-    }
-    <span class="navsep">|</span>
-    @for (n of self; track n.to) {
-      <a [routerLink]="n.to" routerLinkActive="on">{{ n.label }}</a>
+    @for (m of modules; track m.label) {
+      <a [routerLink]="'/' + m.path" [class.on]="m === current()">{{ m.label }}</a>
     }
   </nav>
+  @if (current().pages.length > 1) {
+    <nav class="sub">
+      @for (p of current().pages; track p.path) {
+        <a [routerLink]="'/' + p.path" routerLinkActive="on">{{ p.label }}</a>
+      }
+    </nav>
+  }
   @if (shell.hasValue()) {
     @let s = shell.value();
     @if (s.canary) {
       <div class="canary">CANARY: a test avatar. Its record, diary and mail are disposable and
-        never reach production. The production ghost is at <b>https://ghost.local/</b>.</div>
+        never reach production. No promises about stability.
+        @if (s.otherUrl) {The production ghost is at <a [href]="s.otherUrl">{{ s.otherUrl }}</a>.}</div>
     }
     <div class="shell" title="asked of the model server live, not read from config">
       <span>in the shell now:

@@ -43,6 +43,7 @@ type Server struct {
 
 	mux    *http.ServeMux
 	shellC shellCache
+	slotC  slotCache
 
 	// Serve describes how the site is served (for the tasks page).
 	Serve   ServeInfo
@@ -218,6 +219,9 @@ func (s *Server) routes() {
 		"/api/v1/mail":        s.v1Mail,
 		"/api/v1/memory":      s.v1Memory,
 		"/api/v1/tasks":       s.v1Tasks,
+
+		"/api/v1/harness/model":   s.v1HarnessModel,
+		"/api/v1/harness/storage": s.v1HarnessStorage,
 	} {
 		m.HandleFunc(path, s.jsonGet(h))
 	}

@@ -56,8 +56,8 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 			"exec.CommandContext(cctx, name, args...)",
 		},
 		// JUSTIFICATION: registering, querying and removing the ghost's own
-		// three tasks. t.name is one of three compile-time constants
-		// (sensor.TaskRun/TaskSite/TaskModel, see buildTasks); the /XML file is
+		// four tasks. t.name is one of four compile-time constants
+		// (sensor.TaskRun/TaskSite/TaskModel/TaskCanarySite, see buildTasks); the /XML file is
 		// one this program just wrote from a literal template.
 		"cmd/ghost/schedule.go": {
 			`exec.Command("schtasks", "/create", "/TN", t.name, "/XML", tmp.Name(), "/F")`,

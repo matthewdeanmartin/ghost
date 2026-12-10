@@ -36,6 +36,7 @@ import (
 
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/md"
+	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
@@ -124,6 +125,9 @@ type Shell struct {
 	LastRunVoice string `json:"lastRunVoice"`
 	Realm        string `json:"realm"`
 	Canary       bool   `json:"canary"`
+	// OtherURL is the other realm's site: the canary's from production,
+	// production's from the canary. Each runs as its own scheduled task.
+	OtherURL string `json:"otherUrl"`
 }
 
 // ---------------------------------------------------------------- pages
@@ -140,6 +144,33 @@ type Overview struct {
 	Pending     []Proposal     `json:"pending"`
 	Findings    []Finding      `json:"findings"`
 	Failing     []SensorHealth `json:"failing"`
+
+	// Today (S37). Note is the ghost's newest note to the owner; Diary its
+	// newest note to itself. An empty body is "none yet": the API has no nulls.
+	Note     DayNote    `json:"note"`
+	Did      []DidItem  `json:"did"`      // what the ghost did in the last 48 hours
+	NeedsYou []Proposal `json:"needsYou"` // pending proposals
+	News     []Finding  `json:"news"`     // the newest run's findings, worst first
+	Diary    DiaryEntry `json:"diary"`
+	// CanaryURL is the canary's site, shown on production's overview.
+	CanaryURL string `json:"canaryUrl"`
+}
+
+// DayNote is the reflection's note to the owner (S37).
+type DayNote struct {
+	Body      string `json:"body"`
+	Model     string `json:"model"`
+	Voice     string `json:"voice"`
+	WrittenAt string `json:"writtenAt"`
+	RunID     string `json:"runId"`
+}
+
+// DidItem is one thing the ghost did, on its own or on approval.
+type DidItem struct {
+	When string `json:"when"`
+	What string `json:"what"`
+	Undo string `json:"undo"` // a command that puts it back, or ""
+	Link string `json:"link"` // the run it happened in
 }
 
 type RunDetail struct {
@@ -416,6 +447,7 @@ type WriteResult struct {
 func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
+		HarnessModel{}, HarnessStorage{},
 		Suggestion{}, DeclineRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}}
 }
 
@@ -482,7 +514,7 @@ func (s *Server) v1Shell(r *http.Request) (any, error) {
 	return Shell{Up: v.Up, Loaded: v.Loaded, Ctx: v.Ctx, Configured: v.Configured, Mismatch: v.Mismatch,
 		Voice: v.Voice, VoiceOK: v.VoiceOK, Ladder: v.Ladder, MaxTokens: v.MaxTokens,
 		Reflection: v.Reflection, LastRunModel: v.LastRunModel, LastRunVoice: v.LastRunVoice,
-		Realm: s.Cfg.Realm, Canary: s.Cfg.IsCanary()}, nil
+		Realm: s.Cfg.Realm, Canary: s.Cfg.IsCanary(), OtherURL: s.Serve.OtherURL}, nil
 }
 
 func (s *Server) v1Overview(r *http.Request) (any, error) {
@@ -522,7 +554,119 @@ func (s *Server) v1Overview(r *http.Request) (any, error) {
 			o.Failing = append(o.Failing, h)
 		}
 	}
+	if err := s.today(r, &o, runs); err != nil {
+		return nil, err
+	}
 	return o, nil
+}
+
+// didWindow is how far back "Done by the ghost" looks.
+const didWindow = 48 * time.Hour
+
+// today fills the overview's S37 sections.
+func (s *Server) today(r *http.Request, o *Overview, runs []store.RunRow) error {
+	ctx := r.Context()
+	if !s.Cfg.IsCanary() {
+		o.CanaryURL = s.Serve.OtherURL
+	}
+	ns, err := s.Store.DayNotes(ctx, 1)
+	if err != nil {
+		return err
+	}
+	if len(ns) > 0 {
+		n := ns[0]
+		o.Note = DayNote{Body: n.Body, Model: n.Model, Voice: n.Voice, WrittenAt: n.WrittenAt, RunID: n.RunID}
+	}
+	o.NeedsYou = o.Pending
+	did, err := s.did(r, time.Now().Add(-didWindow))
+	if err != nil {
+		return err
+	}
+	o.Did = did
+	o.News = []Finding{}
+	if len(runs) > 0 {
+		fs, err := s.Store.Findings(ctx, 500, "", "")
+		if err != nil {
+			return err
+		}
+		for _, f := range toFindings(fs) {
+			if f.RunID == runs[0].RunID {
+				o.News = append(o.News, f)
+			}
+		}
+		sort.SliceStable(o.News, func(i, j int) bool { return sevRank(o.News[i].Severity) > sevRank(o.News[j].Severity) })
+	}
+	if es, err := (diary.Diary{Path: s.Cfg.DiaryPath()}).Read(); err == nil && len(es) > 0 {
+		e := es[len(es)-1]
+		author, byline, words := splitByline(e.Body)
+		o.Diary = DiaryEntry{At: stamp(e.At), Author: author, Byline: byline, Body: e.Body, Html: string(md.Render(words))}
+	}
+	return nil
+}
+
+// did lists what the ghost carried out since a time, newest first: approved
+// or autonomous actions that did something, and Downloads tidy runs.
+func (s *Server) did(r *http.Request, since time.Time) ([]DidItem, error) {
+	ctx := r.Context()
+	out := []DidItem{}
+	ps, err := s.Store.Proposals(ctx, false, 500)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range ps {
+		at, err := time.Parse(time.RFC3339, p.DoneAt)
+		if err != nil || at.Before(since) || !acted(p.DoneNote) {
+			continue
+		}
+		what := p.DoneNote
+		if spec, ok := runbook.Spec(p.Action); ok && spec.Summary != "" {
+			what = spec.Summary + ": " + p.DoneNote
+		}
+		out = append(out, DidItem{When: p.DoneAt, What: what, Link: "/work/runs/" + p.RunID})
+	}
+	ms, err := s.Store.MovesByRun(ctx, since.UTC().Format(time.RFC3339), 50)
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range ms {
+		d := DidItem{When: m.Last, What: fmt.Sprintf("moved %d file(s) in Downloads", m.Moved), Link: "/work/runs/" + m.RunID}
+		if m.Undone > 0 {
+			d.What += fmt.Sprintf(" (%d put back since)", m.Undone)
+		}
+		if m.Undone < m.Moved {
+			d.Undo = undoCommand(m.RunID, s.Cfg.IsCanary())
+		}
+		out = append(out, d)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].When > out[j].When })
+	return out, nil
+}
+
+// acted reports whether a done note says the action was carried out, not
+// refused or found unneeded.
+func acted(note string) bool {
+	n := strings.TrimSpace(note)
+	return n != "" && !strings.HasPrefix(n, "refused") && !strings.HasPrefix(n, "not needed")
+}
+
+// undoCommand is the command that puts a tidy run back, in this site's realm.
+func undoCommand(run string, canary bool) string {
+	if canary {
+		return "ghost tidy undo --run " + run
+	}
+	return "ghost tidy undo --run " + run + " --prod"
+}
+
+func sevRank(s string) int {
+	switch s {
+	case "critical":
+		return 3
+	case "warning":
+		return 2
+	case "info":
+		return 1
+	}
+	return 0
 }
 
 func (s *Server) v1Runs(r *http.Request) (any, error) {

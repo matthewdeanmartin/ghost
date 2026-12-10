@@ -28,7 +28,7 @@ const KIND: Record<string, string> = {
 @if (r.hasValue()) {
   @let w = r.value();
   <h1>waking {{ w.id }} · {{ w.sensor }}</h1>
-  <p class="note">run <a [routerLink]="['/run', w.runId]"><code>{{ w.runId }}</code></a> · model <code>{{ w.model }}</code>
+  <p class="note">run <a [routerLink]="['/work/runs', w.runId]"><code>{{ w.runId }}</code></a> · model <code>{{ w.model }}</code>
     @if (w.configured && w.configured !== w.model) {<span class="tag sev-warn">config expected {{ w.configured }}</span>}
     · voice <code>{{ w.voice || 'unrecorded' }}</code> · {{ w.started | shortTime }} · {{ w.attempts }} attempt(s)</p>
 
@@ -113,7 +113,7 @@ const KIND: Record<string, string> = {
   <h2 id="outcome">what came of it</h2>
   <p>{{ w.outcome.join(' · ') }}</p>
   <p class="note">The whole run, every conversation in it, is on
-    <a [routerLink]="['/run', w.runId]">run {{ w.runId }}</a>.</p>
+    <a [routerLink]="['/work/runs', w.runId]">run {{ w.runId }}</a>.</p>
 
   @if (w.grammar) {
     <h2>the grammar in force</h2>

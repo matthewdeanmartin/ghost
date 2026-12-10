@@ -37,12 +37,12 @@ import { ShortTimePipe } from '../shared/pipes';
   <table>
     <tr><th>when</th><th>sensor</th><th>model</th><th>voice</th><th>run</th><th>prompt</th><th>attempts</th><th>took</th></tr>
     @for (w of v.wakings; track w.id) {<tr>
-      <td><a [routerLink]="['/waking', w.id]">{{ w.started | shortTime }}</a></td>
+      <td><a [routerLink]="['/work/wakings', w.id]">{{ w.started | shortTime }}</a></td>
       <td>{{ w.sensor }}@if (w.zombie) { <span class="tag zombie-tag" title="given a task and no self: no charter, no diary">zombie</span>}</td>
       <td class="by">{{ w.model || '—' }}
         @if (w.configured && w.configured !== w.model) { <span class="tag sev-warn">config: {{ w.configured }}</span>}</td>
       <td class="by">{{ w.voice || '—' }}</td>
-      <td class="dim"><a [routerLink]="['/run', w.runId]">{{ w.runId }}</a></td>
+      <td class="dim"><a [routerLink]="['/work/runs', w.runId]">{{ w.runId }}</a></td>
       <td class="dim">{{ w.promptBytes }} B</td>
       <td>@if (w.retries) {<b>{{ w.chain }}</b>} @else {{{ w.chain }}}</td>
       <td class="dim">{{ w.duration }}</td>

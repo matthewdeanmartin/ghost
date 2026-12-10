@@ -13,12 +13,16 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 )
 
-// THE GHOST'S TASKS. Three, with fixed names: a configurable name would mean
+// THE GHOST'S TASKS. Four, with fixed names: a configurable name would mean
 // `remove` could be pointed at someone else's task.
 //
 //	Ghost               every N hours: `ghost run --prod`, the production wake-up
 //	Ghost admin site    at logon, rechecked every 5 min: `ghost serve`
 //	Ghost model server  at logon: start-model.sh (llama-server on the NVIDIA card)
+//	Ghost canary site   at logon, rechecked every 5 min: `ghost serve --canary`
+//
+// The canary's site is always up like production's (operator, 2026-12-10):
+// the same availability, different promises about stability.
 //
 // All three run as the operator, unelevated (safety rule #2), only while they
 // are logged on. The ghost process itself still never starts or stops the
@@ -169,6 +173,11 @@ func buildTasks(cfg *config.Config) ([]task, error) {
 		fmt.Sprintf(taskSettings, "IgnoreNew", "PT0S") +
 		fmt.Sprintf(taskAction, conhost, "--headless "+quoteArg(exe)+" serve", xmlEscape(dir))}
 
+	canarySite := task{name: sensor.TaskCanarySite, xml: fmt.Sprintf(taskHead, "The canary ghost's admin site, on 127.0.0.1 only. No promises about stability.", xmlEscape(sensor.TaskCanarySite)) +
+		fmt.Sprintf(triggerLogon, xmlEscape(u.Username), repeatEvery5m) + taskPrincipal +
+		fmt.Sprintf(taskSettings, "IgnoreNew", "PT0S") +
+		fmt.Sprintf(taskAction, conhost, "--headless "+quoteArg(exe)+" serve --canary", xmlEscape(dir))}
+
 	script := filepath.Join(dir, "start-model.sh")
 	model := task{name: sensor.TaskModel, xml: fmt.Sprintf(taskHead, "llama-server on the NVIDIA card, for the ghost. start-model.sh refuses any other GPU.", xmlEscape(sensor.TaskModel)) +
 		fmt.Sprintf(triggerLogon, xmlEscape(u.Username), "") + taskPrincipal +
@@ -179,7 +188,7 @@ func buildTasks(cfg *config.Config) ([]task, error) {
 	} else if !fileExists(gitBash) {
 		model.skip = "Git Bash is not at " + gitBash
 	}
-	return []task{run, site, model}, nil
+	return []task{run, site, model, canarySite}, nil
 }
 
 // quoteArg quotes a path for the <Arguments> element, XML-escaped.
@@ -237,7 +246,7 @@ func scheduleInstall(cfg *config.Config, ts []task) int {
 	fmt.Printf("\nthe wake-up runs every %dh, unelevated, on battery above %d%%.\n",
 		cfg.Schedule.EveryHours, cfg.Schedule.MinBatteryPct)
 	fmt.Println("the site and the model start at your next logon; to start them now:")
-	fmt.Printf("  schtasks /Run /TN %q\n  schtasks /Run /TN %q\n", sensor.TaskSite, sensor.TaskModel)
+	fmt.Printf("  schtasks /Run /TN %q\n  schtasks /Run /TN %q\n  schtasks /Run /TN %q\n", sensor.TaskSite, sensor.TaskModel, sensor.TaskCanarySite)
 	fmt.Println("verify with: ghost schedule status")
 	if failed {
 		return exitFailed

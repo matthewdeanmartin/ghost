@@ -48,6 +48,8 @@ const (
 	TaskRun   = "Ghost"
 	TaskSite  = "Ghost admin site"
 	TaskModel = "Ghost model server"
+	// TaskCanarySite serves the canary's record, always up beside production's.
+	TaskCanarySite = "Ghost canary site"
 )
 
 type TaskState struct {
@@ -98,7 +100,7 @@ func (Harness) Tier() Tier   { return Tier0 }
 func (h Harness) Read(ctx context.Context) Reading {
 	p := HarnessPayload{EveryHours: h.Cfg.EveryHours, LastScheduledAgeH: -1}
 
-	p.Tasks = []TaskState{queryTask(ctx, TaskRun), queryTask(ctx, TaskSite), queryTask(ctx, TaskModel)}
+	p.Tasks = []TaskState{queryTask(ctx, TaskRun), queryTask(ctx, TaskSite), queryTask(ctx, TaskModel), queryTask(ctx, TaskCanarySite)}
 
 	names := make([]string, 0, len(h.Cfg.Logs))
 	for n := range h.Cfg.Logs {
@@ -192,6 +194,8 @@ func queryTask(ctx context.Context, name string) TaskState {
 		out, err = runLiteral(ctx, "schtasks", "/query", "/TN", "Ghost admin site", "/FO", "CSV", "/V")
 	case TaskModel:
 		out, err = runLiteral(ctx, "schtasks", "/query", "/TN", "Ghost model server", "/FO", "CSV", "/V")
+	case TaskCanarySite:
+		out, err = runLiteral(ctx, "schtasks", "/query", "/TN", "Ghost canary site", "/FO", "CSV", "/V")
 	default:
 		return TaskState{Name: name, Verdict: "unknown task"}
 	}

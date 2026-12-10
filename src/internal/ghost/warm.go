@@ -2,10 +2,9 @@ package ghost
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"path/filepath"
 	"time"
+
+	modelpkg "github.com/matthewdeanmartin/ghost/internal/model"
 )
 
 // WARM START (S25). The reflection's prompt opens with the charter, the
@@ -28,12 +27,7 @@ func (g *Ghost) warmName(model string) string {
 	if model == "" || g.Cfg.Model.Name+" (unverified)" == model {
 		return ""
 	}
-	abs, err := filepath.Abs(g.Cfg.StateDir)
-	if err != nil {
-		abs = g.Cfg.StateDir
-	}
-	sum := sha256.Sum256([]byte(model + "\x00" + abs))
-	return "ghost-" + hex.EncodeToString(sum[:8]) + ".bin"
+	return modelpkg.WarmName(model, g.Cfg.StateDir)
 }
 
 // warmUp restores the last reflection's slot if the server has just started.

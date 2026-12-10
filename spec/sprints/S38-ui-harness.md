@@ -91,3 +91,19 @@ sections and empty states verbatim.
 
 `make check` passes; checked by hand. This file gains "What was built";
 PROGRAM.md marks S38 built.
+
+## What was built
+
+Built by Claude, 2026-12-10. Differences from the spec:
+
+- `gpu`, `slot` and `warm` are values with `read` / `up` / `file` flags,
+  not pointers, for the same no-nulls reason as S37.
+- The warm file's name is computed by `model.WarmName(model, stateDir)`.
+  This was moved out of `ghost.warmName`, so the site and the ghost cannot
+  disagree. It is looked for in production's `run/slots`, the model server's
+  `--slot-save-path`, whichever realm the site shows.
+- Storage rows are `StoredFile{name, exists, mb, files, changed}`: one type
+  covers both files and one-level folders (mail `new`+`cur`, model slots).
+  `stateDir` masks the profile whichever slash config uses.
+- The tasks sentence says **four** tasks, because the canary's site is the
+  fourth (S36's addendum).

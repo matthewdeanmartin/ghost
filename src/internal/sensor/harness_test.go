@@ -81,7 +81,7 @@ func TestQueryTaskKnowsEveryTask(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{TaskRun, TaskSite, TaskModel} {
+	for _, name := range []string{TaskRun, TaskSite, TaskModel, TaskCanarySite} {
 		if !strings.Contains(string(src), `"/TN", "`+name+`", "/FO"`) {
 			t.Errorf("queryTask has no literal schtasks query for %q", name)
 		}
