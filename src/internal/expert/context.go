@@ -109,9 +109,12 @@ func brief(f Facts, name string) string {
 	case sensor.WingetPayload:
 		return fmt.Sprintf("%d programs have upgrades", p.Count)
 	case sensor.DockerDiskPayload:
+		if p.DaemonDown {
+			return "docker not running"
+		}
 		return fmt.Sprintf("%s reclaimable", gb(p.TotalReclaimableGB))
 	case sensor.DockerStatePayload:
-		if !p.Available {
+		if !p.Available || p.DaemonDown {
 			return "docker not running"
 		}
 		return fmt.Sprintf("%d running, %d stopped, %d unhealthy", p.Running, p.Stopped, p.Unhealthy)

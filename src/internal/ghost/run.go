@@ -68,6 +68,9 @@ type Ghost struct {
 	// letter subject, so a simulated letter can never be mistaken for an
 	// observation -- the same discipline as the void/fail distinction.
 	Simulated fixture.Manifest
+	// StartDocker starts Docker Desktop (S26). Nil means the real launcher;
+	// tests set it so nothing is started.
+	StartDocker func() error
 }
 
 // IsSimulated reports whether this run is a replay.
@@ -232,6 +235,10 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		DiskCritFreePct: g.Cfg.Thresholds.DiskCriticalFreePct,
 	})
 	verdicts := expert.Settle(seen)
+	if !g.IsSimulated() {
+		// Approved runbook acts that need this run's readings (S26).
+		g.applyStartDocker(ctx, all)
+	}
 	var ruled []ruledReading
 	for _, t := range perceived {
 		c, settled := verdicts[t.r.Sensor]
@@ -255,17 +262,29 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	worst := finding.SevInfo
 	for _, rr := range ruled {
 		c := rr.c
-		if _, err := g.Store.InsertFinding(ctx, store.Finding{
+		fid, err := g.Store.InsertFinding(ctx, store.Finding{
 			RunID: out.RunID, ReadingID: rr.t.id, Severity: c.Severity,
 			Sensor: c.Sensor, Body: c.Says, Rule: c.Rule,
 			Stance:   string(runbook.StanceFor(c.Severity, true)),
 			Response: c.Response,
 			Because:  strings.Join(c.Because, "; "),
-		}); err != nil {
+		})
+		if err != nil {
 			return out, fmt.Errorf("insert finding: %w", err)
 		}
 		out.Findings++
 		out.Ruled++
+		if c.Response == startDockerAction && !g.IsSimulated() {
+			proposed, perr := g.proposeStartDocker(ctx, out.RunID, fid)
+			if perr != nil {
+				g.logf("docker: proposal not filed (%v)", perr)
+			}
+			if proposed {
+				// Said only once the proposal is stored: the letter must not
+				// promise a button the site does not have.
+				c.Says += ". I've asked to start Docker Desktop: once you approve it on the admin site, the next wake-up starts it"
+			}
+		}
 		observations = append(observations, c.Sensor+" ["+c.Severity+"]: "+c.Says+" (rule "+c.Rule+")")
 		worst = worseOf(worst, c.Severity)
 		letterParts = append(letterParts, renderRuled(c))

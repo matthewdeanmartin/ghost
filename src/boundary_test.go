@@ -75,6 +75,12 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 		// structured output, so nothing is parsed out of a formatted table --
 		// and a parser over a localised table is a bug waiting for a machine
 		// with different regional settings.
+		// JUSTIFICATION (S26): starts Docker Desktop, on the operator's
+		// approval only. dockerDesktop is a const path literal and there are
+		// no arguments; nothing derives from model output or input.
+		"internal/ghost/docker.go": {
+			`exec.Command(dockerDesktop)`,
+		},
 		"internal/sensor/process.go": {
 			`exec.CommandContext(ctx, "powershell", "-NoProfile", "-NonInteractive",`,
 		},

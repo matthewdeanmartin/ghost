@@ -28,6 +28,30 @@ var Rules = []Rule{
 		Knows: "Outdated programs are a list for the operator, not a judgement."},
 	{ID: "lab.changed", Speaks: "lab_drift", Decide: labChanged,
 		Knows: "Changed lab files are a list; the forbidden stacks are counted, never named."},
+	{ID: "docker.stopped", Speaks: "docker_state", Decide: dockerStopped,
+		Knows: "Docker not running is a fact with a remedy the operator can approve: start Docker Desktop."},
+	{ID: "docker.disk_unknown", Speaks: "docker_disk", Decide: dockerDiskUnknown,
+		Knows: "With Docker stopped its disk use is unknown, and that is said once, with the stop."},
+}
+
+// ---- docker (S26)
+
+func dockerStopped(f Facts) (Conclusion, bool) {
+	d, _ := get[sensor.DockerStatePayload](f, "docker_state")
+	if !d.DaemonDown {
+		return Conclusion{}, false
+	}
+	return Conclusion{Severity: "info", Response: "start_docker",
+		Says:    "Docker isn't running, so its containers and disk use are unknown",
+		Because: []string{"docker_state: the Docker engine did not answer"}}, true
+}
+
+func dockerDiskUnknown(f Facts) (Conclusion, bool) {
+	d, _ := get[sensor.DockerDiskPayload](f, "docker_disk")
+	if !d.DaemonDown {
+		return Conclusion{}, false
+	}
+	return Conclusion{Quiet: true, Because: []string{"docker_disk: Docker not running, said with docker_state"}}, true
 }
 
 // ---- disk

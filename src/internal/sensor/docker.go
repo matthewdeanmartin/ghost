@@ -56,7 +56,11 @@ type Container struct {
 }
 
 type DockerStatePayload struct {
-	Available  bool        `json:"docker_available"`
+	Available bool `json:"docker_available"`
+	// DaemonDown (S26): the docker CLI is installed but the engine did not
+	// answer -- Docker Desktop is not running. A fact about the machine, not
+	// a broken sensor, so the reading succeeds and says so.
+	DaemonDown bool        `json:"daemon_down,omitempty"`
 	Containers []Container `json:"containers"`
 	Running    int         `json:"running"`
 	Stopped    int         `json:"stopped"`
@@ -72,6 +76,9 @@ func (d DockerState) Read(ctx context.Context) Reading {
 	// LITERAL argument slice. Every element is a compile-time constant; nothing
 	// here derives from model output or user input (CONTRIBUTING.md safety rule #1).
 	out, err := runLiteral(ctx, "docker", "ps", "-a", "--no-trunc", "--format", "{{json .}}")
+	if daemonDown(err) {
+		return ok(d.Name(), DockerStatePayload{DaemonDown: true}, "info", false)
+	}
 	if err != nil {
 		return Fail(d.Name(), err)
 	}
@@ -138,6 +145,9 @@ func (p DockerStatePayload) Classify() (string, bool) {
 // ---------------------------------------------------------------- disk usage
 
 type DockerDiskPayload struct {
+	// DaemonDown (S26): Docker is not running, so its disk use is unknown.
+	// Nothing else here is meaningful when it is set.
+	DaemonDown         bool        `json:"daemon_down,omitempty"`
 	Images             reclaimable `json:"images"`
 	Containers         reclaimable `json:"containers"`
 	Volumes            reclaimable `json:"volumes"`
@@ -151,6 +161,18 @@ type reclaimable struct {
 	ReclaimableGB float64 `json:"reclaimable_gb"`
 }
 
+// daemonDown is the docker CLI's answer when the engine is not running: on
+// Windows it cannot open the engine's named pipe. Not a sensor failure; the
+// sensor read the machine correctly, and the machine has Docker stopped.
+func daemonDown(err error) bool {
+	if err == nil {
+		return false
+	}
+	m := strings.ToLower(err.Error())
+	return strings.Contains(m, "docker_engine") || strings.Contains(m, "daemon is not running") ||
+		strings.Contains(m, "docker daemon")
+}
+
 type DockerDisk struct{}
 
 func (DockerDisk) Name() string { return "docker_disk" }
@@ -158,6 +180,9 @@ func (DockerDisk) Tier() Tier   { return Tier1 }
 
 func (d DockerDisk) Read(ctx context.Context) Reading {
 	out, err := runLiteral(ctx, "docker", "system", "df", "--format", "{{json .}}")
+	if daemonDown(err) {
+		return ok(d.Name(), DockerDiskPayload{DaemonDown: true}, "info", false)
+	}
 	if err != nil {
 		return Fail(d.Name(), err)
 	}

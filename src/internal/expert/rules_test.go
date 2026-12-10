@@ -219,3 +219,21 @@ func TestEveryRuleIsDocumentedAndSpeaksForARealSensor(t *testing.T) {
 		}
 	}
 }
+
+// S26: Docker stopped is said once, with its remedy; its disk is quiet.
+func TestDockerStoppedNamesTheRemedy(t *testing.T) {
+	got := settle(
+		reading("docker_state", sensor.DockerStatePayload{DaemonDown: true}, "info", false),
+		reading("docker_disk", sensor.DockerDiskPayload{DaemonDown: true}, "info", false))
+	c := must(t, got, "docker_state", "docker.stopped", "isn't running")
+	if c.Response != "start_docker" || c.Severity != "info" {
+		t.Errorf("got %+v", c)
+	}
+	if d, ok := got["docker_disk"]; !ok || !d.Quiet {
+		t.Errorf("docker_disk should be settled quietly, got %+v", d)
+	}
+	up := settle(reading("docker_state", sensor.DockerStatePayload{Available: true, Running: 2}, "info", false))
+	if _, ok := up["docker_state"]; ok {
+		t.Error("a running Docker was ruled stopped")
+	}
+}
