@@ -68,7 +68,7 @@ type Lines struct {
 	DiskLowHeader   string
 	DiskLowF        string // mount, free%, free GB, total GB
 	DiskStayOnTopic string
-	DiskThresholdF  string // warn%, critical%
+	DiskThresholdF  string // warn GB, critical GB
 	RebootMeaning   string
 	ThermalNoTempF  string // reason
 	ThermalIdle     string
@@ -120,7 +120,7 @@ because: <one sentence>`,
 		DiskLowHeader:   "  THE PROBLEM IS THESE VOLUMES AND ONLY THESE:\n",
 		DiskLowF:        "    %s is LOW: only %.1f%% free (%.1f GB free of %.1f GB)\n",
 		DiskStayOnTopic: "  Write about the volumes listed above. Do not write about any other volume.\n",
-		DiskThresholdF:  "  Threshold: below %.0f%% FREE is a warning, below %.0f%% FREE is critical.\n",
+		DiskThresholdF:  "  Threshold: under %.0f GB FREE is a warning, under %.0f GB FREE is critical.\n",
 		RebootMeaning:   "  Say what a pending reboot means for this machine, not that one is pending.\n",
 		ThermalNoTempF:  "  temperature is NOT available: %s\n",
 		ThermalIdle:     "  A low clock on an idle machine is normal, not a fault.\n",
@@ -171,7 +171,7 @@ because: a sentence about why`,
 		DiskLowHeader:   "  These are the volumes running low:\n",
 		DiskLowF:        "    %s has %.1f%% free (%.1f GB free of %.1f GB)\n",
 		DiskStayOnTopic: "  Those are the ones worth writing about.\n",
-		DiskThresholdF:  "  For reference, under %.0f%% free counts as a warning and under %.0f%% free as critical.\n",
+		DiskThresholdF:  "  For reference, under %.0f GB free counts as a warning and under %.0f GB free as critical.\n",
 		RebootMeaning:   "  What a pending reboot means for this machine is more useful to the owner than the fact that one is pending.\n",
 		ThermalNoTempF:  "  temperature can't be read on this machine: %s\n",
 		ThermalIdle:     "  A low clock on an idle machine is normal.\n",

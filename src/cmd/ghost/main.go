@@ -51,7 +51,8 @@ func usage() {
 	fmt.Fprint(os.Stderr, `ghost -- the laptop's ghost
 
   ghost tidy undo --run RUN_ID [--prod]  put back files moved in that run
-  ghost run [--once] [--prod]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
+  ghost run [--once] [--prod] [--early]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
+                             --early: do not wait for the day (tidy, quiet jobs, backup push, reckoning).
                              --reckon also writes the weekly digest and letter now.
   ghost space [path]        where the space went: a bounded scan (default C:\)
   ghost probe <sensor>      run one sensor, print JSON, store nothing
@@ -158,6 +159,7 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	prod := fs.Bool("prod", false, "production: the real record, the real diary, real mail")
 	canary := fs.Bool("canary", false, "canary: a separate avatar in its own state dir")
 	reckon := fs.Bool("reckon", false, "also do the weekly reckoning now, due or not")
+	early := fs.Bool("early", false, "don't wait for the day: run the daily tidy, quiet jobs and backup push, and the weekly reckoning, now (declines and cooldowns still hold)")
 	fs.Parse(os.Args[2:])
 
 	// WHICH GHOST IS THIS? Decided before anything is opened.
@@ -226,6 +228,11 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	if *once {
 		trigger = "manual"
 		g.AllTiers = true
+	}
+	if *early {
+		g.Early = true
+		*reckon = true
+		fmt.Println("EARLY: daily and weekly pacing ignored for this run")
 	}
 	// THE ONLY DIFFERENCE between a simulated run and a real one: which Source
 	// was constructed. Everything downstream is identical code -- model call,
@@ -407,10 +414,11 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 	})
 	s := sensor.Settings{
 		ImmichDir: cfg.Immich.Dir, ImmichURL: cfg.Immich.URL, CheckImmichReleases: cfg.Immich.CheckReleases, RunDir: cfg.RunDir(),
-		IgnoreVolumes:   cfg.Known.IgnoreVolumes,
-		DiskWarnFreePct: cfg.Thresholds.DiskWarnFreePct,
-		DiskCritFreePct: cfg.Thresholds.DiskCriticalFreePct,
-		LabDir:          cfg.LabDir,
+		IgnoreVolumes:  cfg.Known.IgnoreVolumes,
+		DiskWarnFreeGB: cfg.Thresholds.DiskWarnFreeGB,
+		DiskCritFreeGB: cfg.Thresholds.DiskCriticalFreeGB,
+		DiskFillDays:   cfg.Thresholds.DiskFillDays,
+		LabDir:         cfg.LabDir,
 	}
 	s.Home, _ = os.UserHomeDir()
 	if st != nil {

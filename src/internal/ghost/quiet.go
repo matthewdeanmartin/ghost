@@ -38,7 +38,7 @@ func (g *Ghost) runQuiet(ctx context.Context, out *Outcome, parts *[]string) {
 		if unavailable != "" {
 			return unavailable
 		}
-		if elapsed := time.Since(last[j.Name()]); elapsed < 24*time.Hour {
+		if elapsed := time.Since(last[j.Name()]); !g.paced(last[j.Name()], 24*time.Hour) {
 			return "not run, last ran " + elapsed.Round(time.Second).String() + " ago"
 		}
 		return ""

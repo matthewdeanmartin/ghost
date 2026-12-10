@@ -34,8 +34,10 @@ import (
 
 // Limits are the operator's thresholds, from config.
 type Limits struct {
-	DiskWarnFreePct float64
-	DiskCritFreePct float64
+	DiskWarnFreeGB float64
+	DiskCritFreeGB float64
+	DiskFillDays   float64
+	DiskJumpGB     float64
 }
 
 // Facts is everything one run perceived. Failed readings are absent: a rule

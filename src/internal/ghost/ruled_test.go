@@ -109,7 +109,7 @@ finding: The drive says it is failing.`
 		}
 	}
 	// Step 2: the unsettled reading is judged with the whole picture.
-	for _, want := range []string{"the rest of this look:", "your finding is about smart", "disk is warning (rule disk.low)", "disk: Q: 9.0% free"} {
+	for _, want := range []string{"the rest of this look:", "your finding is about smart", "disk is warning (rule disk.low)", "disk: Q: 9.0 GB free of 100 GB"} {
 		if !strings.Contains(smart, want) {
 			t.Errorf("smart prompt lacks %q:\n%s", want, smart)
 		}
@@ -134,7 +134,7 @@ finding: The drive says it is failing.`
 	for _, f := range fs {
 		by[f.Sensor] = f
 	}
-	if d := by["disk"]; d.Rule != "disk.low" || d.Model != "" || !strings.Contains(d.Because, "disk: Q: 9.0% free") {
+	if d := by["disk"]; d.Rule != "disk.low" || d.Model != "" || !strings.Contains(d.Because, "disk: Q: 9.0 GB free") {
 		t.Errorf("disk finding: %+v", d)
 	}
 	if s := by["smart"]; s.Rule != "" || s.Model == "" {

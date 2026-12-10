@@ -22,9 +22,9 @@ import (
 // costs a minute or two of disk listing, so it runs only on a low volume, and
 // at most once a day per volume unless free space keeps falling.
 type DiskUsage struct {
-	WarnFreePct float64           // a volume below this is scanned (Configure)
-	Skip        map[string]string // volumes the operator declared known-dead
-	Home        string            // the one user profile that is scanned
+	WarnFreeGB float64           // a volume with less free than this is scanned (Configure)
+	Skip       map[string]string // volumes the operator declared known-dead
+	Home       string            // the one user profile that is scanned
 	// Last returns the most recent stored payload that has scans, nil if none.
 	// Nil Last: no comparison and no cooldown. (Only the latest is consulted:
 	// if C: and E: are low on different days, the older one's comparison is
@@ -66,10 +66,10 @@ func (DiskUsage) Name() string { return "disk_usage" }
 func (DiskUsage) Tier() Tier { return Tier0 }
 
 func (d DiskUsage) warn() float64 {
-	if d.WarnFreePct == 0 {
-		return 15
+	if d.WarnFreeGB == 0 {
+		return 20
 	}
-	return d.WarnFreePct
+	return d.WarnFreeGB
 }
 
 func (d DiskUsage) Read(ctx context.Context) Reading {
@@ -90,7 +90,7 @@ func (d DiskUsage) Read(ctx context.Context) Reading {
 			continue
 		}
 		free, total, err := diskFreeSpace(root)
-		if err != nil || total == 0 || float64(free)/float64(total)*100 >= d.warn() {
+		if err != nil || total == 0 || float64(free)/(1<<30) >= d.warn() {
 			continue
 		}
 		last := prev.scanOf(letter)
@@ -117,7 +117,7 @@ func (d DiskUsage) Read(ctx context.Context) Reading {
 		p.Scans = append(p.Scans, s)
 	}
 	if len(p.Scans) == 0 && len(p.Notes) == 0 {
-		p.Notes = []string{"no volume is below " + trimPct(d.warn()) + "% free: nothing to scan"}
+		p.Notes = []string{"no volume has under " + trimPct(d.warn()) + " GB free: nothing to scan"}
 	}
 	return ok(d.Name(), p, "info", false)
 }

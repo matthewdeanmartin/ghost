@@ -29,7 +29,7 @@ func (g *Ghost) tidyDownloads(ctx context.Context, run string) string {
 		g.logf("tidy: %v", err)
 		return ""
 	}
-	if now.Sub(last) < 24*time.Hour {
+	if !g.paced(last, 24*time.Hour) {
 		return ""
 	}
 	if err := marker.Write(path, now); err != nil {

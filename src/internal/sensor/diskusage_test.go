@@ -26,9 +26,9 @@ func TestDiskUsageRescansOnlyWhenDue(t *testing.T) {
 }
 
 // A volume above the threshold is never scanned: Read must be cheap on the
-// normal day. Threshold 0.001% free: no real volume is that full.
+// normal day. Threshold 0.001 GB free: no real volume is that full.
 func TestDiskUsageDoesNothingOnAHealthyVolume(t *testing.T) {
-	r := DiskUsage{WarnFreePct: 0.001}.Read(context.Background())
+	r := DiskUsage{WarnFreeGB: 0.001}.Read(context.Background())
 	p, ok := r.Payload.(DiskUsagePayload)
 	if !r.OK || !ok || len(p.Scans) != 0 || r.Interesting {
 		t.Fatalf("%+v", r)

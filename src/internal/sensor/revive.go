@@ -75,7 +75,7 @@ func revivePayload(name string, raw []byte, s Sensor) (Reading, error) {
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return Reading{}, err
 		}
-		sev, in := p.Classify()
+		sev, in := p.Classify(s.(DiskGrowth).horizon())
 		return ok(name, p, sev, in), nil
 	case DockerState:
 		var p DockerStatePayload

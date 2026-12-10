@@ -74,3 +74,30 @@ func TestQuietGates(t *testing.T) {
 		})
 	}
 }
+
+// An early wake-up does not wait for the day: a job that ran an hour ago
+// runs again. The model being busy still holds it back -- that is not pacing.
+func TestEarlyIgnoresPacingOnly(t *testing.T) {
+	for _, busy := range []bool{false, true} {
+		var asked []string
+		g, _ := noteGhost(t, "", &asked)
+		g.loaded = "fake"
+		g.Early = true
+		ran := 0
+		g.Quiet = quiet.NewRegistry(countingJob{&ran})
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprintf(w, `[{"is_processing":%t}]`, busy)
+		}))
+		g.Model = model.New(server.URL, "fake", 256, 0, time.Second)
+		if err := marker.Write(filepath.Join(g.Cfg.RunDir(), "quiet.json"), map[string]time.Time{"counting": time.Now().Add(-time.Hour)}); err != nil {
+			t.Fatal(err)
+		}
+		out := Outcome{RunID: "r"}
+		var parts []string
+		g.runQuiet(context.Background(), &out, &parts)
+		server.Close()
+		if want := map[bool]int{false: 1, true: 0}[busy]; ran != want {
+			t.Fatalf("busy=%v: ran %d, want %d", busy, ran, want)
+		}
+	}
+}

@@ -70,13 +70,17 @@ func brief(f Facts, name string) string {
 	case sensor.DiskPayload:
 		var v []string
 		for _, x := range p.Volumes {
-			v = append(v, fmt.Sprintf("%s %.1f%% free (%s)", x.Mount, x.FreePct, gb(x.FreeGB)))
+			v = append(v, fmt.Sprintf("%s %s free of %s", x.Mount, gb(x.FreeGB), gb(x.TotalGB)))
 		}
 		return strings.Join(v, ", ")
 	case sensor.DiskGrowthPayload:
 		var v []string
 		for _, x := range p.Points {
-			v = append(v, fmt.Sprintf("%s %+.1f points over %.0f hours", x.Mount, x.DeltaPct, x.OverHours))
+			if x.Days >= 7 {
+				v = append(v, fmt.Sprintf("%s median %+.2f points a day over %d days", x.Mount, x.MedianPctPerDay, x.Days))
+			} else {
+				v = append(v, fmt.Sprintf("%s %+.1f points over %.0f hours", x.Mount, x.DeltaPct, x.OverHours))
+			}
 		}
 		return strings.Join(v, ", ")
 	case sensor.DiskUsagePayload:

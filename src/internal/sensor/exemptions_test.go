@@ -107,7 +107,7 @@ func TestDiskGrowthRefusesToGuess(t *testing.T) {
 	if len(p.Points) != 0 {
 		t.Fatal("no trend may be computed from one sample")
 	}
-	if sev, interesting := p.Classify(); sev != "info" || interesting {
+	if sev, interesting := p.Classify(30); sev != "info" || interesting {
 		t.Errorf("no data must not alarm, got %q/%v", sev, interesting)
 	}
 }

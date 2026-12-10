@@ -66,9 +66,11 @@ var Rules = []Rule{
 		return Conclusion{Quiet: true, Because: []string{"immich_release: used by immich.outdated"}}, true
 	}},
 	{ID: "disk.low", Speaks: "disk", Decide: diskLow,
-		Knows: "A low disk is a question of how fast it is filling and what can go, not of a percentage."},
+		Knows: "Low is an amount, not a share: under about 20 GB free Windows cannot take a feature update, whatever the drive's size."},
 	{ID: "disk.filling", Speaks: "disk_growth", Decide: diskFilling,
-		Knows: "A disk that still has room but will be full within a week needs saying before it crosses the line."},
+		Knows: "Above the floor, a disk is a problem only if its ordinary day, the median of a month, fills it within the horizon."},
+	{ID: "disk.jump", Speaks: "disk_growth", Decide: diskJump,
+		Knows: "A big day is news once, and calm news when the drive has room: one install is not a trend."},
 	{ID: "memory.commit", Speaks: "memory", Decide: memoryPressure,
 		Knows: "Commit, not RAM, is what runs out first on Windows, and when it does nothing can start."},
 	{ID: "thermal.throttled", Speaks: "thermal", Decide: throttled,
@@ -128,7 +130,7 @@ func diskLow(f Facts) (Conclusion, bool) {
 	d, _ := get[sensor.DiskPayload](f, "disk")
 	var low []sensor.Volume
 	for _, v := range d.Volumes {
-		if v.FreePct < f.Limits.DiskWarnFreePct {
+		if v.FreeGB < f.Limits.DiskWarnFreeGB {
 			low = append(low, v)
 		}
 	}
@@ -140,24 +142,22 @@ func diskLow(f Facts) (Conclusion, bool) {
 	usage, _ := get[sensor.DiskUsagePayload](f, "disk_usage")
 	var says []string
 	for _, v := range low {
-		line := fmt.Sprintf("%s has %s free of %s (%.1f%%), under the %.0f%% line.",
-			v.Mount, gb(v.FreeGB), gb(v.TotalGB), v.FreePct, f.Limits.DiskWarnFreePct)
-		c.Because = append(c.Because, fmt.Sprintf("disk: %s %.1f%% free, warning below %.0f%%", v.Mount, v.FreePct, f.Limits.DiskWarnFreePct))
+		line := fmt.Sprintf("%s has %s free of %s, under the %s Windows needs to take a feature update.",
+			v.Mount, gb(v.FreeGB), gb(v.TotalGB), gb(f.Limits.DiskWarnFreeGB))
+		c.Because = append(c.Because, fmt.Sprintf("disk: %s %.1f GB free, warning under %.0f GB", v.Mount, v.FreeGB, f.Limits.DiskWarnFreeGB))
 		for _, p := range growth.Points {
 			if p.Mount != v.Mount || p.OverHours < 1 {
 				continue
 			}
-			// A projection needs a day of samples: a few hours of a
-			// pagefile growing is not a trend. Shorter, say what happened.
+			// A projection needs a week of days (sensor/diskgrowth.go).
+			// Shorter, say what happened.
 			switch {
-			case p.OverHours < 24 && p.DeltaPct != 0:
-				line += fmt.Sprintf(" Use moved %+.1f points over the last %s, too short to project.", p.DeltaPct, days(p.OverHours))
+			case p.Days < 7 && p.DeltaPct != 0:
+				line += fmt.Sprintf(" Use moved %s over the last %s, too short to project.", gbSigned(p.DeltaPct*v.TotalGB/100), days(p.OverHours))
 			case p.DaysToFull > 0:
-				line += fmt.Sprintf(" At the rate of the last %s it is full in about %s.", days(p.OverHours), days(p.DaysToFull*24))
-			case p.DeltaPct < 0:
-				line += fmt.Sprintf(" It is not filling: use fell %.1f points over the last %s.", -p.DeltaPct, days(p.OverHours))
+				line += fmt.Sprintf(" On its median day of the last %d it gains %s, so it is full in about %s.", p.Days, gb(p.MedianPctPerDay*v.TotalGB/100), days(p.DaysToFull*24))
 			default:
-				line += fmt.Sprintf(" Use has held steady over the last %s.", days(p.OverHours))
+				line += fmt.Sprintf(" It is not filling: its median day of the last %d added nothing.", p.Days)
 			}
 			c.Because = append(c.Because, fmt.Sprintf("disk_growth: %s %+.1f points over %.1f hours", p.Mount, p.DeltaPct, p.OverHours))
 		}
@@ -186,33 +186,71 @@ func diskLow(f Facts) (Conclusion, bool) {
 	return c, true
 }
 
-// diskFilling speaks only when the volume is NOT already low (disk.low says
-// the rate then), and only on a rate measured over a day or more: a few
-// hours of a pagefile growing is not a trend.
+// diskFilling speaks only when the volume is above the floor (disk.low
+// says the rate then), and only on the median of a week or more of days.
 func diskFilling(f Facts) (Conclusion, bool) {
 	g, _ := get[sensor.DiskGrowthPayload](f, "disk_growth")
-	d, _ := get[sensor.DiskPayload](f, "disk")
-	free := map[string]float64{}
-	for _, v := range d.Volumes {
-		free[v.Mount] = v.FreePct
-	}
+	vols := volumes(f)
 	for _, p := range g.Points {
-		fp, known := free[p.Mount]
-		if !known || fp < f.Limits.DiskWarnFreePct || p.OverHours < 24 || p.DaysToFull <= 0 || p.DaysToFull > 7 {
+		v, known := vols[p.Mount]
+		if !known || v.FreeGB < f.Limits.DiskWarnFreeGB || p.Days < 7 || p.DaysToFull <= 0 || p.DaysToFull > f.Limits.DiskFillDays {
 			continue
 		}
+		sev := "warning"
+		if p.DaysToFull < 7 {
+			sev = "critical"
+		}
 		return Conclusion{
-			Severity: "warning",
-			Says: fmt.Sprintf("%s still has %.1f%% free, but use rose %.1f points over the last %s: at that rate it is full in about %s.",
-				p.Mount, fp, p.DeltaPct, days(p.OverHours), days(p.DaysToFull*24)),
+			Severity: sev,
+			Says: fmt.Sprintf("%s has %s free, but on its median day of the last %d it gains %s: at that rate it is full in about %s.",
+				p.Mount, gb(v.FreeGB), p.Days, gb(p.MedianPctPerDay*v.TotalGB/100), days(p.DaysToFull*24)),
 			Because: []string{
-				fmt.Sprintf("disk_growth: %s %+.1f points over %.1f hours, %.1f days to full", p.Mount, p.DeltaPct, p.OverHours, p.DaysToFull),
-				fmt.Sprintf("disk: %s %.1f%% free", p.Mount, fp),
+				fmt.Sprintf("disk_growth: %s median %+.3f points a day over %d days, %.1f days to full", p.Mount, p.MedianPctPerDay, p.Days, p.DaysToFull),
+				fmt.Sprintf("disk: %s %.1f GB free", p.Mount, v.FreeGB),
 			},
 			Response: "describe_trend",
 		}, true
 	}
 	return Conclusion{}, false
+}
+
+// diskJump says a big day once, calmly, when the drive still has room.
+func diskJump(f Facts) (Conclusion, bool) {
+	g, _ := get[sensor.DiskGrowthPayload](f, "disk_growth")
+	vols := volumes(f)
+	for _, p := range g.Points {
+		v, known := vols[p.Mount]
+		lost := p.DayPct * v.TotalGB / 100
+		if !known || v.FreeGB < f.Limits.DiskWarnFreeGB || lost < f.Limits.DiskJumpGB {
+			continue
+		}
+		return Conclusion{
+			Severity: "info",
+			Says:     fmt.Sprintf("%s lost %s since yesterday; %s left, plenty.", p.Mount, gb(lost), gb(v.FreeGB)),
+			Because: []string{
+				fmt.Sprintf("disk_growth: %s %+.1f points since yesterday", p.Mount, p.DayPct),
+				fmt.Sprintf("disk: %s %.1f GB free of %.1f GB", p.Mount, v.FreeGB, v.TotalGB),
+			},
+			Response: "describe_only",
+		}, true
+	}
+	return Conclusion{}, false
+}
+
+func volumes(f Facts) map[string]sensor.Volume {
+	d, _ := get[sensor.DiskPayload](f, "disk")
+	out := map[string]sensor.Volume{}
+	for _, v := range d.Volumes {
+		out[v.Mount] = v
+	}
+	return out
+}
+
+func gbSigned(x float64) string {
+	if x < 0 {
+		return "-" + gb(-x)
+	}
+	return "+" + gb(x)
 }
 
 // ---- memory

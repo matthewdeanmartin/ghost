@@ -65,6 +65,15 @@ type Ghost struct {
 	// from the trigger string -- see tierDue.
 	AllTiers bool
 
+	// Early is a wake-up that does not wait for its day (`ghost run --once
+	// --early`). The operator: waiting 24 hours must not be part of
+	// development, production or a smoke test. The clocks it treats as run
+	// out are the ones that only PACE the ghost's own work: the daily tidy,
+	// the daily quiet jobs, the daily backup push, the weekly reckoning.
+	// It never overrides a promise to the operator: a decline, a rejection,
+	// a suggestion cooldown, an expiry, or the budget on disk scans.
+	Early bool
+
 	// Simulated is set when replaying a fixture. Its presence watermarks the
 	// letter subject, so a simulated letter can never be mistaken for an
 	// observation -- the same discipline as the void/fail distinction.
@@ -235,8 +244,10 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	tried = append(tried, all...)
 	tried = append(tried, unread...)
 	seen := expert.NewFacts(tried, expert.Limits{
-		DiskWarnFreePct: g.Cfg.Thresholds.DiskWarnFreePct,
-		DiskCritFreePct: g.Cfg.Thresholds.DiskCriticalFreePct,
+		DiskWarnFreeGB: g.Cfg.Thresholds.DiskWarnFreeGB,
+		DiskCritFreeGB: g.Cfg.Thresholds.DiskCriticalFreeGB,
+		DiskFillDays:   g.Cfg.Thresholds.DiskFillDays,
+		DiskJumpGB:     g.Cfg.Thresholds.DiskJumpGB,
 	})
 	verdicts := expert.Settle(seen)
 	if !g.IsSimulated() {
@@ -722,4 +733,10 @@ type ruledReading struct {
 func renderRuled(c expert.Conclusion) string {
 	return fmt.Sprintf("%s [%s]\n  %s\n    (rule %s, from %s)\n",
 		c.Sensor, strings.ToUpper(c.Severity), c.Says, c.Rule, strings.Join(c.Sources(), ", "))
+}
+
+// paced reports whether work paced by `every` may run now: its time has
+// come, or this is an early wake-up.
+func (g *Ghost) paced(last time.Time, every time.Duration) bool {
+	return g.Early || time.Since(last) >= every
 }

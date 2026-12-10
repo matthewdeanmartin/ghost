@@ -165,9 +165,10 @@ type Settings struct {
 	IgnoreVolumes                map[string]string
 	// LabDir is where the docker-compose stacks live. An operator trace (it
 	// contains a username), so it arrives from gitignored config.
-	LabDir          string
-	DiskWarnFreePct float64
-	DiskCritFreePct float64
+	LabDir         string
+	DiskWarnFreeGB float64
+	DiskCritFreeGB float64
+	DiskFillDays   float64
 	// DiskHistory backs the derived disk_growth sensor. When nil, disk_growth
 	// is not registered at all -- better absent than present and always failing.
 	DiskHistory func(ctx context.Context, n int) ([]DiskSample, error)
@@ -186,13 +187,13 @@ func Configure(st Settings) {
 	defer mu.Unlock()
 	if d, ok := reg["disk"].(Disk); ok {
 		d.Skip = st.IgnoreVolumes
-		d.WarnFreePct = st.DiskWarnFreePct
-		d.CritFreePct = st.DiskCritFreePct
+		d.WarnFreeGB = st.DiskWarnFreeGB
+		d.CritFreeGB = st.DiskCritFreeGB
 		reg["disk"] = d
 	}
 	if d, ok := reg["disk_usage"].(DiskUsage); ok {
 		d.Skip = st.IgnoreVolumes
-		d.WarnFreePct = st.DiskWarnFreePct
+		d.WarnFreeGB = st.DiskWarnFreeGB
 		d.Home = st.Home
 		d.Last = st.DiskUsageLast
 		reg["disk_usage"] = d
@@ -209,7 +210,7 @@ func Configure(st Settings) {
 		reg["lab_drift"] = LabDrift{LabDir: st.LabDir}
 	}
 	if st.DiskHistory != nil {
-		reg["disk_growth"] = DiskGrowth{History: st.DiskHistory}
+		reg["disk_growth"] = DiskGrowth{History: st.DiskHistory, FillDays: st.DiskFillDays}
 	}
 	if st.Harness != nil {
 		reg["harness"] = Harness{Cfg: *st.Harness}

@@ -156,7 +156,7 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 		// crossed, so Go says so, by name, first. The model is never asked to
 		// do the selection it demonstrably cannot do.
 		_, below := p.Classify(
-			g.Cfg.Thresholds.DiskWarnFreePct, g.Cfg.Thresholds.DiskCriticalFreePct)
+			g.Cfg.Thresholds.DiskWarnFreeGB, g.Cfg.Thresholds.DiskCriticalFreeGB)
 		if len(below) == 0 {
 			b.WriteString(say.DiskAllClear)
 		} else {
@@ -184,7 +184,7 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 		// The healthy and skipped volumes still reach the operator -- they
 		// are in the letter's raw-measurements footer, which no model touches.
 		fmt.Fprintf(&b, say.DiskThresholdF,
-			g.Cfg.Thresholds.DiskWarnFreePct, g.Cfg.Thresholds.DiskCriticalFreePct)
+			g.Cfg.Thresholds.DiskWarnFreeGB, g.Cfg.Thresholds.DiskCriticalFreeGB)
 
 	case sensor.MemoryPayload:
 		fmt.Fprintf(&b, "  %.1f GB total, %.1f GB available, %.0f%% used\n",

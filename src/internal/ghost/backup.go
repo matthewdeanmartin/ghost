@@ -126,7 +126,7 @@ func (g *Ghost) backupSelf(ctx context.Context, author string) (string, error) {
 			return "", err
 		}
 	}
-	if !g.Cfg.Backup.Push || time.Since(last.Push) < 24*time.Hour {
+	if !g.Cfg.Backup.Push || !g.paced(last.Push, 24*time.Hour) {
 		return "", nil
 	}
 	last.Push = time.Now().UTC()

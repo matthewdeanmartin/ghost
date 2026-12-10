@@ -116,9 +116,14 @@ type Config struct {
 		ExecLimitMinutes int `json:"execution_limit_minutes"`
 	} `json:"schedule"`
 	Thresholds struct {
-		// Disk free percentages at which a volume becomes interesting.
-		DiskWarnFreePct     float64 `json:"disk_warn_free_pct"`
-		DiskCriticalFreePct float64 `json:"disk_critical_free_pct"`
+		// Disk space (operator, 2026-12-10). Low is an amount, not a share:
+		// under DiskWarnFreeGB a volume is low whatever its size. Above it,
+		// the ghost speaks only when the 30-day median rate fills the volume
+		// within DiskFillDays, or once when a day takes DiskJumpGB or more.
+		DiskWarnFreeGB     float64 `json:"disk_warn_free_gb"`
+		DiskCriticalFreeGB float64 `json:"disk_critical_free_gb"`
+		DiskFillDays       float64 `json:"disk_fill_days"`
+		DiskJumpGB         float64 `json:"disk_jump_gb"`
 	} `json:"thresholds"`
 
 	// Known is for machine facts the ghost would otherwise rediscover as a
@@ -219,8 +224,10 @@ func Default() *Config {
 	c.Quiet.Suggest.CooldownDays = 30
 	c.Quiet.MaxJobsPerRun = 2
 	c.Schedule.ExecLimitMinutes = 30
-	c.Thresholds.DiskWarnFreePct = 15.0
-	c.Thresholds.DiskCriticalFreePct = 7.0
+	c.Thresholds.DiskWarnFreeGB = 20
+	c.Thresholds.DiskCriticalFreeGB = 5
+	c.Thresholds.DiskFillDays = 30
+	c.Thresholds.DiskJumpGB = 20
 	c.Known.IgnoreVolumes = map[string]string{}
 	return &c
 }
@@ -300,9 +307,12 @@ func (c *Config) validate() error {
 	if !strings.HasPrefix(u, "http://127.0.0.1") && !strings.HasPrefix(u, "http://localhost") {
 		return fmt.Errorf("config: model base_url must be loopback, got %q", u)
 	}
-	if c.Thresholds.DiskCriticalFreePct >= c.Thresholds.DiskWarnFreePct {
-		return fmt.Errorf("config: disk_critical_free_pct (%.1f) must be below disk_warn_free_pct (%.1f)",
-			c.Thresholds.DiskCriticalFreePct, c.Thresholds.DiskWarnFreePct)
+	if c.Thresholds.DiskCriticalFreeGB >= c.Thresholds.DiskWarnFreeGB {
+		return fmt.Errorf("config: disk_critical_free_gb (%.1f) must be below disk_warn_free_gb (%.1f)",
+			c.Thresholds.DiskCriticalFreeGB, c.Thresholds.DiskWarnFreeGB)
+	}
+	if c.Thresholds.DiskFillDays < 7 || c.Thresholds.DiskJumpGB <= 0 {
+		return fmt.Errorf("config: disk_fill_days must be 7 or more and disk_jump_gb above 0")
 	}
 	return nil
 }

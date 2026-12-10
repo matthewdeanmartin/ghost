@@ -41,21 +41,26 @@ type Disk struct {
 	Skip map[string]string
 	// Thresholds, pushed in by Configure. Zero means use the built-in default,
 	// so a Disk{} built in a test is still useful.
-	WarnFreePct float64
-	CritFreePct float64
+	//
+	// IN GB, NOT PERCENT (operator, 2026-12-10): "67GB isn't low, that's
+	// like an ocean of empty space ... like saying a mansion is small because
+	// it takes up only a small % of Texas." Low is what Windows needs to keep
+	// working -- a feature update wants about 20 GB -- whatever the drive's size.
+	WarnFreeGB float64
+	CritFreeGB float64
 }
 
 func (d Disk) warn() float64 {
-	if d.WarnFreePct == 0 {
-		return 15
+	if d.WarnFreeGB == 0 {
+		return 20
 	}
-	return d.WarnFreePct
+	return d.WarnFreeGB
 }
 func (d Disk) crit() float64 {
-	if d.CritFreePct == 0 {
-		return 7
+	if d.CritFreeGB == 0 {
+		return 5
 	}
-	return d.CritFreePct
+	return d.CritFreeGB
 }
 
 func (Disk) Name() string { return "disk" }
@@ -189,14 +194,14 @@ func diskFreeSpace(root string) (freeBytes, totalBytes uint64, err error) {
 // logic is Go's job; judgement and phrasing are the model's. This also means a
 // model that goes haywire cannot invent a crisis -- the severity floor is
 // computed from the reading.
-func (p DiskPayload) Classify(warnFreePct, critFreePct float64) (severity string, interesting []Volume) {
+func (p DiskPayload) Classify(warnFreeGB, critFreeGB float64) (severity string, interesting []Volume) {
 	severity = "info"
 	for _, v := range p.Volumes {
 		switch {
-		case v.FreePct <= critFreePct:
+		case v.FreeGB < critFreeGB:
 			severity = "critical"
 			interesting = append(interesting, v)
-		case v.FreePct <= warnFreePct:
+		case v.FreeGB < warnFreeGB:
 			if severity != "critical" {
 				severity = "warning"
 			}

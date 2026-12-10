@@ -37,9 +37,9 @@ func TestUsedPctArithmetic(t *testing.T) {
 
 func TestClassifyFloor(t *testing.T) {
 	p := DiskPayload{Volumes: []Volume{
-		{Mount: "C:", FreePct: 50}, {Mount: "D:", FreePct: 12}, {Mount: "E:", FreePct: 3},
+		{Mount: "C:", FreeGB: 67, FreePct: 14.5}, {Mount: "D:", FreeGB: 12}, {Mount: "E:", FreeGB: 3},
 	}}
-	sev, interesting := p.Classify(15, 7)
+	sev, interesting := p.Classify(20, 5)
 	if sev != "critical" {
 		t.Errorf("sev = %q, want critical", sev)
 	}
@@ -48,8 +48,8 @@ func TestClassifyFloor(t *testing.T) {
 	}
 	// A healthy machine must not produce a warning. A ghost that cries wolf
 	// every six hours gets ignored, which is the same as not running.
-	healthy := DiskPayload{Volumes: []Volume{{Mount: "C:", FreePct: 60}}}
-	if sev, _ := healthy.Classify(15, 7); sev != "info" {
+	healthy := DiskPayload{Volumes: []Volume{{Mount: "C:", FreeGB: 60, FreePct: 13}}}
+	if sev, _ := healthy.Classify(20, 5); sev != "info" {
 		t.Errorf("healthy machine got %q", sev)
 	}
 }

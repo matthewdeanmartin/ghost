@@ -21,7 +21,7 @@ func TestContextIsNumbersOnly(t *testing.T) {
 	f := NewFacts(rs, limits)
 	got := Context(f, Settle(f), "smart")
 	for _, want := range []string{PromptHead, "your finding is about smart", "disk is warning (rule disk.low)",
-		"disk: C: 14.8% free (68 GB)", "memory: RAM 58% used, commit at 70%", "could not be read: docker_disk"} {
+		"disk: C: 18 GB free of 463 GB", "memory: RAM 58% used, commit at 70%", "could not be read: docker_disk"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("lacks %q:\n%s", want, got)
 		}
