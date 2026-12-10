@@ -29,6 +29,28 @@ func (c *Client) SlotTokens(ctx context.Context) (int, error) {
 	return slots[0].Tokens, nil
 }
 
+// SlotBusy refuses an unknown slot state: background work needs a positive idle reading.
+func (c *Client) SlotBusy(ctx context.Context) (bool, error) {
+	var slots []struct {
+		Busy *bool `json:"is_processing"`
+	}
+	if err := c.readBudget(ctx, http.MethodGet, "/slots", nil, &slots); err != nil {
+		return false, err
+	}
+	if len(slots) == 0 {
+		return false, fmt.Errorf("model reported no slots")
+	}
+	for _, s := range slots {
+		if s.Busy == nil {
+			return false, fmt.Errorf("model did not report slot activity")
+		}
+		if *s.Busy {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // SaveSlot writes slot 0 to name in the server's slot folder. name must be a
 // plain file name; the server refuses paths.
 func (c *Client) SaveSlot(ctx context.Context, name string) (int, error) {

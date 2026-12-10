@@ -55,7 +55,8 @@ type Ghost struct {
 	// Quiet holds the quiet-time jobs. Nil means none are configured, which
 	// is the default: these read more of the machine than fault detection
 	// needs and are opt-in.
-	Quiet *quiet.Registry
+	Quiet       *quiet.Registry
+	QuietForRun func(context.Context) *quiet.Registry
 
 	// AllTiers bypasses tier scheduling: read every registered sensor.
 	//
@@ -364,60 +365,13 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	// should not have to check whether the watchdog is alive. So after
 	// heartbeat_days of silence one letter goes out regardless, saying only
 	// that nothing has happened and when it last looked.
-	// QUIET-TIME JOBS RUN ON A CALM DAY, BEFORE THE DECISION TO STAY SILENT.
-	//
-	// Order matters: the jobs run FIRST, because a job that found something
-	// worth saying turns a silent day into a letter. Running them after the
-	// silence decision would mean discovering a useful suggestion and then
-	// discarding it for having nothing to attach to.
-	//
-	// A calm day is the only time these run. On a day with real findings the
-	// operator has something to act on, and a home-lab suggestion stapled to
-	// a disk warning is a distraction from the thing that matters.
-	//
-	// "Calm" counts the rules' findings too. Before S18 every finding came
-	// from a model call, so no readings for the model meant a calm day; once
-	// rules settled the disk, a day with a disk warning looked calm and the
-	// inbox job ran beside it (canary, 2026-12-09).
-	if len(readings) == 0 && len(ruled) == 0 && g.Quiet != nil {
-		due, log := g.Quiet.Due(ctx)
-		for _, line := range log {
-			g.logf("quiet: %s", line)
+	// "Calm means the GPU is available and a day has passed." Findings do not
+	// occupy the model once judging has finished.
+	if !g.IsSimulated() {
+		if g.QuietForRun != nil {
+			g.Quiet = g.QuietForRun(ctx)
 		}
-		for _, job := range due {
-			res, err := job.Run(ctx)
-			if err != nil {
-				// A quiet-time job is a bonus. A broken one must never turn a
-				// calm run into a reported problem, so this is logged and
-				// dropped rather than surfaced.
-				g.logf("quiet: %s failed, ignored (%v)", job.Name(), err)
-				continue
-			}
-			out.QuietJobs++
-			g.logf("quiet: %s ran in %s, %d notes, %d proposed moves",
-				job.Name(), res.Ran.Round(time.Millisecond), len(res.Notes), len(res.Moves))
-			// PERSIST BEFORE MENTIONING IT IN THE LETTER.
-			//
-			// The letter says "approve or decline them on the admin site". The
-			// first version wrote nothing to the proposal table, so that
-			// sentence was false -- the operator would have gone looking for
-			// a page with nothing on it. A letter that makes a promise the
-			// database cannot keep is worse than a missing feature, because it
-			// spends the operator's trust rather than their time.
-			//
-			// So a job whose proposals fail to store does not get mentioned.
-			if err := g.recordQuiet(ctx, out.RunID, res); err != nil {
-				g.logf("quiet: %s produced results but they could not be stored, "+
-					"so they are NOT mentioned in the letter (%v)", job.Name(), err)
-				continue
-			}
-			part := g.quietNote(res)
-			if part == "" {
-				continue
-			}
-			letterParts = append(letterParts, part)
-			out.QuietNotes++
-		}
+		g.runQuiet(ctx, &out, &letterParts)
 	}
 
 	facts := reflect.Facts{
@@ -639,6 +593,9 @@ func (g *Ghost) heartbeatNote(since time.Duration, quiet int) string {
 // declined with one click; forty filenames in a letter is unreadable and
 // cannot be acted on from a mail client anyway.
 func (g *Ghost) quietNote(res quiet.Result) string {
+	if res.Idea != nil {
+		return res.Idea.Note() + "\n~ " + res.Byline
+	}
 	if len(res.Notes) == 0 && len(res.Moves) == 0 {
 		// Nothing found is a valid outcome and must not be padded into a
 		// sentence. This is the whole discipline of the calm-day gate applied
@@ -671,6 +628,12 @@ func (g *Ghost) quietNote(res quiet.Result) string {
 // JSON -- never a command string. Same rule as every other proposal: no model
 // output and no path assembled at runtime ever reaches a shell.
 func (g *Ghost) recordQuiet(ctx context.Context, runID string, res quiet.Result) error {
+	if res.CandidateID != "" {
+		return g.Store.OfferCandidate(ctx, runID, res.CandidateID, res.Notes[0])
+	}
+	if i := res.Idea; i != nil {
+		return g.Store.OfferIdea(ctx, runID, store.Idea{Title: i.Title, Why: i.Why, Cost: i.Cost, Model: res.Model})
+	}
 	if len(res.Moves) == 0 {
 		// Advisory notes carry no action, so there is nothing to approve and
 		// nothing to store. The note still goes in the letter.

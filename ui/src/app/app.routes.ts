@@ -6,6 +6,7 @@ import { OverviewPage } from './pages/overview';
 import { RunPage } from './pages/run';
 import { RunsPage } from './pages/runs';
 import { DiaryPage, MailPage, MemoryPage, SelfPage } from './pages/self';
+import { SuggestionsPage } from './pages/suggestions';
 import { SensorsPage } from './pages/sensors';
 import { TasksPage } from './pages/tasks';
 import { WakingPage } from './pages/waking';
@@ -19,6 +20,7 @@ export const routes: Routes = [
   { path: 'findings', component: FindingsPage, title: 'ghost - findings' },
   { path: 'runs', component: RunsPage, title: 'ghost - runs' },
   { path: 'run/:id', component: RunPage, title: 'ghost - run' },
+  { path: 'suggestions', component: SuggestionsPage, title: 'ghost - suggestions' },
   { path: 'sensors', component: SensorsPage, title: 'ghost - sensors' },
   { path: 'wakings', component: WakingsPage, title: 'ghost - wakings' },
   { path: 'waking/:id', component: WakingPage, title: 'ghost - waking' },

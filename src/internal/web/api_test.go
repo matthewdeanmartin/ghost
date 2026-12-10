@@ -19,6 +19,7 @@ import (
 // type doesn't declare (and so TypeScript doesn't know about) fails here.
 func v1Routes(run string, waking int64) map[string]any {
 	return map[string]any{
+		"/api/v1/suggestions":             []Suggestion{},
 		"/api/v1/shell":                   Shell{},
 		"/api/v1/overview":                Overview{},
 		"/api/v1/runs":                    []Run{},
@@ -73,7 +74,7 @@ func TestV1UnknownIsNotFound(t *testing.T) {
 	}
 }
 
-// The write surface stays three endpoints. Every read endpoint refuses POST.
+// Every read endpoint refuses POST.
 func TestV1IsReadOnly(t *testing.T) {
 	s, st := newTestServer(t)
 	run, waking := seedConversation(t, st)

@@ -146,3 +146,7 @@ COST: (one sentence)
 
 `make check` passes; a canary run with a warning finding still runs a due
 quiet job; this spec gains "What was built"; PROGRAM.md marks S31 built.
+
+## What was built
+
+Quiet jobs check slot activity and keep separate daily timestamps, including after a failed attempt. Catalogue offers persist their candidate IDs and descriptions. Free-text ideas have a recorded waking and model byline. Both kinds appear on the Suggestions page, where a permanent decline is enforced again when a new offer is recorded. A resident-model canary with two warning-or-worse findings ran both due jobs, recorded an original idea and a Downloads proposal, and delivered one letter.

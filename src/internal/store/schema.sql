@@ -339,6 +339,25 @@ CREATE TABLE IF NOT EXISTS note_to_self (
 );
 CREATE INDEX IF NOT EXISTS note_to_self_open ON note_to_self(deleted_at, id);
 
+
+CREATE TABLE IF NOT EXISTS idea (
+ id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES run(run_id),
+ idea TEXT NOT NULL, why TEXT NOT NULL, cost TEXT NOT NULL, model TEXT NOT NULL,
+ ref_key TEXT NOT NULL, suggested_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS suggestion_decline (
+ id INTEGER PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('idea','catalogue')), ref TEXT NOT NULL,
+ ref_key TEXT NOT NULL, declined_at TEXT NOT NULL, UNIQUE(kind,ref_key)
+);
+CREATE TRIGGER IF NOT EXISTS idea_no_update BEFORE UPDATE ON idea
+ BEGIN SELECT RAISE(ABORT,'idea is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS idea_no_delete BEFORE DELETE ON idea
+ BEGIN SELECT RAISE(ABORT,'idea is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS suggestion_decline_no_update BEFORE UPDATE ON suggestion_decline
+ BEGIN SELECT RAISE(ABORT,'suggestion_decline is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS suggestion_decline_no_delete BEFORE DELETE ON suggestion_decline
+ BEGIN SELECT RAISE(ABORT,'suggestion_decline is append-only'); END;
+
 CREATE TABLE IF NOT EXISTS file_move (
  id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES run(run_id),
  from_path TEXT NOT NULL, to_path TEXT NOT NULL, moved_at TEXT NOT NULL,

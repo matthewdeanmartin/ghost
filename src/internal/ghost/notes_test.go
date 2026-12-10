@@ -27,6 +27,8 @@ func noteGhost(t *testing.T, reply string, asked *[]string) (Ghost, *store.Store
 		switch r.URL.Path {
 		case "/v1/models":
 			fmt.Fprint(w, `{"data":[{"id":"fake-weights"}]}`)
+		case "/slots":
+			fmt.Fprint(w, `[{"is_processing":false}]`)
 		case "/props":
 			fmt.Fprint(w, `{"default_generation_settings":{"n_ctx":8192}}`)
 		case "/v1/chat/completions/input_tokens":

@@ -179,6 +179,21 @@ export interface TasksPage {
   sameUser: boolean;
 }
 
+export interface Suggestion {
+  id: number;
+  kind: string;
+  ref: string;
+  text: string;
+  model: string;
+  suggestedAt: string;
+  declined: boolean;
+}
+
+export interface DeclineRequest {
+  kind: string;
+  ref: string;
+}
+
 export interface WriteResult {
   ok: boolean;
 }

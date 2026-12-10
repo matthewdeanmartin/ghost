@@ -165,8 +165,8 @@ func (j countingJob) Run(context.Context) (quiet.Result, error) {
 	return quiet.Result{Job: "counting"}, nil
 }
 
-// A day with a finding is not calm, whether a rule or the model found it.
-func TestQuietJobsWaitForACalmDay(t *testing.T) {
+// An idle model can do a due job even when the disk produced a warning.
+func TestQuietJobsRunWithFindings(t *testing.T) {
 	var asked []string
 	g, _ := noteGhost(t, "note: n\ndiary: d", &asked)
 	ran := 0
@@ -176,8 +176,8 @@ func TestQuietJobsWaitForACalmDay(t *testing.T) {
 	if _, err := g.Run(context.Background(), "manual"); err != nil {
 		t.Fatal(err)
 	}
-	if ran != 0 {
-		t.Error("a quiet-time job ran on a day with a disk warning")
+	if ran != 1 {
+		t.Error("a due job did not run beside a disk warning")
 	}
 	g.Source = fixedSource{fixed{"disk", sensor.Reading{Severity: "info", Payload: sensor.DiskPayload{
 		Volumes: []sensor.Volume{{Mount: "Q:", TotalGB: 100, FreeGB: 50, FreePct: 50}}}}}}

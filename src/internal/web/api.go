@@ -381,6 +381,32 @@ type TasksPage struct {
 	SameUser        bool        `json:"sameUser"`
 }
 
+type Suggestion struct {
+	ID          int64  `json:"id"`
+	Kind        string `json:"kind"`
+	Ref         string `json:"ref"`
+	Text        string `json:"text"`
+	Model       string `json:"model"`
+	SuggestedAt string `json:"suggestedAt"`
+	Declined    bool   `json:"declined"`
+}
+type DeclineRequest struct {
+	Kind string `json:"kind"`
+	Ref  string `json:"ref"`
+}
+
+func (s *Server) v1Suggestions(r *http.Request) (any, error) {
+	items, err := s.Store.Suggestions(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Suggestion, 0, len(items))
+	for _, i := range items {
+		out = append(out, Suggestion{ID: i.ID, Kind: i.Kind, Ref: i.Ref, Text: i.Text, Model: i.Model, SuggestedAt: i.SuggestedAt, Declined: i.Declined})
+	}
+	return out, nil
+}
+
 // WriteResult is what a JSON write returns.
 type WriteResult struct {
 	OK bool `json:"ok"`
@@ -390,7 +416,7 @@ type WriteResult struct {
 func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
-		WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}}
+		Suggestion{}, DeclineRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}}
 }
 
 // ---------------------------------------------------------------- mapping

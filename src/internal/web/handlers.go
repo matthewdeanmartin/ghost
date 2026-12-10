@@ -94,6 +94,13 @@ func (s *Server) apiLabel(w http.ResponseWriter, r *http.Request) error {
 	return wrote(w)
 }
 
+func (s *Server) apiDecline(w http.ResponseWriter, r *http.Request) error {
+	if err := s.Store.Decline(r.Context(), r.FormValue("kind"), r.FormValue("ref")); err != nil {
+		return err
+	}
+	return wrote(w)
+}
+
 // wrote answers a write that succeeded.
 func wrote(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")

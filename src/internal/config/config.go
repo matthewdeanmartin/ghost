@@ -72,6 +72,9 @@ type Config struct {
 			MinFiles int      `json:"min_files"`
 		} `json:"inbox"`
 
+		Idea struct {
+			Enabled bool `json:"enabled"`
+		} `json:"idea"`
 		Suggest struct {
 			Enabled      bool `json:"enabled"`
 			CooldownDays int  `json:"cooldown_days"`

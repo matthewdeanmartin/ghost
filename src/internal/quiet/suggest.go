@@ -40,6 +40,7 @@ type Suggest struct {
 	// AlreadySuggested suppresses repeats. Suggesting the same thing weekly is
 	// nagging, which is the failure mode that gets a tool muted.
 	AlreadySuggested map[string]time.Time
+	Declined         map[string]bool
 	// Cooldown is how long a declined or already-made suggestion stays quiet.
 	Cooldown time.Duration
 	Enabled  bool
@@ -101,6 +102,9 @@ func (s Suggest) Fresh(ctx context.Context) (bool, string, error) {
 // narrow; an OR would make every candidate eligible the moment any new host
 // appeared, which is how a suggestion engine becomes a spam engine.
 func (s Suggest) eligible(c Candidate) bool {
+	if s.Declined[c.ID] {
+		return false
+	}
 	if cd := s.Cooldown; cd > 0 {
 		if when, ok := s.AlreadySuggested[c.ID]; ok && time.Since(when) < cd {
 			return false
@@ -149,13 +153,12 @@ func (s Suggest) Run(ctx context.Context) (Result, error) {
 	}
 	sort.Slice(hits, func(i, j int) bool { return hits[i].ID < hits[j].ID })
 
-	// AT MOST TWO. The constraint is the reader, not the compute: two
-	// suggestions get considered, six get skimmed, and skimming wastes the
-	// work rather than saving it.
-	if len(hits) > 2 {
-		hits = hits[:2]
+	// One catalogue recommendation per letter.
+	if len(hits) > 1 {
+		hits = hits[:1]
 	}
 	for _, c := range hits {
+		res.CandidateID = c.ID
 		res.Notes = append(res.Notes, fmt.Sprintf("%s -- %s (%s)", c.What, c.Because, c.Cost))
 	}
 	if len(hits) == 0 {
@@ -176,5 +179,5 @@ func (s Suggest) Run(ctx context.Context) (Result, error) {
 // Constructed empty: the test checks that each job can describe what wakes it,
 // which is a property of the type rather than of a configured instance.
 func All() []Job {
-	return []Job{Inbox{}, Suggest{}}
+	return []Job{Inbox{}, Suggest{}, IdeaJob{}}
 }

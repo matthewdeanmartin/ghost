@@ -378,9 +378,9 @@ func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
 		Mail:   newMaildir(cfg),
 		Source: sensor.Live(),
 		Log:    lg.Logf,
-		Quiet:  buildQuiet(cfg, st),
 		Diary:  &diary.Diary{Path: cfg.DiaryPath()},
 	}
+	g.QuietForRun = func(ctx context.Context) *quiet.Registry { return buildQuiet(ctx, g, cfg, st) }
 	return g, func() { lg.Close(); st.Close() }, nil
 }
 
@@ -503,7 +503,7 @@ func cmdRunbook(cfg *config.Config) int {
 // Returns nil when nothing is enabled, so the calm path skips the whole block
 // rather than iterating an empty registry -- and so that a machine with none
 // of this configured behaves exactly as it did before the feature existed.
-func buildQuiet(cfg *config.Config, st *store.Store) *quiet.Registry {
+func buildQuiet(ctx context.Context, g *ghost.Ghost, cfg *config.Config, st *store.Store) *quiet.Registry {
 	var jobs []quiet.Job
 
 	if cfg.Quiet.Inbox.Enabled && len(cfg.Quiet.Inbox.Dirs) > 0 {
@@ -514,33 +514,46 @@ func buildQuiet(cfg *config.Config, st *store.Store) *quiet.Registry {
 		})
 	}
 
-	if cfg.Quiet.Suggest.Enabled {
-		cat, err := quiet.LoadCatalogue(cfg.CataloguePath())
-		if err != nil {
-			// A missing or malformed catalogue disables suggestions rather
-			// than failing the run. The catalogue is an enhancement; fault
-			// detection is the job, and it must not depend on this file
-			// parsing.
-			cfg.Quiet.Suggest.Enabled = false
-		} else {
-			// THE TWO INPUTS COME FROM THE LAST RUN'S STORED READINGS, not
-			// from reading the machine again. The sensors already captured
-			// them, the payloads are already scrubbed, and re-reading would
-			// mean a 20 MB SQLite copy on every calm run for data that is
-			// minutes old.
-			hosts, seen := lastQuietInputs(st)
-			jobs = append(jobs, quiet.Suggest{
-				Enabled:          true,
-				Catalogue:        cat,
-				NewHosts:         hosts,
-				Seen:             seen,
-				AlreadySuggested: lastSuggestedAt(st),
-				Cooldown: time.Duration(cfg.Quiet.Suggest.CooldownDays) *
-					24 * time.Hour,
-			})
+	if cfg.Quiet.Suggest.Enabled || cfg.Quiet.Idea.Enabled {
+		hosts, seen := lastQuietInputs(st)
+		if cfg.Quiet.Suggest.Enabled {
+			cat, err := quiet.LoadCatalogue(cfg.CataloguePath())
+			if err != nil {
+				// A missing or malformed catalogue disables suggestions rather
+				// than failing the run. The catalogue is an enhancement; fault
+				// detection is the job, and it must not depend on this file
+				// parsing.
+				cfg.Quiet.Suggest.Enabled = false
+			} else {
+				// THE TWO INPUTS COME FROM THE LAST RUN'S STORED READINGS, not
+				// from reading the machine again. The sensors already captured
+				// them, the payloads are already scrubbed, and re-reading would
+				// mean a 20 MB SQLite copy on every calm run for data that is
+				// minutes old.
+				declined := map[string]bool{}
+				for _, candidate := range cat {
+					isDeclined, err := st.Declined(ctx, "catalogue", candidate.ID)
+					if err != nil || isDeclined {
+						declined[candidate.ID] = true
+					}
+				}
+				jobs = append(jobs, quiet.Suggest{
+					Enabled:          true,
+					Catalogue:        cat,
+					NewHosts:         hosts,
+					Seen:             seen,
+					AlreadySuggested: lastSuggestedAt(st), Declined: declined,
+					Cooldown: time.Duration(cfg.Quiet.Suggest.CooldownDays) *
+						24 * time.Hour,
+				})
+			}
+		}
+
+		if cfg.Quiet.Idea.Enabled {
+			jobs = append(jobs, quiet.IdeaJob{Seen: seen, NewHosts: hosts, LabDir: cfg.LabDir, Ask: g.AskIdea,
+				Declined: func(ctx context.Context, title string) (bool, error) { return st.Declined(ctx, "idea", title) }})
 		}
 	}
-
 	if len(jobs) == 0 {
 		return nil
 	}
@@ -571,13 +584,8 @@ func lastQuietInputs(st *store.Store) ([]string, map[string]int) {
 			}
 		}
 	}
-	if raw, err := st.LatestPayload(ctx, "process_list"); err == nil {
-		var p sensor.ProcessPayload
-		if json.Unmarshal(raw, &p) == nil {
-			for _, t := range p.Top {
-				seen[strings.ToLower(t.Name)] = t.Instances
-			}
-		}
+	if weekly, err := st.WeeklyProcesses(ctx); err == nil {
+		seen = weekly
 	}
 	return hosts, seen
 }

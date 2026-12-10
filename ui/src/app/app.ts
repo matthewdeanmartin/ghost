@@ -14,6 +14,7 @@ export class App {
   protected nav = [
     { to: '/', label: 'overview', exact: true },
     { to: '/approvals', label: 'approvals' },
+    { to: '/suggestions', label: 'suggestions' },
     { to: '/findings', label: 'findings' },
     { to: '/runs', label: 'runs' },
     { to: '/sensors', label: 'sensors' },

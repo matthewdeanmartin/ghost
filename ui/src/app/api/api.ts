@@ -2,13 +2,12 @@
 //
 // Each read pairs a URL with the generated type it returns (types.ts, made by
 // src/cmd/tsgen from the Go structs), so a page can't ask one endpoint and
-// believe it got another's shape. Writes are the three the server allows, no
-// more; the Go side enforces that too (TestV1IsReadOnly).
+// believe it got another's shape. Writes use the same origin and header checks as approvals.
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
+  DeclineRequest, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
   Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
   WRITE_HEADER, WriteResult,
 } from './types';
@@ -28,6 +27,7 @@ export const read = {
     httpResource<Finding[]>(() => ({ url: `${v1}/findings`, params: clean(q()) })),
   approvals: (all: () => boolean) =>
     httpResource<Proposal[]>(() => `${v1}/approvals` + (all() ? '?state=all' : '')),
+  suggestions: () => httpResource<Suggestion[]>(() => `${v1}/suggestions`),
   sensors: () => httpResource<SensorsPage>(() => `${v1}/sensors`),
   wakings: () => httpResource<WakingsPage>(() => `${v1}/wakings`),
   waking: (id: () => string) => httpResource<WakingDetail>(() => `${v1}/wakings/${encodeURIComponent(id())}`),
@@ -48,6 +48,10 @@ function clean(q: Record<string, string | undefined>): Record<string, string> {
 @Injectable({ providedIn: 'root' })
 export class Writes {
   private http = inject(HttpClient);
+
+  decline(req: DeclineRequest): Observable<WriteResult> {
+    return this.post(`${v1}/suggestions/decline`, req);
+  }
 
   decide(req: DecideRequest): Observable<WriteResult> {
     return this.post('/api/decide', req);

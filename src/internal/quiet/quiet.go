@@ -63,7 +63,10 @@ type Move struct {
 
 // Result is what a job produces.
 type Result struct {
-	Job string `json:"job"`
+	CandidateID   string
+	Idea          *IdeaText
+	Model, Byline string
+	Job           string `json:"job"`
 	// Notes are advisory text for the letter. Nothing acts on them.
 	Notes []string `json:"notes,omitempty"`
 	// Moves require approval before anything happens. An empty slice means
@@ -103,6 +106,11 @@ func (r *Registry) Jobs() []Job { return r.jobs }
 // quiet-time job is a bonus, and a broken one must never turn a calm run into
 // a reported problem. The error is returned for the log and nothing else.
 func (r *Registry) Due(ctx context.Context) ([]Job, []string) {
+	return r.DueWhen(ctx, nil)
+}
+
+// DueWhen applies scheduling policy before freshness and the per-letter job cap.
+func (r *Registry) DueWhen(ctx context.Context, skip func(Job) string) ([]Job, []string) {
 	var due []Job
 	var log []string
 	cap := r.MaxPerRun
@@ -110,6 +118,12 @@ func (r *Registry) Due(ctx context.Context) ([]Job, []string) {
 		cap = 2
 	}
 	for _, j := range r.jobs {
+		if skip != nil {
+			if why := skip(j); why != "" {
+				log = append(log, j.Name()+": "+why)
+				continue
+			}
+		}
 		if len(due) >= cap {
 			log = append(log, fmt.Sprintf("%s: skipped, %d-job limit reached", j.Name(), cap))
 			continue

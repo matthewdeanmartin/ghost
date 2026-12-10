@@ -198,24 +198,26 @@ func (s *Server) routes() {
 	// with the X-Ghost-Write header (S16).
 	m.HandleFunc("/api/decide", s.postOnly(s.apiDecide, DecideRequest{}))
 	m.HandleFunc("/api/undecide", s.postOnly(s.apiUndecide, UndecideRequest{}))
+	m.HandleFunc("/api/v1/suggestions/decline", s.postOnly(s.apiDecline, DeclineRequest{}))
 	m.HandleFunc("/api/label", s.postOnly(s.apiLabel, LabelRequest{}))
 
 	// ---- the read API (S16): typed, versioned, GET only, every one.
 	for path, h := range map[string]func(*http.Request) (any, error){
-		"/api/v1/shell":     s.v1Shell,
-		"/api/v1/overview":  s.v1Overview,
-		"/api/v1/runs":      s.v1Runs,
-		"/api/v1/runs/":     s.v1Run,
-		"/api/v1/findings":  s.v1Findings,
-		"/api/v1/approvals": s.v1Approvals,
-		"/api/v1/sensors":   s.v1Sensors,
-		"/api/v1/wakings":   s.v1Wakings,
-		"/api/v1/wakings/":  s.v1Waking,
-		"/api/v1/self":      s.v1Self,
-		"/api/v1/diary":     s.v1Diary,
-		"/api/v1/mail":      s.v1Mail,
-		"/api/v1/memory":    s.v1Memory,
-		"/api/v1/tasks":     s.v1Tasks,
+		"/api/v1/suggestions": s.v1Suggestions,
+		"/api/v1/shell":       s.v1Shell,
+		"/api/v1/overview":    s.v1Overview,
+		"/api/v1/runs":        s.v1Runs,
+		"/api/v1/runs/":       s.v1Run,
+		"/api/v1/findings":    s.v1Findings,
+		"/api/v1/approvals":   s.v1Approvals,
+		"/api/v1/sensors":     s.v1Sensors,
+		"/api/v1/wakings":     s.v1Wakings,
+		"/api/v1/wakings/":    s.v1Waking,
+		"/api/v1/self":        s.v1Self,
+		"/api/v1/diary":       s.v1Diary,
+		"/api/v1/mail":        s.v1Mail,
+		"/api/v1/memory":      s.v1Memory,
+		"/api/v1/tasks":       s.v1Tasks,
 	} {
 		m.HandleFunc(path, s.jsonGet(h))
 	}
