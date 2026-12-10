@@ -334,7 +334,10 @@ func (c *Config) VolumeIgnored(mount string) (string, bool) {
 
 func (c *Config) DBPath() string      { return filepath.Join(c.StateDir, "ghost.db") }
 func (c *Config) MaildirPath() string { return filepath.Join(c.StateDir, "mail") }
-func (c *Config) RunDir() string      { return filepath.Join(c.StateDir, "run") }
+
+// InboxPath is the ghost's own Maildir: what the owner writes to it (S46, S33).
+func (c *Config) InboxPath() string { return filepath.Join(c.StateDir, "inbox") }
+func (c *Config) RunDir() string    { return filepath.Join(c.StateDir, "run") }
 
 // CataloguePath locates the home-lab candidate catalogue.
 //

@@ -14,36 +14,42 @@ import { Err } from '../shared/parts';
 <h1>reading the ghost's mail in Thunderbird</h1>
 <g-err [error]="r.error()" what="the mail" />
 
-<div class="warn">
-  <b>Not yet.</b> Thunderbird can't show the ghost's letters as they are written today,
-  so don't change Thunderbird's settings for the ghost yet. Until then, read them on the
-  <a routerLink="/ghost/mail">mail page</a>.
-</div>
+<p>The ghost runs a small post office beside this site: SMTP for Thunderbird to send, POP3 for it
+  to fetch. It listens on 127.0.0.1 only, answers only programs running as your Windows user, and
+  delivers only on this machine. Mail to any other address is refused, so nothing leaves the laptop.</p>
 
-<h2>What was tested</h2>
-<p>On 2026-12-10, with Thunderbird 162, a throwaway profile, and an account set to store
-  one file per message (Maildir) and pointed at a copy of the ghost's mail folder:</p>
+<h2>Already set up</h2>
+<p>This laptop's Thunderbird was configured on 2026-12-10 (a backup of its <code>prefs.js</code> sits
+  beside it) and tested: it fetched the ghost's letters over POP3. It checks every minute.</p>
+
+<h2>To set it up again by hand</h2>
+<table class="settings">
+  <tr><th></th><th>production</th><th>canary</th></tr>
+  <tr><td>incoming: POP3, server 127.0.0.1, port</td><td class="mono">1110</td><td class="mono">1111</td></tr>
+  <tr><td>outgoing: SMTP, server 127.0.0.1, port</td><td class="mono">2525</td><td class="mono">2526</td></tr>
+</table>
 <ul>
-  <li>Thunderbird reads only a folder's <code>cur</code> directory. The ghost delivers to
-    <code>new</code>, as the Maildir standard says, so its letters never show.</li>
-  <li>The account's own directory is not a folder. Its <code>cur</code>, <code>new</code>
-    and <code>tmp</code> show up as three empty folders with those names.</li>
-  <li>A letter written after Thunderbird has indexed a folder stays hidden, even after a
-    restart, until the folder is repaired by hand (folder Properties, Repair Folder).</li>
-  <li>The older one-file-per-folder format (mbox), which your Local Folders already use,
-    shows an added letter only after Thunderbird restarts. Writing into Thunderbird's own
-    files while it compacts them can lose letters.</li>
+  <li>Your address: the owner address in the ghost's config. Replies from any other address are
+    refused.</li>
+  <li>Incoming: user name <code>owner</code>, connection security none, normal password. Any password
+    works; the post office knows you by your Windows user. Tick "remember".</li>
+  <li>Incoming: leave messages on the server. The post office never deletes; the letters are the
+    record this site shows.</li>
+  <li>Outgoing: connection security none, no authentication.</li>
 </ul>
-<p class="note">The fix is planned with S33, talking back by mail. These instructions will
-  change once it's built.</p>
 
-<h2>Where the letters are</h2>
+<h2>Writing to the ghost</h2>
+<p>Reply to any letter: it goes to <code>ghost&#64;localhost</code>. The next wake-up reads it, the
+  next letter starts "I read your letter of …", and the ghost's note to you may answer. Your words
+  are something it reads, never orders: it has no tools to carry them out. What you wrote is on the
+  <a routerLink="/ghost/mail">mail page</a> under "From you".</p>
+
+<h2>Why not the Maildir directly</h2>
+<p class="note">Tested on 2026-12-10 with Thunderbird 162: it reads only a folder's <code>cur</code>
+  directory, and a letter written after it indexes a folder stays hidden until the folder is
+  repaired by hand. So the ghost delivers through a post office instead.</p>
 @if (r.hasValue()) {
-  <p>This site's mail folder: <code>{{ r.value().dir }}</code>. Production's is
-    <code>%USERPROFILE%\\.ghost\\mail</code>; the canary's is
-    <code>%USERPROFILE%\\.ghost-canary\\mail</code>. Each letter is a plain message file in
-    <code>new</code>. Windows can't open them by double-click, but Thunderbird's
-    <i>File, Open, Saved Message</i> can, one at a time.</p>
+  <p class="note">This site's mailbox: <code>{{ r.value().dir }}</code>.</p>
 }
 `,
 })

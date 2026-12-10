@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
+	"github.com/matthewdeanmartin/ghost/internal/web"
 )
 
 func newMaildir(cfg *config.Config) *mail.Maildir { return mail.New(cfg.MaildirPath()) }
@@ -90,9 +93,18 @@ func cmdDoctor(ctx context.Context, cfg *config.Config, cfgDir string) int {
 			n = len(ents)
 		}
 		add("maildir", true, fmt.Sprintf("%s (%d undelivered in new/)", md.Root, n))
-		addWarn("thunderbird", "Thunderbird can't show these letters yet: it reads only a "+
-			"folder's cur/, and a letter added after it indexes a folder stays hidden "+
-			"(tested on 2026-12-10). Read them on the admin site; see Help, Thunderbird.")
+		// Thunderbird fetches these over POP3 from the post office that
+		// `ghost serve` runs (S46); the site must be up for mail to flow.
+		pop := portProdPOP3
+		if cfg.IsCanary() {
+			pop = portCanaryPOP3
+		}
+		if c, err := net.DialTimeout("tcp", net.JoinHostPort(web.Loopback, strconv.Itoa(pop)), 2*time.Second); err == nil {
+			c.Close()
+			add("post office", true, fmt.Sprintf("POP3 answers on %s:%d", web.Loopback, pop))
+		} else {
+			addWarn("post office", fmt.Sprintf("POP3 not answering on %s:%d: is the admin site running? (%v)", web.Loopback, pop, err))
+		}
 	}
 
 	// --- sensors

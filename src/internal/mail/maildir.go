@@ -1,19 +1,11 @@
 // Package mail writes the ghost's letters as files Thunderbird can read.
 //
-// There is no SMTP, no server, no port, no daemon and no credential. The ghost
-// writes RFC-5322 messages into a Maildir tree and Thunderbird picks them up as
-// a Local Folder. A pleasant consequence: the ghost physically cannot send mail
-// off the machine, which the charter forbids anyway.
-//
-// OPERATOR SETUP, ONE TIME: Thunderbird must be using the Maildir store BEFORE
-// the local account is created --
-//
-//	Config Editor -> mail.serverDefaultStoreContractID
-//	              -> @mozilla.org/msgstore/maildirstore;1
-//
-// An account created while mbox was the default will ignore new files forever.
-// This is the most likely cause of "the ghost does not work" when the ghost is
-// working perfectly.
+// The ghost writes RFC-5322 messages into a Maildir tree. Thunderbird does NOT
+// read that tree (tested 2026-12-10: it reads only a folder's cur/ and misses
+// files added after it indexes a folder); it fetches the letters over POP3
+// from the post office (internal/postoffice, S46), which serves this same
+// Maildir. The post office delivers only on this machine: the ghost still
+// cannot send mail off it, which the charter forbids anyway.
 package mail
 
 import (

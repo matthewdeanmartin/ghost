@@ -154,6 +154,7 @@ export interface DiaryPage {
 export interface MailPage {
   dir: string;
   letters: MailLetter[];
+  replies: ReplyRow[];
 }
 
 export interface MemoryPage {
@@ -182,6 +183,7 @@ export interface TasksPage {
   certNames: string;
   certDays: number;
   sameUser: boolean;
+  postOffice: string;
 }
 
 export interface HarnessModel {
@@ -363,6 +365,15 @@ export interface MailLetter {
   date: string;
   body: string;
   html: string;
+}
+
+export interface ReplyRow {
+  received: string;
+  from: string;
+  subject: string;
+  body: string;
+  accepted: boolean;
+  why: string;
 }
 
 export interface MemoryItem {

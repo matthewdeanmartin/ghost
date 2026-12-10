@@ -352,6 +352,19 @@ type MailLetter struct {
 type MailPage struct {
 	Dir     string       `json:"dir"`
 	Letters []MailLetter `json:"letters"`
+	// Replies are what was written to the ghost (S33), newest first.
+	Replies []ReplyRow `json:"replies"`
+}
+
+// ReplyRow is one message to the ghost. A refused one keeps only who sent it,
+// its subject and why.
+type ReplyRow struct {
+	Received string `json:"received"`
+	From     string `json:"from"`
+	Subject  string `json:"subject"`
+	Body     string `json:"body"`
+	Accepted bool   `json:"accepted"`
+	Why      string `json:"why"`
 }
 
 type MemoryItem struct {
@@ -415,6 +428,7 @@ type TasksPage struct {
 	CertNames       string      `json:"certNames"`
 	CertDays        int         `json:"certDays"`
 	SameUser        bool        `json:"sameUser"`
+	PostOffice      string      `json:"postOffice"` // S46
 }
 
 type Suggestion struct {
@@ -877,7 +891,15 @@ func (s *Server) v1Diary(r *http.Request) (any, error) {
 
 func (s *Server) v1Mail(r *http.Request) (any, error) {
 	ls := s.readMail()
-	p := MailPage{Dir: s.Cfg.MaildirPath(), Letters: make([]MailLetter, 0, len(ls))}
+	p := MailPage{Dir: s.Cfg.MaildirPath(), Letters: make([]MailLetter, 0, len(ls)), Replies: []ReplyRow{}}
+	rs, err := s.Store.Replies(r.Context(), 50)
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range rs {
+		p.Replies = append(p.Replies, ReplyRow{Received: x.ReceivedAt, From: x.From, Subject: x.Subject,
+			Body: x.Body, Accepted: x.Accepted, Why: x.Why})
+	}
 	for _, l := range ls {
 		p.Letters = append(p.Letters, MailLetter{File: l.File, Folder: l.Folder, Subject: l.Subject,
 			Date: stamp(l.Date), Body: l.Body, Html: string(md.Render(l.Body))})
@@ -937,7 +959,7 @@ func (s *Server) v1Tasks(r *http.Request) (any, error) {
 	t := TasksPage{Read: rd.Sensor != "", ReadOK: rd.OK, ReadErr: rd.Err, TakenAt: stamp(rd.TakenAt),
 		Critical: []string{}, Warning: []string{}, Tasks: []TaskState{}, Logs: []FileSize{},
 		LastSchedAgoH: -1, URL: s.Serve.URL, TLS: s.Serve.TLS, CertNames: s.Serve.CertNames,
-		SameUser: s.Serve.SameUser}
+		SameUser: s.Serve.SameUser, PostOffice: s.Serve.PostOffice}
 	if !s.Serve.CertExpiry.IsZero() {
 		t.CertDays = int(time.Until(s.Serve.CertExpiry).Hours() / 24)
 	}

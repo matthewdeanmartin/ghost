@@ -51,6 +51,7 @@ var (
 		{reflect.HeadRecentS20, partMemory, "its recent days"},
 		{reflect.HeadLedger, partRecord, "past runs, as logged"},
 		{reflect.HeadNotes, partMemory, "notes it left itself"},
+		{reflect.HeadOwner, partRecord, "what its owner wrote"},
 		{reflect.HeadToday, partTask, "today"},
 	}
 	reckoningSections = []section{

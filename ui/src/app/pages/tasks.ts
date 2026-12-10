@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
 import { Err } from '../shared/parts';
 import { ShortTimePipe } from '../shared/pipes';
@@ -7,7 +8,7 @@ const okVerdicts = new Set(['ok', 'running', 'ok (partial run)']);
 
 @Component({
   selector: 'g-tasks',
-  imports: [Err, ShortTimePipe],
+  imports: [Err, RouterLink, ShortTimePipe],
   template: `
 <h1>tasks</h1>
 <p class="note">The four Windows scheduled tasks that keep the ghost alive: the wake-up, this site, the canary's site, and the model server.</p>
@@ -70,6 +71,8 @@ const okVerdicts = new Set(['ok', 'running', 'ok (partial run)']);
       ghost. No prompt: Windows says which process opened each connection. Other accounts, containers, WSL
       and services are refused. It cannot tell your browser from other code running as you.}
       @else {<span class="tag sev-warn">any local program</span>}</td></tr>
+    <tr><td>post office</td><td>{{ t.postOffice }}. Mail for you and the ghost, delivered only on this
+      machine, to the same Windows user. <a routerLink="/help/thunderbird">Thunderbird</a></td></tr>
   </table>
 }`,
 })

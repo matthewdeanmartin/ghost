@@ -96,6 +96,10 @@ func Addr(port int) string {
 
 func (s *Server) Handler() http.Handler { return s.mux }
 
+// SameUserCheck is the per-connection same-user check, for the post office
+// (S46), which answers the same people the site does.
+func SameUserCheck() (func(local, remote net.Addr) error, error) { return sameUserCheck() }
+
 // Listen binds loopback and serves until ctx is done.
 func (s *Server) Listen(ctx context.Context, o Options) error {
 	addr := Addr(o.Port)

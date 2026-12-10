@@ -160,3 +160,5 @@ table.news td{vertical-align:top}
 .action{padding:6px 0;border-bottom:1px solid var(--line)}
 pre.flat{white-space:pre-wrap;font-size:12px;margin:6px 0}
 .outcome-worked{background:var(--good-bg);color:var(--good)}
+.reply .md{white-space:pre-wrap}
+.settings td,.settings th{padding:2px 12px 2px 0;text-align:left}

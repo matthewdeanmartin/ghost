@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
+	"github.com/matthewdeanmartin/ghost/internal/postoffice"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 	"github.com/matthewdeanmartin/ghost/internal/web"
@@ -89,6 +90,7 @@ func cmdServe(ctx context.Context, cfg *config.Config) int {
 			}
 		}
 	}
+	srv.Serve.PostOffice = startPostOffice(ctx, cfg, *sameUser)
 	go watchHarness(ctx, cfg, st, srv)
 
 	fmt.Printf("ghost admin site (%s): %s\n", cfg.Realm, siteURL(useTLS, *port))
@@ -102,6 +104,41 @@ func cmdServe(ctx context.Context, cfg *config.Config) int {
 		return exitFailed
 	}
 	return exitOK
+}
+
+// The post office's ports (S46): SMTP for Thunderbird to send, POP3 for it
+// to fetch. Loopback only, like the site.
+const (
+	portProdSMTP   = 2525
+	portProdPOP3   = 1110
+	portCanarySMTP = 2526
+	portCanaryPOP3 = 1111
+)
+
+// startPostOffice runs the post office beside the site and says where it
+// listens. A failure is reported, not fatal: the site is still worth serving.
+func startPostOffice(ctx context.Context, cfg *config.Config, sameUser bool) string {
+	sp, pp := portProdSMTP, portProdPOP3
+	if cfg.IsCanary() {
+		sp, pp = portCanarySMTP, portCanaryPOP3
+	}
+	o := &postoffice.Office{Owner: cfg.Owner, OwnerBox: cfg.MaildirPath(), GhostBox: cfg.InboxPath(),
+		Logf: func(f string, a ...any) { fmt.Printf(f+"\n", a...) }}
+	if sameUser {
+		chk, err := web.SameUserCheck()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "post office not started:", err)
+			return "not running: " + err.Error()
+		}
+		o.Check = chk
+	}
+	if err := o.Start(ctx, sp, pp); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return "not running: " + err.Error()
+	}
+	where := fmt.Sprintf("SMTP 127.0.0.1:%d, POP3 127.0.0.1:%d", sp, pp)
+	fmt.Println("  post office:", where)
+	return where
 }
 
 // watchHarness re-reads the harness sensor for the tasks page: first shortly

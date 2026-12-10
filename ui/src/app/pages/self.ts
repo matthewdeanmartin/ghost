@@ -111,7 +111,21 @@ export class MemoryPage {
 @if (r.hasValue()) {
   @let m = r.value();
   <p class="note"><code>{{ m.dir }}</code> · read-only, newest first, no threading and no search.
-    <a routerLink="/help/thunderbird">Reading these in Thunderbird</a>: not yet possible, and why.</p>
+    <a routerLink="/help/thunderbird">Reading these in Thunderbird</a>.</p>
+  @if (m.replies.length) {
+    <h2>From you</h2>
+    @for (x of m.replies; track $index) {
+      @if (x.accepted) {
+        <div class="entry reply">
+          <div class="entry-h">{{ x.received | shortTime }} · <b>{{ x.subject }}</b></div>
+          <div class="md">{{ x.body }}</div>
+        </div>
+      } @else {
+        <p class="dim refused">{{ x.received | shortTime }} · refused, {{ x.why }}: {{ x.from }}, "{{ x.subject }}"</p>
+      }
+    }
+    <h2>From the ghost</h2>
+  }
   @for (l of m.letters; track l.file) {
     <div class="entry">
       <div class="entry-h">{{ l.date | shortTime }} · <b>{{ l.subject }}</b> <span class="dim">· {{ l.folder }}</span></div>

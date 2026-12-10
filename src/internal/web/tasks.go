@@ -22,6 +22,9 @@ type ServeInfo struct {
 	CertNames  string
 	CertExpiry time.Time
 	SameUser   bool
+	// PostOffice says where the post office listens (S46), or why it
+	// does not.
+	PostOffice string
 }
 
 type harnessBox struct {

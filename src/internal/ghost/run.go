@@ -381,17 +381,23 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		g.runQuiet(ctx, &out, &letterParts)
 	}
 
+	// What the owner wrote (S33), read before the reflection sees the day.
+	ack := g.readInbox(ctx, out.RunID)
 	facts := reflect.Facts{
 		Readings: out.Readings, Findings: out.Findings, Quiet: out.Quiet,
 		Voids: out.Voids, SensorFail: out.SensorFail, Suggestions: out.QuietNotes,
 		Worst: worst, Gap: gap, Lines: observations,
-		Ruled: out.Ruled, Asked: asked,
+		Ruled: out.Ruled, Asked: asked, Letters: g.ownerLetters(ctx),
 	}
 	note, noteBy, diaryErr := g.recordDay(ctx, out, facts)
 	if diaryErr == nil && g.Diary != nil {
 		if part := g.backup(ctx, noteBy.Model); part != "" {
 			letterParts = append(letterParts, part)
 		}
+	}
+	if ack != "" {
+		// A letter from the owner is answered with one, even on a calm day.
+		letterParts = append([]string{ack}, letterParts...)
 	}
 	if diaryErr != nil {
 		// The operator must still receive a warning when the diary disk is full.
@@ -442,7 +448,12 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		var nb strings.Builder
 		nb.WriteString(note + "\n")
 		writeByline(&nb, noteBy)
-		letterParts = append([]string{nb.String()}, letterParts...)
+		if ack != "" {
+			// The acknowledgement stays first; the note, which may answer, next.
+			letterParts = append([]string{ack, nb.String()}, letterParts[1:]...)
+		} else {
+			letterParts = append([]string{nb.String()}, letterParts...)
+		}
 	}
 	facts.Lines = nil
 	letterParts = append(letterParts, facts.Table())

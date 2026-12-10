@@ -10,13 +10,11 @@ Convention: **[op]** needs the human, **[ghost]** is mine to implement,
 
 ## Waiting on you, in rough priority order
 
-### [op] Thunderbird: don't set it up yet
-Tested 2026-12-10 on Thunderbird 162: it reads only a folder's `cur/`, the
-ghost writes to `new/` at the Maildir's root, and a letter added after
-Thunderbird indexes a folder stays hidden until the folder is repaired. The
-old steps here (the Maildir pref, then a Local Folders account) cannot work.
-Read the letters on the admin site (ghost, mail); the reasons are under
-Help, Thunderbird. The fix comes with S33.
+### [op] Thunderbird: set up (S46), try a reply
+Done 2026-12-10: the ghost's post office (POP3 127.0.0.1:1110, SMTP :2525)
+and Thunderbird's account for it. Open Thunderbird, reply to a letter, and
+the next wake-up acknowledges it (S33). Help, Thunderbird on the site has the
+settings.
 
 ### [op] Delete the pre-force-push backup when you're satisfied
 `E:\github\_ghost-backup-20261208-171617` -- the full clone taken before the
@@ -150,7 +148,7 @@ Recorded so they don't get silently reverted.
 
 ## [op] your own calls, unchanged
 
-- Thunderbird: withdrawn 2026-12-10, see "don't set it up yet" above
+- Thunderbird: set up 2026-12-10 (S46)
 - Delete `E:\github\_ghost-backup-20261208-171617`
 - Decide the real signal cost matrix (mine is a placeholder 100/1)
 

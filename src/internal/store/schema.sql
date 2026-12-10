@@ -392,3 +392,17 @@ CREATE TRIGGER IF NOT EXISTS action_check_no_update BEFORE UPDATE ON action_chec
  BEGIN SELECT RAISE(ABORT,'action_check is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS action_check_no_delete BEFORE DELETE ON action_check
  BEGIN SELECT RAISE(ABORT,'action_check is append-only'); END;
+
+-- reply: what the owner wrote to the ghost (S33), one row per message,
+-- accepted or not. Append-only: a letter received is a fact.
+CREATE TABLE IF NOT EXISTS reply (
+ id INTEGER PRIMARY KEY, message_id TEXT NOT NULL UNIQUE, in_reply_to TEXT NOT NULL,
+ from_addr TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL,
+ sent_at TEXT NOT NULL, received_at TEXT NOT NULL,
+ accepted INTEGER NOT NULL CHECK(accepted IN (0,1)), why TEXT NOT NULL,
+ run_id TEXT NOT NULL REFERENCES run(run_id), file TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS reply_no_update BEFORE UPDATE ON reply
+ BEGIN SELECT RAISE(ABORT,'reply is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS reply_no_delete BEFORE DELETE ON reply
+ BEGIN SELECT RAISE(ABORT,'reply is append-only'); END;
