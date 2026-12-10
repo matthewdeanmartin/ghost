@@ -9,7 +9,7 @@ import { Observable } from 'rxjs';
 import {
   DeclineRequest, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
   Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
-  WRITE_HEADER, WriteResult,
+  HistorySeries, WRITE_HEADER, WriteResult,
 } from './types';
 
 const v1 = '/api/v1';
@@ -37,6 +37,7 @@ export const read = {
   memory: () => httpResource<MemoryPage>(() => `${v1}/memory`),
   tasks: () => httpResource<TasksPage>(() => `${v1}/tasks`),
   sensor: (name: () => string) => httpResource<SensorDetail>(() => `${v1}/sensors/${encodeURIComponent(name())}`),
+  history: (name: () => string) => httpResource<HistorySeries[]>(() => `${v1}/sensors/${encodeURIComponent(name())}/series?days=30`),
   drives: () => httpResource<DrivesPage>(() => `${v1}/files/drives`),
   downloads: () => httpResource<DownloadsPage>(() => `${v1}/files/downloads`),
   docker: () => httpResource<DockerPage>(() => `${v1}/docker`),

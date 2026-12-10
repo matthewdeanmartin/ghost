@@ -26,9 +26,14 @@ func init() {
 //
 // Do not "improve" this by adding log collection with an exception. There is no
 // version of reaching into those stacks that is in charter.
+const (
+	securityLab = "security-lab"
+	awsSandbox  = "aws-sandbox"
+)
+
 var forbiddenStacks = map[string]string{
-	"security-lab": "deliberately vulnerable (Juice Shop, WebGoat)",
-	"aws-sandbox":  "credential-shaped material",
+	securityLab: "deliberately vulnerable (Juice Shop, WebGoat)",
+	awsSandbox:  "credential-shaped material",
 }
 
 // Forbidden reports whether a compose project may only be counted.

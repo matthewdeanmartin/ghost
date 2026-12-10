@@ -19,6 +19,8 @@ type BatteryPayload struct {
 	Note         string `json:"note,omitempty"`
 }
 
+const BatteryWarnPct = 10
+
 type Battery struct{}
 
 func (Battery) Name() string { return "battery" }
@@ -67,7 +69,7 @@ func (p BatteryPayload) Classify() (string, bool) {
 	if !p.HasBattery {
 		return "info", false
 	}
-	if !p.OnAC && p.PercentLeft >= 0 && p.PercentLeft <= 10 {
+	if !p.OnAC && p.PercentLeft >= 0 && p.PercentLeft <= BatteryWarnPct {
 		return "warning", true
 	}
 	return "info", false

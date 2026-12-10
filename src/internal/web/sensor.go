@@ -41,6 +41,9 @@ type ReadingRow struct {
 func (s *Server) v1Sensor(r *http.Request) (any, error) {
 	ctx := r.Context()
 	name := strings.TrimPrefix(r.URL.Path, "/api/v1/sensors/")
+	if sensorName, ok := strings.CutSuffix(name, "/series"); ok {
+		return s.v1History(r, sensorName)
+	}
 	rs, err := s.Store.SensorReadings(ctx, name, qint(r, "n", 30))
 	if err != nil {
 		return nil, err
@@ -64,6 +67,14 @@ func (s *Server) v1Sensor(r *http.Request) (any, error) {
 				rd.OK = true
 				row.Severity = rd.Severity
 				row.Summary = expert.Brief(rd)
+				if p, ok := rd.Payload.(sensor.DockerCPUPayload); ok && len(p.Containers) > 0 {
+					var b strings.Builder
+					fmt.Fprintf(&b, "Three samples over %.0f seconds. 100%% is one core.\n", p.Ended.Sub(p.Started).Seconds())
+					for _, c := range p.Containers {
+						fmt.Fprintf(&b, "%s (%s): %s\n", c.Name, c.Image, c.Comparison())
+					}
+					row.Payload = strings.TrimSpace(b.String())
+				}
 			}
 		}
 		d.Readings = append(d.Readings, row)

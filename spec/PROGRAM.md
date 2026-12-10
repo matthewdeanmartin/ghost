@@ -94,10 +94,10 @@ code. The open-ended sprints stay with Claude.
 | S11 | **Parked** (operator, 2026-12-10: Granite runs everything for now; revisit after S29). **The ghost chooses its own weights**: a read-only tool that tells the model what weights exist and what a switch costs; it may *request* a switch. The operator: Granite may do most work no one is waiting on. A request is a proposal; the ghost never starts or stops the server | — | planned |
 | S12 | **harnessbench**: the ghost's real tasks through the real harness while temperature, voice, prompt form and weights vary. S29 builds its first slice | Claude | planned |
 | S42 | **Checking the result after acting**: the wake-up after an action reads the sensor it was meant to change and records worked / didn't / can't tell; a Docker Desktop restart that didn't work is not repeated | Claude | built ([spec](sprints/S42-verify-after-acting.md)) |
-| S43 | **History and graphs**: a series per number from the readings already stored; disk first, then memory commit and GPU memory; on each sensor's page | Claude | planned ([spec](sprints/S43-history-and-graphs.md)) |
+| S43 | **History and graphs**: free space per drive, memory commit, GPU memory and battery charge, with thresholds and measurement tables | Claude | built ([record](sprints/S43-history-and-graphs.md)) |
 | S44 | **Policy change events**: a dated `policy.md`, written by whoever changes a rule, shown to the model so yesterday's alarm reads as yesterday's rule. Waits until policies settle | Claude | planned, waits ([spec](sprints/S44-policy-change-events.md)) |
 | S46 | **A post office**: Thunderbird cannot read a Maildir written by another program (tested), so `ghost serve` runs a loopback SMTP + POP3 server, same-user only, local delivery only, a mailbox for the owner and one for the ghost; Thunderbird configured to use it | Claude | built ([spec](sprints/S46-post-office.md)) |
-| S47 | **Containers that hog the CPU**: Resource Saver is off (operator, 2026-12-10: "we will instead save resources by monitoring docker containers to make sure they are not CPU hogs"); a sensor reads each container's CPU over time (`docker stats --no-stream`), a rule names one that stays busy while nothing needs it | Claude | planned |
+| S47 | **Containers that hog the CPU**: Go measures sustained departures from each container's own CPU history. The ghost decides whether to write home | Claude | built, live baseline pending ([record](sprints/S47-container-cpu.md)) |
 | S45 | **Desktop tidying**, the same way as S28, "if I like how it works in a few weeks" | — | after S28 has run a while ([spec](sprints/S45-desktop-tidying.md)) |
 
 ### Backlog (PI2, not yet a sprint)
@@ -110,5 +110,6 @@ Anything that needs a second, specialist model on a 4 GB card.
 
 | Sprint | What |
 |---|---|
-| — | **Photo curation** (was S8): captioning or tagging and album proposals, "either in the plain file system or in Immich". Immich's own machine learning is off on this laptop (operator, 2026-12-10). Entry condition, still the operator's: spot-check 20 real photos against a small vision model first; if the captions are generic there is no clustering signal. Check EXIF date/GPS grouping too: it costs no inference and may be most of the value |
+| S49 | **Daily Pictures import**: the Windows Pictures folder and its subfolders copy into the owner's Immich account. Go compares content checksums before uploading. [Implementation and operation](sprints/PI2-S8-photo-curation.md#running-the-jobs) |
+| S50 | **Weekly Pictures curation** (formerly S8): SmolVLM captions loose pictures, Granite chooses a folder and subject tags, Go makes reversible moves and publishes the tags to Immich. Existing folders keep their arrangement. [Implementation and operation](sprints/PI2-S8-photo-curation.md#running-the-jobs) |
 | — | Home-folder curation beyond Downloads and Desktop |

@@ -1,4 +1,4 @@
-import { SensorDetail } from '../api/types';
+import { HistorySeries, SensorDetail } from '../api/types';
 import { renderPage } from '../testing';
 import { SensorPage } from './sensor';
 
@@ -28,7 +28,29 @@ describe('Sensor page', () => {
     expect(el.querySelector('pre.flat')?.textContent).toContain('free gb 70');
   });
 
-  function render(d: SensorDetail) {
-    return renderPage(SensorPage, (c) => c.expectOne(`/api/v1/sensors/${d.name}`).flush(d), { name: d.name });
+  it('shows the warning line and the same measurements in the history table', async () => {
+    const points = [
+      { at: '2026-12-01T01:00:00Z', value: 62 },
+      { at: '2026-12-01T02:00:00Z', value: 85 },
+      { at: '2026-12-02T01:00:00Z', value: 91 },
+    ];
+    const { el, f } = await render({ name: 'memory', tier: '0', rules: [], readings: [], findings: [] },
+      [{ label: 'Memory commit', unit: '%', warning: 90, warningLabel: 'Warning at', points }]);
+    expect(el.querySelector('line[stroke-dasharray]')).toBeTruthy();
+    const targets = [...el.querySelectorAll<SVGCircleElement>('circle.hit')];
+    expect(targets.map(p => p.textContent)).toEqual(points.map(p => `${p.at} · ${p.value} %`));
+    expect(Number(targets[1].getAttribute('cx'))).toBeLessThan(100);
+    const details = el.querySelector<HTMLDetailsElement>('g-spark details')!;
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    f.detectChanges();
+    expect([...details.querySelectorAll('td')].map(x => x.textContent)).toEqual(points.flatMap(p => [p.at, `${p.value} %`]));
+  });
+
+  function render(d: SensorDetail, history: HistorySeries[] = []) {
+    return renderPage(SensorPage, (c) => {
+      c.expectOne(`/api/v1/sensors/${d.name}`).flush(d);
+      c.expectOne(`/api/v1/sensors/${d.name}/series?days=30`).flush(history);
+    }, { name: d.name });
   }
 });

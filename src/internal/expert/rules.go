@@ -359,7 +359,7 @@ func gbSigned(x float64) string {
 
 func memoryPressure(f Facts) (Conclusion, bool) {
 	m, _ := get[sensor.MemoryPayload](f, "memory")
-	commitHigh, ramHigh := m.CommitPct >= 90, m.UsedPct >= 85
+	commitHigh, ramHigh := m.CommitPct >= sensor.CommitWarnPct, m.UsedPct >= 85
 	if !commitHigh && !ramHigh {
 		return Conclusion{}, false
 	}

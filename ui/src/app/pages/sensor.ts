@@ -1,13 +1,14 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
+import { Spark } from '../shared/spark';
 import { By, Err } from '../shared/parts';
 import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
 
 /** One sensor: how the ghost reads it, what it read, what it concluded (S41). */
 @Component({
   selector: 'g-sensor',
-  imports: [RouterLink, By, Err, SevClassPipe, ShortTimePipe],
+  imports: [RouterLink, By, Err, Spark, SevClassPipe, ShortTimePipe],
   template: `
 <h1>{{ name() }}</h1>
 <p class="sub"><a routerLink="/observe/sensors">all sensors</a></p>
@@ -19,6 +20,16 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
   @if (d.rules.length) {
     <ul class="rules">@for (ru of d.rules; track ru.id) {<li><code>{{ ru.id }}</code>: {{ ru.knows }}</li>}</ul>
   } @else {<p class="empty">No rule speaks for this sensor: when it is interesting, a small model judges it.</p>}
+
+  <g-err [error]="history.error()" what="sensor history" />
+  @if (history.hasValue() && history.value().length) {
+    <h2>History</h2>
+    @for (s of history.value(); track s.label) {
+      <h3>{{ s.label }} · last 30 days</h3>
+      <g-spark [points]="s.points" [label]="s.label" [unit]="' ' + s.unit"
+        [warning]="s.warning" [warningLabel]="s.warningLabel" />
+    }
+  }
 
   <h2>Recent readings</h2>
   @if (d.readings.length) {
@@ -50,4 +61,5 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
 export class SensorPage {
   name = input.required<string>();
   protected r = read.sensor(() => this.name());
+  protected history = read.history(() => this.name());
 }

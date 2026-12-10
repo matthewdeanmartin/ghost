@@ -233,6 +233,14 @@ export interface SensorDetail {
   findings: Finding[];
 }
 
+export interface HistorySeries {
+  label: string;
+  unit: string;
+  warning: number;
+  warningLabel: string;
+  points: SeriesPoint[];
+}
+
 export interface Suggestion {
   id: number;
   kind: string;

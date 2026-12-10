@@ -40,6 +40,9 @@ func (g *Ghost) speaking() voice.Voice {
 
 // judge asks the model to interpret one reading.
 func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration, look string) (finding.Result, model.Usage, Byline, bool, error) {
+	if p, ok := r.Payload.(sensor.DockerCPUPayload); ok {
+		return g.reviewContainerCPU(ctx, p, look)
+	}
 	systemPrompt := g.speaking().Perception
 	user, offered, err := g.prompt(r, gap, look)
 	if err != nil {

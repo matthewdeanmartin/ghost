@@ -241,3 +241,12 @@ Editing the operator's compose file. Updating Immich.
 ## What was built
 
 Configuring an Immich folder enables container and loopback HTTP readings. Go checks the release at most daily, explains faults, and brings up the compose project on an approved wake-up after rechecking its location, state and memory. Synthetic containers, HTTP servers and a fake launcher exercise these paths. The unset-config canary is paired with the S28 scratch Downloads run.
+
+The first cold-start canary found that image pulls outlasted the original
+120-second limit. On Windows the Compose plugin kept pulling after the
+Docker CLI exited, with its output pipe still open. The executor now gives
+Compose the remaining wake-up budget, with 30 seconds reserved for recording
+the outcome and a maximum of 25 minutes. A pending, unexpired approval
+extends the default waking to 30 minutes. An explicit `--timeout` still
+wins. The executor bounds the pipe wait as well.
+A timeout after launch is recorded as an attempt for S42 to verify.

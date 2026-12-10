@@ -157,40 +157,22 @@ func (s *Server) v1Drives(r *http.Request) (any, error) {
 // freeGBByDay is each mount's free GB at the last reading of each UTC day,
 // over 30 days.
 func (s *Server) freeGBByDay(ctx context.Context) (map[string][]SeriesPoint, error) {
-	ps, err := s.Store.PayloadsSince(ctx, "disk", 30, 24*35)
+	charts, err := s.history(ctx, "disk", 30)
 	if err != nil {
 		return nil, err
 	}
-	type last struct {
-		at time.Time
-		gb float64
-	}
-	byMount := map[string]map[string]last{}
-	for _, tp := range ps {
-		var d sensor.DiskPayload
-		if json.Unmarshal(tp.Payload, &d) != nil {
-			continue
-		}
-		day := tp.At.UTC().Format("2006-01-02")
-		for _, v := range d.Volumes {
-			if byMount[v.Mount] == nil {
-				byMount[v.Mount] = map[string]last{}
-			}
-			if l, ok := byMount[v.Mount][day]; !ok || tp.At.After(l.at) {
-				byMount[v.Mount][day] = last{tp.At, v.FreeGB}
-			}
-		}
-	}
 	out := map[string][]SeriesPoint{}
-	for m, days := range byMount {
-		keys := make([]string, 0, len(days))
-		for k := range days {
-			keys = append(keys, k)
+	for _, chart := range charts {
+		var daily []SeriesPoint
+		for _, point := range chart.Points {
+			last := len(daily) - 1
+			if last >= 0 && daily[last].At[:10] == point.At[:10] {
+				daily[last] = point
+			} else {
+				daily = append(daily, point)
+			}
 		}
-		sort.Strings(keys)
-		for _, k := range keys {
-			out[m] = append(out[m], SeriesPoint{At: stamp(days[k].at), Value: round1(days[k].gb)})
-		}
+		out[chart.Label] = daily
 	}
 	return out, nil
 }

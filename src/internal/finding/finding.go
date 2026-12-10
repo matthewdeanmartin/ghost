@@ -41,6 +41,8 @@ const (
 // The charter demands a refusal the grammar forbade.
 type Result struct {
 	IsRefusal bool
+	// Quiet is an accepted container CPU review that chose silence (S47).
+	Quiet bool
 	// Finding fields.
 	Severity string
 	Sensor   string

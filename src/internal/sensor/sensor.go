@@ -172,6 +172,7 @@ type Settings struct {
 	// DiskHistory backs the derived disk_growth sensor. When nil, disk_growth
 	// is not registered at all -- better absent than present and always failing.
 	DiskHistory func(ctx context.Context, n int) ([]DiskSample, error)
+	CPUHistory  func(context.Context) ([]DockerCPUPayload, error)
 	// DiskUsageLast returns the latest stored disk_usage scans, for comparison
 	// and cooldown. Home is the one user profile disk_usage scans.
 	DiskUsageLast func(ctx context.Context) (*DiskUsagePayload, error)
@@ -198,6 +199,7 @@ func Configure(st Settings) {
 		d.Last = st.DiskUsageLast
 		reg["disk_usage"] = d
 	}
+	reg["docker_cpu"] = DockerCPU{History: st.CPUHistory}
 	delete(reg, "immich")
 	delete(reg, "immich_release")
 	if st.ImmichDir != "" {

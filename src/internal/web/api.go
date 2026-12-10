@@ -466,7 +466,7 @@ type WriteResult struct {
 func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
-		HarnessModel{}, HarnessStorage{}, DrivesPage{}, DownloadsPage{}, DockerPage{}, SensorDetail{},
+		HarnessModel{}, HarnessStorage{}, DrivesPage{}, DownloadsPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
 		Suggestion{}, DeclineRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}}
 }
 

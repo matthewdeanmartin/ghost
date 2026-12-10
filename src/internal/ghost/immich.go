@@ -26,7 +26,7 @@ func (g *Ghost) applyRestartImmich(ctx context.Context, readings []sensor.Readin
 		note := "not needed: Immich was already up"
 		if !started {
 			note = g.restartImmich(ctx, p, readings)
-			started = note == "started: docker compose up -d"
+			started = acted(note)
 		}
 		if err := g.Store.MarkProposalDone(ctx, p.ID, note); err != nil {
 			g.logf("immich: proposal %d: %v", p.ID, err)
@@ -85,15 +85,32 @@ func (g *Ghost) restartImmich(ctx context.Context, p store.Proposal, readings []
 	if g.ComposeUp != nil {
 		err = g.ComposeUp(dir)
 	} else {
-		ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
+		// A first install pulls all three images. Give it the remaining waking
+		// budget, leaving time to persist the result before Run's deadline.
+		deadline := time.Now().Add(25 * time.Minute)
+		if end, ok := ctx.Deadline(); ok && end.Add(-30*time.Second).Before(deadline) {
+			deadline = end.Add(-30 * time.Second)
+		}
+		ctx, cancel := context.WithDeadline(ctx, deadline)
 		defer cancel()
+		if ctx.Err() != nil {
+			return "refused: no time left in this wake-up to start Immich"
+		}
 		cmd := exec.CommandContext(ctx, "docker", "compose", "up", "-d")
 		cmd.Dir = dir
+		// On Windows docker.exe spawns a Compose plugin. Killing the parent
+		// does not close the plugin's inherited output pipes. Bound that wait
+		// too, and let S42 check the real service after an ambiguous timeout.
+		cmd.WaitDelay = 2 * time.Second
 		_, err = cmd.Output()
+		if ctx.Err() != nil && cmd.Process != nil {
+			return "attempted: docker compose up -d outlasted this wake-up's action budget; check the Immich sensor"
+		}
 		if exit, ok := err.(*exec.ExitError); ok {
 			msg := strings.TrimSpace(string(exit.Stderr))
 			if len(msg) > 300 {
-				msg = msg[:300]
+				// Pull progress is printed first; the cause of a failure is last.
+				msg = "..." + msg[len(msg)-297:]
 			}
 			err = fmt.Errorf("%w: %s", err, msg)
 		}

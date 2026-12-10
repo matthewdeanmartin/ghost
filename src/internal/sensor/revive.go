@@ -29,6 +29,13 @@ func revivePayload(name string, raw []byte, s Sensor) (Reading, error) {
 		d := s.(Disk)
 		sev, below := p.Classify(d.warn(), d.crit())
 		return ok(name, p, sev, len(below) > 0), nil
+	case ModelGPU:
+		var p ModelGPUPayload
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return Reading{}, err
+		}
+		sev, in := p.Classify()
+		return ok(name, p, sev, in), nil
 	case Memory:
 		var p MemoryPayload
 		if err := json.Unmarshal(raw, &p); err != nil {
@@ -77,6 +84,10 @@ func revivePayload(name string, raw []byte, s Sensor) (Reading, error) {
 		}
 		sev, in := p.Classify(s.(DiskGrowth).horizon())
 		return ok(name, p, sev, in), nil
+	case DockerCPU:
+		var p DockerCPUPayload
+		err := json.Unmarshal(raw, &p)
+		return ok(name, p, "info", p.interesting()), err
 	case DockerState:
 		var p DockerStatePayload
 		if err := json.Unmarshal(raw, &p); err != nil {

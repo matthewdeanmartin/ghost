@@ -48,6 +48,19 @@ Carried forward; none are urgent and none will be done without you asking.
 
 ## Mine to build, in sprint order
 
+### [ghost] Prove an Immich start on this laptop
+
+Cold start verified 2026-12-10. The canary's approved `restart_immich`
+ran `docker compose up -d` with an empty image cache. The first pull and
+start took about 18 minutes. The following canary measured all three
+containers healthy, received a loopback pong from v3.4.2, and recorded
+three CPU samples per container over 132 seconds.
+
+The original wake-up expired before it could record Compose's result.
+S27 now gives an approved start a longer budget and bounds its wait on the
+Windows Compose plugin. Still to witness on a future real outage: recovery
+with a recorded S42 verdict under the revised timeout.
+
 ### [ghost] S5 -- admin site and approvals  **DONE**
 The site for you to see what the ghost is up to and approve things.
 127.0.0.1 only, two mutating endpoints, append-only proposal/approval/execution

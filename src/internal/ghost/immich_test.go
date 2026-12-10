@@ -65,6 +65,17 @@ func TestRestartImmichOnlyOnApproval(t *testing.T) {
 		t.Fatal("decline cooldown")
 	}
 }
+func TestImmichPreservesTimeToRecordTheOutcome(t *testing.T) {
+	g, readings, _ := immichTest(t)
+	g.ComposeUp = nil
+	t.Setenv("PATH", t.TempDir())
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if note := g.restartImmich(ctx, store.Proposal{}, readings); note != "refused: no time left in this wake-up to start Immich" {
+		t.Fatalf("short wake-up: %s", note)
+	}
+}
+
 func TestRestartImmichRefusals(t *testing.T) {
 	for _, tc := range []struct{ id, want string }{{"tight", "refused: memory commit is at 80%"}, {"unknown", "refused: memory could not be read"}, {"down", "refused: Docker isn't running"}, {"up", "not needed:"}, {"outside", "refused: the Immich folder"}, {"traversal", "refused: the Immich folder"}, {"no compose", "refused: no docker-compose.yml"}, {"expired", "refused: expired"}} {
 		g, r, n := immichTest(t)

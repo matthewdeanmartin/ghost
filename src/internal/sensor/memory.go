@@ -35,6 +35,8 @@ type MemoryPayload struct {
 	TopProcesses []ProcMem `json:"top_processes"`
 }
 
+const CommitWarnPct = 90
+
 type Memory struct{}
 
 func (Memory) Name() string { return "memory" }
@@ -171,7 +173,7 @@ func (p MemoryPayload) Classify() (string, bool) {
 	switch {
 	case p.UsedPct >= 95, p.CommitPct >= 97:
 		return "critical", true
-	case p.UsedPct >= 85, p.CommitPct >= 90:
+	case p.UsedPct >= 85, p.CommitPct >= CommitWarnPct:
 		return "warning", true
 	}
 	return "info", false

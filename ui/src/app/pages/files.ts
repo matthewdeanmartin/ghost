@@ -30,8 +30,9 @@ import { Spark } from '../shared/spark';
         </svg>
         <p class="rate">{{ rate(d) }}</p>
         <p class="day">Since yesterday: {{ signed(d.dayGb) }} GB</p>
-        @if (d.series.length >= 2) {
-          <g-spark [points]="d.series" unit=" GB free" label="free GB over 30 days" />
+        @if (d.series.length) {
+          <g-spark [points]="d.series" unit=" GB free" [label]="d.mount + ' free space over 30 days'"
+            [warning]="p.warnGb" warningLabel="Low space below" />
         }
       </div>
     }

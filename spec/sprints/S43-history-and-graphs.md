@@ -1,6 +1,6 @@
 # S43 — history and graphs
 
-PI2. Claude. Planned 2026-12-10. Moved from the PI2 backlog.
+PI2. Built 2026-12-10.
 
 ## Why
 
@@ -17,7 +17,8 @@ full or only when the model runs.
   sensor reduces a payload to named numbers (`C: free GB`, `commit %`,
   `GPU MB used`), and an endpoint returns them over a window:
   `/api/v1/sensors/{name}/series?days=30`. Older payloads are read with
-  `sensor.Revive`, as S41 does.
+  `sensor.Revive`, as S41 does. A missing field contributes no point, and
+  a recorded zero remains visible.
 - **Bounded.** At most 2,000 readings a series, read with the existing
   indexed query. No new table until reading every payload proves too slow,
   which is measured, not assumed.

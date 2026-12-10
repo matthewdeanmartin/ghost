@@ -203,6 +203,22 @@ func Undo(root, from, to string, record func(string, string) error) string {
 	if err != nil {
 		return "the move failed: " + unresolved
 	}
+	return undoResolved(root, from, to, record)
+}
+
+// MovePicture uses the same pinned directories and no-replace move as Downloads.
+// The caller supplies the resolved Pictures root and a destination selected in Go.
+func MovePicture(root, from, to string) string {
+	why, _ := applyOne(root, quiet.Move{From: from, To: to}, time.Now(), 0, 1, moveFile, nil)
+	return why
+}
+
+// UndoPicture applies the same containment and collision checks to the reverse move.
+func UndoPicture(root, from, to string) string {
+	return undoResolved(root, from, to, nil)
+}
+
+func undoResolved(root, from, to string, record func(string, string) error) string {
 	rel, err := filepath.Rel(root, filepath.Dir(from))
 	if err != nil || rel != "." {
 		return "the move failed: " + indirect

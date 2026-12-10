@@ -40,6 +40,7 @@ func v1Routes(run string, waking int64) map[string]any {
 		"/api/v1/files/downloads":         DownloadsPage{},
 		"/api/v1/docker":                  DockerPage{},
 		"/api/v1/sensors/disk":            SensorDetail{},
+		"/api/v1/sensors/disk/series":     []HistorySeries{},
 	}
 }
 

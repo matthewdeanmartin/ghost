@@ -51,6 +51,7 @@ func usage() {
 	fmt.Fprint(os.Stderr, `ghost -- the laptop's ghost
 
   ghost tidy undo --run RUN_ID [--prod]  put back files moved in that run
+  ghost photos <import|pending|caption|preview|curate|status|undo> --prod  manage Pictures and its Immich copies
   ghost run [--once] [--prod] [--early]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
                              --early: do not wait for the day (tidy, quiet jobs, backup push, reckoning).
                              --reckon also writes the weekly digest and letter now.
@@ -102,6 +103,8 @@ func run() int {
 	}
 
 	switch os.Args[1] {
+	case "photos":
+		return cmdPhotos(ctx, cfg)
 	case "tidy":
 		return cmdTidy(ctx, cfg)
 	case "run":
@@ -151,11 +154,21 @@ func configDir() string {
 	return wd
 }
 
+func immichRunBudget(ordinary time.Duration, pending []store.Proposal, now time.Time) time.Duration {
+	for _, p := range pending {
+		expires, err := time.Parse(time.RFC3339, p.ExpiresAt)
+		if err == nil && expires.After(now) {
+			return max(ordinary, 30*time.Minute)
+		}
+	}
+	return ordinary
+}
+
 func cmdRun(ctx context.Context, cfg *config.Config) int {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	once := fs.Bool("once", false, "manual run: all tiers, trigger=manual")
 	fixName := fs.String("fixtures", "", "replay a recorded fixture instead of reading the machine")
-	timeout := fs.Duration("timeout", 10*time.Minute, "hard ceiling on one run")
+	timeout := fs.Duration("timeout", 10*time.Minute, "hard ceiling on one run (30m by default for an approved Immich start)")
 	prod := fs.Bool("prod", false, "production: the real record, the real diary, real mail")
 	canary := fs.Bool("canary", false, "canary: a separate avatar in its own state dir")
 	reckon := fs.Bool("reckon", false, "also do the weekly reckoning now, due or not")
@@ -185,17 +198,7 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 		fmt.Printf("CANARY run: state in %s (production untouched)\n", cfg.StateDir)
 	}
 
-	// Bound the run. See the note on the deadline at the signal context: the
-	// run lock releases on process death, so a process that never dies holds
-	// it forever and every later scheduled run exits 0 saying "another ghost
-	// run is in progress". Nothing would look broken while the ghost quietly
-	// stopped observing.
-	//
-	// 10 minutes is deliberately generous -- a slow run with retries up the
-	// temperature ladder takes a couple of minutes, and killing a working run
-	// is worse than a late letter.
-	ctx, cancelRun := context.WithTimeout(ctx, *timeout)
-	defer cancelRun()
+	began := time.Now()
 
 	// Battery policy BEFORE taking the lock: declining to observe should not
 	// make a concurrent run look blocked.
@@ -253,6 +256,24 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 		trigger = "sim"
 		fmt.Printf("REPLAYING fixture %q (%s)\n", d.Manifest.Name, d.Manifest.Source)
 	}
+	// The real first Immich start took 18 minutes to pull its three images.
+	// Only that approved action gets extra time. Explicit --timeout wins.
+	explicitTimeout := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "timeout" {
+			explicitTimeout = true
+		}
+	})
+	budget := *timeout
+	if !explicitTimeout && !g.IsSimulated() && cfg.Immich.Dir != "" {
+		pending, e := g.Store.ApprovedToDo(ctx, "restart_immich")
+		if e != nil {
+			fmt.Fprintln(os.Stderr, "Immich approval lookup:", e)
+		}
+		budget = immichRunBudget(budget, pending, began)
+	}
+	ctx, cancelRun := context.WithDeadline(ctx, began.Add(budget))
+	defer cancelRun()
 	out, err := g.Run(ctx, trigger)
 
 	// THE RECKONING rides on a run rather than being one (see ghost.Reckon).
@@ -423,6 +444,21 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 	s.Home, _ = os.UserHomeDir()
 	if st != nil {
 		s.DiskHistory = diskHistory(st)
+		s.CPUHistory = func(ctx context.Context) ([]sensor.DockerCPUPayload, error) {
+			rows, err := st.PayloadsSince(ctx, "docker_cpu", 15, 2000)
+			if err != nil {
+				return nil, err
+			}
+			var history []sensor.DockerCPUPayload
+			for _, row := range rows {
+				var p sensor.DockerCPUPayload
+				if err := json.Unmarshal(row.Payload, &p); err != nil {
+					return nil, err
+				}
+				history = append(history, p)
+			}
+			return history, nil
+		}
 		s.DiskUsageLast = func(ctx context.Context) (*sensor.DiskUsagePayload, error) {
 			raw, err := st.LatestPayloadHaving(ctx, "disk_usage", "$.scans[0]")
 			if errors.Is(err, sql.ErrNoRows) {

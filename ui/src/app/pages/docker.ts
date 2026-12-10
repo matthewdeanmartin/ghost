@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
 import { DockerAction } from '../api/types';
 import { Err, Outcome } from '../shared/parts';
@@ -22,7 +23,7 @@ const sigWords: Record<string, string> = {
 /** Enough of Docker to see what the ghost did to it, and why (S40). */
 @Component({
   selector: 'g-docker',
-  imports: [Err, Outcome, ShortTimePipe],
+  imports: [Err, Outcome, ShortTimePipe, RouterLink],
   template: `
 <h1>docker</h1>
 <g-err [error]="r.error()" what="Docker" />
@@ -55,6 +56,7 @@ const sigWords: Record<string, string> = {
   @let c = p.containers;
   <section class="containers">
     <h2>Containers @if (c.takenAt) {<span class="asof">as of {{ c.takenAt | shortTime }}</span>}</h2>
+    <p><a routerLink="/observe/sensors/docker_cpu">Container CPU readings and findings</a></p>
     @if (!c.takenAt) {<p class="empty">No reading yet.</p>}
     @else if (c.daemonDown) {<p class="empty">Docker is not running.</p>}
     @else {

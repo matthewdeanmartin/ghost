@@ -302,6 +302,8 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		worst = worseOf(worst, c.Severity)
 		letterParts = append(letterParts, renderRuled(c))
 	}
+	quietReviews := 0
+	var letterReadings []taken
 	for _, t := range readings {
 		// Step 2: what the rules left is judged with the whole picture.
 		res, usage, by, voided, err := g.judge(ctx, t.r, gap, expert.Context(seen, verdicts, t.r.Sensor))
@@ -313,6 +315,13 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 			out.Note = strings.TrimSpace(out.Note + " judge " + t.r.Sensor + " failed;")
 			continue
 		}
+		if res.Quiet {
+			quietReviews++
+			quietSensors = append(quietSensors, t.r.Sensor)
+			out.Quiet++
+			continue
+		}
+		letterReadings = append(letterReadings, t)
 		sev := res.Severity
 		if res.IsRefusal {
 			// A refusal is a real outcome worth recording and telling the
@@ -403,7 +412,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		// The operator must still receive a warning when the diary disk is full.
 		g.logf("diary: %v", diaryErr)
 	}
-	if out.Findings == 0 && len(readings) > 0 {
+	if out.Findings == 0 && len(letterParts) == 0 && len(readings) > quietReviews {
 		out.Note = "no finding survived judging"
 		return out, errors.New(out.Note)
 	}
@@ -457,7 +466,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	}
 	facts.Lines = nil
 	letterParts = append(letterParts, facts.Table())
-	path, err := g.deliver(ctx, out.RunID, worst, letterParts, readings, quietSensors, gap)
+	path, err := g.deliver(ctx, out.RunID, worst, letterParts, letterReadings, quietSensors, gap)
 	if err != nil {
 		out.Note = strings.TrimSpace(out.Note + " letter failed: " + err.Error())
 		// FAILED, not partial. The ghost's one job is to deliver the letter; a

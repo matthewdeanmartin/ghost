@@ -121,6 +121,11 @@ func brief(f Facts, name string) string {
 			answer = "answering"
 		}
 		return fmt.Sprintf("%d of 3 up, %s", 3-len(p.Missing()), answer)
+	case sensor.DockerCPUPayload:
+		if p.DaemonDown {
+			return "docker not running"
+		}
+		return fmt.Sprintf("%d containers observed at all three samples", len(p.Containers))
 	case sensor.DockerDiskPayload:
 		if p.DaemonDown {
 			return "docker not running"
