@@ -3,10 +3,8 @@ package ghost
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"fmt"
 	"github.com/matthewdeanmartin/ghost/internal/config"
-	"github.com/matthewdeanmartin/ghost/internal/marker"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 	"net/http"
 	"net/http/httptest"
@@ -71,10 +69,10 @@ func TestPrivateBackupLocalCommit(t *testing.T) {
 		t.Fatal(part, err)
 	}
 	files := gitTest(t, d, "ls-tree", "--name-only", "HEAD")
-	if files != "buddha_nature.md\ndays.md\ndigest.md\ndigests.md\nghost.db" {
+	if files != "buddha_nature.md\ndays.md\ndigest.md\ndigests.md" {
 		t.Fatal(files)
 	}
-	for _, n := range []string{"mail", "tls", "run", "config.local.json", "days.md.bak"} {
+	for _, n := range []string{"mail", "tls", "run", "config.local.json", "days.md.bak", "ghost.db"} {
 		if _, err := os.Stat(filepath.Join(d, n)); !os.IsNotExist(err) {
 			t.Fatal(n, err)
 		}
@@ -85,48 +83,15 @@ func TestPrivateBackupLocalCommit(t *testing.T) {
 		}
 	}
 	log := gitTest(t, d, "log", "-1", "--format=%an|%cn|%ae|%ce%n%B")
-	if log != "test-model|test-model|ghost@localhost.invalid|ghost@localhost.invalid\ntest-run: 5 file(s) changed\n\nDiary by test-model." {
+	if log != "test-model|test-model|ghost@localhost.invalid|ghost@localhost.invalid\ntest-run: 4 file(s) changed\n\nDiary by test-model." {
 		t.Fatal(log)
 	}
-	snap := filepath.Join(d, "ghost.db")
-	snapshotCount := func() int {
-		db, err := sql.Open("sqlite", "file:"+filepath.ToSlash(snap)+"?mode=ro")
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer db.Close()
-		var n int
-		if err := db.QueryRow("SELECT count(*) FROM run").Scan(&n); err != nil {
-			t.Fatal(err)
-		}
-		return n
-	}
-	if snapshotCount() != 1 {
-		t.Fatal("incomplete snapshot")
-	}
-	if err := g.Store.StartRun(ctx, "second", "manual"); err != nil {
-		t.Fatal(err)
-	}
+	// Nothing changed, nothing committed.
 	if _, err := g.backupSelf(ctx, ""); err != nil {
 		t.Fatal(err)
 	}
-	if snapshotCount() != 1 || gitTest(t, d, "rev-list", "--count", "HEAD") != "1" {
-		t.Fatal("early snapshot or empty commit")
-	}
-	path := filepath.Join(g.Cfg.RunDir(), "backup.json")
-	var clock backupTimes
-	if err := marker.Read(path, &clock); err != nil {
-		t.Fatal(err)
-	}
-	clock.Snapshot = time.Now().Add(-25 * time.Hour)
-	if err := marker.Write(path, clock); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := g.backupSelf(ctx, ""); err != nil {
-		t.Fatal(err)
-	}
-	if snapshotCount() != 2 || gitTest(t, d, "log", "-1", "--format=%an") != "go" {
-		t.Fatal("daily snapshot or Go byline missing")
+	if gitTest(t, d, "rev-list", "--count", "HEAD") != "1" {
+		t.Fatal("empty commit")
 	}
 }
 func TestWakeBacksUpTheDiaryItWrote(t *testing.T) {
@@ -156,25 +121,6 @@ func TestWakeBacksUpTheDiaryItWrote(t *testing.T) {
 		if err != nil || !bytes.Equal(diary, copy) {
 			t.Fatal("backup missed today's diary", err)
 		}
-	}
-}
-func TestBackupOversize(t *testing.T) {
-	g := backupGhost(t)
-	db, err := sql.Open("sqlite", g.Cfg.DBPath())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	if _, err = db.Exec("CREATE TABLE padding(b BLOB); INSERT INTO padding VALUES(zeroblob(62914560))"); err != nil {
-		t.Fatal(err)
-	}
-	var logs []string
-	g.Log = func(f string, a ...any) { logs = append(logs, fmt.Sprintf(f, a...)) }
-	if _, err := g.backupSelf(context.Background(), "go"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(g.Cfg.Backup.Dir, "ghost.db")); !os.IsNotExist(err) || !strings.Contains(strings.Join(logs, "\n"), "over 50 MB; not copied") {
-		t.Fatal(err, logs)
 	}
 }
 func TestBackupSkipsRealms(t *testing.T) {

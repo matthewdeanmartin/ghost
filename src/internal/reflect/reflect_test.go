@@ -9,7 +9,7 @@ func TestFitKeepsCharterAndToday(t *testing.T) {
 	p := Past{Self: "my charter", Recent: []string{strings.Repeat("old ", 100), "latest diary"}, Ledger: []string{"ledger"}}
 	facts := Facts{Lines: []string{"current observation"}}
 	count := func(s string) (int, error) { return len(strings.Fields(s)) + 50, nil }
-	prompt, err := Fit(p, facts, 155, count)
+	prompt, err := Fit(p, facts, 200, count)
 	if err != nil || !strings.Contains(prompt, p.Self) || !strings.Contains(prompt, "current observation") || !strings.Contains(prompt, "latest diary") || !strings.Contains(prompt, "outside this waking") || strings.Contains(prompt, "old old") {
 		t.Fatalf("fit: %v, %q", err, prompt)
 	}

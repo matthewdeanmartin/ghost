@@ -81,8 +81,12 @@ func (g *Ghost) backupGit(ctx context.Context, op gitOperation, dir, input strin
 	return string(out), err
 }
 
+// backupFiles is the self: the charter, the diary and the digests. Not
+// ghost.db: the operator (2026-12-10) judged a database in git "the moral
+// equivalent of backing up the $TMP folder" -- mostly readings that are
+// worthless a week later, rewritten in place, so every commit is a new blob.
 func backupFiles() []string {
-	return []string{"buddha_nature.md", "days.md", "digest.md", "digests.md", "ghost.db"}
+	return []string{"buddha_nature.md", "days.md", "digest.md", "digests.md"}
 }
 func backupName(name string) bool {
 	for _, file := range backupFiles() {

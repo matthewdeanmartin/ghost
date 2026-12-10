@@ -15,12 +15,10 @@ import (
 )
 
 const publicBackup = "The backup repository is public, so I did not push to it: my diary describes this machine. Make it private, or turn off backup.push."
-const backupLimit = 50 * 1024 * 1024
 
 type backupTimes struct {
-	Dir      string    `json:"dir"`
-	Snapshot time.Time `json:"snapshot"`
-	Push     time.Time `json:"push"`
+	Dir  string    `json:"dir"`
+	Push time.Time `json:"push"`
 }
 
 func (g *Ghost) backup(ctx context.Context, author string) string {
@@ -94,9 +92,6 @@ func (g *Ghost) backupSelf(ctx context.Context, author string) (string, error) {
 	}
 	var manifest []string
 	for _, name := range backupFiles() {
-		if name == "ghost.db" {
-			continue
-		}
 		src := filepath.Join(state, name)
 		if err := copySelfFile(src, filepath.Join(dir, name)); err != nil {
 			if os.IsNotExist(err) && (name == "digest.md" || name == "digests.md") {
@@ -105,21 +100,6 @@ func (g *Ghost) backupSelf(ctx context.Context, author string) (string, error) {
 			return "", err
 		}
 		manifest = append(manifest, name)
-	}
-	if time.Since(last.Snapshot) >= 24*time.Hour {
-		copied, err := g.snapshotSelf(ctx, dir)
-		if err != nil {
-			return "", err
-		}
-		if copied {
-			manifest = append(manifest, "ghost.db")
-		}
-		last.Snapshot = time.Now().UTC()
-		if err := marker.Write(clockPath, last); err != nil {
-			return "", err
-		}
-	} else if fi, err := os.Lstat(filepath.Join(dir, "ghost.db")); err == nil && fi.Mode().IsRegular() {
-		manifest = append(manifest, "ghost.db")
 	}
 	// Only these Go-selected filenames enter the index, even in a checkout
 	// containing unrelated untracked files or a global ignore rule for *.db.
@@ -206,40 +186,4 @@ func copySelfFile(src, dst string) error {
 		return cerr
 	}
 	return os.Rename(tmp.Name(), dst)
-}
-func (g *Ghost) snapshotSelf(ctx context.Context, dir string) (bool, error) {
-	size, err := g.Store.SnapshotBytes(ctx)
-	if err != nil {
-		return false, err
-	}
-	over := func(size int64) bool {
-		if size <= backupLimit {
-			return false
-		}
-		g.logf("backup: ghost.db is %d MB, over 50 MB; not copied", (size+(1<<20)-1)>>20)
-		return true
-	}
-	if over(size) {
-		return false, nil
-	}
-	f, err := os.CreateTemp(dir, ".ghost-db-*")
-	if err != nil {
-		return false, err
-	}
-	defer os.Remove(f.Name())
-	if err := f.Close(); err != nil {
-		return false, err
-	}
-	if err := g.Store.Snapshot(ctx, f.Name()); err != nil {
-		return false, err
-	}
-	fi, err := os.Stat(f.Name())
-	if err != nil {
-		return false, err
-	}
-	if over(fi.Size()) {
-		return false, nil
-	}
-	err = os.Rename(f.Name(), filepath.Join(dir, "ghost.db"))
-	return err == nil, err
 }

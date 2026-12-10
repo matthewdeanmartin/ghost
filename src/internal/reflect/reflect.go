@@ -67,6 +67,8 @@ type Facts struct {
 	Ruled, Asked int
 	// Gap is how long since the ghost last looked.
 	Gap time.Duration
+	// Ask is the closing question, drawn per attempt (S29, form.go).
+	Ask Ask
 }
 
 // Past is what the ghost remembers.
@@ -174,7 +176,8 @@ func Prompt(p Past, f Facts) string {
 
 	b.WriteString(HeadToday + "\n\n")
 	b.WriteString(f.Table())
-	b.WriteString("\nWhat do these observations mean to you today? Leave a note and a diary entry.\n")
+	b.WriteString("\n")
+	b.WriteString(f.Ask.text())
 	// The limits, said where the answer is asked for (S24). MiniCPM kept
 	// under them unprompted; Granite 4.1 wrote 480-character notes and was
 	// refused on every attempt. Here, after today, the line costs nothing

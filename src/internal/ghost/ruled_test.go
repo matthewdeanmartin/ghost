@@ -117,7 +117,7 @@ finding: The drive says it is failing.`
 	// S21, the hive: the reflection is told which of its parts saw what.
 	var day string
 	for _, a := range asked {
-		if strings.Contains(a, "What do these observations mean") {
+		if strings.Contains(a, "Say what you make of it") {
 			day = a
 		}
 	}

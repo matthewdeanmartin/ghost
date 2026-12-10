@@ -110,29 +110,37 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 	}
 	limit := min(g.Cfg.Reflection.PromptTokens, size-g.Model.MaxTokens)
 	system := g.speaking().Reflection
-	msgs := []model.Message{{Role: "system", Content: system}, {Role: "user"}}
-	prompt, err := reflect.Fit(past, facts, limit, func(user string) (int, error) {
-		msgs[1].Content = user
-		return g.Model.InputTokens(ctx, msgs)
-	})
-	if err != nil {
-		return answer, by, err
-	}
-	msgs[1].Content = prompt
-	// Two attempts since S15. With one, a single refusal dropped the day's
-	// diary to a Go record; the second costs one more generation on a cached
-	// prefix, once per run.
-	_, by, err = g.completeWaking(ctx, "reflection", msgs, "", 2, func(raw string) error {
-		var parseErr error
-		answer, parseErr = reflect.Parse(raw)
-		if parseErr != nil {
-			return parseErr
+	// Two attempts since S15, and since S29 each attempt is ASKED
+	// DIFFERENTLY: a fresh draw of lens, form and opening (reflect/form.go).
+	// The same prompt again, only hotter, mostly got the same echo again.
+	// Each attempt is its own waking record, so its prompt is on file.
+	for attempt := 1; attempt <= 2; attempt++ {
+		facts.Ask = reflect.Draw(g.currentRun, attempt)
+		msgs := []model.Message{{Role: "system", Content: system}, {Role: "user"}}
+		prompt, ferr := reflect.Fit(past, facts, limit, func(user string) (int, error) {
+			msgs[1].Content = user
+			return g.Model.InputTokens(ctx, msgs)
+		})
+		if ferr != nil {
+			return answer, by, ferr
 		}
-		// A real newline. This was "\\n" -- a literal backslash-n, the Bash
-		// heredoc gotcha from HANDOFF.md section 7 -- which glued the last
-		// word of the system prompt to the first word of the user turn.
-		return answer.Validate(system+"\n"+prompt, facts.Lines)
-	})
+		msgs[1].Content = prompt
+		g.logf("reflection: attempt %d asks %s", attempt, facts.Ask.ID())
+		_, by, err = g.completeWaking(ctx, "reflection", msgs, "", 1, func(raw string) error {
+			var parseErr error
+			answer, parseErr = reflect.Parse(raw)
+			if parseErr != nil {
+				return parseErr
+			}
+			// A real newline. This was "\\n" -- a literal backslash-n, the Bash
+			// heredoc gotcha from HANDOFF.md section 7 -- which glued the last
+			// word of the system prompt to the first word of the user turn.
+			return answer.Validate(system+"\n"+prompt, facts.Lines)
+		})
+		if err == nil || ctx.Err() != nil {
+			break
+		}
+	}
 	if err == nil {
 		g.keepWarm(ctx, g.loaded)
 	}

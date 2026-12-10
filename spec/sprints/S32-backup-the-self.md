@@ -155,3 +155,12 @@ After a production diary append, the backup copies the charter, diary and availa
 For daily pushes, set `backup.push` and make `GHOST_BACKUP_GITHUB_TOKEN` available to the scheduled process. A fine-grained token with repository metadata read access can supply the visibility check. Git uses its own existing credentials for the push. The check requires the matching repository identity and private visibility, including when the fetch and push URLs differ.
 
 Tests use temporary Git working copies and a local HTTP server. They check the committed tree, snapshot content and cadence, both diary authors, realm isolation, exclusions, private-destination verification and the daily push limit. The push subprocess is intercepted in every test.
+
+## Changed after: no database (2026-12-10)
+
+The operator, on seeing it built: *"I feel bad about using git for sqlite
+blob backup. The sqlblob is going to have a lot of ephemeral noise, moral
+equivalent of backing up the $TMP folder."* `ghost.db` is no longer copied
+or committed; the snapshot code, the 50 MB limit and `store.Snapshot` are
+gone. The backup is the self: charter, diary, digests. The tests now assert
+that `ghost.db` never reaches the working copy.
