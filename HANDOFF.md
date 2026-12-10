@@ -289,8 +289,8 @@ From `CONTRIBUTING.md` and the operator directly. These are not preferences.
 
 ## 9. Operator action items still outstanding
 
-- Thunderbird Maildir pref after the reboot, set **before** creating Local
-  Folders: `mail.serverDefaultStoreContractID = @mozilla.org/msgstore/maildirstore;1`
+- Thunderbird: withdrawn 2026-12-10. Tested on Thunderbird 162, the Maildir
+  setup cannot show the ghost's letters (TODO.md, "don't set it up yet")
 - Delete `E:\github\_ghost-backup-20261208-171617`
 - Decide the real signal cost matrix (mine is a placeholder 100/1)
 - Edit `~/.ghost/buddha_nature.md` — the prose is still the template's

@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { read } from '../api/api';
 import { DockerAction } from '../api/types';
-import { Err } from '../shared/parts';
+import { Err, Outcome } from '../shared/parts';
 import { ShortTimePipe } from '../shared/pipes';
 
 const engineWords: Record<string, string> = {
@@ -22,7 +22,7 @@ const sigWords: Record<string, string> = {
 /** Enough of Docker to see what the ghost did to it, and why (S40). */
 @Component({
   selector: 'g-docker',
-  imports: [Err, ShortTimePipe],
+  imports: [Err, Outcome, ShortTimePipe],
   template: `
 <h1>docker</h1>
 <g-err [error]="r.error()" what="Docker" />
@@ -93,6 +93,7 @@ const sigWords: Record<string, string> = {
     @for (a of p.actions; track $index) {
       <div class="action"><span class="dim">{{ a.at | shortTime }}</span> {{ a.summary }} ·
         <span class="tag" [class]="stateClass(a)">{{ a.state }}</span>@if (a.note) { · {{ a.note }}}
+        @if (a.outcome) { · <g-outcome [outcome]="a.outcome" [evidence]="a.evidence" />}
         @if (a.findingBody) {<div class="because">{{ a.findingBody }}</div>}</div>
     } @empty {<p class="empty">The ghost has not touched Docker in the last 30 days.</p>}
   </section>

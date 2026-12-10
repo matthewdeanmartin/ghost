@@ -63,3 +63,18 @@ export class By {
   /** The expert rule that concluded it, when no model wrote it (S18). */
   rule = input('');
 }
+
+/** Whether an action worked, as the next wake-up found (S42). */
+@Component({
+  selector: 'g-outcome',
+  template: `@switch (outcome()) {
+    @case ('worked') {<span class="tag outcome-worked">worked</span>}
+    @case ('failed') {<span class="tag sev-warn">did not work</span>}
+    @case ('unknown') {<span class="tag void">can't tell</span>}
+    @case ('pending') {<span class="tag void">checked at the next wake-up</span>}
+  }@if (evidence()) {<span class="dim"> {{ evidence() }}</span>}`,
+})
+export class Outcome {
+  outcome = input('');
+  evidence = input('');
+}

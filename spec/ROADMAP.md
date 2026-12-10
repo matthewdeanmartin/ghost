@@ -172,7 +172,10 @@ The seams exist from M1; this is where they get tested.
 
 Small things that are worth doing but are nobody's sprint yet.
 
-- [ ] **Configure Thunderbird automatically.** The Maildir store must be
+- [ ] **Configure Thunderbird automatically.** *Superseded 2026-12-10:* tested
+      on Thunderbird 162, its Maildir store reads only a folder's `cur/` and
+      ignores a letter added after it indexes the folder, so seeding the pref
+      and account would not make the letters show. Rethought with S33. The Maildir store must be
       selected BEFORE the local account is created, which currently makes the
       operator edit a hidden pref by hand. It is almost certainly scriptable:
       the setting lives in `prefs.js` in the Thunderbird profile directory as

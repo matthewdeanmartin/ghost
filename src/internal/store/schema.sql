@@ -379,3 +379,16 @@ CREATE TRIGGER IF NOT EXISTS day_note_no_update BEFORE UPDATE ON day_note
  BEGIN SELECT RAISE(ABORT,'day_note is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS day_note_no_delete BEFORE DELETE ON day_note
  BEGIN SELECT RAISE(ABORT,'day_note is append-only'); END;
+
+-- action_check: whether an action worked, read by the wake-up after it (S42).
+-- One verdict per action, never revised: a later change is a later fact.
+CREATE TABLE IF NOT EXISTS action_check (
+ id INTEGER PRIMARY KEY, proposal_id INTEGER NOT NULL UNIQUE REFERENCES proposal(id),
+ run_id TEXT NOT NULL REFERENCES run(run_id),
+ verdict TEXT NOT NULL CHECK(verdict IN ('worked','failed','unknown')),
+ evidence TEXT NOT NULL, checked_at TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS action_check_no_update BEFORE UPDATE ON action_check
+ BEGIN SELECT RAISE(ABORT,'action_check is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS action_check_no_delete BEFORE DELETE ON action_check
+ BEGIN SELECT RAISE(ABORT,'action_check is append-only'); END;

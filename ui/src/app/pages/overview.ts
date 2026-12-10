@@ -2,12 +2,13 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText, read } from '../api/api';
 import { Icon } from '../design/icon';
+import { Outcome } from '../shared/parts';
 import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
 
 /** Today (S37): what the ghost says to you, what needs you, what it did, news. */
 @Component({
   selector: 'g-overview',
-  imports: [Icon, RouterLink, SevClassPipe, ShortTimePipe],
+  imports: [Icon, Outcome, RouterLink, SevClassPipe, ShortTimePipe],
   template: `
 <h1>Today</h1>
 @if (o.error()) {<div class="err">Could not read the overview: {{ err() }}</div>}
@@ -55,6 +56,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
     @for (d of v.did; track $index) {
       <li><span class="dim">{{ d.when | shortTime }}</span>
         @if (d.link) {<a [routerLink]="d.link">{{ d.what }}</a>} @else {{{ d.what }}}
+        @if (d.outcome) { <g-outcome [outcome]="d.outcome" [evidence]="d.evidence" />}
         @if (d.undo) {<div class="undo">undo: <code>{{ d.undo }}</code></div>}</li>
     }
     </ul>

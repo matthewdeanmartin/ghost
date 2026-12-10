@@ -40,11 +40,11 @@ const labels = (el: HTMLElement, sel: string) =>
 
 describe('App shell', () => {
   afterEach(() => localStorage.removeItem('ghost.appearance'));
-  it('shows what is in the shell, and the seven modules', async () => {
+  it('shows what is in the shell, and the eight modules', async () => {
     const el = await render(shell);
     expect(el.querySelector('.shell')?.textContent).toContain('MiniCPM5-2B');
     expect(labels(el, '.module-link .nav-label')).toEqual(
-      ['overview', 'ghost', 'workflows', 'observability', 'files', 'docker', 'harness']);
+      ['overview', 'ghost', 'workflows', 'observability', 'files', 'docker', 'harness', 'help']);
     expect(el.querySelector('.module-link[aria-current="page"]')?.getAttribute('href')).toBe('/');
     expect(el.querySelector('.canary')).toBeNull();
   });

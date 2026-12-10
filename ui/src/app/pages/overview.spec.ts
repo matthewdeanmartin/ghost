@@ -35,7 +35,11 @@ describe('Overview', () => {
       ...empty,
       note: { body: 'All calm; Downloads is tidier.', model: 'granite', voice: 'v3', writtenAt: '2026-12-09T15:20:36Z', runId: 'r' },
       needsYou: [{ id: 4, rationale: 'Docker is stopped', decision: '' } as Overview['needsYou'][0]],
-      did: [{ when: '2026-12-09T15:20:36Z', what: 'moved 2 file(s) in Downloads', undo: 'ghost tidy undo --run r --prod', link: '/work/runs/r' }],
+      did: [
+        { when: '2026-12-09T15:20:36Z', what: 'moved 2 file(s) in Downloads', undo: 'ghost tidy undo --run r --prod', link: '/work/runs/r', outcome: '', evidence: '' },
+        { when: '2026-12-09T14:20:36Z', what: 'restart Docker Desktop', undo: '', link: '/work/runs/r', outcome: 'failed', evidence: 'the app is up and the engine is unreachable' },
+        { when: '2026-12-09T13:20:36Z', what: 'start Docker', undo: '', link: '/work/runs/r', outcome: 'pending', evidence: '' },
+      ],
       news: [finding],
       diary: { at: '2026-12-09T15:20:36Z', author: 'ghost', byline: 'Ghost (granite)', body: 'x', html: '<p>Quiet.</p>' },
       canaryUrl: 'https://ghost.local:8443/',
@@ -45,6 +49,8 @@ describe('Overview', () => {
     expect(el.querySelector('.needs')?.textContent).toContain('Docker is stopped');
     expect(el.querySelector('.needs a')?.getAttribute('href')).toBe('/work/approvals');
     expect(el.querySelector('.did code')?.textContent).toBe('ghost tidy undo --run r --prod');
+    const outcomes = [...el.querySelectorAll('.did g-outcome')].map((o) => o.textContent?.replace(/\s+/g, ' ').trim());
+    expect(outcomes).toEqual(['did not work the app is up and the engine is unreachable', 'checked at the next wake-up']);
     // Model text is text: the <b> arrives literally, not as markup.
     expect(el.querySelector('.news b')).toBeNull();
     expect(el.querySelector('.news')?.textContent).toContain('(rule disk.low)');

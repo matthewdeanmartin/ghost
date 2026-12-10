@@ -135,6 +135,7 @@ func newRunID() string {
 // mid-run is visible afterwards as outcome IS NULL rather than vanishing.
 func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	out := Outcome{RunID: newRunID(), Status: "failed"}
+	began := time.Now()
 	// Set before anything can judge, so a transcript can never be orphaned
 	// from the run that produced it.
 	g.currentRun = out.RunID
@@ -260,7 +261,8 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		g.applyRestartImmich(ctx, all)
 		g.applyRestartDockerDesktop(ctx, all)
 	}
-	var ruled []ruledReading
+	// Did what the ghost did before this run work? (S42)
+	ruled := g.checkOutcomes(ctx, out.RunID, began, perceived)
 	for _, t := range perceived {
 		c, settled := verdicts[t.r.Sensor]
 		switch {

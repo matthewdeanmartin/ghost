@@ -10,21 +10,13 @@ Convention: **[op]** needs the human, **[ghost]** is mine to implement,
 
 ## Waiting on you, in rough priority order
 
-### [op] Thunderbird: set the Maildir pref BEFORE creating the local account
-Blocked on your reboot (the installed version was too old).
-
-1. Reboot, finish the Thunderbird upgrade.
-2. Settings -> General -> Config Editor, set:
-   `mail.serverDefaultStoreContractID` = `@mozilla.org/msgstore/maildirstore;1`
-3. *Then* create the Local Folders account pointing at `~/.ghost/mail`.
-
-Order matters: an account created before the pref is an mbox account and will
-ignore the Maildir files entirely. `ghost doctor` warns about this every run
-until it's done.
-
-Possibly automatable -- Astra/Claude configured Thunderbird on your other
-machine -- but the pref must be set while Thunderbird is closed, so it is a
-`prefs.js` edit plus a restart, not something to do behind your back.
+### [op] Thunderbird: don't set it up yet
+Tested 2026-12-10 on Thunderbird 162: it reads only a folder's `cur/`, the
+ghost writes to `new/` at the Maildir's root, and a letter added after
+Thunderbird indexes a folder stays hidden until the folder is repaired. The
+old steps here (the Maildir pref, then a Local Folders account) cannot work.
+Read the letters on the admin site (ghost, mail); the reasons are under
+Help, Thunderbird. The fix comes with S33.
 
 ### [op] Delete the pre-force-push backup when you're satisfied
 `E:\github\_ghost-backup-20261208-171617` -- the full clone taken before the
@@ -158,8 +150,7 @@ Recorded so they don't get silently reverted.
 
 ## [op] your own calls, unchanged
 
-- Thunderbird Maildir pref after the reboot, set BEFORE creating Local Folders:
-  `mail.serverDefaultStoreContractID = @mozilla.org/msgstore/maildirstore;1`
+- Thunderbird: withdrawn 2026-12-10, see "don't set it up yet" above
 - Delete `E:\github\_ghost-backup-20261208-171617`
 - Decide the real signal cost matrix (mine is a placeholder 100/1)
 

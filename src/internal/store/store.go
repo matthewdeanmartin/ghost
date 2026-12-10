@@ -170,7 +170,7 @@ func (s *Store) InsertFinding(ctx context.Context, f Finding) (int64, error) {
 		    prompt_tok, out_tok, gen_tok_s, voided, stance, response, because, created_at,
 		    waking_id, temperature, attempt, voice, rule)
 		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		f.RunID, f.ReadingID, f.Severity, f.Sensor, f.Body, f.Model,
+		f.RunID, nullIfZero(f.ReadingID), f.Severity, f.Sensor, f.Body, f.Model,
 		f.PromptTok, f.OutTok, f.GenTokS, voided, f.Stance, f.Response, f.Because, nowUTC(),
 		nullIfZero(f.WakingID), f.Temp, f.Attempt, nullIfEmpty(f.Voice), nullIfEmpty(f.Rule))
 	if err != nil {

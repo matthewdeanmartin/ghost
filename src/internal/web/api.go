@@ -172,6 +172,10 @@ type DidItem struct {
 	What string `json:"what"`
 	Undo string `json:"undo"` // a command that puts it back, or ""
 	Link string `json:"link"` // the run it happened in
+	// Outcome is the next wake-up's verdict (S42): worked, failed, unknown;
+	// "pending" until checked; "" for what is not checked (tidy runs).
+	Outcome  string `json:"outcome"`
+	Evidence string `json:"evidence"`
 }
 
 type RunDetail struct {
@@ -614,6 +618,10 @@ func (s *Server) did(r *http.Request, since time.Time) ([]DidItem, error) {
 	if err != nil {
 		return nil, err
 	}
+	checks, err := s.Store.ActionChecks(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for _, p := range ps {
 		at, err := time.Parse(time.RFC3339, p.DoneAt)
 		if err != nil || at.Before(since) || !acted(p.DoneNote) {
@@ -623,7 +631,9 @@ func (s *Server) did(r *http.Request, since time.Time) ([]DidItem, error) {
 		if spec, ok := runbook.Spec(p.Action); ok && spec.Summary != "" {
 			what = spec.Summary + ": " + p.DoneNote
 		}
-		out = append(out, DidItem{When: p.DoneAt, What: what, Link: "/work/runs/" + p.RunID})
+		d := DidItem{When: p.DoneAt, What: what, Link: "/work/runs/" + p.RunID}
+		d.Outcome, d.Evidence = actionOutcome(p, checks)
+		out = append(out, d)
 	}
 	ms, err := s.Store.MovesByRun(ctx, since.UTC().Format(time.RFC3339), 50)
 	if err != nil {
@@ -641,6 +651,24 @@ func (s *Server) did(r *http.Request, since time.Time) ([]DidItem, error) {
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].When > out[j].When })
 	return out, nil
+}
+
+// checkedActions are the actions the next wake-up gives a verdict on (S42,
+// ghost/outcome.go).
+var checkedActions = map[string]bool{
+	"restart_docker_desktop": true, "start_docker": true, "restart_immich": true, "docker_prune_build_cache": true,
+}
+
+// actionOutcome is an action's verdict and evidence, "pending" while the next
+// wake-up has yet to check it, "" when it is not checked or was not done.
+func actionOutcome(p store.Proposal, checks map[int64]store.ActionCheck) (string, string) {
+	if c, ok := checks[p.ID]; ok {
+		return c.Verdict, c.Evidence
+	}
+	if checkedActions[p.Action] && p.DoneAt != "" && acted(p.DoneNote) {
+		return "pending", ""
+	}
+	return "", ""
 }
 
 // acted reports whether a done note says the action was carried out, not

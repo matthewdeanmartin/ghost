@@ -218,3 +218,27 @@ func TestSensorDetail(t *testing.T) {
 		t.Errorf("n is capped at 200, got %d", len(d.Readings))
 	}
 }
+
+// S42: an action shows "pending" until the next wake-up checks it, then its verdict.
+func TestDidCarriesTheOutcome(t *testing.T) {
+	s, st := newTestServer(t)
+	ctx := context.Background()
+	st.StartRun(ctx, "r1", "schedule")
+	id, _ := st.InsertProposal(ctx, store.Proposal{RunID: "r1", Kind: "ghost_action", Action: "restart_docker_desktop", Params: "{}", Rationale: "r"})
+	st.MarkProposalDone(ctx, id, "restarted Docker Desktop and its VM")
+	var o Overview
+	getJSON(t, s, "/api/v1/overview", &o)
+	if len(o.Did) != 1 || o.Did[0].Outcome != "pending" {
+		t.Fatalf("before the check: %+v", o.Did)
+	}
+	st.AddActionCheck(ctx, store.ActionCheck{ProposalID: id, RunID: "r1", Verdict: "failed", Evidence: "the engine is unreachable"})
+	getJSON(t, s, "/api/v1/overview", &o)
+	if o.Did[0].Outcome != "failed" || o.Did[0].Evidence != "the engine is unreachable" {
+		t.Errorf("after: %+v", o.Did)
+	}
+	var d DockerPage
+	getJSON(t, s, "/api/v1/docker", &d)
+	if len(d.Actions) != 1 || d.Actions[0].Outcome != "failed" {
+		t.Errorf("docker: %+v", d.Actions)
+	}
+}

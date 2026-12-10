@@ -163,6 +163,9 @@ func (g *Ghost) restartDockerDesktopNow(ctx context.Context, runID string, fid i
 		g.logf("docker desktop: %v", err)
 		return ""
 	}
+	if why := g.restartBlocked(ctx); why != "" {
+		return why
+	}
 	if since := time.Since(last); since < restartDockerDesktopEvery {
 		return fmt.Sprintf(". I last restarted Docker Desktop %s ago and restart it at most every 12 hours, so this one is yours", since.Round(time.Minute))
 	}

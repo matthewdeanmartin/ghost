@@ -97,6 +97,8 @@ type DockerAction struct {
 	State       string `json:"state"` // by the ghost | on your approval | waiting for you | declined | expired
 	Note        string `json:"note"`
 	FindingBody string `json:"findingBody"`
+	Outcome     string `json:"outcome"` // S42; see DidItem
+	Evidence    string `json:"evidence"`
 }
 
 // dockerActions are the runbook actions that touch Docker.
@@ -172,6 +174,10 @@ func (s *Server) v1Docker(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	checks, err := s.Store.ActionChecks(ctx)
+	if err != nil {
+		return nil, err
+	}
 	since := time.Now().AddDate(0, 0, -30)
 	for _, pr := range ps {
 		if !dockerActions[pr.Action] {
@@ -200,6 +206,7 @@ func (s *Server) v1Docker(r *http.Request) (any, error) {
 		default:
 			a.State = pr.Decision
 		}
+		a.Outcome, a.Evidence = actionOutcome(pr, checks)
 		p.Actions = append(p.Actions, a)
 	}
 	return p, nil

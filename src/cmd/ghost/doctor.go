@@ -90,9 +90,9 @@ func cmdDoctor(ctx context.Context, cfg *config.Config, cfgDir string) int {
 			n = len(ents)
 		}
 		add("maildir", true, fmt.Sprintf("%s (%d undelivered in new/)", md.Root, n))
-		addWarn("thunderbird", "Maildir support must be enabled BEFORE creating the "+
-			"local account: mail.serverDefaultStoreContractID = "+
-			"@mozilla.org/msgstore/maildirstore;1 -- an mbox account ignores these files.")
+		addWarn("thunderbird", "Thunderbird can't show these letters yet: it reads only a "+
+			"folder's cur/, and a letter added after it indexes a folder stays hidden "+
+			"(tested on 2026-12-10). Read them on the admin site; see Help, Thunderbird.")
 	}
 
 	// --- sensors

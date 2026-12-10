@@ -288,6 +288,8 @@ export interface DidItem {
   what: string;
   undo: string;
   link: string;
+  outcome: string;
+  evidence: string;
 }
 
 export interface DiaryEntry {
@@ -513,6 +515,8 @@ export interface DockerAction {
   state: string;
   note: string;
   findingBody: string;
+  outcome: string;
+  evidence: string;
 }
 
 export interface RuleInfo {

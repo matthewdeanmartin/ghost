@@ -4,6 +4,7 @@ import { NotFound } from './notfound';
 import { ApprovalsPage } from './pages/approvals';
 import { FindingsPage } from './pages/findings';
 import { HarnessModelPage, HarnessStoragePage } from './pages/harness';
+import { HelpThunderbirdPage } from './pages/help';
 import { OverviewPage } from './pages/overview';
 import { DockerPage } from './pages/docker';
 import { DownloadsPage, DrivesPage } from './pages/files';
@@ -28,6 +29,7 @@ export const COMPONENTS: Record<string, Route['component']> = {
   'ghost/self': SelfPage,
   'ghost/memory': MemoryPage,
   'ghost/mail': MailPage,
+  'help/thunderbird': HelpThunderbirdPage,
   'work/approvals': ApprovalsPage,
   'work/suggestions': SuggestionsPage,
   'work/runs': RunsPage,

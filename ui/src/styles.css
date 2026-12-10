@@ -159,3 +159,4 @@ table.news td{vertical-align:top}
 .tidy-run p{margin:4px 0}
 .action{padding:6px 0;border-bottom:1px solid var(--line)}
 pre.flat{white-space:pre-wrap;font-size:12px;margin:6px 0}
+.outcome-worked{background:var(--good-bg);color:var(--good)}

@@ -31,7 +31,8 @@ describe('Docker page', () => {
       containers: { ...empty.containers, takenAt: at, daemonDown: true },
       immich: { ...empty.immich, configured: true, takenAt: at, up: 3, answering: true, exposed: true },
       actions: [{ at, action: 'restart_docker_desktop', summary: 'restart Docker Desktop', state: 'by the ghost',
-        note: 'restarted Docker Desktop and its VM', findingBody: 'The engine stopped answering.' }],
+        note: 'restarted Docker Desktop and its VM', findingBody: 'The engine stopped answering.',
+        outcome: 'worked', evidence: 'the engine answers' }],
     });
     const t = el.textContent ?? '';
     expect(t).toContain('engine: not answering (the app is up)');
@@ -42,6 +43,7 @@ describe('Docker page', () => {
     expect(t).toContain('Docker is not running.');
     expect(el.querySelector('.exposed')?.textContent).toBe("Port 2283 is open to the network. To keep it on this laptop, change its ports line to '127.0.0.1:2283:2283'.");
     expect(el.querySelector('.did')?.textContent).toContain('by the ghost');
+    expect(el.querySelector('.did g-outcome')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('worked the engine answers');
   });
 
   it('names the other engine states', async () => {

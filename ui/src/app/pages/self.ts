@@ -104,15 +104,14 @@ export class MemoryPage {
 
 @Component({
   selector: 'g-mail',
-  imports: [Err, Raw, ShortTimePipe],
+  imports: [Err, Raw, RouterLink, ShortTimePipe],
   template: `
 <h1>mail</h1>
 <g-err [error]="r.error()" what="the mail" />
 @if (r.hasValue()) {
   @let m = r.value();
   <p class="note"><code>{{ m.dir }}</code> · read-only, newest first, no threading and no search.
-    Thunderbird reads the same Maildir and does all of that better; a second writer to one spool
-    is how a Maildir gets corrupted.</p>
+    <a routerLink="/help/thunderbird">Reading these in Thunderbird</a>: not yet possible, and why.</p>
   @for (l of m.letters; track l.file) {
     <div class="entry">
       <div class="entry-h">{{ l.date | shortTime }} · <b>{{ l.subject }}</b> <span class="dim">· {{ l.folder }}</span></div>

@@ -253,8 +253,14 @@ func (s *Store) ApprovedToDo(ctx context.Context, action string) ([]Proposal, er
 // MarkProposalDone records that an approved proposal was carried out, or
 // refused at execution time; note says which and why. Once only.
 func (s *Store) MarkProposalDone(ctx context.Context, id int64, note string) error {
+	return s.MarkProposalDoneAt(ctx, id, note, time.Now())
+}
+
+// MarkProposalDoneAt is MarkProposalDone at a given time: for tests of what
+// follows an action, and for nothing that invents history.
+func (s *Store) MarkProposalDoneAt(ctx context.Context, id int64, note string, at time.Time) error {
 	res, err := s.db.ExecContext(ctx,
-		`UPDATE proposal SET done_at = ?, done_note = ? WHERE id = ? AND done_at IS NULL`, nowUTC(), note, id)
+		`UPDATE proposal SET done_at = ?, done_note = ? WHERE id = ? AND done_at IS NULL`, at.UTC().Format(timeFmt), note, id)
 	if err != nil {
 		return err
 	}

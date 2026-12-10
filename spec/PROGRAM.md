@@ -93,22 +93,14 @@ code. The open-ended sprints stay with Claude.
 | S36–S41 | **UI side quest** ([index](sprints/UI-SIDE-QUEST.md)): the admin site by module. S36 two-level navigation and new routes; S37 Overview as "Today", with the ghost's note to you stored; S38 Harness; S39 File system (drives, Downloads and what the ghost moved); S40 Docker; S41 Observability (a page per sensor) | Claude | built |
 | S11 | **Parked** (operator, 2026-12-10: Granite runs everything for now; revisit after S29). **The ghost chooses its own weights**: a read-only tool that tells the model what weights exist and what a switch costs; it may *request* a switch. The operator: Granite may do most work no one is waiting on. A request is a proposal; the ghost never starts or stops the server | — | planned |
 | S12 | **harnessbench**: the ghost's real tasks through the real harness while temperature, voice, prompt form and weights vary. S29 builds its first slice | Claude | planned |
-| — | Desktop tidying, the same way as S28, "if I like how it works in a few weeks" | — | after S28 has run a while |
+| S42 | **Checking the result after acting**: the wake-up after an action reads the sensor it was meant to change and records worked / didn't / can't tell; a Docker Desktop restart that didn't work is not repeated | Claude | built ([spec](sprints/S42-verify-after-acting.md)) |
+| S43 | **History and graphs**: a series per number from the readings already stored; disk first, then memory commit and GPU memory; on each sensor's page | Claude | planned ([spec](sprints/S43-history-and-graphs.md)) |
+| S44 | **Policy change events**: a dated `policy.md`, written by whoever changes a rule, shown to the model so yesterday's alarm reads as yesterday's rule. Waits until policies settle | Claude | planned, waits ([spec](sprints/S44-policy-change-events.md)) |
+| S45 | **Desktop tidying**, the same way as S28, "if I like how it works in a few weeks" | — | after S28 has run a while ([spec](sprints/S45-desktop-tidying.md)) |
 
 ### Backlog (PI2, not yet a sprint)
 
-- **Policy change events (operator, 2026-12-10).** When a rule of
-  governance changes (what counts as low disk, what calm means, what the
-  ghost may do on its own), the ghost should learn it as an event: dated,
-  with what changed and why, so it can tell that yesterday's alarm was
-  yesterday's rule rather than repeat it. Seen the day S34 changed the disk
-  rule: the diary kept saying "critical, 85.5% used" because its own recent
-  entries said so. **Not now:** "all sorts of policies are changing", so it
-  waits until they settle.
-- **History and graphs (operator, 2026-12-10).** "Making sense of these
-  single points of data isn't easy." Per-sensor series over weeks, drawn
-  from the readings S41's sensor pages already list. Disk is first
-  (S39 draws 30 days); memory commit and GPU memory next.
+Policy change events and history and graphs are sprints now (S44, S43).
 
 ## PI3 — specialist models
 

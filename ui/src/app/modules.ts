@@ -44,6 +44,11 @@ export const MODULES: ModuleDef[] = [
       { path: 'harness/storage', label: 'storage' },
     ],
   },
+  {
+    path: 'help', label: 'help', pages: [
+      { path: 'help/thunderbird', label: 'thunderbird' },
+    ],
+  },
 ];
 
 /** Old flat URLs (before S36) and where they live now. Letters link to them. */
