@@ -1,0 +1,62 @@
+<h1>System Info</h1>
+<p class="sub">{{ provenance }} · Hardware captured <time [attr.datetime]="hw.captured">{{ hw.captured }}</time></p>
+
+<section class="section-panel machine">
+  <h2>{{ hw.manufacturer }} {{ hw.family || hw.model }}</h2>
+  <p>{{ hw.os }} @if (hw.family) { · Model {{ hw.model }} }</p>
+  <dl class="machine-facts">
+    <div><dt>Processor</dt>
+      @for (cpu of hw.processors; track $index) {
+        <dd>{{ cpu.name }}<small>{{ cpu.cores }} cores · {{ cpu.threads }} threads</small></dd>
+      } @empty {<dd>Unreported</dd>}
+    </div>
+    <div><dt>Installed memory</dt>
+      @if (hw.memory.length) {
+        <dd>{{ capacity(totalMemory) }}
+          @for (stick of hw.memory; track $index) {
+            <small>Module {{ $index + 1 }} · {{ capacity(stick.bytes) }} {{ stick.type }}
+              @if (stick.speed) { · {{ stick.speed }} MHz }</small>
+          }
+        </dd>
+      } @else {<dd>Unreported</dd>}
+    </div>
+    <div><dt>Active display</dt>
+      @for (screen of hw.displays; track $index) {
+        <dd>{{ screen.mode }}<small>{{ screen.adapter }}</small></dd>
+      } @empty {<dd>No active display reported</dd>}
+    </div>
+    <div><dt>BIOS</dt><dd>{{ hw.bios }}<small>{{ hw.biosDate }}</small></dd></div>
+  </dl>
+</section>
+
+<h2>Graphics cards</h2>
+<p class="sub">The shared memory limit is system RAM Windows can lend to a graphics card.</p>
+<div class="cards">
+  @for (gpu of hw.graphics; track $index) {
+    <section class="section-panel">
+      <h3>{{ gpu.name }}</h3>
+      <dl class="card-facts">
+        <dt>Manufacturer</dt><dd>{{ gpu.vendor }}</dd>
+        @if (gpu.boardMemory) {<dt>Onboard VRAM</dt><dd>{{ gpu.boardMemory }}</dd>}
+        @if (gpu.dedicated) {<dt>Dedicated graphics memory</dt><dd>{{ gpu.dedicated }}</dd>}
+        @if (gpu.shared) {<dt>Shared system memory limit</dt><dd>{{ gpu.shared }}</dd>}
+        <dt>Windows driver</dt><dd>{{ gpu.driver }} {{ gpu.driverModel }}</dd>
+        @if (gpu.featureLevel) {<dt>Direct3D feature level</dt><dd>{{ gpu.featureLevel }}</dd>}
+      </dl>
+    </section>
+  } @empty {<p>No graphics cards reported.</p>}
+</div>
+
+<h2>Drives and partitions</h2>
+@for (disk of hw.disks; track disk.number) {
+  <section class="section-panel disk">
+    <h3>Disk {{ disk.number }} · {{ disk.model }}</h3>
+    <p>{{ capacity(disk.bytes) }} · {{ disk.bus }} · {{ disk.layout }}</p>
+    <table>
+      <thead><tr><th scope="col">Partition</th><th scope="col">Drive</th><th scope="col">Type</th><th scope="col">File system</th><th scope="col">Capacity</th></tr></thead>
+      <tbody>@for (part of disk.partitions; track part.number) {
+        <tr><td>{{ part.number }}</td><td>{{ part.letter || '—' }}</td><td>{{ part.type }}</td><td>{{ part.filesystem || '—' }}</td><td>{{ capacity(part.bytes) }}</td></tr>
+      }</tbody>
+    </table>
+  </section>
+} @empty {<p>No disks reported.</p>}

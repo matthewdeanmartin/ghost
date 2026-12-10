@@ -53,7 +53,7 @@ ui-deps:
 	cd ui && if [ ! -d node_modules ] || [ package-lock.json -nt node_modules ]; then npm ci --no-audit --no-fund; fi
 
 ui: types-check ui-deps
-	cd ui && npx ng build
+	cd ui && npm run build
 
 # THEMES. A colour is a token from ui/src/app/design/tokens.css, overridden per
 # theme in appearances.css; nowhere else may write one, or a theme breaks

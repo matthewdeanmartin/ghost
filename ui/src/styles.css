@@ -161,6 +161,11 @@ table.news td{vertical-align:top}
 pre.flat{white-space:pre-wrap;font-size:12px;margin:6px 0}
 .outcome-worked{background:var(--good-bg);color:var(--good)}
 .reply .md{white-space:pre-wrap}
+.build-footer {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1.25rem;
+  padding: 1rem clamp(14px, 3vw, 44px); border-top: 1px solid var(--line);
+  color: var(--dim); font-size: .82rem;
+}
 .settings td,.settings th{padding:2px 12px 2px 0;text-align:left}
 .demo-notice {
   display: flex;

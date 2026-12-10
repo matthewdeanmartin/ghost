@@ -4,9 +4,10 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build",
-    "build:pages": "ng build --configuration production,demo && node scripts/stage-bench.mjs",
-    "watch": "ng build --watch --configuration development",
+    "build": "node scripts/build-ui.mjs local",
+    "build:pages": "node scripts/build-ui.mjs pages && node scripts/stage-bench.mjs",
+    "hardware:refresh": "node scripts/build-ui.mjs refresh",
+    "watch": "node scripts/build-ui.mjs local --watch --configuration development",
     "test": "ng test",
     "storybook": "storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry",
     "build-storybook": "storybook build --disable-telemetry"

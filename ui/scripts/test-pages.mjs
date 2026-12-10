@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { MODULES, titleOf } from '../src/app/modules.ts';
+import hardware from '../src/app/reference-hardware.json' with { type: 'json' };
 
 const root = new URL('../dist/pages/', import.meta.url);
 const server = createServer(async (req, res) => {
@@ -70,6 +71,29 @@ try {
       assert.equal(await page.locator('main .err').count(), 0, view.path);
     }
   }
+  await goto('system-info');
+  await page.getByText('Demo · actual laptop hardware').waitFor();
+  await page.getByText(hardware.processors[0].name, { exact: false }).first().waitFor();
+  for (const gpu of hardware.graphics) await page.getByRole('heading', { name: gpu.name }).waitFor();
+  assert.equal(
+    await page.locator('main tbody tr').count(),
+    hardware.disks.reduce((total, disk) => total + disk.partitions.length, 0),
+  );
+  const footer = page.getByRole('contentinfo');
+  await footer.getByText('Not associated with Lenovo or NVidia', { exact: true }).waitFor();
+  const built = await footer.locator('time').getAttribute('datetime');
+  assert.equal(new Date(built).toISOString(), built);
+  const repo = 'https://github.com/matthewdeanmartin/ghost';
+  const commitLink = await footer.locator('a:has(code)').getAttribute('href');
+  const commit = commitLink.slice((repo + '/commit/').length);
+  assert.match(commit, /^[a-f0-9]{40}$/);
+  assert.equal(commitLink, repo + '/commit/' + commit);
+  if (process.env.GITHUB_SHA) assert.equal(commit, process.env.GITHUB_SHA);
+  assert.equal(await footer.getByRole('link', { name: 'Source' }).getAttribute('href'), repo);
+  assert.equal(
+    await footer.getByRole('link', { name: 'MIT License' }).getAttribute('href'),
+    repo + '/blob/' + commit + '/LICENSE',
+  );
   await goto('');
   await page.getByText('Demo · simulated data').waitFor();
   await page.getByRole('combobox').selectOption('mainframe');

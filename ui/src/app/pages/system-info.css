@@ -1,0 +1,16 @@
+h3 { margin: 0; font-size: 1rem; }
+.machine h2 { margin-bottom: .25rem; font-size: 1.25rem; }
+section p { margin: .2rem 0 1rem; color: var(--dim); }
+.machine-facts, .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+.machine-facts { border-top: 1px solid var(--line); padding-top: 1rem; margin: 0; }
+dt, small { color: var(--dim); font-size: .85rem; }
+dd { margin: 0; overflow-wrap: anywhere; }
+small { display: block; }
+.card-facts { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .8rem; margin: 1rem 0 0; }
+.disk + .disk { margin-top: 1rem; }
+.disk td:last-child, .disk th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.disk table { margin-bottom: 0; }

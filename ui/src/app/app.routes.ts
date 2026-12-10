@@ -5,6 +5,7 @@ import { ApprovalsPage } from './pages/approvals';
 import { FindingsPage } from './pages/findings';
 import { HarnessModelPage, HarnessStoragePage } from './pages/harness';
 import { HelpThunderbirdPage } from './pages/help';
+import { SystemInfoPage } from './pages/system-info';
 import { OverviewPage } from './pages/overview';
 import { DockerPage } from './pages/docker';
 import { DownloadsPage, DrivesPage } from './pages/files';
@@ -30,6 +31,7 @@ export const COMPONENTS: Record<string, Route['component']> = {
   'ghost/memory': MemoryPage,
   'ghost/mail': MailPage,
   'help/thunderbird': HelpThunderbirdPage,
+  'system-info': SystemInfoPage,
   'work/approvals': ApprovalsPage,
   'work/suggestions': SuggestionsPage,
   'work/runs': RunsPage,

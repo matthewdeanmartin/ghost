@@ -41,10 +41,12 @@ ng generate --help
 To build the project run:
 
 ```bash
-ng build
+npm run build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+The Windows build captures the build machine's hardware and embeds it in the Angular bundle alongside the UTC build timestamp and Git commit. `make build` packages that bundle in Ghost.
+
+`npm run build:pages` uses the real laptop inventory in `src/app/reference-hardware.json`, including when GitHub builds on Linux. Run `npm run hardware:refresh` on the reference laptop after a hardware change and commit the updated snapshot. Non-Windows builds and development previews also use this reference. System Info shows the capture date separately from the site's build date.
 
 ## Running unit tests
 

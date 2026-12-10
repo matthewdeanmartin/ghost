@@ -1,0 +1,118 @@
+{
+  "captured": "2026-12-10",
+  "manufacturer": "LENOVO",
+  "family": "ThinkPad X1 Extreme",
+  "model": "20MFCTO1WW",
+  "os": "Microsoft Windows 11 Pro (64-bit, build 26300)",
+  "bios": "LENOVO N2EET51W (1.33 )",
+  "biosDate": "2020-11-12",
+  "processors": [
+    {
+      "name": "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+      "cores": 6,
+      "threads": 12
+    }
+  ],
+  "memory": [
+    {
+      "bytes": 34359738368,
+      "type": "DDR4",
+      "speed": 2667
+    }
+  ],
+  "graphics": [
+    {
+      "name": "NVIDIA GeForce GTX 1050 Ti with Max-Q Design",
+      "vendor": "NVIDIA",
+      "driver": "31.0.15.3878",
+      "driverModel": "WDDM 3.1",
+      "boardMemory": "4096 MiB",
+      "dedicated": "4017 MB",
+      "shared": "16152 MB",
+      "featureLevel": "12_1"
+    },
+    {
+      "name": "Intel(R) UHD Graphics 630",
+      "vendor": "Intel Corporation",
+      "driver": "31.0.101.2125",
+      "driverModel": "WDDM 3.1",
+      "boardMemory": "",
+      "dedicated": "128 MB",
+      "shared": "16152 MB",
+      "featureLevel": "12_1"
+    }
+  ],
+  "displays": [
+    {
+      "adapter": "Intel(R) UHD Graphics 630",
+      "mode": "1920 x 1080 (32 bit) (48Hz)"
+    }
+  ],
+  "disks": [
+    {
+      "number": 0,
+      "model": "SAMSUNG MZVLB1T0HALR-000L7",
+      "bus": "NVMe",
+      "layout": "GPT",
+      "bytes": 1024209543168,
+      "partitions": [
+        {
+          "number": 1,
+          "type": "System",
+          "letter": "",
+          "filesystem": "",
+          "bytes": 272629760
+        },
+        {
+          "number": 2,
+          "type": "Reserved",
+          "letter": "",
+          "filesystem": "",
+          "bytes": 16777216
+        },
+        {
+          "number": 3,
+          "type": "Basic",
+          "letter": "C:",
+          "filesystem": "NTFS",
+          "bytes": 497152950272
+        },
+        {
+          "number": 4,
+          "type": "Recovery",
+          "letter": "",
+          "filesystem": "NTFS",
+          "bytes": 1428160512
+        },
+        {
+          "number": 5,
+          "type": "Basic",
+          "letter": "D:",
+          "filesystem": "",
+          "bytes": 1073741824
+        },
+        {
+          "number": 6,
+          "type": "System",
+          "letter": "",
+          "filesystem": "",
+          "bytes": 536870912
+        },
+        {
+          "number": 7,
+          "type": "Basic",
+          "letter": "E:",
+          "filesystem": "NTFS",
+          "bytes": 522676338688
+        },
+        {
+          "number": 8,
+          "type": "Recovery",
+          "letter": "",
+          "filesystem": "NTFS",
+          "bytes": 1048576000
+        }
+      ]
+    }
+  ]
+}
