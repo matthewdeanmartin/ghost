@@ -85,9 +85,11 @@ code. The open-ended sprints stay with Claude.
 | S28 | **Tidying Downloads**: the ghost moves files itself, inside Downloads only, never overwriting, at most 3 folders deep, with an undo log | Astra | [spec](sprints/S28-tidy-downloads.md) |
 | S29 | **Voice variety**: many forms of the reflection prompt, so the diary is not the same entry every day | Claude | [brief](sprints/S29-voice-variety.md) |
 | S30 | **ROADMAP reconciled** with PROGRAM.md: what is done ticked, what is superseded marked | Astra | [spec](sprints/S30-roadmap-reconcile.md) |
-| S31 | S7's remainder: one suggestion per calm letter, 90-day no-repeat, never after a decline, a calm letter under 150 words, `lab_idle` | — | spec in [S7](sprints/S7-the-other-99-percent.md) §6-7 |
-| S11 | **The ghost chooses its own weights**: a read-only tool that tells the model what weights exist and what a switch costs; it may *request* a switch. The operator: Granite may do most work no one is waiting on. A request is a proposal; the ghost never starts or stops the server | — | planned |
-| S12 | **harnessbench**: the ghost's real tasks through the real harness while temperature, voice, prompt form and weights vary. S29 builds its first slice | — | planned |
+| S31 | **Calm, redefined, and two kinds of suggestion**: quiet jobs run when the model is free and a day has passed, findings or not (operator); catalogue suggestions keep a 30-day cooldown, the model's own ideas have none; "Not interested" on the site is forever | Astra | [spec](sprints/S31-calm-and-suggestions.md) |
+| S32 | **Backing up the self**: charter, diary, digests and a daily database snapshot committed to a private git repository, authored by the model that wrote the day; pushed daily only if GitHub says the repository is not public | Astra | [spec](sprints/S32-backup-the-self.md) |
+| S33 | **Talking back by mail** (ROADMAP M3): the ghost reads replies from the operator's address only, as data, never as instructions to a shell | Claude | planned |
+| S11 | **Parked** (operator, 2026-12-10: Granite runs everything for now; revisit after S29). **The ghost chooses its own weights**: a read-only tool that tells the model what weights exist and what a switch costs; it may *request* a switch. The operator: Granite may do most work no one is waiting on. A request is a proposal; the ghost never starts or stops the server | — | planned |
+| S12 | **harnessbench**: the ghost's real tasks through the real harness while temperature, voice, prompt form and weights vary. S29 builds its first slice | Claude | planned |
 | — | Desktop tidying, the same way as S28, "if I like how it works in a few weeks" | — | after S28 has run a while |
 
 ## PI3 — specialist models
