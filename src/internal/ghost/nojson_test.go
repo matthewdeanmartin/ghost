@@ -1,6 +1,7 @@
 package ghost
 
 import (
+	"github.com/matthewdeanmartin/ghost/internal/flat"
 	"strings"
 	"testing"
 	"time"
@@ -75,7 +76,7 @@ func TestNoPromptCarriesJSON(t *testing.T) {
 
 func TestFlattenCapsAndSaysSo(t *testing.T) {
 	raw := `{"hosts":["a","b","c","d","e","f","g"],"rows":[{"n":1},{"n":2},{"n":3},{"n":4},{"n":5},{"n":6}],"ok":true,"pct":12.345}`
-	got := flatten(raw)
+	got := flat.Flatten(raw)
 	for _, want := range []string{"and 2 more", "rows: and 1 more", "ok: yes", "pct: 12.3"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("flatten missing %q:\n%s", want, got)

@@ -5,7 +5,9 @@ import { ApprovalsPage } from './pages/approvals';
 import { FindingsPage } from './pages/findings';
 import { HarnessModelPage, HarnessStoragePage } from './pages/harness';
 import { OverviewPage } from './pages/overview';
-import { DockerPage, FilesPage } from './pages/placeholders';
+import { DockerPage } from './pages/docker';
+import { DownloadsPage, DrivesPage } from './pages/files';
+import { SensorPage } from './pages/sensor';
 import { RunPage } from './pages/run';
 import { RunsPage } from './pages/runs';
 import { DiaryPage, MailPage, MemoryPage, SelfPage } from './pages/self';
@@ -32,7 +34,8 @@ export const COMPONENTS: Record<string, Route['component']> = {
   'work/wakings': WakingsPage,
   'observe/findings': FindingsPage,
   'observe/sensors': SensorsPage,
-  files: FilesPage,
+  'files/drives': DrivesPage,
+  'files/downloads': DownloadsPage,
   docker: DockerPage,
   'harness/model': HarnessModelPage,
   'harness/tasks': TasksPage,
@@ -44,6 +47,7 @@ const DETAILS: Routes = [
   // The Go-drawn run map (convmap.go) links here: a contract.
   { path: 'work/wakings/:id', component: WakingPage, title: 'ghost - workflows - waking' },
   { path: 'work/runs/:id', component: RunPage, title: 'ghost - workflows - run' },
+  { path: 'observe/sensors/:name', component: SensorPage, title: 'ghost - observability - sensor' },
 ];
 
 function build(): Routes {

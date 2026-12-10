@@ -130,3 +130,13 @@ details.part>summary{padding:6px 10px;cursor:pointer;font-size:13px}
 .today-list .undo{font-size:12px;color:var(--dim);margin-top:2px}
 table.news td{vertical-align:top}
 .counters{margin-top:28px}
+
+/* files, docker, sensor pages (S39-S41) */
+.drive{border:1px solid var(--line);border-radius:6px;padding:4px 14px 10px;margin:12px 0}
+.drive h2{margin-top:10px}
+.asof{font-size:12px;font-weight:normal;color:var(--dim);margin-left:8px}
+.folders,.moves,.unknown,.rules{margin:4px 0 12px;padding-left:20px}
+.tidy-run{border-bottom:1px solid var(--line);padding:6px 0}
+.tidy-run p{margin:4px 0}
+.action{padding:6px 0;border-bottom:1px solid var(--line)}
+pre.flat{white-space:pre-wrap;font-size:12px;margin:6px 0}

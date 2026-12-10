@@ -113,3 +113,24 @@ sentences and empty states verbatim.
 
 `make check` passes; checked by hand against the real Downloads. This file
 gains "What was built"; PROGRAM.md marks S39 built.
+
+## What was built
+
+Built by Claude, 2026-12-10. Differences from the spec:
+
+- **No pointers** (the S37 no-nulls rule). `Drive.hasRate` is false until 7
+  days of history. `daysToFull` is 0 when the drive is not filling.
+  `skipped` is "" for a measured drive.
+- `DrivesPage.space` carries the space scans, which moved here from the
+  sensors page with the disk chart (S41). `takenAt` is the disk reading's
+  time.
+- The rate and the day's change are the growth sensor's percentage points
+  times the volume's total. The series is free GB at the last reading of
+  each UTC day.
+- Folder counts read at most 1,100 names, in chunks of 100. A folder over
+  1,000 shows `1000+`. A move whose path is outside Downloads shows only its
+  base name. The moves listed per run are capped at 200, with
+  `and N more` after them.
+- New store queries: `PayloadsSince`, `MovesByRun`, `MovesOfRun`,
+  `LatestPayloadAt`. `g-spark` moved to `shared/spark.ts` and takes `unit`
+  and `label` inputs.

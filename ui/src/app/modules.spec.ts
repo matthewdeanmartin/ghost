@@ -34,7 +34,7 @@ describe('Modules and routes', () => {
       '/sensors': '/observe/sensors', '/wakings': '/work/wakings', '/waking/7': '/work/wakings/7',
       '/tasks': '/harness/tasks', '/buddha': '/ghost/self', '/diary': '/ghost/diary',
       '/memory': '/ghost/memory', '/mail': '/ghost/mail',
-      '/ghost': '/ghost/diary', '/work': '/work/approvals', '/observe': '/observe/findings',
+      '/ghost': '/ghost/diary', '/files': '/files/drives', '/work': '/work/approvals', '/observe': '/observe/findings',
       '/harness': '/harness/model',
     };
     expect(Object.keys(OLD_PATHS).length).toBe(13);

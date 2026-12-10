@@ -19,6 +19,7 @@ package web
 //     routes(), which take JSON only (with the X-Ghost-Write header).
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -201,10 +202,10 @@ type SpaceScan struct {
 	Report string `json:"report"` // Go's text, shown as text
 }
 
+// SensorsPage is the sensors' health. The disk chart and the space scans it
+// once carried moved to the files module (S39, S41).
 type SensorsPage struct {
-	Sensors  []SensorHealth `json:"sensors"`
-	DiskFree []SeriesPoint  `json:"diskFree"` // disk free_pct, 30 days
-	Space    []SpaceScan    `json:"space"`    // the latest disk_usage scans, if any
+	Sensors []SensorHealth `json:"sensors"`
 }
 
 type WakingRow struct {
@@ -447,7 +448,7 @@ type WriteResult struct {
 func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
-		HarnessModel{}, HarnessStorage{},
+		HarnessModel{}, HarnessStorage{}, DrivesPage{}, DownloadsPage{}, DockerPage{}, SensorDetail{},
 		Suggestion{}, DeclineRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}}
 }
 
@@ -720,15 +721,13 @@ func (s *Server) v1Sensors(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	pts, err := s.Store.Series(r.Context(), "disk", "free_pct", 30)
-	if err != nil {
-		return nil, err
-	}
-	p := SensorsPage{Sensors: toSensors(ss), DiskFree: make([]SeriesPoint, 0, len(pts)), Space: []SpaceScan{}}
-	for _, pt := range pts {
-		p.DiskFree = append(p.DiskFree, SeriesPoint{At: stamp(pt.At), Value: pt.Value})
-	}
-	raw, err := s.Store.LatestPayloadHaving(r.Context(), "disk_usage", "$.scans[0]")
+	return SensorsPage{Sensors: toSensors(ss)}, nil
+}
+
+// spaceScans are the newest disk_usage scans, if any.
+func (s *Server) spaceScans(ctx context.Context) ([]SpaceScan, error) {
+	out := []SpaceScan{}
+	raw, err := s.Store.LatestPayloadHaving(ctx, "disk_usage", "$.scans[0]")
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 	case err != nil:
@@ -739,10 +738,10 @@ func (s *Server) v1Sensors(r *http.Request) (any, error) {
 			return nil, err
 		}
 		for _, sc := range du.Scans {
-			p.Space = append(p.Space, SpaceScan{Mount: sc.Mount, At: stamp(sc.Result.At), Report: sc.Report})
+			out = append(out, SpaceScan{Mount: sc.Mount, At: stamp(sc.Result.At), Report: sc.Report})
 		}
 	}
-	return p, nil
+	return out, nil
 }
 
 func (s *Server) v1Wakings(r *http.Request) (any, error) {

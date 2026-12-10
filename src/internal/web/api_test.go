@@ -36,6 +36,10 @@ func v1Routes(run string, waking int64) map[string]any {
 		"/api/v1/tasks":                   TasksPage{},
 		"/api/v1/harness/model":           HarnessModel{},
 		"/api/v1/harness/storage":         HarnessStorage{},
+		"/api/v1/files/drives":            DrivesPage{},
+		"/api/v1/files/downloads":         DownloadsPage{},
+		"/api/v1/docker":                  DockerPage{},
+		"/api/v1/sensors/disk":            SensorDetail{},
 	}
 }
 
@@ -184,7 +188,7 @@ func TestDiaryBylineIsCutFromTheWords(t *testing.T) {
 	}
 }
 
-func TestSensorsPageShowsTheLatestScan(t *testing.T) {
+func TestDrivesPageShowsTheLatestScan(t *testing.T) {
 	s, st := newTestServer(t)
 	ctx := context.Background()
 	if err := st.StartRun(ctx, "r1", "schedule"); err != nil {
@@ -196,8 +200,8 @@ func TestSensorsPageShowsTheLatestScan(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	var p SensorsPage
-	if err := json.Unmarshal(get(t, s, "/api/v1/sensors", ctx).Body.Bytes(), &p); err != nil {
+	var p DrivesPage
+	if err := json.Unmarshal(get(t, s, "/api/v1/files/drives", ctx).Body.Bytes(), &p); err != nil {
 		t.Fatal(err)
 	}
 	if len(p.Space) != 1 || p.Space[0].Mount != "C:" || p.Space[0].Report != "Where the space is on C:" {

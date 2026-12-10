@@ -84,3 +84,16 @@ shadowed CLI line and every empty state verbatim.
 
 `make check` passes; checked by hand. This file gains "What was built";
 PROGRAM.md marks S40 built.
+
+## What was built
+
+Built by Claude, 2026-12-10. Differences from the spec:
+
+- **No pointers.** Each state has a `takenAt`, "" when there is no reading,
+  and Immich has `configured`. `cliShadowed` is computed in Go, by major
+  version. An action's state is one of `by the ghost`, `on your approval`,
+  `waiting for you` or `declined`; an expired one shows its decision word.
+- Actions are dated by when they were done, or else when they were
+  proposed, and kept for 30 days.
+- `Space` says `Docker is not running.` when the daemon was down at that
+  reading, instead of showing zeros.

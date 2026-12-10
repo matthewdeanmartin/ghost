@@ -1,4 +1,5 @@
 import { Component, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { errorText, read, Writes } from '../api/api';
 import { By, Err } from '../shared/parts';
@@ -6,7 +7,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
 
 @Component({
   selector: 'g-findings',
-  imports: [By, Err, SevClassPipe, ShortTimePipe],
+  imports: [By, Err, RouterLink, SevClassPipe, ShortTimePipe],
   template: `
 <h1>Findings</h1>
 <p class="sub">Was it worth telling you? Your answer is the ground truth <code>ghost signal report</code>
@@ -24,7 +25,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
       <th>finding</th><th>written by</th><th>worth it?</th></tr>
       @for (f of r.value(); track f.id) {<tr>
         <td class="dim">{{ f.createdAt | shortTime }}</td>
-        <td class="mono">{{ f.sensor }}</td>
+        <td class="mono"><a [routerLink]="['/observe/sensors', f.sensor]">{{ f.sensor }}</a></td>
         <td><span class="tag" [class]="f.severity | sevClass">{{ f.severity }}</span>
           @if (f.trigger === 'sim') { <span class="tag sim">sim</span>}
           @if (f.voided) { <span class="tag void">void</span>}</td>

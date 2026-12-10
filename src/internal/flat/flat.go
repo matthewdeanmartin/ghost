@@ -1,4 +1,7 @@
-package ghost
+// Package flat describes a JSON payload as "key: value" lines: what the model
+// is given when no prompt builder knows a sensor, and what the admin site
+// shows a person (S41). Moved out of internal/ghost so both share one shape.
+package flat
 
 import (
 	"encoding/json"
@@ -7,7 +10,7 @@ import (
 	"strings"
 )
 
-// flatten describes a JSON payload as indented "key: value" lines.
+// Flatten describes a JSON payload as indented "key: value" lines.
 //
 // It is the fallback for a sensor that has no prompt builder yet, and it
 // exists because the operator reads what the model was given:
@@ -23,7 +26,7 @@ import (
 //
 // Strings are fenced: a payload is sensor output, and sensor output can hold
 // text someone else chose.
-func flatten(raw string) string {
+func Flatten(raw string) string {
 	var v any
 	if err := json.Unmarshal([]byte(raw), &v); err != nil {
 		// Not JSON at all: say so rather than pass something unreadable on.
@@ -115,7 +118,7 @@ func scalar(v any) string {
 		}
 		return fmt.Sprintf("%.1f", x)
 	case string:
-		return fence(x)
+		return Fence(x)
 	case map[string]any, []any:
 		// Nested structure inside a list item: summarised, not dumped.
 		return "(details on the admin site)"
@@ -149,3 +152,14 @@ func join(path, k string) string {
 
 // label turns json_field_names into words.
 func label(s string) string { return strings.ReplaceAll(s, "_", " ") }
+
+// Fence wraps a value that came from outside the ghost's control. See
+// ghost.fence, which is this.
+func Fence(s string) string {
+	s = strings.ReplaceAll(s, "\n", " ")
+	s = strings.ReplaceAll(s, "\r", " ")
+	if len(s) > 80 {
+		s = s[:80] + "..."
+	}
+	return "<" + s + ">"
+}

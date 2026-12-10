@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/matthewdeanmartin/ghost/internal/flat"
 	"strings"
 	"time"
 
@@ -417,7 +418,7 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 		// is described as key/value lines, not dumped as JSON. The operator
 		// reads these conversations, and "the model needs it" was never a
 		// reason to make a human parse braces. See flatten.
-		b.WriteString(flatten(r.PayloadJSON()))
+		b.WriteString(flat.Flatten(r.PayloadJSON()))
 	}
 
 	if gap > 36*time.Hour {
@@ -465,14 +466,7 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 //
 // The actual protection remains structural: no field the model emits is ever
 // executed (CONTRIBUTING.md safety rule #1).
-func fence(s string) string {
-	s = strings.ReplaceAll(s, "\n", " ")
-	s = strings.ReplaceAll(s, "\r", " ")
-	if len(s) > 80 {
-		s = s[:80] + "..."
-	}
-	return "<" + s + ">"
-}
+func fence(s string) string { return flat.Fence(s) }
 
 // attemptSummary renders "echo, repetition, accepted" for a log line.
 func attemptSummary(as []model.Attempt) string {

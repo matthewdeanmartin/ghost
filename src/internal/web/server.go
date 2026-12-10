@@ -220,6 +220,10 @@ func (s *Server) routes() {
 		"/api/v1/memory":      s.v1Memory,
 		"/api/v1/tasks":       s.v1Tasks,
 
+		"/api/v1/sensors/":        s.v1Sensor,
+		"/api/v1/files/drives":    s.v1Drives,
+		"/api/v1/files/downloads": s.v1Downloads,
+		"/api/v1/docker":          s.v1Docker,
 		"/api/v1/harness/model":   s.v1HarnessModel,
 		"/api/v1/harness/storage": s.v1HarnessStorage,
 	} {

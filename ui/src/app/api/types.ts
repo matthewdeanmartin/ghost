@@ -110,8 +110,6 @@ export interface Proposal {
 
 export interface SensorsPage {
   sensors: SensorHealth[];
-  diskFree: SeriesPoint[];
-  space: SpaceScan[];
 }
 
 export interface WakingsPage {
@@ -199,6 +197,40 @@ export interface HarnessStorage {
   files: StoredFile[];
 }
 
+export interface DrivesPage {
+  drives: Drive[];
+  takenAt: string;
+  warnGb: number;
+  critGb: number;
+  fillDays: number;
+  jumpGb: number;
+  space: SpaceScan[];
+}
+
+export interface DownloadsPage {
+  enabled: boolean;
+  dir: string;
+  folders: FolderCount[];
+  loose: number;
+  runs: TidyRun[];
+}
+
+export interface DockerPage {
+  desktop: DesktopState;
+  containers: ContainersState;
+  immich: ImmichState;
+  disk: DockerDiskState;
+  actions: DockerAction[];
+}
+
+export interface SensorDetail {
+  name: string;
+  tier: string;
+  rules: RuleInfo[];
+  readings: ReadingRow[];
+  findings: Finding[];
+}
+
 export interface Suggestion {
   id: number;
   kind: string;
@@ -271,17 +303,6 @@ export interface WakingSummary {
   sensor: string;
   attempts: number;
   zombie: boolean;
-}
-
-export interface SeriesPoint {
-  at: string;
-  value: number;
-}
-
-export interface SpaceScan {
-  mount: string;
-  at: string;
-  report: string;
 }
 
 export interface WakingRow {
@@ -403,4 +424,140 @@ export interface StoredFile {
   mb: number;
   files: number;
   changed: string;
+}
+
+export interface Drive {
+  mount: string;
+  totalGb: number;
+  freeGb: number;
+  status: string;
+  hasRate: boolean;
+  medianGbPerDay: number;
+  days: number;
+  daysToFull: number;
+  dayGb: number;
+  series: SeriesPoint[];
+  skipped: string;
+}
+
+export interface SpaceScan {
+  mount: string;
+  at: string;
+  report: string;
+}
+
+export interface FolderCount {
+  name: string;
+  files: number;
+  capped: boolean;
+}
+
+export interface TidyRun {
+  runId: string;
+  at: string;
+  moved: number;
+  undone: number;
+  folders: string[];
+  undo: string;
+  moves: MoveRow[];
+}
+
+export interface DesktopState {
+  takenAt: string;
+  appRunning: boolean;
+  engine: string;
+  engineErr: string;
+  desktopVersion: string;
+  resourceSaver: boolean;
+  clientVersion: string;
+  clientPath: string;
+  bundledCli: string;
+  cliShadowed: boolean;
+  signatures: DockerSig[];
+  unknown: DockerLogRow[];
+}
+
+export interface ContainersState {
+  takenAt: string;
+  daemonDown: boolean;
+  running: number;
+  stopped: number;
+  unhealthy: number;
+  list: ContainerState[];
+  hidden: number;
+}
+
+export interface ImmichState {
+  configured: boolean;
+  takenAt: string;
+  up: number;
+  answering: boolean;
+  version: string;
+  latest: string;
+  exposed: boolean;
+  dockerDown: boolean;
+}
+
+export interface DockerDiskState {
+  takenAt: string;
+  daemonDown: boolean;
+  imagesGb: number;
+  volumesGb: number;
+  buildCacheGb: number;
+}
+
+export interface DockerAction {
+  at: string;
+  action: string;
+  summary: string;
+  state: string;
+  note: string;
+  findingBody: string;
+}
+
+export interface RuleInfo {
+  id: string;
+  knows: string;
+}
+
+export interface ReadingRow {
+  id: number;
+  runId: string;
+  takenAt: string;
+  ok: boolean;
+  err: string;
+  severity: string;
+  summary: string;
+  payload: string;
+}
+
+export interface SeriesPoint {
+  at: string;
+  value: number;
+}
+
+export interface MoveRow {
+  from: string;
+  to: string;
+  undone: boolean;
+}
+
+export interface DockerSig {
+  id: string;
+  count: number;
+  first: string;
+  last: string;
+}
+
+export interface DockerLogRow {
+  text: string;
+  count: number;
+  last: string;
+}
+
+export interface ContainerState {
+  name: string;
+  state: string;
+  health: string;
+  status: string;
 }

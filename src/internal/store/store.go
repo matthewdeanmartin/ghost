@@ -497,3 +497,117 @@ func (s *Store) LatestPayloadAt(ctx context.Context, sensor string) ([]byte, str
 	   ORDER BY d.taken_at DESC LIMIT 1`, sensor).Scan(&raw, &at)
 	return raw, at, err
 }
+
+// TimedPayload is one stored payload and when it was taken.
+type TimedPayload struct {
+	At      time.Time
+	Payload []byte
+}
+
+// PayloadsSince returns a sensor's real (not simulated) successful payloads
+// over the last days, oldest first. Bounded by the caller's days and by
+// limit, so a page cannot ask for the whole history.
+func (s *Store) PayloadsSince(ctx context.Context, sensor string, days, limit int) ([]TimedPayload, error) {
+	if days <= 0 || days > 90 {
+		days = 30
+	}
+	if limit <= 0 || limit > 5000 {
+		limit = 2000
+	}
+	rows, err := s.db.QueryContext(ctx, `
+	  SELECT d.taken_at, d.payload FROM reading d
+	    JOIN run r ON r.run_id = d.run_id
+	   WHERE d.sensor = ? AND d.ok = 1 AND r.trigger <> 'sim'
+	     AND d.taken_at >= ?
+	   ORDER BY d.taken_at DESC LIMIT ?`, sensor, time.Now().UTC().AddDate(0, 0, -days).Format(timeFmt), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []TimedPayload
+	for rows.Next() {
+		var ts string
+		var p TimedPayload
+		if err := rows.Scan(&ts, &p.Payload); err != nil {
+			return nil, err
+		}
+		p.At, _ = time.Parse(timeFmt, ts)
+		out = append(out, p)
+	}
+	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
+		out[i], out[j] = out[j], out[i]
+	}
+	return out, rows.Err()
+}
+
+// FileMoveRow is one row of file_move, for the files page.
+type FileMoveRow struct {
+	ID       int64
+	RunID    string
+	From, To string
+	MovedAt  string
+	Undone   bool
+}
+
+// MovesOfRun returns a run's moves (not its undos), oldest first, at most limit.
+func (s *Store) MovesOfRun(ctx context.Context, run string, limit int) ([]FileMoveRow, error) {
+	if limit <= 0 || limit > 1000 {
+		limit = 200
+	}
+	rows, err := s.db.QueryContext(ctx, `
+	  SELECT m.id, m.run_id, m.from_path, m.to_path, m.moved_at,
+	         EXISTS(SELECT 1 FROM file_move u WHERE u.undo_of = m.id)
+	    FROM file_move m WHERE m.run_id = ? AND m.kind = 'move' ORDER BY m.id LIMIT ?`, run, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []FileMoveRow
+	for rows.Next() {
+		var m FileMoveRow
+		if err := rows.Scan(&m.ID, &m.RunID, &m.From, &m.To, &m.MovedAt, &m.Undone); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// ReadingRow is one stored reading, for a sensor's page.
+type ReadingRow struct {
+	ID      int64
+	RunID   string
+	TakenAt string
+	OK      bool
+	Err     string
+	Payload []byte
+}
+
+// SensorReadings returns a sensor's newest n readings, failures included,
+// newest first. Simulated runs are left out: they are not the machine.
+func (s *Store) SensorReadings(ctx context.Context, sensor string, n int) ([]ReadingRow, error) {
+	switch {
+	case n <= 0:
+		n = 30
+	case n > 200:
+		n = 200
+	}
+	rows, err := s.db.QueryContext(ctx, `
+	  SELECT d.id, d.run_id, d.taken_at, d.ok, COALESCE(d.err,''), d.payload FROM reading d
+	    JOIN run r ON r.run_id = d.run_id
+	   WHERE d.sensor = ? AND r.trigger <> 'sim'
+	   ORDER BY d.taken_at DESC, d.id DESC LIMIT ?`, sensor, n)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ReadingRow
+	for rows.Next() {
+		var r ReadingRow
+		if err := rows.Scan(&r.ID, &r.RunID, &r.TakenAt, &r.OK, &r.Err, &r.Payload); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}

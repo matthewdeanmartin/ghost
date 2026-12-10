@@ -30,7 +30,12 @@ export const MODULES: ModuleDef[] = [
       { path: 'observe/sensors', label: 'sensors' },
     ],
   },
-  { path: 'files', label: 'files', pages: [] },
+  {
+    path: 'files', label: 'files', pages: [
+      { path: 'files/drives', label: 'drives' },
+      { path: 'files/downloads', label: 'downloads' },
+    ],
+  },
   { path: 'docker', label: 'docker', pages: [] },
   {
     path: 'harness', label: 'harness', pages: [

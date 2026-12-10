@@ -148,3 +148,23 @@ func brief(f Facts, name string) string {
 	}
 	return ""
 }
+
+// Brief is one reading as the line of numbers the perception prompt's context
+// uses, or "" when there is none. The admin site's sensor pages show it (S41).
+func Brief(r sensor.Reading) string {
+	if !r.OK {
+		return ""
+	}
+	return brief(NewFacts([]sensor.Reading{r}, Limits{}), r.Sensor)
+}
+
+// RulesFor lists the rules that speak for a sensor.
+func RulesFor(name string) []Rule {
+	var out []Rule
+	for _, r := range Rules {
+		if r.Speaks == name {
+			out = append(out, r)
+		}
+	}
+	return out
+}

@@ -87,3 +87,19 @@ the empty states verbatim; a sensor link goes to its page.
 
 `make check` passes; checked by hand. This file gains "What was built";
 PROGRAM.md marks S41 built.
+
+## What was built
+
+Built by Claude, 2026-12-10. Differences from the spec:
+
+- `flatten` moved to `internal/flat` (`Flatten`, `Fence`), and the ghost
+  calls it there. `expert.Brief(reading)` and `expert.RulesFor(name)` are
+  exported; the rule list is not duplicated.
+- A reading's severity is **re-graded by today's classifier**
+  (`sensor.Revive`). The store keeps payloads, not verdicts, and today's
+  rule is the one worth reading against. `n` over 200 is clamped to 200.
+- A name is known if it is a registered sensor **or** has readings, so a
+  sensor retired from the registry still shows its history.
+- The sensors page lost its disk chart and space scans to `/files/drives`.
+  `SensorsPage` is now `{sensors}` only.
+- The roadmap entry is in PROGRAM.md's PI2 backlog, verbatim.
