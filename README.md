@@ -8,6 +8,8 @@ Ghost wakes up on a 2018 ThinkPad, reads its sensors, keeps a diary, and writes 
 
 [Explore Ghost on GitHub Pages](https://matthewdeanmartin.github.io/ghost/). Start on Today and follow the busy photo worker to the evidence Ghost saw, the judgment it made, and the letter it wrote. The demo uses the same Angular app as the laptop, with a fictional history and read-only decisions. No account needed. [Model benchmarks](https://matthewdeanmartin.github.io/ghost/bench/)
 
+The System Info page shows the real ThinkPad, including both graphics cards and the 4 GiB of onboard VRAM Ghost uses. [System Info](https://matthewdeanmartin.github.io/ghost/#/system-info)
+
 ## Installation
 
 Start with the [Windows installation guide](docs/Installation.md). It covers the Vulkan model server, building the Angular site into the Go executable, and reading the first diary entry in a separate canary instance.

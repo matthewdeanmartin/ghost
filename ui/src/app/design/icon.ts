@@ -9,6 +9,7 @@ const paths: Record<string, string> = {
   files: 'M3 6a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
   docker: 'm12 2 9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10 M7 4.8l9 5',
   harness: 'M3 3h18v7H3z M3 14h18v7H3z M6 6.5h2 M6 17.5h2',
+  'system-info': 'M5 5h14v14H5z M9 9h6v6H9z M8 2v3 M12 2v3 M16 2v3 M8 19v3 M12 19v3 M16 19v3 M2 8h3 M2 12h3 M2 16h3 M19 8h3 M19 12h3 M19 16h3',
   menu: 'M3 6h18 M3 12h18 M3 18h18',
   chevron: 'm9 5 7 7-7 7',
   appearance: 'M4 4h16v16H4z M12 4v16 M16 8v1 M16 12v1 M16 16v1',
