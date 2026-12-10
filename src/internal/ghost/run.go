@@ -71,8 +71,10 @@ type Ghost struct {
 	Simulated fixture.Manifest
 	// StartDocker starts Docker Desktop (S26). Nil means the real launcher;
 	// tests set it so nothing is started.
-	StartDocker func() error
-	ComposeUp   func(dir string) error
+	StartDocker   func() error
+	ComposeUp     func(dir string) error
+	Git           func(ctx context.Context, dir, stdin string, env []string, args ...string) (string, error)
+	GitHubBaseURL string
 }
 
 // IsSimulated reports whether this run is a replay.
@@ -381,6 +383,11 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		Ruled: out.Ruled, Asked: asked,
 	}
 	note, noteBy, diaryErr := g.recordDay(ctx, out, facts)
+	if diaryErr == nil && g.Diary != nil {
+		if part := g.backup(ctx, noteBy.Model); part != "" {
+			letterParts = append(letterParts, part)
+		}
+	}
 	if diaryErr != nil {
 		// The operator must still receive a warning when the diary disk is full.
 		g.logf("diary: %v", diaryErr)

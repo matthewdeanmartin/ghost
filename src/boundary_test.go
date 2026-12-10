@@ -64,6 +64,24 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 			`exec.Command("schtasks", "/query", "/TN", t.name, "/FO", "LIST", "/V")`,
 			`exec.Command("schtasks", "/delete", "/TN", t.name, "/F")`,
 		},
+		// JUSTIFICATION (S26): starts Docker Desktop, on the operator's
+		// approval only. dockerDesktop is a const path literal and there are
+		// no arguments; nothing derives from model output or input.
+		"internal/ghost/docker.go": {
+			`exec.Command(dockerDesktop)`,
+		},
+		// JUSTIFICATION (S27): brings Immich's compose stack up, on the operator's approval only. Every argument is a literal; the working folder comes from config and is checked to be inside lab_dir and to hold docker-compose.yml.
+		"internal/ghost/immich.go": {`exec.CommandContext(ctx, "docker", "compose", "up", "-d")`},
+		// JUSTIFICATION (S32): backs up the ghost's own files to the operator's private repository. Every argument is a literal; the working folder comes from config; the commit message goes in on stdin; the author is set by environment.
+		"internal/ghost/backup_git.go": {
+			`exec.CommandContext(ctx, "git", "status", "--porcelain", "-z", "--untracked-files=all")`,
+			`exec.CommandContext(ctx, "git", "rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel")`,
+			`exec.CommandContext(ctx, "git", "--literal-pathspecs", "add", "--force", "--pathspec-from-file=-", "--pathspec-file-nul")`,
+			`exec.CommandContext(ctx, "git", "commit", "-F", "-")`,
+			`exec.CommandContext(ctx, "git", "remote", "get-url", "--push", "--all", "origin")`,
+			`exec.CommandContext(ctx, "git", "remote", "-v")`,
+			`exec.CommandContext(ctx, "git", "-c", "http.followRedirects=false", "push", "--recurse-submodules=no", "ghost-confirmed-backup", "HEAD")`,
+		},
 		// JUSTIFICATION: the process list, read via Get-Process piped to
 		// ConvertTo-Json. Every argument is a compile-time literal with no
 		// interpolation of configuration, operator input or model output. It
@@ -75,14 +93,6 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 		// structured output, so nothing is parsed out of a formatted table --
 		// and a parser over a localised table is a bug waiting for a machine
 		// with different regional settings.
-		// JUSTIFICATION (S26): starts Docker Desktop, on the operator's
-		// approval only. dockerDesktop is a const path literal and there are
-		// no arguments; nothing derives from model output or input.
-		// JUSTIFICATION (S27): brings Immich's compose stack up, on the operator's approval only. Every argument is a literal; the working folder comes from config and is checked to be inside lab_dir and to hold docker-compose.yml.
-		"internal/ghost/immich.go": {`exec.CommandContext(ctx, "docker", "compose", "up", "-d")`},
-		"internal/ghost/docker.go": {
-			`exec.Command(dockerDesktop)`,
-		},
 		"internal/sensor/process.go": {
 			`exec.CommandContext(ctx, "powershell", "-NoProfile", "-NonInteractive",`,
 		},
@@ -204,6 +214,8 @@ func TestNoHardcodedOwnerAddress(t *testing.T) {
 		"abc@ghost.localhost": true, "x@ghost.localhost": true,
 		"y@ghost.localhost": true, "m1@ghost.localhost": true,
 		"same@ghost.localhost": true,
+		// S32's fixed Git identity and GitHub's SSH service login.
+		"ghost@localhost.invalid": true, "git@github.com": true,
 	}
 	for path, src := range goFiles(t) {
 		for _, m := range reMail.FindAllString(src, -1) {

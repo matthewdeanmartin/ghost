@@ -40,7 +40,7 @@ Backup struct {
     // repository or inside the state folder.
     Dir string `json:"dir"`
     // Push allows one 'git push' a day, only to a github.com repository
-    // that GitHub says is not public.
+    // that GitHub positively identifies as private.
     Push bool `json:"push"`
 } `json:"backup"`
 ```
@@ -72,7 +72,7 @@ Write each file to a temp file in `Dir` and rename it into place. If the
 
 Then, if anything changed (`git status --porcelain` is not empty):
 
-- `git add -A` then `git commit -F -` with the message on stdin.
+- Stage only the backup filenames, including the snapshot if it is normally ignored. Use `git commit -F -` with the message on stdin. Refuse unrelated staged changes.
 - **Author** by environment, not arguments: `GIT_AUTHOR_NAME` and
   `GIT_COMMITTER_NAME` = the model that wrote today's diary entry, as the
   run's byline gives it (e.g. `granite-4.1-3b-Q3_K_S`), or `go` when Go
@@ -88,9 +88,7 @@ Diary by {author}.
 
 - Every `git` call: `cmd.Dir = Dir`, **literal arguments only**, environment
   plus `GIT_TERMINAL_PROMPT=0` and `GCM_INTERACTIVE=never` (a scheduled run
-  must never wait on a login window), 60 s timeout. The calls are exactly:
-  `git status --porcelain`, `git add -A`, `git commit -F -`,
-  `git remote get-url origin`, `git push origin HEAD`. Add them to the
+  must never wait on a login window), 60 s timeout. The fixed Git operations check repository status and the common Git directory, stage a NUL-delimited allowlist of files, commit with the message on stdin, resolve the push destinations and push to the verified destination. Add them to the
   allowlist in `src/boundary_test.go` with this justification, verbatim:
   `// JUSTIFICATION (S32): backs up the ghost's own files to the operator's private repository. Every argument is a literal; the working folder comes from config; the commit message goes in on stdin; the author is set by environment.`
 
@@ -101,19 +99,10 @@ If `Dir` is not a git working copy (`git status` fails), do nothing and log
 
 At most once per 24 hours, only when `Push` is true:
 
-1. `git remote get-url origin`. It must be `https://github.com/OWNER/REPO.git`
-   or `git@github.com:OWNER/REPO.git`; anything else:
-   `backup: not pushed: only github.com remotes can be checked for privacy`.
-2. **Visibility check:** `GET https://api.github.com/repos/OWNER/REPO`,
-   no token, headers `User-Agent: ghost` and
-   `Accept: application/vnd.github+json` only, 10 s timeout.
-   - 200 with `"private": false` (anyone can read it): **do not push.** Log
-     and add the letter part below.
-   - 404 (private, or not there): push.
-   - Anything else, or no answer: do not push; log
-     `backup: not pushed: GitHub did not say whether the repository is private`.
-3. `git push origin HEAD`. A failure is logged with the first 300
-   characters of stderr; it is not a sensor failure and not a letter.
+1. Resolve every effective push URL of `origin` with `git remote get-url --push --all origin`. Accept exactly one GitHub HTTPS or SSH destination. Otherwise log `backup: not pushed: only github.com remotes can be checked for privacy`.
+2. Request `GET https://api.github.com/repos/OWNER/REPO` with a 10-second timeout, redirects disabled, `User-Agent: ghost` and `Accept: application/vnd.github+json`. The scheduled process can use a repository-scoped metadata-read credential in `GHOST_BACKUP_GITHUB_TOKEN`. The token stays out of the working copy, logs and Git environment.
+3. Require HTTP 200, a matching `full_name`, `private: true` and `visibility: private`. A public answer produces the letter part below. A 404, missing or contradictory evidence, redirect, timeout or other error keeps the commit local. Log `backup: not pushed: GitHub did not say whether the repository is private` when visibility is uncertain.
+4. Give Git a process-local remote for that verified destination. Resolve its effective push URLs again and require exactly the URL just verified. Disable HTTP redirects and recursive submodule pushes. A push failure is logged with up to 300 characters of stderr. Reserve the day before the privacy check so failures also respect the daily limit.
 
 The letter part when the repository is public, verbatim:
 
@@ -140,10 +129,8 @@ base URL.
   message matches, nothing is committed when nothing changed.
 - Canary and replay: no copy, no git call.
 - Not a git repository: no copy beyond the check, the log line.
-- Push: public repository (fake server, 200 `"private": false`): no push,
-  the letter part; 404: pushed once; second run within 24 h: not pushed
-  again; 500 / timeout: not pushed; a non-GitHub remote: not pushed.
-- The request to GitHub carries only the two headers.
+- Push only on a positive, matching private response. Exercise public, internal, 404, redirect, malformed, timeout and server-error responses, a distinct push URL, multiple push URLs and the 24-hour limit against fakes.
+- Check request headers including metadata authentication when configured.
 - `config`: `Enabled` with a relative `Dir` refused.
 - Mutation checks: the public-repository refusal, the canary skip, the
   exclusion of `config.local.json`, the 24 h push limit.
@@ -160,3 +147,11 @@ base URL.
 
 Restoring (a person copies the files back; the repository is plain files).
 Encrypting. Backing up mail or the TLS keys.
+
+## What was built
+
+After a production diary append, the backup copies the charter, diary and available digests into the configured working copy. SQLite supplies a consistent daily snapshot with a 50 MB cap. Git stages those filenames explicitly and credits the diary byline, including `go` for a fallback entry. The working copy and Git directory are checked before the first copy.
+
+For daily pushes, set `backup.push` and make `GHOST_BACKUP_GITHUB_TOKEN` available to the scheduled process. A fine-grained token with repository metadata read access can supply the visibility check. Git uses its own existing credentials for the push. The check requires the matching repository identity and private visibility, including when the fetch and push URLs differ.
+
+Tests use temporary Git working copies and a local HTTP server. They check the committed tree, snapshot content and cadence, both diary authors, realm isolation, exclusions, private-destination verification and the daily push limit. The push subprocess is intercepted in every test.

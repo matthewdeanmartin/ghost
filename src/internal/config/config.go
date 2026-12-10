@@ -20,6 +20,11 @@ import (
 )
 
 type Config struct {
+	Backup struct {
+		Enabled bool   `json:"enabled"`
+		Dir     string `json:"dir"`
+		Push    bool   `json:"push"`
+	} `json:"backup"`
 	Tidy struct {
 		Enabled     bool   `json:"enabled"`
 		Dir         string `json:"dir"`
@@ -263,6 +268,9 @@ func Load(dir string) (*Config, error) {
 }
 
 func (c *Config) validate() error {
+	if c.Backup.Enabled && !filepath.IsAbs(c.Backup.Dir) {
+		return fmt.Errorf("config: backup.dir must be absolute")
+	}
 	if c.Tidy.MinAgeHours < 1 || c.Tidy.MaxMoves < 1 {
 		return fmt.Errorf("config: tidy limits must be positive")
 	}
