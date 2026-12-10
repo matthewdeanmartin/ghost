@@ -236,3 +236,7 @@ In `internal/tidy`, against `t.TempDir()` folders named `Downloads`:
 Desktop. Recursing into subfolders the operator made. Deleting anything,
 including old installers. A finer taxonomy (the depth limit leaves room
 for one later).
+
+## What was built
+
+The opt-in daily job uses the existing Downloads planner and journals successful moves. Windows holds the destination folders open through the no-overwrite move and record write. Undo takes the shared run lock and journals each reversal. A scratch canary moved two PDFs, reported both in its letter and restored both original paths and contents through the CLI. Its database contained zero Immich readings with Immich unset. The directory junction test ran on this laptop. Creating a symbolic link required a privilege the test process did not have.

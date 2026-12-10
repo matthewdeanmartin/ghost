@@ -20,6 +20,12 @@ import (
 )
 
 type Config struct {
+	Tidy struct {
+		Enabled     bool   `json:"enabled"`
+		Dir         string `json:"dir"`
+		MinAgeHours int    `json:"min_age_hours"`
+		MaxMoves    int    `json:"max_moves"`
+	} `json:"tidy"`
 	Immich struct {
 		Dir           string `json:"dir"`
 		URL           string `json:"url"`
@@ -174,6 +180,8 @@ func (c *Config) TLSDir() string { return filepath.Join(c.ProdStateDir, "tls") }
 
 func Default() *Config {
 	var c Config
+	c.Tidy.MinAgeHours = 24
+	c.Tidy.MaxMoves = 200
 	c.Immich.URL = "http://127.0.0.1:2283"
 	c.Immich.CheckReleases = true
 	c.Model.BaseURL = "http://127.0.0.1:18800"
@@ -252,6 +260,14 @@ func Load(dir string) (*Config, error) {
 }
 
 func (c *Config) validate() error {
+	if c.Tidy.MinAgeHours < 1 || c.Tidy.MaxMoves < 1 {
+		return fmt.Errorf("config: tidy limits must be positive")
+	}
+	if c.Tidy.Enabled || c.Tidy.Dir != "" {
+		if !filepath.IsAbs(c.Tidy.Dir) || !strings.EqualFold(filepath.Base(c.Tidy.Dir), "Downloads") {
+			return fmt.Errorf("config: tidy.dir must be an absolute Downloads folder")
+		}
+	}
 	if c.Immich.Dir != "" && !filepath.IsAbs(c.Immich.Dir) {
 		return fmt.Errorf("config: immich.dir must be absolute")
 	}

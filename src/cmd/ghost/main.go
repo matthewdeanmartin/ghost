@@ -50,6 +50,7 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `ghost -- the laptop's ghost
 
+  ghost tidy undo --run RUN_ID [--prod]  put back files moved in that run
   ghost run [--once] [--prod]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
                              --reckon also writes the weekly digest and letter now.
   ghost space [path]        where the space went: a bounded scan (default C:\)
@@ -100,6 +101,8 @@ func run() int {
 	}
 
 	switch os.Args[1] {
+	case "tidy":
+		return cmdTidy(ctx, cfg)
 	case "run":
 		return cmdRun(ctx, cfg)
 	case "space":

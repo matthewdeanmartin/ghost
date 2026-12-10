@@ -338,3 +338,13 @@ CREATE TABLE IF NOT EXISTS note_to_self (
   deleted_why  TEXT
 );
 CREATE INDEX IF NOT EXISTS note_to_self_open ON note_to_self(deleted_at, id);
+
+CREATE TABLE IF NOT EXISTS file_move (
+ id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES run(run_id),
+ from_path TEXT NOT NULL, to_path TEXT NOT NULL, moved_at TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK(kind IN ('move','undo')), undo_of INTEGER UNIQUE REFERENCES file_move(id)
+);
+CREATE TRIGGER IF NOT EXISTS file_move_no_update BEFORE UPDATE ON file_move
+ BEGIN SELECT RAISE(ABORT,'file_move is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS file_move_no_delete BEFORE DELETE ON file_move
+ BEGIN SELECT RAISE(ABORT,'file_move is append-only'); END;

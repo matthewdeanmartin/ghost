@@ -82,7 +82,7 @@ code. The open-ended sprints stay with Claude.
 | Sprint | What | Who | State |
 |---|---|---|---|
 | S27 | **Managing Immich**, the first lab container: up, healthy, answering, exposed to the network, out of date; restart on approval | Astra | built ([spec](sprints/S27-immich.md)) |
-| S28 | **Tidying Downloads**: the ghost moves files itself, inside Downloads only, never overwriting, at most 3 folders deep, with an undo log | Astra | [spec](sprints/S28-tidy-downloads.md) |
+| S28 | **Tidying Downloads**: the ghost moves files itself, inside Downloads only, never overwriting, at most 3 folders deep, with an undo log | Astra | built ([spec](sprints/S28-tidy-downloads.md)) |
 | S29 | **Voice variety**: many forms of the reflection prompt, so the diary is not the same entry every day | Claude | [brief](sprints/S29-voice-variety.md) |
 | S30 | **ROADMAP reconciled** with PROGRAM.md: what is done ticked, what is superseded marked | Astra | [spec](sprints/S30-roadmap-reconcile.md) |
 | S31 | **Calm, redefined, and two kinds of suggestion**: quiet jobs run when the model is free and a day has passed, findings or not (operator); catalogue suggestions keep a 30-day cooldown, the model's own ideas have none; "Not interested" on the site is forever | Astra | [spec](sprints/S31-calm-and-suggestions.md) |

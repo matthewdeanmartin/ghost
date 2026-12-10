@@ -75,6 +75,9 @@ var allowlist = map[string]ActionSpec{
 			"rewrites its own charter: it may only ask to add to it.",
 	},
 	// --- the machine's own programs, on approval (S26)
+	"tidy_downloads": {Summary: "move loose files in Downloads into topic folders, inside Downloads only", Reversible: true, Implemented: true,
+		Note: "Autonomous by the operator's decision (2026-12-10): 'the bot literally can't f*k it up because I can search folders'. Never leaves Downloads, never overwrites, never deletes, at most three folders deep, every move recorded and undoable with 'ghost tidy undo --run'.",
+	},
 	"restart_immich": {
 		Summary: "bring Immich's containers back up (docker compose up -d in its folder)", Reversible: true, Implemented: true,
 		Note: "Proposed when Immich is down, partly down, unhealthy or not answering; run by Go on the next wake-up after approval. Literal arguments; the folder comes from config and is checked to be inside lab_dir and to hold docker-compose.yml. Refused when memory commit is at 80% or more.",
