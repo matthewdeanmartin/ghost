@@ -52,6 +52,9 @@
       </select>
     </label>
   </header>
+  @if (readOnly) {
+    <div class="demo-notice"><b>Demo · simulated data</b> <a href="bench/">Model benchmarks ↗</a></div>
+  }
   @if (shell(); as s) {
     @if (s.canary) {
       <div class="canary">CANARY: a test avatar. Its record, diary and mail are disposable and

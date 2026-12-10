@@ -1,3 +1,4 @@
+import { READ_ONLY } from '../api/read-only';
 import { Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -10,6 +11,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
   imports: [By, Err, RouterLink, SevClassPipe, ShortTimePipe],
   template: `
 <h1>Findings</h1>
+@if (readOnly) {<p class="note">Decisions are read-only in this demo.</p>}
 <p class="sub">Was it worth telling you? Your answer is the ground truth <code>ghost signal report</code>
   uses: the ghost cannot grade itself.</p>
 <p class="sub"><span class="llm">model</span> marks words a model wrote, with the temperature it was
@@ -34,14 +36,15 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
         <td>{{ f.body }}@if (f.because) {<div class="because">{{ f.because }}</div>}</td>
         <td><g-by [model]="f.model" [wakingId]="f.wakingId" [temp]="f.temp" [attempt]="f.attempt" [voice]="f.voice" [rule]="f.rule" /></td>
         <td>@if (f.label) {<span class="tag sev-info">{{ f.label }}</span>} @else {
-          <button class="yes" [disabled]="busy() === f.id" (click)="label(f.id, 'yes')">worth it</button>
-          <button class="no" [disabled]="busy() === f.id" (click)="label(f.id, 'no')">noise</button>}</td>
+          <button class="yes" [disabled]="readOnly || busy() === f.id" (click)="label(f.id, 'yes')">worth it</button>
+          <button class="no" [disabled]="readOnly || busy() === f.id" (click)="label(f.id, 'no')">noise</button>}</td>
       </tr>}
     </table>
   } @else {<div class="empty">No findings yet.</div>}
 }`,
 })
 export class FindingsPage {
+  protected readOnly = inject(READ_ONLY);
   sensor = input<string>();
   severity = input<string>();
   protected r = read.findings(() => ({ sensor: this.sensor(), severity: this.severity() }));

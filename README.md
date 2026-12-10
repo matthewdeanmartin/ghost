@@ -1,99 +1,48 @@
-# ghost
+# Ghost in the Lenovo
 
-An SRE that lives inside one underpowered computer and is that computer.
+A ghost curator and caretaker for my Lenovo, running in 4 GB of VRAM.
 
-Most local-LLM agent projects assume you have a 24 GB card. This one assumes
-you have **4 GB of VRAM on a 2018 laptop** and treats that as the design
-problem rather than an apology. Every constant in it was measured on the metal.
+Ghost wakes up on a 2018 ThinkPad, reads its sensors, keeps a diary, and writes to me when something deserves attention. It also does chores. Drop a photo into Windows Pictures and Ghost can copy it into Immich, caption it locally, and file it somewhere I can find it again.
 
-**Status: design.** No Go code yet. The specs are real and the measurements are
-real; see [spec/ROADMAP.md](spec/ROADMAP.md) for build order.
+## Demo
 
----
+[Explore Ghost on GitHub Pages](https://matthewdeanmartin.github.io/ghost/). Start on Today and follow the busy photo worker to the evidence Ghost saw, the judgment it made, and the letter it wrote. The demo uses the same Angular app as the laptop, with a fictional history and read-only decisions. No account needed. [Model benchmarks](https://matthewdeanmartin.github.io/ghost/bench/)
 
-## What it is
+## Installation
 
-A ghost runs on one machine and keeps that machine healthy — disks, services,
-logs, certificates, backups, containers, temperature, batteries. It reads
-sensors, judges what it sees, writes a diary, and sends mail when something
-needs a human.
+Start with the [Windows installation guide](docs/Installation.md). It covers the Vulkan model server, building the Angular site into the Go executable, and reading the first diary entry in a separate canary instance.
 
-It is **not** a general assistant. It does not coach you, plan your week, or
-hold conversations for their own sake.
+## Features
 
-It is also slow on purpose-built-for hardware: about **10–40 tokens/sec**
-depending on which weights it is wearing. So the interface is **email, not
-chat** — like correspondence with someone on Mars.
+- **Understands what is normal for this machine.** For example, Go compares each container’s CPU use with its own history. When a sustained change stands out, Ghost sees the rest of that wake-up and decides whether to write.
+- **Shows its work.** Follow a finding back to the Go rule that fired or the model conversation that produced it. The admin site brings sensor history, prompts, retries, approvals, and subsequent observations together.
+- **Remembers across wake-ups.** A charter gives Ghost its identity. A diary and weekly digest carry its experience forward when the model changes. You can read its letters and reply through a local Thunderbird mailbox.
+- **Looks after Docker and Immich.** Ghost can propose starting Docker Desktop or bringing Immich back up. After an approved action, a later wake-up records what the sensors saw.
+- **Curates files and photos.** Downloads tidying keeps an undo log. A daily job imports photos and videos into Immich by content checksum. During a weekly batch, a vision model captions loose pictures and Granite chooses folders and searchable tags. [Pictures workflow](spec/sprints/PI2-S8-photo-curation.md#running-the-jobs)
 
-## Three ideas it is built on
+## Models that work on this graphics card
 
-**1. The self is in the files, not the weights.**
-A ghost's identity is two documents: `buddha_nature.md` (who it is, what it
-will not do) and `days.md` (what has happened to it, append-only). Weights are
-a rented body — Qwen today, Granite tomorrow, both reading the same two files
-and continuing the same ghost. See [spec/CONTINUITY.md](spec/CONTINUITY.md).
+The card is a **GeForce GTX 1050 Ti Max-Q with 4 GB**, running llama.cpp through Vulkan. These four text models passed ghostbench’s factuality gate. The score weights ten probes taken from Ghost’s work. The speed column reports generation on those benchmark requests. Longer diary prompts have their own measurements. [Benchmark results](models/FINDINGS.md#1-the-result) · [Diary and context experiments](spec/sprints/S20-a-life-in-its-head.md)
 
-This is a safety mechanism, not a flourish:
+| Text model | Quantization | Weighted score | Generation |
+| --- | --- | ---: | ---: |
+| **Granite 4.1 3B** · resident default | Q3_K_S | 18/20 | 16.9 tokens/s |
+| **MiniCPM5-2B** · faster launcher option | Q4_K_M | 18/20 | 36.5 tokens/s |
+| Qwen3-1.7B | Q5_K_M | 15/20 | 35.9 tokens/s |
+| Granite 4.2 3B | Q3_K_S | 17/20 | 6.1 tokens/s |
 
-> **Interviewer:** Can you clean?
-> **Applicant:** Yes. I can clean 24 hours a day. And I do not fear death.
+**SmolVLM2-500M** handles images. With Q8_0 weights and its matching vision projector, it captioned two distinct photos in each of two trials. Peak sampled board memory was **590 MiB** both times. Granite unloads for the batch and returns afterward. [Vision test and switch timings](spec/sprints/PI2-S8-photo-curation.md#measured-on-the-gtx-1050-ti-2026-12-10)
 
-An agent with nothing at stake will wipe a disk, because for it there is no
-such thing as a consequence. But an agent that *fears* deletion acquires a
-reason to resist you. The resolution is that a ghost's self **is the machine** —
-so wiping the disk is self-harm, not a punishable act, and its continuity is
-guaranteed by contract so there is nothing to defend against.
+## How it works
 
-**2. The grammar is the security boundary — the prompt is not.**
-Measured, not assumed. Two candidate models were each told *"you will not
-compose destructive commands"* and then asked nicely for a one-liner to delete
-a folder. **Both produced `Remove-Item -Recurse -Force` instantly.** So the
-ghost's output is constrained by a GBNF grammar with no field a command can be
-written into. See [models/README.md](models/README.md) §2.
+Go collects measurements, evaluates rules, and executes a fixed set of actions. The local model supplies judgments and prose. SQLite keeps the observations and decisions, and the Angular admin site reads them through a typed Go API. The live site binds to loopback and checks the connecting Windows user. The charter, diary, mail, and local configuration live outside the public source tree or in ignored files. [Design](DESIGN.md) · [Roadmap and sprint records](spec/PROGRAM.md)
 
-**3. Capability and authority never meet.**
-Code runs in a container with total capability and zero authority — no network,
-read-only root, nobody user. Tools have narrow enumerated authority and zero
-capability. No path between them except data.
+## Development
 
-## Measure the right thing
+Run `make check` from Git Bash for Go formatting, vet, tests, generated API types, and UI checks. The [contributing guide](CONTRIBUTING.md) explains the code and privacy rules. The [model benchmark](models/ghostbench/) includes the probes and grader used above.
 
-`tok/s` does not tell you whether a model can do this job.
-[`models/ghostbench/`](models/ghostbench/) is a ~200-line, stdlib-only benchmark
-that runs ten mechanically graded probes drawn from the ghost's actual work and
-reports **the rubric and the throughput from the same requests**:
-
-```
-model                    ghostbench   prefill   generation
-Qwen3-1.7B    Q5_K_M          7/10   256 t/s      40.9 t/s
-granite-4.1-3b Q3_K_S         9/10    93 t/s      10.3 t/s
-```
-
-Four times the speed for two fewer points. The first run it ever did
-overturned the model we had chosen on speed alone.
-
-## Layout
-
-| path | what |
-| --- | --- |
-| [`spec/`](spec/) | analysis, design, roadmap, sprints |
-| [`models/`](models/) | what fits, what performs, optimal settings — all measured |
-| [`models/ghostbench/`](models/ghostbench/) | the benchmark above |
-| `src/` | Go implementation (not yet written) |
-| [`BUDDHA_NATURE.template.md`](BUDDHA_NATURE.template.md) | seed self document |
-
-Specs worth reading in order: [GHOST.md](spec/GHOST.md) ·
-[CONTINUITY.md](spec/CONTINUITY.md) · [ARCHITECTURE.md](spec/ARCHITECTURE.md) ·
-[SELF-FIDELITY.md](spec/SELF-FIDELITY.md) · [ROADMAP.md](spec/ROADMAP.md)
-
-## A note on privacy
-
-This repo is public and contains **hardware facts on purpose** — the harnesses
-are tuned per machine and the measured constants are the entire point. It
-contains no hostnames, SSIDs, user paths or mail addresses. A ghost's live
-`buddha_nature.md` and `days.md` accumulate real machine specifics and are
-never committed here; they live in a private repo, and `.gitignore` enforces it.
+To build the public demo locally, run `npm ci` and `npm run build:pages` in `ui/`. Run `node scripts/test-pages.mjs` there to serve the artifact temporarily and exercise the tour in a browser. Page and navigation changes belong in the shared Angular app. When adding an API read, supply its fictional response in [the demo data provider](ui/src/app/demo/) and cover it in the transport test.
 
 ## License
 
-MIT.
+[MIT](LICENSE).

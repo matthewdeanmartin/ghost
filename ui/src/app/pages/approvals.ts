@@ -1,3 +1,4 @@
+import { READ_ONLY } from '../api/read-only';
 import { Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -11,6 +12,7 @@ import { SevClassPipe, ShortPipe, ShortTimePipe } from '../shared/pipes';
   imports: [RouterLink, Err, SevClassPipe, ShortPipe, ShortTimePipe],
   template: `
 <h1>Approvals</h1>
+@if (readOnly) {<p class="note">Decisions are read-only in this demo.</p>}
 <p class="sub">Approving records a decision. It does <b>not</b> run anything: the ghost re-checks its
   compiled-in allowlist at execution time, so an action that is permanently yours stays yours even
   when approved here.</p>
@@ -31,10 +33,10 @@ import { SevClassPipe, ShortPipe, ShortTimePipe } from '../shared/pipes';
       <tr><th>created</th><td class="dim">{{ p.createdAt | shortTime }}@if (p.expiresAt) { · expires {{ p.expiresAt | shortTime }}}</td></tr>
       @if (p.doneAt) {<tr><th>done</th><td>{{ p.doneAt | shortTime }}: {{ p.doneNote }}</td></tr>} @else {
       <tr><th>decide</th><td>
-        <button class="yes" [disabled]="busy() === p.id" (click)="decide(p, 'approved')">approve</button>
-        <button class="no" [disabled]="busy() === p.id" (click)="decide(p, 'rejected')">reject</button>
-        <button [disabled]="busy() === p.id" (click)="decide(p, 'deferred')">defer</button>
-        @if (p.decision) { <button [disabled]="busy() === p.id" (click)="undecide(p)">undecide</button>}
+        <button class="yes" [disabled]="readOnly || busy() === p.id" (click)="decide(p, 'approved')">approve</button>
+        <button class="no" [disabled]="readOnly || busy() === p.id" (click)="decide(p, 'rejected')">reject</button>
+        <button [disabled]="readOnly || busy() === p.id" (click)="decide(p, 'deferred')">defer</button>
+        @if (p.decision) { <button [disabled]="readOnly || busy() === p.id" (click)="undecide(p)">undecide</button>}
         <div class="dim" style="margin-top:6px;font-size:11px">decision carries hash
           <span class="mono">{{ p.rationaleHash | short: 12 }}</span>: if the rationale changes before you
           click, the approval is refused rather than attached to text you did not read</div>
@@ -45,6 +47,7 @@ import { SevClassPipe, ShortPipe, ShortTimePipe } from '../shared/pipes';
 }`,
 })
 export class ApprovalsPage {
+  protected readOnly = inject(READ_ONLY);
   /** ?state=all shows decided proposals too. */
   state = input<string>();
   protected all = () => this.state() === 'all';

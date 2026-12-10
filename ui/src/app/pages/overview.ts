@@ -35,7 +35,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
   } @else {
     <p class="empty">No note yet. The ghost writes one when its reflection succeeds; on days it falls back to the Go record there is none.</p>
   }
-  <p class="sub"><a routerLink="/ghost/diary">the diary →</a></p>
+  <p class="sub"><a routerLink="/ghost/diary">the diary →</a> · <a routerLink="/ghost/mail">read the letters →</a></p>
   </section>
 
   <section class="section-panel">
@@ -69,7 +69,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
     <table class="news">
     @for (f of v.news; track f.id) {<tr>
       <td><span class="tag" [class]="f.severity | sevClass">{{ f.severity }}</span></td>
-      <td class="mono">{{ f.sensor }}</td>
+      <td class="mono"><a [routerLink]="['/observe/sensors', f.sensor]">{{ f.sensor }}</a></td>
       <td>{{ f.body }}</td>
       <td class="dim">@if (f.rule) {(rule {{ f.rule }})} @else {(perception)}</td>
     </tr>}
