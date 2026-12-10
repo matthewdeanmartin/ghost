@@ -131,6 +131,14 @@ func brief(f Facts, name string) string {
 			return "docker not running"
 		}
 		return fmt.Sprintf("%d running, %d stopped, %d unhealthy", p.Running, p.Stopped, p.Unhealthy)
+	case sensor.DockerDesktopPayload:
+		if !p.Installed {
+			return "not installed"
+		}
+		if !p.AppRunning {
+			return "app not running"
+		}
+		return "app running, engine " + p.Engine
 	case sensor.DefenderPayload:
 		return fmt.Sprintf("real-time protection %t, signatures %d days old", p.RealTimeEnabled, p.SignatureAgeDays)
 	case sensor.FirewallPayload:

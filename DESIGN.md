@@ -314,3 +314,14 @@ The operator thinks in figures, and the code follows them, so here they are:
   every line `(rule disk.low)` or `(perception)`. The zombies are not
   denied; they are the hive's work, accounted for by the part that
   remembers.
+- **The ladder** (2026-12-10, the operator's, after Docker Desktop hung).
+  Each kind of knowing goes to the cheapest rung that can hold it:
+  **plain code** for what a regex or a system call decides (an `.msi` is
+  an installer; a 500 from the pipe means the app is up and the engine is
+  not); **expert rules** for if/then/else (pause failed + engine gone =
+  Resource Saver hung the VM, restart it); **a worker bee**, a small model
+  call, only for what the first two cannot read (log lines no rule
+  recognises); and **the diary**, where the reflection makes something of
+  it all. The method for a real incident: write down every step a person
+  took to find the cause, and give each step to its rung
+  (spec/sprints/S35-docker-desktop.md).

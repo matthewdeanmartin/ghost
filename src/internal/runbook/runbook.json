@@ -137,6 +137,15 @@
         {"id": "describe_only", "kind": "say", "describe": "name the disabled profile", "reversible": true},
         {"id": "operator_fix", "kind": "operator_only", "action": "modify_firewall_rule", "describe": "re-enable the profile, which only the operator can do", "reversible": true}
       ]
+    },
+    {
+      "sensor": "docker_desktop",
+      "stance": "act",
+      "means": "docker desktop is running but its engine does not answer. containers cannot be started or listed until it does.",
+      "responses": [
+        {"id": "describe_only", "kind": "say", "describe": "say the engine is gone and what the log suggests", "reversible": true},
+        {"id": "restart_docker_desktop", "kind": "propose", "action": "restart_docker_desktop", "describe": "restart docker desktop and its linux vm, on the operator's approval", "reversible": true}
+      ]
     }
   ]
 }

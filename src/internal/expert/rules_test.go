@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/diskuse"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
@@ -266,5 +267,67 @@ func TestDockerStoppedNamesTheRemedy(t *testing.T) {
 	up := settle(reading("docker_state", sensor.DockerStatePayload{Available: true, Running: 2}, "info", false))
 	if _, ok := up["docker_state"]; ok {
 		t.Error("a running Docker was ruled stopped")
+	}
+}
+
+func desktop(engine string, sigs ...sensor.Signature) sensor.Reading {
+	return reading("docker_desktop", sensor.DockerDesktopPayload{Installed: true, AppRunning: true, Engine: engine,
+		ClientVersion: "29.9.3", BundledCLI: "29.9.3", Signatures: sigs}, "warning", engine != sensor.EngineOK)
+}
+
+// The day it happened: the log's "pausing VM failed" names the cause and
+// the remedy, and docker.stopped no longer proposes starting an app that
+// is already running.
+func TestDesktopPauseHung(t *testing.T) {
+	at := time.Date(2026, 12, 10, 2, 26, 51, 0, time.UTC)
+	got := settle(desktop(sensor.EngineUnreachable,
+		sensor.Signature{ID: "pause_failed", Count: 1, First: at, Last: at},
+		sensor.Signature{ID: "engine_no_route", Count: 300, First: at, Last: at}),
+		reading("docker_state", sensor.DockerStatePayload{DaemonDown: true}, "info", false))
+	c := must(t, got, "docker_desktop", "docker_desktop.paused_hung", "Resource Saver tried to pause the Linux VM",
+		at.Local().Format("15:04 on Jan 2"), "turning Resource Saver off")
+	if c.Response != "restart_docker_desktop" || c.Severity != "warning" {
+		t.Errorf("%s %s", c.Response, c.Severity)
+	}
+	if s := got["docker_state"]; !s.Quiet {
+		t.Errorf("docker.stopped spoke while the app runs: %+v", s)
+	}
+}
+
+func TestDesktopVMSilent(t *testing.T) {
+	at := time.Date(2026, 12, 10, 2, 26, 0, 0, time.UTC)
+	got := settle(desktop(sensor.EngineUnreachable, sensor.Signature{ID: "engine_no_route", Count: 40, First: at, Last: at},
+		sensor.Signature{ID: "vm_no_answer", Count: 2, First: at.Add(time.Hour), Last: at.Add(time.Hour)}))
+	must(t, got, "docker_desktop", "docker_desktop.vm_silent", "42 requests to its Linux VM going unanswered")
+}
+
+// No signature a rule knows: left for the worker bee.
+func TestDesktopUnknownCauseGoesToTheModel(t *testing.T) {
+	if _, ok := settle(desktop(sensor.EngineUnreachable))["docker_desktop"]; ok {
+		t.Error("a rule settled an engine failure it has no cause for")
+	}
+	if _, ok := settle(desktop(sensor.EngineOK))["docker_desktop"]; ok {
+		t.Error("a healthy Docker Desktop was spoken about")
+	}
+}
+
+func TestDesktopCLIShadowed(t *testing.T) {
+	r := reading("docker_desktop", sensor.DockerDesktopPayload{Installed: true, AppRunning: true, Engine: sensor.EngineOK,
+		ClientVersion: "20.10.10", ClientPath: `E:\docker\docker.exe`, BundledCLI: "29.9.3"}, "info", false)
+	c := must(t, settle(r), "docker_desktop", "docker_desktop.cli_shadowed", "version 20.10.10", `E:\docker\docker.exe`, "29.9.3")
+	if c.Severity != "info" {
+		t.Error(c.Severity)
+	}
+}
+
+func TestDesktopSaverRisk(t *testing.T) {
+	at := time.Date(2026, 12, 10, 13, 9, 42, 0, time.UTC)
+	p := sensor.DockerDesktopPayload{Installed: true, AppRunning: true, Engine: sensor.EngineOK, ResourceSaver: true,
+		Signatures: []sensor.Signature{{ID: "pause_failed", Count: 2, First: at.Add(-11 * time.Hour), Last: at}}}
+	must(t, settle(reading("docker_desktop", p, "info", false)), "docker_desktop", "docker_desktop.saver_risk",
+		"hung the Linux VM 2 time(s)", at.Local().Format("15:04 on Jan 2"), "still on")
+	p.ResourceSaver = false
+	if _, ok := settle(reading("docker_desktop", p, "info", false))["docker_desktop"]; ok {
+		t.Error("spoke about Resource Saver after it was turned off")
 	}
 }

@@ -78,6 +78,16 @@ var allowlist = map[string]ActionSpec{
 	"tidy_downloads": {Summary: "move loose files in Downloads into topic folders, inside Downloads only", Reversible: true, Implemented: true,
 		Note: "Autonomous by the operator's decision (2026-12-10): 'the bot literally can't f*k it up because I can search folders'. Never leaves Downloads, never overwrites, never deletes, at most three folders deep, every move recorded and undoable with 'ghost tidy undo --run'.",
 	},
+	"restart_docker_desktop": {
+		Summary:     "quit Docker Desktop, stop its Linux VM and start it again",
+		Reversible:  true,
+		Elevated:    false,
+		Implemented: true,
+		Note: "Proposed when Docker Desktop is running but its engine does not answer " +
+			"(2026-12-10: Resource Saver hung the VM). Run by Go on the next wake-up after " +
+			"approval: taskkill on Docker Desktop's own processes, wsl --terminate " +
+			"docker-desktop (no other distro), then start it. Literal arguments.",
+	},
 	"restart_immich": {
 		Summary: "bring Immich's containers back up (docker compose up -d in its folder)", Reversible: true, Implemented: true,
 		Note: "Proposed when Immich is down, partly down, unhealthy or not answering; run by Go on the next wake-up after approval. Literal arguments; the folder comes from config and is checked to be inside lab_dir and to hold docker-compose.yml. Refused when memory commit is at 80% or more.",

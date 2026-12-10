@@ -70,6 +70,15 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 		"internal/ghost/docker.go": {
 			`exec.Command(dockerDesktop)`,
 		},
+		// JUSTIFICATION (2026-12-10): restarts a hung Docker Desktop, on the
+		// operator's approval only. Every argument is a literal: its own
+		// three processes, and its own WSL distro and no other.
+		"internal/ghost/dockerdesktop.go": {
+			`exec.Command("taskkill", "/IM", "Docker Desktop.exe", "/F")`,
+			`exec.Command("taskkill", "/IM", "com.docker.backend.exe", "/F")`,
+			`exec.Command("taskkill", "/IM", "com.docker.build.exe", "/F")`,
+			`exec.Command("wsl", "--terminate", "docker-desktop")`,
+		},
 		// JUSTIFICATION (S27): brings Immich's compose stack up, on the operator's approval only. Every argument is a literal; the working folder comes from config and is checked to be inside lab_dir and to hold docker-compose.yml.
 		"internal/ghost/immich.go": {`exec.CommandContext(ctx, "docker", "compose", "up", "-d")`},
 		// JUSTIFICATION (S32): backs up the ghost's own files to the operator's private repository. Every argument is a literal; the working folder comes from config; the commit message goes in on stdin; the author is set by environment.
@@ -302,6 +311,15 @@ func TestSensorsDoNotReadFileContents(t *testing.T) {
 		// instead of deleting the test. What still binds absolutely is that
 		// this repository is public: see TestHistoryNeverReachesACommit.
 		if path == "internal/sensor/browser.go" {
+			continue
+		}
+		// THE SECOND EXCEPTION (2026-12-10). dockerdesktop.go reads the tail
+		// of Docker Desktop's own backend log -- the application's log, not a
+		// lab stack's files -- because that is where the cause was the day
+		// Docker Desktop hung, and the operator asked for that diagnosis to
+		// be taught to the ghost. Bounded (512 KB of the newest two files),
+		// and only error lines and known signatures are kept.
+		if path == "internal/sensor/dockerdesktop.go" {
 			continue
 		}
 		for _, bad := range []string{"os.ReadFile", "ioutil.ReadFile", "os.Open("} {

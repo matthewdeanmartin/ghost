@@ -84,6 +84,8 @@ type Ghost struct {
 	ComposeUp     func(dir string) error
 	Git           func(ctx context.Context, dir, stdin string, env []string, args ...string) (string, error)
 	GitHubBaseURL string
+	// RestartDockerDesktop stands in for the real restart in tests.
+	RestartDockerDesktop func() error
 	// GitHubToken stands in for `gh auth token` in tests (nil: the real one).
 	GitHubToken func(context.Context) (string, error)
 }
@@ -256,6 +258,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		// Approved runbook acts that need this run's readings (S26).
 		g.applyStartDocker(ctx, all)
 		g.applyRestartImmich(ctx, all)
+		g.applyRestartDockerDesktop(ctx, all)
 	}
 	var ruled []ruledReading
 	for _, t := range perceived {
@@ -292,26 +295,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		}
 		out.Findings++
 		out.Ruled++
-		if c.Response == "restart_immich" && !g.IsSimulated() {
-			proposed, err := g.proposeService(ctx, out.RunID, fid, "restart_immich", immichRationale)
-			if err != nil {
-				g.logf("immich: proposal not filed (%v)", err)
-			}
-			if proposed {
-				c.Says += ". I've asked to bring Immich back up: once you approve it on the admin site, the next wake-up does it"
-			}
-		}
-		if c.Response == startDockerAction && !g.IsSimulated() {
-			proposed, perr := g.proposeStartDocker(ctx, out.RunID, fid)
-			if perr != nil {
-				g.logf("docker: proposal not filed (%v)", perr)
-			}
-			if proposed {
-				// Said only once the proposal is stored: the letter must not
-				// promise a button the site does not have.
-				c.Says += ". I've asked to start Docker Desktop: once you approve it on the admin site, the next wake-up starts it"
-			}
-		}
+		c.Says += g.proposeFor(ctx, out.RunID, fid, c.Response)
 		observations = append(observations, c.Sensor+" ["+c.Severity+"]: "+c.Says+" (rule "+c.Rule+")")
 		worst = worseOf(worst, c.Severity)
 		letterParts = append(letterParts, renderRuled(c))
@@ -334,7 +318,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 			// machine state is not the problem -- the request was.
 			sev = finding.SevInfo
 		}
-		if _, err := g.Store.InsertFinding(ctx, store.Finding{
+		fid, err := g.Store.InsertFinding(ctx, store.Finding{
 			RunID: out.RunID, ReadingID: t.id, Severity: sev,
 			Sensor: t.r.Sensor, Body: res.Body, Model: by.Model,
 			WakingID: by.WakingID, Temp: by.Temp, Attempt: by.Attempt, Voice: by.Voice,
@@ -343,8 +327,14 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 			Stance:   string(runbook.StanceFor(t.r.Severity, t.r.Interesting)),
 			Response: res.Response,
 			Because:  res.Because,
-		}); err != nil {
+		})
+		if err != nil {
 			return out, fmt.Errorf("insert finding: %w", err)
+		}
+		// A worker bee that chose a remedy from the runbook gets the same
+		// approval flow as a rule (2026-12-10).
+		if !res.IsRefusal {
+			res.Body += g.proposeFor(ctx, out.RunID, fid, res.Response)
 		}
 		out.Findings++
 		asked++

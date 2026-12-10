@@ -291,6 +291,24 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 			}
 		}
 
+	case sensor.DockerDesktopPayload:
+		// THE WORKER BEE'S CASE (2026-12-10). The rules recognise the log's
+		// known failures; a reading reaches here only when the engine is
+		// gone and none of them explains it. The model is shown the distinct
+		// unrecognised error lines, fenced, and asked which one explains it.
+		// Its answer is a sentence for the operator; nothing in the lines
+		// ever reaches a command.
+		fmt.Fprintf(&b, "  Docker Desktop is running, but its engine does not answer: %s\n", fence(p.EngineErr))
+		if len(p.Unknown) == 0 {
+			b.WriteString("  Its log has no error lines from the last two days.\n")
+		} else {
+			b.WriteString("  None of the failures I know explains it. The error lines in its log from the last two days, most frequent first:\n")
+			for i, l := range p.Unknown {
+				fmt.Fprintf(&b, "  %d. (%d times, last %s) %s\n", i+1, l.Count, l.Last.Local().Format("15:04"), fence(l.Text))
+			}
+			b.WriteString("  Say which line most likely explains the engine being gone, and what that means, in plain words.\n")
+		}
+
 	case sensor.DockerDiskPayload:
 		fmt.Fprintf(&b, "  reclaimable: images %.1f GB, volumes %.1f GB, build cache %.1f GB (total %.1f GB)\n",
 			p.Images.ReclaimableGB, p.Volumes.ReclaimableGB,

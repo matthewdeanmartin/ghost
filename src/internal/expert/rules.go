@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 )
@@ -87,6 +88,14 @@ var Rules = []Rule{
 		Knows: "Changed lab files are a list; the forbidden stacks are counted, never named."},
 	{ID: "docker.stopped", Speaks: "docker_state", Decide: dockerStopped,
 		Knows: "Docker not running is a fact with a remedy the operator can approve: start Docker Desktop."},
+	{ID: "docker_desktop.paused_hung", Speaks: "docker_desktop", Decide: desktopPauseHung,
+		Knows: "Docker Desktop's Resource Saver can freeze its VM and never wake it: the app runs, the engine is gone, and a restart of both is the fix."},
+	{ID: "docker_desktop.vm_silent", Speaks: "docker_desktop", Decide: desktopVMSilent,
+		Knows: "When Docker Desktop's backend cannot reach its VM, restarting the app and its VM usually brings the engine back."},
+	{ID: "docker_desktop.saver_risk", Speaks: "docker_desktop", Decide: desktopSaverRisk,
+		Knows: "A hang that has cleared will come back while the setting that caused it is still on."},
+	{ID: "docker_desktop.cli_shadowed", Speaks: "docker_desktop", Decide: desktopCLIShadowed,
+		Knows: "Windows runs the first docker.exe on PATH; an old one shadows the CLI Docker Desktop ships."},
 	{ID: "docker.disk_unknown", Speaks: "docker_disk", Decide: dockerDiskUnknown,
 		Knows: "With Docker stopped its disk use is unknown, and that is said once, with the stop."},
 }
@@ -111,9 +120,102 @@ func dockerStopped(f Facts) (Conclusion, bool) {
 	if !d.DaemonDown {
 		return Conclusion{}, false
 	}
+	// The app up and its engine silent is not "stopped": starting Docker
+	// Desktop again does nothing (2026-12-10). docker_desktop says it.
+	if dd, ok := get[sensor.DockerDesktopPayload](f, "docker_desktop"); ok && dd.AppRunning {
+		return Conclusion{Quiet: true, Because: []string{"docker_desktop: the app is running; its engine is docker_desktop's news"}}, true
+	}
 	return Conclusion{Severity: "info", Response: "start_docker",
 		Says:    "Docker isn't running, so its containers and disk use are unknown",
 		Because: []string{"docker_state: the Docker engine did not answer"}}, true
+}
+
+// engineGone: Docker Desktop's app is up and its engine does not answer.
+func engineGone(d sensor.DockerDesktopPayload) bool {
+	return d.AppRunning && (d.Engine == sensor.EngineUnreachable || d.Engine == sensor.EngineError)
+}
+
+func desktopPauseHung(f Facts) (Conclusion, bool) {
+	d, _ := get[sensor.DockerDesktopPayload](f, "docker_desktop")
+	sig, ok := d.Sig("pause_failed")
+	if !engineGone(d) || !ok {
+		return Conclusion{}, false
+	}
+	return Conclusion{Severity: "warning", Response: "restart_docker_desktop",
+		Says: fmt.Sprintf("Docker Desktop is running but its engine stopped answering. Its log says why: at %s its Resource Saver tried to pause the Linux VM and the pause never finished. Restarting Docker Desktop and its VM fixes it; turning Resource Saver off in Docker Desktop's settings, under Resources, keeps it from happening again",
+			sig.First.Local().Format("15:04 on Jan 2")),
+		Because: []string{
+			"docker_desktop: app running, engine " + d.Engine,
+			fmt.Sprintf("docker_desktop: log, pausing VM failed %d time(s), first %s", sig.Count, sig.First.Format(time.RFC3339)),
+		}}, true
+}
+
+func desktopSaverRisk(f Facts) (Conclusion, bool) {
+	d, _ := get[sensor.DockerDesktopPayload](f, "docker_desktop")
+	sig, ok := d.Sig("pause_failed")
+	if engineGone(d) || !ok || !d.ResourceSaver {
+		return Conclusion{}, false
+	}
+	return Conclusion{Severity: "info", Response: "describe_only",
+		Says: fmt.Sprintf("Docker is answering now, but its Resource Saver hung the Linux VM %d time(s) in the last two days, last at %s, and it is still on. Turning it off in Docker Desktop's settings, under Resources, stops it happening again",
+			sig.Count, sig.Last.Local().Format("15:04 on Jan 2")),
+		Because: []string{
+			fmt.Sprintf("docker_desktop: log, pausing VM failed %d time(s), last %s", sig.Count, sig.Last.Format(time.RFC3339)),
+			"docker_desktop: settings, UseResourceSaver true",
+		}}, true
+}
+
+func desktopVMSilent(f Facts) (Conclusion, bool) {
+	d, _ := get[sensor.DockerDesktopPayload](f, "docker_desktop")
+	if !engineGone(d) {
+		return Conclusion{}, false
+	}
+	var n int
+	var first time.Time
+	for _, id := range []string{"vm_no_answer", "engine_no_route", "engine_refused"} {
+		if s, ok := d.Sig(id); ok {
+			n += s.Count
+			if first.IsZero() || s.First.Before(first) {
+				first = s.First
+			}
+		}
+	}
+	if n == 0 {
+		// No signature this rule knows: the reading goes to a worker bee
+		// with the log's unrecognised error lines (ghost/judge.go).
+		return Conclusion{}, false
+	}
+	return Conclusion{Severity: "warning", Response: "restart_docker_desktop",
+		Says: fmt.Sprintf("Docker Desktop is running but its engine isn't answering: its log shows %d requests to its Linux VM going unanswered since %s. Restarting Docker Desktop and its VM usually brings it back",
+			n, first.Local().Format("15:04 on Jan 2")),
+		Because: []string{
+			"docker_desktop: app running, engine " + d.Engine,
+			fmt.Sprintf("docker_desktop: log, %d unanswered requests to the VM since %s", n, first.Format(time.RFC3339)),
+		}}, true
+}
+
+func desktopCLIShadowed(f Facts) (Conclusion, bool) {
+	d, _ := get[sensor.DockerDesktopPayload](f, "docker_desktop")
+	cm, bm := major(d.ClientVersion), major(d.BundledCLI)
+	if cm == 0 || bm == 0 || cm >= bm {
+		return Conclusion{}, false
+	}
+	return Conclusion{Severity: "info", Response: "describe_only",
+		Says: fmt.Sprintf("The docker command first on your PATH is version %s, at %s, older than the %s Docker Desktop ships. It works today, but the ghost and Immich's restart use whichever comes first; taking its folder off PATH puts Docker Desktop's own first",
+			d.ClientVersion, d.ClientPath, d.BundledCLI),
+		Because: []string{fmt.Sprintf("docker_desktop: CLI on PATH %s, Docker Desktop's %s", d.ClientVersion, d.BundledCLI)}}, true
+}
+
+// major is a version's first number, 0 when there is none.
+func major(v string) int {
+	n := 0
+	for _, c := range strings.TrimPrefix(v, "v") {
+		if c < '0' || c > '9' {
+			break
+		}
+		n = n*10 + int(c-'0')
+	}
+	return n
 }
 
 func dockerDiskUnknown(f Facts) (Conclusion, bool) {
