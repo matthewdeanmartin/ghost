@@ -178,7 +178,11 @@ func Default() *Config {
 	c.Reflection.PromptTokens = 3500
 	c.Reflection.RecentEntries = 60
 	c.Model.Temp = 0.0
-	c.Model.TimeoutS = 180
+	// 300 since S25: Granite 4.1 generates ~3 tok/s with a long prompt on
+	// this machine, so a reply that runs to max_tokens (768) takes ~256 s;
+	// at 180 the reflection's retry timed out (canary, 2026-12-10). Two
+	// reflection attempts still fit the task's 30-minute limit.
+	c.Model.TimeoutS = 300
 	c.Model.Voice = voice.Default
 	c.Schedule.EveryHours = 6
 	c.Schedule.MinBatteryPct = 40

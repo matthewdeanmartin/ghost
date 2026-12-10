@@ -28,6 +28,7 @@ afterwards.
 | S22 | **built (live pending).** What the cache saved: every attempt records tokens from cache vs read fresh, shown on the waking page; host-RAM prompt cache capped at 1 GiB; a prefix measured to survive an unrelated call | [built](sprints/S22-what-the-cache-saved.md) |
 | S23 | **done.** No stock answers: the quotable charter line removed (template and production), a test refuses another; a frame against invented days measured on Granite and not shipped, because it did not help | [done](sprints/S23-no-stock-answers.md) |
 | S24 | **done (a live week pending).** A longer memory: recent days oldest first since Monday of last week, budget 3,500, the prefix extends across wakings; Granite's reflections, all refused on format, now accepted | [done](sprints/S24-a-longer-memory.md) |
+| S25 | **done.** Warm start: the slot is saved after a reflection and restored after a server restart (32 s cold to 0.6 s, measured); the wakings page shows what the cache saved; timeout 300 s for Granite. Found: Granite repeats its diary | [done](sprints/S25-warm-start.md) |
 | S18 | **after S17. The expert system.** Perception becomes Go: sensors measure and reduce, with no model call (pure perception is not AI). A Go module of rules, written by Claude as the expert, reads all of a run's perceptions *together* and draws conclusions none of them can draw alone ("the machine is hot and the CPU is at 1%: that is odd"). The model is called only for the cases the rules cannot settle, and then it gets the whole picture and enough tokens to weigh it ("is 500 MB enough? For browsing, yes; for pulling Docker images, no"). Rules are Go code, each with a test that proves it fires. This retires the zombies by construction | [done](sprints/S18-the-expert.md): rules, whole-picture prompt, DAG node |
 | S16 | The admin site moves to Angular: a typed Go JSON API, generated TypeScript types, and a strangler migration that retired `templates.go` | [done](sprints/S16-angular.md) |
 | S14 | reading the ghost: conversation maps (waking and run), Markdown by default, raw text as a diagnostic popup | [done](sprints/S14-reading-the-ghost.md) |
@@ -42,6 +43,12 @@ afterwards.
   `reflect.Prompt` writes `# Who you are` and `buddha_nature.md` opens with the
   same heading. Small, but it changes the prompt, so it waits for the rubric
   freeze to lift.
+- **Variety, for the diary's voice (operator, 2026-12-10).** "It needs a
+  variety of prompts in a combinatorial explosion of forms or else you get
+  roughly the same thing day after day. [...] A single prompt gets roughly,
+  one response." Granite proved it on day one (S25): it rewrites its last
+  entry and the echo check refuses it. What a good entry does: says what the
+  ghost makes of the day, not a list of figures. Next voice sprint.
 - **Upkeep (operator, 2026-12-09).** Notes to self: S19, every wake-up.
   Charter: S19, a proposal at most weekly. Memory compaction: the weekly
   digest; the operator's tables need none.

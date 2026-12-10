@@ -111,6 +111,7 @@ export interface WakingsPage {
   wakings: WakingRow[];
   stats: Record<string, number>;
   runCount: number;
+  cache: CacheRow[];
 }
 
 export interface WakingDetail {
@@ -239,6 +240,15 @@ export interface WakingRow {
   retries: number;
   duration: string;
   zombie: boolean;
+}
+
+export interface CacheRow {
+  kind: string;
+  attempts: number;
+  cached: number;
+  fresh: number;
+  sharePct: number;
+  savedS: number;
 }
 
 export interface PromptPart {

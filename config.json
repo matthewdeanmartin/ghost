@@ -4,7 +4,7 @@
     "name": "granite-4.1-3b-Q3_K_S",
     "max_tokens": 768,
     "temperature": 0.0,
-    "timeout_seconds": 180,
+    "timeout_seconds": 300,
     "voice": "v3-household"
   },
   "reflection": {

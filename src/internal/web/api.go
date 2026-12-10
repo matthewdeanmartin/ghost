@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -195,6 +196,36 @@ type WakingsPage struct {
 	Wakings  []WakingRow    `json:"wakings"`
 	Stats    map[string]int `json:"stats"` // refusal kind -> count, last 7 days
 	RunCount int            `json:"runCount"`
+	// Cache is what the prompt cache did in the last 7 days, by kind of
+	// waking (S25).
+	Cache []CacheRow `json:"cache"`
+}
+
+// CacheRow is one kind of waking's cache accounting. SavedS is an estimate:
+// the cached tokens priced at this kind's own measured prefill rate; 0 when
+// nothing was read fresh to measure the rate by.
+type CacheRow struct {
+	Kind     string  `json:"kind"`
+	Attempts int     `json:"attempts"`
+	Cached   int     `json:"cached"`
+	Fresh    int     `json:"fresh"`
+	SharePct int     `json:"sharePct"`
+	SavedS   float64 `json:"savedS"`
+}
+
+func cacheRows(stats []store.CacheStat) []CacheRow {
+	rows := []CacheRow{}
+	for _, c := range stats {
+		row := CacheRow{Kind: c.Kind, Attempts: c.Attempts, Cached: c.Cached, Fresh: c.Fresh}
+		if total := c.Cached + c.Fresh; total > 0 {
+			row.SharePct = c.Cached * 100 / total
+		}
+		if c.Fresh > 0 && c.FreshMs > 0 {
+			row.SavedS = math.Round(float64(c.Cached)*c.FreshMs/float64(c.Fresh)/100) / 10
+		}
+		rows = append(rows, row)
+	}
+	return rows
 }
 
 type Utterance struct {
@@ -577,6 +608,11 @@ func (s *Server) v1Wakings(r *http.Request) (any, error) {
 	if p.Stats == nil {
 		p.Stats = map[string]int{}
 	}
+	if err != nil {
+		return p, err
+	}
+	cs, err := s.Store.CacheStats(r.Context(), time.Now().AddDate(0, 0, -7))
+	p.Cache = cacheRows(cs)
 	return p, err
 }
 

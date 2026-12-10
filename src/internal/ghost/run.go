@@ -128,6 +128,11 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	}
 	g.voice = v
 	g.loaded = g.loadedModel(ctx)
+	// Before any model call: a server that has just started gets the last
+	// reflection's slot back (S25). Perception calls that follow move it to
+	// the RAM cache rather than discarding it, so the reflection still finds
+	// it there.
+	g.warmUp(ctx, g.loaded)
 	if err := g.Store.StartRun(ctx, out.RunID, trigger); err != nil {
 		return out, fmt.Errorf("start run: %w", err)
 	}

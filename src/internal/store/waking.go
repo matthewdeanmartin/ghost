@@ -47,6 +47,8 @@ type Utterance struct {
 	// CacheTok and FreshTok are the server's prompt-cache accounting (S22):
 	// prompt tokens served from cache, and read fresh. Zero when unreported.
 	CacheTok, FreshTok int
+	// PromptMs is the server's time to read FreshTok (S25).
+	PromptMs float64
 	// Temp is the sampling temperature of this attempt. The retry ladder
 	// climbs, so attempts in one waking are not sampled alike.
 	Temp   float64
@@ -88,11 +90,11 @@ func (s *Store) AddUtterance(ctx context.Context, u Utterance) error {
 	_, err := s.db.ExecContext(ctx, `
 	  INSERT INTO utterance(waking_id, attempt, raw_text, accepted, reject_reason,
 	                        prompt_tok, out_tok, gen_tok_s, said_at, temperature,
-	                        cache_tok, fresh_tok)
-	  VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+	                        cache_tok, fresh_tok, prompt_ms)
+	  VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		u.WakingID, u.Attempt, u.Raw, boolInt(u.Accepted), nullIfEmpty(u.Reason),
 		u.PromptTok, u.OutTok, u.GenTokS, time.Now().UTC().Format(timeFmt), u.Temp,
-		u.CacheTok, u.FreshTok)
+		u.CacheTok, u.FreshTok, u.PromptMs)
 	return err
 }
 
@@ -204,6 +206,39 @@ func (s *Store) RetryStats(ctx context.Context, since time.Time) (map[string]int
 		if rows.Scan(&k, &n) == nil {
 			out[k] = n
 		}
+	}
+	return out, rows.Err()
+}
+
+// CacheStat is what the prompt cache did for one kind of waking (S25).
+type CacheStat struct {
+	Kind     string // "reflection", "reckoning" or "perception"
+	Attempts int
+	Cached   int     // prompt tokens served from cache
+	Fresh    int     // prompt tokens read fresh
+	FreshMs  float64 // the server's time reading them
+}
+
+// CacheStats sums the cache accounting by kind of waking since a time. Only
+// attempts the server reported timings for are counted.
+func (s *Store) CacheStats(ctx context.Context, since time.Time) ([]CacheStat, error) {
+	rows, err := s.db.QueryContext(ctx, `
+	  SELECT CASE WHEN w.sensor IN ('reflection','reckoning') THEN w.sensor ELSE 'perception' END,
+	         COUNT(*), SUM(u.cache_tok), SUM(u.fresh_tok), SUM(COALESCE(u.prompt_ms,0))
+	    FROM utterance u JOIN waking w ON w.id = u.waking_id
+	   WHERE w.started_at >= ? AND (u.cache_tok > 0 OR u.fresh_tok > 0)
+	   GROUP BY 1 ORDER BY 1`, since.UTC().Format(timeFmt))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []CacheStat
+	for rows.Next() {
+		var c CacheStat
+		if err := rows.Scan(&c.Kind, &c.Attempts, &c.Cached, &c.Fresh, &c.FreshMs); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
 	}
 	return out, rows.Err()
 }

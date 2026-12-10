@@ -42,6 +42,8 @@ var added = []struct{ table, column, decl string }{
 	// served from cache, and tokens read fresh.
 	{"utterance", "cache_tok", "INTEGER"},
 	{"utterance", "fresh_tok", "INTEGER"},
+	// S25: the server's time to read the fresh tokens, for what the cache saved.
+	{"utterance", "prompt_ms", "REAL"},
 }
 
 func migrate(db *sql.DB) error {

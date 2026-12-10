@@ -21,8 +21,18 @@ import { ShortTimePipe } from '../shared/pipes';
   @if ((v.stats | keyvalue).length) {
     <p class="note">last 7 days, by outcome:
       @for (s of v.stats | keyvalue; track s.key) {<code>{{ s.key }}×{{ s.value }}</code> }
-      <br>A refusal costs roughly 10 s, which is about what prompt caching saves over a whole
-      run, so retries, not tokens, are where the time goes.</p>
+      <br>A refusal costs a whole generation; a retry's prompt comes back from cache.</p>
+  }
+  @if (v.cache.length) {
+    <p class="note">what the prompt cache did, last 7 days. "saved" prices the cached tokens at
+      this machine's own measured reading speed for that kind of waking.</p>
+    <table class="cache">
+      <tr><th>waking</th><th>attempts</th><th>from cache</th><th>read fresh</th><th>share</th><th>saved</th></tr>
+      @for (c of v.cache; track c.kind) {<tr>
+        <td>{{ c.kind }}</td><td>{{ c.attempts }}</td><td>{{ c.cached }}</td><td>{{ c.fresh }}</td>
+        <td>{{ c.sharePct }}%</td><td>@if (c.savedS) {{{ c.savedS }} s} @else {<span class="dim">—</span>}</td>
+      </tr>}
+    </table>
   }
   <table>
     <tr><th>when</th><th>sensor</th><th>model</th><th>voice</th><th>run</th><th>prompt</th><th>attempts</th><th>took</th></tr>

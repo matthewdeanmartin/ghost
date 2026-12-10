@@ -133,6 +133,9 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 		// word of the system prompt to the first word of the user turn.
 		return answer.Validate(system+"\n"+prompt, facts.Lines)
 	})
+	if err == nil {
+		g.keepWarm(ctx, g.loaded)
+	}
 	return answer, by, err
 }
 

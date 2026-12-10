@@ -58,6 +58,10 @@ type Usage struct {
 	// server that does not report timings.
 	CachedTokens int `json:"-"`
 	FreshTokens  int `json:"-"`
+	// PromptMs is the server's time to read the fresh tokens
+	// (timings.prompt_ms, S25): with FreshTokens it gives this machine's own
+	// prefill rate, which is what a cached token is worth.
+	PromptMs float64 `json:"-"`
 }
 
 type Result struct {
@@ -120,8 +124,9 @@ type chatResp struct {
 	} `json:"choices"`
 	Usage   Usage `json:"usage"`
 	Timings struct {
-		CacheN  int `json:"cache_n"`
-		PromptN int `json:"prompt_n"`
+		CacheN   int     `json:"cache_n"`
+		PromptN  int     `json:"prompt_n"`
+		PromptMs float64 `json:"prompt_ms"`
 	} `json:"timings"`
 	Error *struct {
 		Message string `json:"message"`
@@ -180,6 +185,7 @@ func (c *Client) Complete(ctx context.Context, msgs []Message, grammar string) (
 		Elapsed:   time.Since(start),
 	}
 	res.Usage.CachedTokens, res.Usage.FreshTokens = cr.Timings.CacheN, cr.Timings.PromptN
+	res.Usage.PromptMs = cr.Timings.PromptMs
 	// THE VOID CHECK. Order matters: this runs before any grading or parsing,
 	// so no downstream code can mistake emptiness for a bad answer.
 	if strings.TrimSpace(res.Content) == "" && res.Usage.CompletionTokens > 0 {
