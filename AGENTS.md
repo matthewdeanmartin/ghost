@@ -21,11 +21,15 @@ is spoken to as a member of the household, not as a cog in a bureaucracy
 ## The machine
 
 - **Windows 11**, a 2018 laptop. **4 GB of VRAM** on a Vulkan device, no CUDA.
-- One model at a time, resident in `llama-server` on `127.0.0.1:18800`,
-  `--ctx-size 8192` (the Vulkan driver faults above that, not the VRAM). The
-  launch command is `start-model.sh`. **You do not start or stop it from code.**
-- Models that run here without being awful: **MiniCPM5-2B** (in use), **Granite
-  4.1 3B**, **Qwen**. About 10–40 tok/s. Every retry costs about 10 s.
+- One model at a time, resident in `llama-server` on `127.0.0.1:18800`. The
+  launch command is `start-model.sh`; `GHOST_MODEL` picks the model. Since
+  S20 the default is **Granite 4.1 3B** at `--ctx-size 5120` with an 8-bit
+  KV cache (its cache is large; 6144 faults). `GHOST_MODEL=minicpm5` is
+  MiniCPM5-2B at 8192 (the Vulkan driver faults above that, not the VRAM).
+  **You do not start or stop it from code.**
+- Models that run here without being awful: **Granite 4.1 3B** (in use since
+  S20), **MiniCPM5-2B**, **Qwen**. About 5–40 tok/s, slower the longer the
+  prompt. Every retry costs about 10 s.
 - Constants in this repo were measured on this machine. They are not portable
   and CI cannot reproduce them.
 

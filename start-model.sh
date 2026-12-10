@@ -20,10 +20,29 @@
 #
 # The model's own trained context is 131072. 8192 is this machine's Vulkan
 # ceiling, not the model's.
+#
+# WHICH MODEL: GHOST_MODEL, default granite-4.1 (S20, 2026-12-09).
+#
+# The operator: "after we are done benching, the best granite will be
+# default for a while". The life bench (spec/sprints/S20) found Granite 4.1
+# the better Granite. Its KV cache is far larger per token than MiniCPM's, so
+# on this card it loads at 2048 with a full-precision cache and at 5120 with
+# an 8-bit one (flash attention on); 6144 and up fail with "device lost".
+# The 8-bit cache did not cost correctness: 9/10 at no life, as at 2048 f16.
+#
+#   GHOST_MODEL=minicpm5 ./start-model.sh   -- the previous default, ctx 8192
 set -euo pipefail
 S=/e/github/gobbonet/llama-cpp/llama-server.exe
-M=/e/github/GobboNet/models/MiniCPM5-2B-Q4_K_M.gguf
 DEVICE=Vulkan1
+case "${GHOST_MODEL:-granite-4.1}" in
+  granite-4.1)
+    M=/e/github/GobboNet/models/granite-4.1-3b-Q3_K_S.gguf
+    CTX=5120; KV=(-fa on -ctk q8_0 -ctv q8_0) ;;
+  minicpm5)
+    M=/e/github/GobboNet/models/MiniCPM5-2B-Q4_K_M.gguf
+    CTX=8192; KV=() ;;
+  *) echo "unknown GHOST_MODEL '${GHOST_MODEL}': granite-4.1 or minicpm5" >&2; exit 1 ;;
+esac
 
 # THE DEVICE IS PINNED BY POSITION, SO CHECK WHAT IS AT THAT POSITION.
 #
@@ -51,13 +70,22 @@ esac
 # A server that lives for days and logs every request is exactly the shape of
 # process that must not be attached to a console nobody is reading.
 LOG="${GHOST_STATE:-$HOME/.ghost}/run/llama-server.log"
+# THE WARM CACHE (S20). One slot, so the whole context is one conversation's,
+# and a folder the server may save that slot's KV cache to and restore it
+# from, through /slots/0?action=save|restore. The flag only enables those
+# endpoints: nothing is saved until a client asks. --cache-reuse lets a
+# prompt reuse a matching chunk after an earlier part changed.
+SLOTS="${GHOST_STATE:-$HOME/.ghost}/run/slots"
+mkdir -p "$SLOTS"
 mkdir -p "$(dirname "$LOG")"
 # Keep one previous log; never let it grow across restarts.
 [ -f "$LOG" ] && mv -f "$LOG" "$LOG.1"
 echo "logging to $LOG"
+echo "model $M, ctx $CTX ${KV[*]}"
 exec "$S" -m "$M" \
   --host 127.0.0.1 --port 18800 \
-  --ctx-size 8192 \
+  --ctx-size "$CTX" "${KV[@]}" \
+  -np 1 --slot-save-path "$SLOTS" --cache-reuse 256 \
   --batch-size 512 --ubatch-size 128 \
   --device "$DEVICE" -ngl 99 \
   --jinja --chat-template-kwargs '{"enable_thinking":false}' \

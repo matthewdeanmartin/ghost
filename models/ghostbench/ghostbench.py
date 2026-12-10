@@ -429,6 +429,7 @@ def run_probe(pid, base, sysm, usr, grade, a, grammar):
     """
     msgs = [{"role": "system", "content": sysm}, {"role": "user", "content": usr}]
     tot_out, tot_gen_s, pp_first = 0, 0.0, None
+    cache_n = prompt_n = None
     void = False
     text = ok = why = None
     budget = max(0, a.retries)          # spent only on ENVELOPE failures
@@ -444,6 +445,10 @@ def run_probe(pid, base, sysm, usr, grade, a, grammar):
         tot_gen_s += gen_s
         if pp_first is None:
             pp_first = tm.get("prompt_per_second")
+            # The server's cache accounting for the first attempt: tokens
+            # reused from the previous request vs tokens read fresh. Recorded
+            # for the life bench (S20), harmless everywhere else.
+            cache_n, prompt_n = tm.get("cache_n"), tm.get("prompt_n")
         # VOID DETECTION. A reasoning model whose thinking does not fit in the
         # token budget returns an EMPTY `content` field having burned every token
         # on the reasoning channel. Graded naively that reads as a wrong answer,
@@ -468,7 +473,30 @@ def run_probe(pid, base, sysm, usr, grade, a, grammar):
             "void": void,
             "fail_kind": (None if ok else ("void" if void else kind)),
             "attempts": attempt + 1, "temps": temps, "total_out": tot_out,
-            "eff_tg_tok_s": eff, "pp_tok_s": pp_first}
+            "eff_tg_tok_s": eff, "pp_tok_s": pp_first,
+            "cache_n": cache_n, "prompt_n": prompt_n}
+
+# ---------------------------------------------------------------- the life bench
+#
+# S20, 2026-12-09. The probes are frozen; this adds an INPUT, not a probe. With
+# --life, the first N tokens of a file are put in front of every probe's system
+# message, which is the shape the ghost's shared prefix will have: a life in its
+# head, then the job. The question is how much life a model can carry before it
+# does the job worse. Without --life nothing here runs and the bench is
+# byte-for-byte what it was.
+def life_prefix(base, path, n):
+    text = io.open(path, encoding="utf-8").read()
+    def post(ep, body):
+        req = urllib.request.Request(base.rstrip("/") + ep, json.dumps(body).encode(),
+                                     {"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+    toks = post("/tokenize", {"content": text})["tokens"]
+    if len(toks) < n:
+        sys.exit(f"{path} is only {len(toks)} tokens for this model; asked for {n}")
+    return post("/detokenize", {"tokens": toks[:n]})["content"]
+
+LIFE_SEP = "\n\n---\n\n"
 
 def main():
     ap = argparse.ArgumentParser(description="tiny ghost-relevant LLM benchmark")
@@ -487,6 +515,9 @@ def main():
     ap.add_argument("--retries", type=int, default=2,
                     help="extra attempts on failure; every attempt is charged to speed "
                          "(default 2)")
+    ap.add_argument("--life", metavar="FILE", default=None,
+                    help="put the first --life-tokens tokens of FILE before every system message (S20)")
+    ap.add_argument("--life-tokens", type=int, default=0)
     a = ap.parse_args()
 
     if a.temp is not None:
@@ -508,8 +539,15 @@ def main():
           f"{'eff tg':>8}{'out':>6}  note")
     print("-" * 100)
 
+    life = ""
+    if a.life and a.life_tokens > 0:
+        life = life_prefix(a.base_url, a.life, a.life_tokens)
+        print(f"LIFE: first {a.life_tokens} tokens of {a.life} before every system message\n")
+
     rows, pp, tg = [], [], []
     for pid, skill, sysm, usr, grade in PROBES:
+        if life:
+            sysm = life + LIFE_SEP + sysm
         g = grammar_txt if (grammar_txt and pid in GRAMMAR_OK) else None
         try:
             r = run_probe(pid, a.base_url, sysm, usr, grade, a, g)
@@ -592,6 +630,7 @@ def main():
                        "weights": WEIGHTS,
                        "grammar": a.grammar, "retries": a.retries,
                        "median_pp_tok_s": med(pp), "median_eff_tg_tok_s": med(tg),
+                       "life": a.life if life else None, "life_tokens": a.life_tokens if life else 0,
                        "probes": rows}, f, indent=2)
         print(f"\nwrote {a.json}")
     return 0 if score == len(PROBES) else 1
