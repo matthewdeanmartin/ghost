@@ -18,7 +18,7 @@ afterwards.
 | S4 | fixtures: record, scrub, replay; runbook; calculator | done |
 | S5 | admin site, approvals, `rationale_hash`, inferred labels | done |
 | S6 | signal quality: unbalanced-class metrics, priors, calm-day gate | done |
-| S7 | the other 99%: quiet-time jobs, process + browser novelty, suggestions | in progress |
+| S7 | the other 99%: quiet-time jobs, process + browser novelty, suggestions | quiet jobs built; the suggestion rules moved to PI2 (S31) |
 | S9 | the site shows the ghost's own life: wakings, prompts, diary, mail | done; weekly digest open |
 | S10 | who said that: bylines, provenance, shell strip, voices, no JSON to the human | [mostly done](sprints/S10-who-said-that.md) |
 | S17 | **done.** Where the space went: C: really did fill on 2026-12-09 (both critical letters were true), but the letter could not say what filled it. A budgeted Go scan of the low volume, off-limits system folders, pagefile and hiberfil measured but not relitigated, a Go-written letter section, and `ghost space` for the operator | [done](sprints/S17-where-the-space-went.md) |
@@ -49,29 +49,52 @@ afterwards.
   roughly the same thing day after day. [...] A single prompt gets roughly,
   one response." Granite proved it on day one (S25): it rewrites its last
   entry and the echo check refuses it. What a good entry does: says what the
-  ghost makes of the day, not a list of figures. Next voice sprint.
+  ghost makes of the day, not a list of figures. Now S29.
 - **Upkeep (operator, 2026-12-09).** Notes to self: S19, every wake-up.
   Charter: S19, a proposal at most weekly. Memory compaction: the weekly
   digest; the operator's tables need none.
 
-PI1 is done when a calm week produces one heartbeat and nothing else, every
-letter's reasoning is reconstructable from storage alone, and the admin site
-can answer "what has this thing been doing?" without reading a log file.
+**PI1 is done: declared by the operator, 2026-12-10.**
 
-## PI2 — curation
+> "I declare P1 done because we don't want to wait until p1 is 'boil the
+> ocean' done before we start on PI2. Some things in PI2, we won't know if
+> they worked until weeks have passed."
 
-Deferred deliberately. Useful, not load-bearing, and it would have pulled a
-second model into a 4 GB card to serve a job that runs weekly.
+Its definition was three things: a calm week produces one heartbeat and
+nothing else; every letter's reasoning can be rebuilt from storage; the site
+answers "what has this thing been doing?" without a log file. The second and
+third are met. The first waited on the machine rather than the code: this
+laptop has not had a calm week (C: low on every run), so it could not be
+observed. Still to watch, live, without holding PI1 open: notes to self, a
+charter proposal, an approved Docker start, a week of cache numbers.
+
+What PI1 left open moved: S7's suggestion rules to PI2 (S31); S10's
+remaining measurement (voice v1 against v2) into S29.
+
+## PI2 — the lab and the voice
+
+Planned with the operator 2026-12-10. Sprint numbers continue from S27 and
+are never reused. **Astra** (a frontier coding model, strong on well-specified
+work) builds the sprints marked for it from specs written here. Every string
+a person or the model reads is given verbatim in the spec; Astra writes the
+code. The open-ended sprints stay with Claude.
+
+| Sprint | What | Who | State |
+|---|---|---|---|
+| S27 | **Managing Immich**, the first lab container: up, healthy, answering, exposed to the network, out of date; restart on approval | Astra | [spec](sprints/S27-immich.md) |
+| S28 | **Tidying Downloads**: the ghost moves files itself, inside Downloads only, never overwriting, at most 3 folders deep, with an undo log | Astra | [spec](sprints/S28-tidy-downloads.md) |
+| S29 | **Voice variety**: many forms of the reflection prompt, so the diary is not the same entry every day | Claude | [brief](sprints/S29-voice-variety.md) |
+| S30 | **ROADMAP reconciled** with PROGRAM.md: what is done ticked, what is superseded marked | Astra | [spec](sprints/S30-roadmap-reconcile.md) |
+| S31 | S7's remainder: one suggestion per calm letter, 90-day no-repeat, never after a decline, a calm letter under 150 words, `lab_idle` | — | spec in [S7](sprints/S7-the-other-99-percent.md) §6-7 |
+| S11 | **The ghost chooses its own weights**: a read-only tool that tells the model what weights exist and what a switch costs; it may *request* a switch. The operator: Granite may do most work no one is waiting on. A request is a proposal; the ghost never starts or stops the server | — | planned |
+| S12 | **harnessbench**: the ghost's real tasks through the real harness while temperature, voice, prompt form and weights vary. S29 builds its first slice | — | planned |
+| — | Desktop tidying, the same way as S28, "if I like how it works in a few weeks" | — | after S28 has run a while |
+
+## PI3 — specialist models
+
+Anything that needs a second, specialist model on a 4 GB card.
 
 | Sprint | What |
 |---|---|
-| S8 | photo curation: weekly batched captioning behind a model switch, album proposals |
-| S11 | **the ghost chooses its own weights**: a read-only tool that tells the model what weights exist, what each is good and bad at (from `models/FINDINGS.md`), and what a switch costs; the ghost may *request* a switch inside the weekly window. The operator expects Granite may end up doing most non-time-sensitive work. The ghost still never starts or stops the server -- a request is a proposal, not an action |
-| S12 | **harnessbench**, after S8: the ghost's real tasks run through the real harness while temperature, voice (`internal/voice`), workflow and weights are varied. Distinct from ghostbench, which asked whether a model can read a document; this asks whether the *harness* gets good work out of a model. Entry condition: the harness has stopped changing weekly |
-| — | home-folder curation beyond Downloads and Desktop |
-| — | whatever S7's suggestion engine turns out to actually want |
-
-**S8's entry condition is unchanged and still belongs to the operator:** spot-
-check 20 real photos against a small VLM first. If the captions are generic
-there is no clustering signal and the sprint should not start. Check EXIF
-date/GPS grouping too -- it costs no inference and may be most of the value.
+| — | **Photo curation** (was S8): captioning or tagging and album proposals, "either in the plain file system or in Immich". Immich's own machine learning is off on this laptop (operator, 2026-12-10). Entry condition, still the operator's: spot-check 20 real photos against a small vision model first; if the captions are generic there is no clustering signal. Check EXIF date/GPS grouping too: it costs no inference and may be most of the value |
+| — | Home-folder curation beyond Downloads and Desktop |
