@@ -96,3 +96,18 @@ mode, name its cause, and fix it with approval. What it lacks:
    memory limit and disk image size are the next a person would check.
 7. **Policy change events** (backlog): when a rule changes, the ghost
    should learn it, so the diary stops repeating yesterday's rule.
+
+## Changed after: the restart is the ghost's call (2026-12-10)
+
+> "Restarting docker desktop can be done by ghost. Heck a script that runs
+> at 3pm could do it, so if we remove the script and let ghost decide a
+> docker reboot is needed, then we get fewer reboots and at worst, the bot
+> always reboots."
+
+`restart_docker_desktop` is autonomous: the wake-up that finds the app up
+and its engine gone restarts it, at most every 12 hours
+(`run/docker_desktop_restart.json`, written before the restart), and the
+letter says so: "So I restarted Docker Desktop and its VM; the next wake-up
+will say whether the engine came back". Each restart is a proposal approved
+by the ghost and marked done, so the approvals page shows it. A failure is
+said in the letter.

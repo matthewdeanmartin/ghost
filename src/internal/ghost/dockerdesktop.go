@@ -2,14 +2,30 @@ package ghost
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/marker"
+	"github.com/matthewdeanmartin/ghost/internal/store"
 
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 )
 
-// RESTART DOCKER DESKTOP, ON APPROVAL (2026-12-10).
+// RESTART DOCKER DESKTOP, ON ITS OWN (2026-12-10).
+//
+// First built on approval; the same day the operator made it the ghost's
+// call: "Heck a script that runs at 3pm could do it, so if we remove the
+// script and let ghost decide a docker reboot is needed, then we get fewer
+// reboots and at worst, the bot always reboots." So when a rule (or a worker
+// bee) finds the app up and its engine gone, the ghost restarts it in the
+// same wake-up, at most once every 12 hours, and says so in the letter. Each
+// restart is recorded as a proposal approved by the ghost and done, so the
+// approvals page shows it. Proposals approved before this change are still
+// carried out by applyRestartDockerDesktop.
 //
 // The fix that worked the day Docker Desktop hung: quit it, stop its Linux
 // VM, start it again. Only the docker-desktop WSL distro is stopped; the
@@ -19,9 +35,11 @@ import (
 
 const restartDockerDesktopAction = "restart_docker_desktop"
 
-const restartDockerDesktopRationale = "Docker Desktop is running but its engine isn't answering. Approved, Go quits Docker Desktop, stops its Linux VM (wsl --terminate docker-desktop, nothing else in WSL) and starts it again on the next wake-up; containers with a restart policy come back with it. Rejected, the ghost does not ask again for a week."
+const restartDockerDesktopRationale = "Docker Desktop was running but its engine wasn't answering. The ghost quit Docker Desktop, stopped its Linux VM (wsl --terminate docker-desktop, nothing else in WSL) and started it again, on its own, as the operator decided on 2026-12-10; containers with a restart policy come back with it. At most once every 12 hours."
 
-const restartDockerDesktopAsked = ". I've asked to restart Docker Desktop and its VM: once you approve it on the admin site, the next wake-up does it"
+// restartDockerDesktopEvery paces the restart: a VM that hangs again within
+// hours is a problem for a person, not a loop for the ghost.
+const restartDockerDesktopEvery = 12 * time.Hour
 
 // restartDockerDesktop is the real restart. Every argument is a literal.
 // taskkill's exit status is ignored: a process that is already gone is the
@@ -119,8 +137,7 @@ func (g *Ghost) proposeFor(ctx context.Context, runID string, fid int64, respons
 		// promise a button the site does not have.
 		adds = ". I've asked to start Docker Desktop: once you approve it on the admin site, the next wake-up starts it"
 	case restartDockerDesktopAction:
-		proposed, err = g.proposeService(ctx, runID, fid, restartDockerDesktopAction, restartDockerDesktopRationale)
-		adds = restartDockerDesktopAsked
+		return g.restartDockerDesktopNow(ctx, runID, fid)
 	default:
 		return ""
 	}
@@ -129,6 +146,54 @@ func (g *Ghost) proposeFor(ctx context.Context, runID string, fid int64, respons
 	}
 	if !proposed {
 		return ""
+	}
+	return adds
+}
+
+// restartDockerDesktopNow restarts Docker Desktop in this wake-up, paced,
+// and returns what the letter adds.
+func (g *Ghost) restartDockerDesktopNow(ctx context.Context, runID string, fid int64) string {
+	if ok, why := runbook.MayBeAutonomous(restartDockerDesktopAction); !ok {
+		g.logf("docker desktop: not restarted (%s)", why)
+		return ""
+	}
+	path := filepath.Join(g.Cfg.RunDir(), "docker_desktop_restart.json")
+	var last time.Time
+	if err := marker.Read(path, &last); err != nil && !os.IsNotExist(err) {
+		g.logf("docker desktop: %v", err)
+		return ""
+	}
+	if since := time.Since(last); since < restartDockerDesktopEvery {
+		return fmt.Sprintf(". I last restarted Docker Desktop %s ago and restart it at most every 12 hours, so this one is yours", since.Round(time.Minute))
+	}
+	// The clock is written first: a restart that takes the ghost down with
+	// it must not be repeated on the next wake-up.
+	if err := marker.Write(path, time.Now().UTC()); err != nil {
+		g.logf("docker desktop: %v", err)
+		return ""
+	}
+	id, err := g.Store.InsertProposal(ctx, store.Proposal{
+		RunID: runID, FindingID: fid, Kind: "ghost_action", Action: restartDockerDesktopAction, Params: "{}",
+		Rationale: restartDockerDesktopRationale, ExpiresAt: time.Now().UTC().Add(time.Hour).Format(time.RFC3339),
+	})
+	if err == nil {
+		err = g.Store.Decide(ctx, id, "approved", "by the ghost, on its own (operator, 2026-12-10)",
+			store.RationaleHash(restartDockerDesktopAction, "{}", restartDockerDesktopRationale))
+	}
+	if err != nil {
+		g.logf("docker desktop: not recorded, so not restarted (%v)", err)
+		return ""
+	}
+	restart := g.RestartDockerDesktop
+	if restart == nil {
+		restart = restartDockerDesktop
+	}
+	note, adds := "restarted Docker Desktop and its VM", ". So I restarted Docker Desktop and its VM; the next wake-up will say whether the engine came back"
+	if rerr := restart(); rerr != nil {
+		note, adds = "refused: "+rerr.Error(), ". I tried to restart Docker Desktop and its VM, and it failed: "+rerr.Error()
+	}
+	if err := g.Store.MarkProposalDone(ctx, id, note); err != nil {
+		g.logf("docker desktop: proposal %d: %v", id, err)
 	}
 	return adds
 }

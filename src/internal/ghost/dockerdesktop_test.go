@@ -2,6 +2,7 @@ package ghost
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,30 +16,34 @@ func desktopReadings(engine string, app bool) []sensor.Reading {
 		Payload: sensor.DockerDesktopPayload{Installed: true, AppRunning: app, Engine: engine}}}
 }
 
-func TestRestartDockerDesktopOnlyOnApproval(t *testing.T) {
+// The ghost restarts it on its own, in the wake-up that finds it hung, at
+// most every 12 hours, and the approvals page shows it.
+func TestRestartDockerDesktopOnItsOwn(t *testing.T) {
 	ctx := context.Background()
 	g, _ := dockerGhost(t)
+	g.Cfg.StateDir = t.TempDir()
 	restarts := 0
 	g.RestartDockerDesktop = func() error { restarts++; return nil }
 
-	if adds := g.proposeFor(ctx, "r1", 0, restartDockerDesktopAction); adds != restartDockerDesktopAsked {
-		t.Fatalf("letter adds %q", adds)
+	if adds := g.proposeFor(ctx, "r1", 0, restartDockerDesktopAction); restarts != 1 || !strings.Contains(adds, "So I restarted Docker Desktop and its VM") {
+		t.Fatalf("%d restarts, letter adds %q", restarts, adds)
 	}
-	if adds := g.proposeFor(ctx, "r1", 0, restartDockerDesktopAction); adds != "" {
-		t.Fatal("a second proposal was filed while the first is open")
+	if adds := g.proposeFor(ctx, "r1", 0, restartDockerDesktopAction); restarts != 1 || !strings.Contains(adds, "at most every 12 hours") {
+		t.Fatalf("restarted again within 12 hours (%d), adds %q", restarts, adds)
 	}
-	g.applyRestartDockerDesktop(ctx, desktopReadings(sensor.EngineUnreachable, true))
-	if restarts != 0 {
-		t.Fatal("restarted without approval")
+	ps, err := g.Store.ServiceProposals(ctx, restartDockerDesktopAction)
+	if err != nil || len(ps) != 1 || ps[0].Decision != "approved" || ps[0].DoneNote != "restarted Docker Desktop and its VM" {
+		t.Fatalf("not on record: %+v %v", ps, err)
 	}
-	p := decide(t, g, "approved")
-	g.applyRestartDockerDesktop(ctx, desktopReadings(sensor.EngineUnreachable, true))
-	g.applyRestartDockerDesktop(ctx, desktopReadings(sensor.EngineUnreachable, true))
-	if restarts != 1 {
-		t.Fatalf("restarted %d times, want once", restarts)
-	}
-	if done, _ := g.Store.Proposal(ctx, p.ID); done.DoneNote != "restarted Docker Desktop and its VM" {
-		t.Fatalf("done note %q", done.DoneNote)
+}
+
+// A failed restart is said, not hidden, and still paces the next one.
+func TestRestartDockerDesktopFailureIsSaid(t *testing.T) {
+	g, _ := dockerGhost(t)
+	g.Cfg.StateDir = t.TempDir()
+	g.RestartDockerDesktop = func() error { return errors.New("wsl: no such distro") }
+	if adds := g.proposeFor(context.Background(), "r1", 0, restartDockerDesktopAction); !strings.Contains(adds, "it failed: wsl: no such distro") {
+		t.Fatalf("adds %q", adds)
 	}
 }
 
@@ -56,7 +61,10 @@ func TestRestartDockerDesktopRefusals(t *testing.T) {
 		g, _ := dockerGhost(t)
 		restarts := 0
 		g.RestartDockerDesktop = func() error { restarts++; return nil }
-		g.proposeFor(ctx, "r1", 0, restartDockerDesktopAction)
+		// A proposal approved before the restart became the ghost's own call.
+		if _, err := g.proposeService(ctx, "r1", 0, restartDockerDesktopAction, restartDockerDesktopRationale); err != nil {
+			t.Fatal(err)
+		}
 		p := decide(t, g, "approved")
 		g.applyRestartDockerDesktop(ctx, c.readings)
 		done, _ := g.Store.Proposal(ctx, p.ID)
