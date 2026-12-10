@@ -36,7 +36,7 @@ func (g *Ghost) tidyDownloads(ctx context.Context, run string) string {
 		g.logf("tidy: %v", err)
 		return ""
 	}
-	plan, err := (quiet.Inbox{Dirs: []string{cfg.Dir}}).Run(ctx)
+	plan, err := (quiet.Inbox{Dirs: []string{cfg.Dir}, MaxMoves: cfg.MaxMoves}).Run(ctx)
 	if err != nil {
 		g.logf("tidy: %v", err)
 		return ""

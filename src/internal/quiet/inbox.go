@@ -40,6 +40,10 @@ type Inbox struct {
 	NewWithin time.Duration
 	// Enabled is opt-in.
 	Enabled bool
+	// MaxMoves overrides the reviewability cap. Zero keeps it (a proposal a
+	// person reads); S28's autonomous tidy, which nobody reviews move by
+	// move, passes its own daily limit instead.
+	MaxMoves int
 }
 
 func (Inbox) Name() string { return "inbox_curation" }
@@ -241,7 +245,11 @@ func (i Inbox) Run(ctx context.Context) (Result, error) {
 	//
 	// So the sample is spread. The operator judges the idea on a few files per
 	// topic, and if the idea is sound the remainder follows on later days.
-	if len(res.Moves) > maxMovesPerProposal {
+	limit := maxMovesPerProposal
+	if i.MaxMoves > 0 {
+		limit = i.MaxMoves
+	}
+	if len(res.Moves) > limit {
 		groups := map[string][]Move{}
 		var order []string
 		for _, m := range res.Moves {
@@ -253,7 +261,7 @@ func (i Inbox) Run(ctx context.Context) (Result, error) {
 		}
 		sort.Strings(order)
 		var spread []Move
-		for len(spread) < maxMovesPerProposal {
+		for len(spread) < limit {
 			progressed := false
 			for _, d := range order {
 				if len(groups[d]) == 0 {
@@ -262,7 +270,7 @@ func (i Inbox) Run(ctx context.Context) (Result, error) {
 				spread = append(spread, groups[d][0])
 				groups[d] = groups[d][1:]
 				progressed = true
-				if len(spread) >= maxMovesPerProposal {
+				if len(spread) >= limit {
 					break
 				}
 			}
@@ -292,7 +300,7 @@ func (i Inbox) Run(ctx context.Context) (Result, error) {
 			" A further %d moves are held back for a later day: a proposal longer "+
 				"than %d entries cannot actually be reviewed, and an unreviewable "+
 				"proposal is a demand for trust rather than a suggestion.",
-			deferred, maxMovesPerProposal)
+			deferred, limit)
 	}
 	for _, t := range topics {
 		n := 0
