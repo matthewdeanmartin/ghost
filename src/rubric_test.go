@@ -31,6 +31,12 @@ func TestCharterTemplateFollowsTheRubric(t *testing.T) {
 	if m := voice.SentienceTrope(s); m != "" {
 		t.Errorf("charter template contains the sentience trope %q", m)
 	}
+	// S23: no quoted sentence offered for the ghost to say. S20 measured one
+	// ("I know this because I wrote it down") becoming the answer to three
+	// unrelated questions. A quotable line in a prompt is a candidate output.
+	if strings.Contains(s, `*"`) || strings.Contains(s, "fits you best") {
+		t.Error(`charter template offers a quotable sentence (*"..."*); S20 measured those becoming stock answers`)
+	}
 	for _, p := range voice.BossyMarkers {
 		if strings.Contains(s, p) {
 			t.Errorf("charter template contains the bossy marker %q", p)

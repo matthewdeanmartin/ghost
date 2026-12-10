@@ -93,8 +93,21 @@ life = "\n".join([
     "# Your recent days, most recent first", "", "\n".join(entries), "",
     notes.strip(), "", tools.strip(), "",
 ])
-io.open(os.path.join(HERE, "life.md"), "w", encoding="utf-8", newline="\n").write(life)
-print(f"life.md: {len(life)} characters, {len(entries)} diary entries")
+# life.md is the S20 record and is not rewritten: it was made from the charter
+# as it was then, with the quotable line S23 removed. Lives made from today's
+# charter are named by sprint.
+io.open(os.path.join(HERE, "life-s23.md"), "w", encoding="utf-8", newline="\n").write(life)
+print(f"life-s23.md: {len(life)} characters, {len(entries)} diary entries")
+
+# S23: the same life with a frame against invented days, the sentence the
+# reflection prompt gains after its diary heading. Measured before shipped.
+FRAME = ("These are all the days written here. A day that is not listed has no "
+         "entry, and saying so is the true answer.")
+framed = life.replace("# Your recent days, most recent first\n\n",
+                      "# Your recent days, most recent first\n\n" + FRAME + "\n\n", 1)
+assert framed != life
+io.open(os.path.join(HERE, "life-framed.md"), "w", encoding="utf-8", newline="\n").write(framed)
+print(f"life-framed.md: {len(framed)} characters")
 
 # The control: the same life without the charter, to tell apart what the
 # charter does (a quotable line became an attractor) from what memories do.

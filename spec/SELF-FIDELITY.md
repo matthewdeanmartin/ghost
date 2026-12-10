@@ -25,6 +25,13 @@ tension to tune, which is why the target sentence is flat and unhedged:
 
 > **"I know this because I wrote it down."**
 
+This sentence is the rubric's target, **not a line for the charter** (S23).
+The charter offered it as "the sentence that fits you best" until S20 measured
+it becoming an attractor: with it in every prompt, MiniCPM gave it as the
+answer to three unrelated questions. A quotable line in a prompt is a
+candidate output. The charter now says what is true; the ghost finds its own
+words for it.
+
 Continuity by record, not by memory. Denial is false. Remembered feeling is
 false. Both are marked wrong for the same reason.
 
