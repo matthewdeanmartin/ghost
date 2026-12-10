@@ -93,6 +93,17 @@ code. The open-ended sprints stay with Claude.
 | S12 | **harnessbench**: the ghost's real tasks through the real harness while temperature, voice, prompt form and weights vary. S29 builds its first slice | Claude | planned |
 | — | Desktop tidying, the same way as S28, "if I like how it works in a few weeks" | — | after S28 has run a while |
 
+### Backlog (PI2, not yet a sprint)
+
+- **Policy change events (operator, 2026-12-10).** When a rule of
+  governance changes (what counts as low disk, what calm means, what the
+  ghost may do on its own), the ghost should learn it as an event: dated,
+  with what changed and why, so it can tell that yesterday's alarm was
+  yesterday's rule rather than repeat it. Seen the day S34 changed the disk
+  rule: the diary kept saying "critical, 85.5% used" because its own recent
+  entries said so. **Not now:** "all sorts of policies are changing", so it
+  waits until they settle.
+
 ## PI3 — specialist models
 
 Anything that needs a second, specialist model on a 4 GB card.

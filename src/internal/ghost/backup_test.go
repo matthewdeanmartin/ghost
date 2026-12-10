@@ -319,3 +319,30 @@ func TestBackupActualPushDestinationAndDailyLimit(t *testing.T) {
 		t.Fatal("extra destination was accepted", err, pushes)
 	}
 }
+
+// The operator's gh token is only ever sent to api.github.com: a configured
+// base URL (here a test server) never sees it.
+func TestGhTokenOnlyGoesToGitHub(t *testing.T) {
+	t.Setenv("GHOST_BACKUP_GITHUB_TOKEN", "")
+	asked := 0
+	g := &Ghost{Cfg: config.Default(), GitHubToken: func(context.Context) (string, error) {
+		asked++
+		return "gh-secret", nil
+	}}
+	var auth []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = append(auth, r.Header.Get("Authorization"))
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+	g.GitHubBaseURL = srv.URL
+	g.Git = func(ctx context.Context, d, input string, env []string, args ...string) (string, error) {
+		return "https://github.com/example/diary.git", nil
+	}
+	if _, err := g.pushBackup(context.Background(), t.TempDir()); err == nil {
+		t.Fatal("pushed without confirming privacy")
+	}
+	if asked != 0 || len(auth) != 1 || auth[0] != "" {
+		t.Fatalf("gh asked %d times, Authorization %q", asked, auth)
+	}
+}

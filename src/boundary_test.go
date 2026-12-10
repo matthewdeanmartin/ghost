@@ -82,6 +82,10 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 			`exec.CommandContext(ctx, "git", "remote", "-v")`,
 			`exec.CommandContext(ctx, "git", "-c", "http.followRedirects=false", "push", "--recurse-submodules=no", "ghost-confirmed-backup", "HEAD")`,
 		},
+		// JUSTIFICATION (S32, 2026-12-10): the operator's gh login, for the
+		// backup's privacy check. Literal arguments; the token is only sent
+		// to api.github.com in the Authorization header of that check.
+		"internal/ghost/backup_push.go": {`exec.CommandContext(ctx, "gh", "auth", "token")`},
 		// JUSTIFICATION: the process list, read via Get-Process piped to
 		// ConvertTo-Json. Every argument is a compile-time literal with no
 		// interpolation of configuration, operator input or model output. It

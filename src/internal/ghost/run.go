@@ -84,6 +84,8 @@ type Ghost struct {
 	ComposeUp     func(dir string) error
 	Git           func(ctx context.Context, dir, stdin string, env []string, args ...string) (string, error)
 	GitHubBaseURL string
+	// GitHubToken stands in for `gh auth token` in tests (nil: the real one).
+	GitHubToken func(context.Context) (string, error)
 }
 
 // IsSimulated reports whether this run is a replay.

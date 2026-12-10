@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"regexp"
 	"strings"
 	"time"
@@ -38,7 +39,20 @@ func (g *Ghost) pushBackup(ctx context.Context, dir string) (string, error) {
 	}
 	req.Header.Set("User-Agent", "ghost")
 	req.Header.Set("Accept", "application/vnd.github+json")
-	if token := os.Getenv("GHOST_BACKUP_GITHUB_TOKEN"); token != "" {
+	token := os.Getenv("GHOST_BACKUP_GITHUB_TOKEN")
+	if token == "" && base == "https://api.github.com" {
+		// The operator's own gh login (2026-12-10: "gh is on the PATH and
+		// has auth. Use that?"). Only ever sent to GitHub itself, never to a
+		// configured base URL, and never written anywhere.
+		get := g.GitHubToken
+		if get == nil {
+			get = ghAuthToken
+		}
+		if t, err := get(ctx); err == nil {
+			token = t
+		}
+	}
+	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	client := http.Client{Transport: backupHTTPTransport, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -91,4 +105,21 @@ func (g *Ghost) pushBackup(ctx context.Context, dir string) (string, error) {
 		return "", fmt.Errorf("not pushed: %w", err)
 	}
 	return "", nil
+}
+
+// ghAuthToken asks the gh CLI for the operator's GitHub token. Every
+// argument is a literal; the token goes only into the Authorization header
+// of the visibility check.
+func ghAuthToken(ctx context.Context) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "gh", "auth", "token").Output()
+	if err != nil {
+		return "", err
+	}
+	t := strings.TrimSpace(string(out))
+	if t == "" || strings.ContainsAny(t, " \r\n") {
+		return "", errors.New("gh auth token: no usable token")
+	}
+	return t, nil
 }
