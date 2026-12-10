@@ -157,6 +157,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 	var readings, perceived []taken
 	var unread []sensor.Reading
 	var observations []string
+	asked := 0 // findings written by perception calls, for the reflection
 	// spaceParts are disk_usage scans: Go's words, added to the letter as
 	// they are. The model is not asked about them (S17).
 	var spaceParts []string
@@ -260,7 +261,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		}
 		out.Findings++
 		out.Ruled++
-		observations = append(observations, c.Sensor+" ["+c.Severity+"]: "+c.Says)
+		observations = append(observations, c.Sensor+" ["+c.Severity+"]: "+c.Says+" (rule "+c.Rule+")")
 		worst = worseOf(worst, c.Severity)
 		letterParts = append(letterParts, renderRuled(c))
 	}
@@ -295,7 +296,8 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 			return out, fmt.Errorf("insert finding: %w", err)
 		}
 		out.Findings++
-		observations = append(observations, t.r.Sensor+" ["+sev+"]: "+res.Body)
+		asked++
+		observations = append(observations, t.r.Sensor+" ["+sev+"]: "+res.Body+" (perception)")
 		worst = worseOf(worst, sev)
 		letterParts = append(letterParts, g.renderSection(t.r, res, by))
 	}
@@ -384,6 +386,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		Readings: out.Readings, Findings: out.Findings, Quiet: out.Quiet,
 		Voids: out.Voids, SensorFail: out.SensorFail, Suggestions: out.QuietNotes,
 		Worst: worst, Gap: gap, Lines: observations,
+		Ruled: out.Ruled, Asked: asked,
 	}
 	note, noteBy, diaryErr := g.recordDay(ctx, out, facts)
 	if diaryErr != nil {

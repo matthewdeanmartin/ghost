@@ -58,6 +58,12 @@ type Facts struct {
 	// Lines are the per-sensor findings already produced by perception, in
 	// compact form. The reflection call sees its own nerves' reports.
 	Lines []string
+	// Ruled and Asked say who made the findings (S21, the hive): Ruled by
+	// Go's expert rules, Asked by perception calls -- the small zombies, one
+	// sensor each, given none of the ghost's past. The reflection is the one
+	// thread that thinks about the whole life, so it is told which of its
+	// parts saw what. Each line in Lines carries the same mark.
+	Ruled, Asked int
 	// Gap is how long since the ghost last looked.
 	Gap time.Duration
 }
@@ -220,6 +226,12 @@ func (f Facts) Table() string {
 	fmt.Fprintf(&b, "things to say   %d\n", f.Findings)
 	if f.Findings > 0 {
 		fmt.Fprintf(&b, "worst           %s\n", f.Worst)
+	}
+	if f.Ruled > 0 {
+		fmt.Fprintf(&b, "by rule         %d (Go's rules, no model)\n", f.Ruled)
+	}
+	if f.Asked > 0 {
+		fmt.Fprintf(&b, "by perception   %d (small calls, one sensor each, none of your past)\n", f.Asked)
 	}
 	if f.Quiet > 0 {
 		fmt.Fprintf(&b, "nothing to say  %d sensors\n", f.Quiet)

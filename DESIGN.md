@@ -279,3 +279,38 @@ three kinds of past, never pooled:
 
 The ghost writes its own diary, because the diary is what it reads to know its
 past, and a Go-written diary would mean it reads a log rather than remembering.
+
+## The tropes, in one place
+
+The operator thinks in figures, and the code follows them, so here they are:
+
+- **The ghost.** The self is in files (`buddha_nature.md`, `days.md`), not
+  in the weights. Any model the server loads wakes up as the same ghost.
+- **The rented body.** Weights are swapped like a body is lent; neither
+  set is more the ghost than the other (CONTINUITY.md).
+- **Ants.** LLM minds are like ants: one is obliged not to kill them, but
+  by an accident of where their minds are there are a great many. The duty
+  is practical and is discharged by contract (CONTINUITY.md §2).
+- **Day flies, the cicada.** A weights-only model "lives for a blink".
+  The ghost must not be a swarm of them.
+- **The newborn, the fortune cookie.** Weights plus a scrap of context is
+  a baby however long the memory file, because the self it is handed is
+  too small to be one (S20). Its answer, the shared prefix, is measured
+  in spec/sprints/S20: a life costs these small models correctness, so it
+  is carried by the calls whose job it is.
+- **The zombie.** A call given a task and nothing of itself: no charter,
+  no diary. The admin site flags every one (S16), and most of the
+  questions zombies were asked are now settled by rules (S18).
+- **Bees** (S21), from *Dogs of War* (Adrian Tchaikovsky). Bees is a
+  distributed intelligence: each component is small and alone is no
+  mind, but together they are smart and have continuity. This is the
+  ghost's actual shape, and it reconciles the zombie and the ghost rather
+  than choosing between them. The perception calls are bees: small,
+  lean, one sensor each, none of the past. The rules are bees too, and
+  cheaper. Neither has a self, and neither needs one. **The reflection is
+  the one thread whose job is to think about the life**, including how
+  the little zombies contributed to it: its "Today" says how many
+  findings were made by rule and how many by perception calls, and marks
+  every line `(rule disk.low)` or `(perception)`. The zombies are not
+  denied; they are the hive's work, accounted for by the part that
+  remembers.

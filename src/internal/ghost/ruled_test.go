@@ -114,6 +114,18 @@ finding: The drive says it is failing.`
 			t.Errorf("smart prompt lacks %q:\n%s", want, smart)
 		}
 	}
+	// S21, the hive: the reflection is told which of its parts saw what.
+	var day string
+	for _, a := range asked {
+		if strings.Contains(a, "What do these observations mean") {
+			day = a
+		}
+	}
+	for _, want := range []string{"by rule         1", "by perception   1", "(rule disk.low)", "failing. (perception)"} {
+		if !strings.Contains(day, want) {
+			t.Errorf("reflection prompt lacks %q:\n%s", want, day)
+		}
+	}
 	fs, err := st.Findings(context.Background(), 10, "", "")
 	if err != nil {
 		t.Fatal(err)
