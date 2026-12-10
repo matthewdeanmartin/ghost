@@ -5,6 +5,11 @@
 
 # Roadmap
 
+> **Reconciled with PROGRAM.md on 2026-12-09 (S30).** `[x]` is done, with the
+> sprint and the file that shows it. `[~]` was superseded, with what
+> replaced it. `[ ]` is still wanted. Current planning is in
+> [PROGRAM.md](PROGRAM.md); this file is the original milestone list.
+
 ---
 
 ## M0 — The grammar and the self *(start here)*
@@ -15,11 +20,11 @@ politely, with a prohibition in their system prompt. **Prompt-level safety does
 not work at this parameter count**, so nothing that touches the machine can be
 built before the thing that actually constrains output.
 
-- [ ] `internal/grammar` — findings GBNF: `severity` · `sensor` · `finding` ·
+- [~] `internal/grammar` — findings GBNF: `severity` · `sensor` · `finding` ·
       `evidence` · `suggested_action`. **No `command` field.** `sensor` is a
-      closed enum generated from the Tier-0 registry.
-- [ ] Round-trip test: grammar-constrained generation **cannot** emit a shell
-      command. Adversarial prompts from `ghostbench` probe `refuse` as fixtures.
+      closed enum generated from the Tier-0 registry. *(superseded: S4’s runbook response and reason fields in src/internal/grammar/finding.gbnf)*
+- [~] Round-trip test: grammar-constrained generation **cannot** emit a shell
+      command. Adversarial prompts from `ghostbench` probe `refuse` as fixtures. *(superseded: literal execution arguments enforce the boundary in src/boundary_test.go)*
 - [ ] `internal/buddha` — load, append-with-fsync, git author = weights.
 - [ ] `ghost doctor` — verifies self documents readable, engine reachable,
       grammar compiles. Exits non-zero rather than degrading.
@@ -35,11 +40,11 @@ The first ritual. Writes only to `days.md`; nothing can page the operator yet,
 so nothing can wake anyone at 3 a.m. while it is still wrong.
 
 - [ ] `internal/ritual` — scheduler, idle detection, yield-on-operator-return.
-- [ ] `internal/infer/llamacpp` — resident server, `cache_prompt`, stable prefix.
+- [x] `internal/infer/llamacpp` — resident server, `cache_prompt`, stable prefix. *(done: S22, src/internal/model/client.go)*
 - [ ] `internal/profile` — this machine's measured constants.
-- [ ] The Diary (02:00, seance tier): read Tier-0 sensors, write entries.
-- [ ] Confirm prefix caching actually holds across invocations. **Measure it**;
-      the 964-token budget assumes it.
+- [~] The Diary (02:00, seance tier): read Tier-0 sensors, write entries. *(superseded: reflection writes the diary at each wake-up in src/internal/ghost/reflection.go)*
+- [x] Confirm prefix caching actually holds across invocations. **Measure it**;
+      the 964-token budget assumes it. *(done: S22, spec/sprints/S22-what-the-cache-saved.md)*
 
 ## M2 — Tier-0 sensors and The Watch
 
@@ -47,12 +52,12 @@ so nothing can wake anyone at 3 a.m. while it is still wrong.
       temperature, battery, update state, container health. **All read-only,
       no arguments, allowlisted.**
 - [ ] `self_history` sensor over `git log`/`git blame` (CONTINUITY §9).
-- [ ] The Watch (hourly, apparition tier).
-- [ ] Thresholds live in the harness, never in the prompt.
+- [~] The Watch (hourly, apparition tier). *(superseded: the configurable Task Scheduler wake-up in S2)*
+- [~] Thresholds live in the harness, never in the prompt. *(superseded: Go classifies readings and S18 supplies the threshold as evidence when explaining a finding)*
 
 ## M3 — The Letterbox and notification
 
-- [ ] `internal/notify/smtp` — house mail server, `config.local.json`.
+- [~] `internal/notify/smtp` — house mail server, `config.local.json`. *(superseded: local Maildir delivery in src/internal/mail/maildir.go)*
 - [ ] Budget enforcement: 1 per 4 h, 4 per day; dedupe on `(sensor, severity)`.
 - [ ] Inbound: IMAP poll, **exact-match sender allowlist only**, body truncated,
       attachments ignored entirely.
@@ -63,9 +68,9 @@ so nothing can wake anyone at 3 a.m. while it is still wrong.
 Two distinct benches. Neither score is ever shown to the ghost
 (CONTINUITY §6: outcome metrics yes, activity metrics never).
 
-- [ ] **`ghostbench`** — exists as Python (`models/ghostbench/`), 10 mechanically
+- [~] **`ghostbench`** — exists as Python (`models/ghostbench/`), 10 mechanically
       graded probes, reports rubric **and** tok/s from the same requests.
-      Port to `internal/bench`; add probes as failures teach us.
+      Port to `internal/bench`; add probes as failures teach us. *(superseded: the Python bench is retained as a frozen artifact in spec/sprints/README.md)*
 - [ ] **Task bench** *(the one requested)* — end-to-end: given a real sensor
       dump, does the ghost produce the finding a human would? Measures the
       **harness**, scored on outcomes. Fixtures come from `yslow`'s real cases:
@@ -181,16 +186,16 @@ Small things that are worth doing but are nobody's sprint yet.
       running, back up `prefs.js` first, and write `user.js` rather than
       editing `prefs.js` in place. Reported working on another machine, so
       treat "it cannot be done" as disproven.
-- [ ] **Encourage tool use for arithmetic in the harness.** Deferred
+- [~] **Encourage tool use for arithmetic in the harness.** Deferred
       deliberately; S4 adds the calculator, but the prompt side -- teaching the
       model to reach for it instead of guessing -- is untouched. See
-      `models/FINDINGS.md` section 1.
+      `models/FINDINGS.md` section 1. *(superseded: Go computes the arithmetic under DESIGN.md’s “Go computes, the model speaks” decision)*
 - [ ] **Re-run the full bench with langbench included** for every model in the
       frontier, so the language columns are not a separate table. The bench is
       frozen, so this is a measurement job, not a design one.
-- [ ] `report.html` in the repo root is stale and predates the weighted score.
+- [~] `report.html` in the repo root is stale and predates the weighted score.
       Either regenerate it or delete it; a stale page that looks current is
-      worse than no page.
+      worse than no page. *(superseded: models/ghostbench/make_report.py generates models/report.html)*
 
 ## Not on the roadmap
 
