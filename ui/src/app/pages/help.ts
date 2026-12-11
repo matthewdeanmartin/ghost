@@ -18,6 +18,14 @@ import { Err } from '../shared/parts';
   to fetch. It listens on 127.0.0.1 only, answers only programs running as your Windows user, and
   delivers only on this machine. Mail to any other address is refused, so nothing leaves the laptop.</p>
 
+<h2>From Ghost / Inbox</h2>
+<p>This is your local inbox for letters from Ghost. The To address identifies you, even when it is also
+  your usual email address. Thunderbird fetches these letters from this laptop. Ghost receives
+  your replies in a separate mailbox.</p>
+<p>In Thunderbird Account Settings, use <strong>From Ghost</strong> as the production account name.
+  For a separate canary account, use <strong>From Ghost (canary)</strong>. New letters carry
+  <code>[prod]</code>, <code>[canary]</code> or <code>[unit test]</code> in the subject.</p>
+
 <h2>Already set up</h2>
 <p>This laptop's Thunderbird was configured on 2026-12-10 (a backup of its <code>prefs.js</code> sits
   beside it) and tested: it fetched the ghost's letters over POP3. It checks every minute.</p>
@@ -40,8 +48,9 @@ import { Err } from '../shared/parts';
 
 <h2>Writing to the ghost</h2>
 <p>Reply to any letter: it goes to <code>ghost&#64;localhost</code>. The next wake-up reads it, the
-  next letter starts "I read your letter of …", and the ghost's note to you may answer. Your words
-  are something it reads, never orders: it has no tools to carry them out. What you wrote is on the
+  next letter starts "I read your letter of …", and the ghost's note to you may answer. Write in your own words.
+  For decisions, follow the letter’s Approvals link and choose Approve, Reject or Defer there.
+  What you wrote is on the
   <a routerLink="/ghost/mail">mail page</a> under "From you".</p>
 
 <h2>Why not the Maildir directly</h2>

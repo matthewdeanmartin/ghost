@@ -149,8 +149,8 @@ export class MemoryPage {
         <p class="dim refused">{{ x.received | shortTime }} · refused, {{ x.why }}: {{ x.from }}, "{{ x.subject }}"</p>
       }
     }
-    <h2>From the ghost</h2>
   }
+  <h2>From Ghost</h2>
   @for (l of m.letters; track l.file) {
     <div class="entry">
       <div class="entry-h">{{ l.date | shortTime }} · <b>{{ l.subject }}</b> <span class="dim">· {{ l.folder }}</span></div>

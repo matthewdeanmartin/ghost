@@ -54,7 +54,7 @@ func ParseReply(raw []byte) (Reply, error) {
 	if d, err := m.Header.Date(); err == nil {
 		r.Date = d
 	}
-	text, isHTML := body(m.Header.Get("Content-Type"), m.Header.Get("Content-Transfer-Encoding"), m.Body, 0)
+	text, isHTML := body(m.Header.Get("Content-Type"), m.Header.Get("Content-Transfer-Encoding"), m.Body, 0, 1<<20)
 	if isHTML {
 		text = htmlText(text)
 	}
@@ -62,8 +62,29 @@ func ParseReply(raw []byte) (Reply, error) {
 	return r, nil
 }
 
+// ReadLetter returns the complete display text for the mail page, including
+// signatures and quoted lines. Reply cleanup is only for incoming correspondence.
+func ReadLetter(raw string) (string, string, error) {
+	m, err := netmail.ReadMessage(strings.NewReader(raw))
+	if err != nil {
+		return "", "", err
+	}
+	subject := m.Header.Get("Subject")
+	if decoded, err := new(mime.WordDecoder).DecodeHeader(subject); err == nil {
+		subject = decoded
+	}
+	if strings.TrimSpace(subject) == "" {
+		subject = "(no subject)"
+	}
+	t, isHTML := body(m.Header.Get("Content-Type"), m.Header.Get("Content-Transfer-Encoding"), m.Body, 0, int64(len(raw)))
+	if isHTML {
+		t = htmlText(t)
+	}
+	return subject, strings.TrimSpace(strings.ReplaceAll(t, "\r\n", "\n")), nil
+}
+
 // body finds the text of a message or part. depth bounds nesting.
-func body(ctype, cte string, rd io.Reader, depth int) (string, bool) {
+func body(ctype, cte string, rd io.Reader, depth int, limit int64) (string, bool) {
 	mt, params, err := mime.ParseMediaType(ctype)
 	if ctype == "" || err != nil {
 		mt = "text/plain"
@@ -80,7 +101,7 @@ func body(ctype, cte string, rd io.Reader, depth int) (string, bool) {
 			if strings.HasPrefix(strings.ToLower(p.Header.Get("Content-Disposition")), "attachment") {
 				continue // never parsed
 			}
-			t, isHTML := body(p.Header.Get("Content-Type"), p.Header.Get("Content-Transfer-Encoding"), p, depth+1)
+			t, isHTML := body(p.Header.Get("Content-Type"), p.Header.Get("Content-Transfer-Encoding"), p, depth+1, limit)
 			if t == "" {
 				continue
 			}
@@ -93,7 +114,7 @@ func body(ctype, cte string, rd io.Reader, depth int) (string, bool) {
 		}
 		return htmlPart, htmlPart != ""
 	case mt == "text/plain", mt == "text/html":
-		b, _ := io.ReadAll(io.LimitReader(decode(cte, rd), 1<<20))
+		b, _ := io.ReadAll(io.LimitReader(decode(cte, rd), limit))
 		return string(b), mt == "text/html"
 	}
 	return "", false

@@ -10,6 +10,9 @@ describe('Help: Thunderbird', () => {
     const t = el.textContent?.replace(/\s+/g, ' ') ?? '';
     const cells = [...el.querySelectorAll('.settings td.mono')].map((c) => c.textContent);
     expect(cells).toEqual(['1110', '1111', '2525', '2526']);
+    expect(t).toContain('From Ghost / Inbox');
+    expect(t).toContain('your local inbox for letters from Ghost');
+    expect(t).toContain('Approve, Reject or Defer');
     expect(t).toContain('user name reader');
     expect(t).toContain('it goes to ghost@localhost');
     expect(el.querySelector('a[href="/ghost/mail"]')).not.toBeNull();

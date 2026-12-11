@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
 	"github.com/matthewdeanmartin/ghost/internal/voice"
@@ -51,6 +52,7 @@ func (g *Ghost) Reckon(ctx context.Context, runID string) (string, error) {
 
 	res, self, by, rerr := g.reckonWithModel(ctx, entries, week)
 	var parts []string
+	var charterPending bool
 	if rerr == nil {
 		var b strings.Builder
 		b.WriteString(res.Note + "\n")
@@ -61,6 +63,7 @@ func (g *Ghost) Reckon(ctx context.Context, runID string) (string, error) {
 			if id, err := g.proposeCharter(ctx, runID, self, res.Charter); err != nil {
 				g.logf("reckoning: charter proposal refused: %v", err)
 			} else {
+				charterPending = true
 				fmt.Fprintf(&b, "\nI'd like to add this to my charter (proposal %d, on the approvals page):\n\n  %s\n", id, res.Charter)
 				writeByline(&b, by)
 			}
@@ -83,7 +86,7 @@ func (g *Ghost) Reckon(ctx context.Context, runID string) (string, error) {
 	body.WriteString("Lines marked ~ were written by the model named there. Everything else,\n" +
 		"including every count, was written by Go.\n")
 	fmt.Fprintf(&body, "\nmodel: %s\nvoice: %s\nrun:   %s\n", g.loaded, g.speaking().ID, runID)
-	path, err := g.post(ctx, runID, "[ghost] the week", body.String())
+	path, err := g.post(ctx, runID, mail.Letter{Subject: "[ghost] the week", Body: body.String(), ReviewPending: charterPending})
 	if err != nil {
 		return "", err
 	}

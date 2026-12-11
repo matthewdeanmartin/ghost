@@ -11,7 +11,7 @@ const BooksSubject = "[ghost] from the bookshelf"
 // A quiet review counts immediately. A proposed pick becomes history only once its letter was posted.
 func (s *Store) BookHistory(ctx context.Context) (time.Time, map[string]bool, map[string]bool, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT work,author,reviewed_at FROM book_review b WHERE work='' OR EXISTS
- (SELECT 1 FROM letter l WHERE l.run_id=b.run_id AND l.subject=?)`, BooksSubject)
+ (SELECT 1 FROM letter l WHERE l.run_id=b.run_id AND substr(l.subject,-length(?1))=?1)`, BooksSubject)
 	if err != nil {
 		return time.Time{}, nil, nil, err
 	}

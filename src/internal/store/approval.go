@@ -97,6 +97,15 @@ func (s *Store) Proposals(ctx context.Context, pendingOnly bool, limit int) ([]P
 	return s.proposals(ctx, pendingOnly, limit, "")
 }
 
+// HasPendingProposalForRun decides whether this run's letter needs a link to approvals.
+func (s *Store) HasPendingProposalForRun(ctx context.Context, run string) (bool, error) {
+	var pending bool
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM proposal p
+		WHERE p.run_id=? AND p.done_at IS NULL AND (p.expires_at IS NULL OR p.expires_at>?)
+		AND COALESCE((SELECT decision FROM approval WHERE proposal_id=p.id ORDER BY decided_at DESC,id DESC LIMIT 1),'') IN ('','deferred'))`, run, nowUTC()).Scan(&pending)
+	return pending, err
+}
+
 // ServiceProposals includes older approvals even when other actions filled the UI page.
 func (s *Store) ServiceProposals(ctx context.Context, action string) ([]Proposal, error) {
 	return s.proposals(ctx, false, -1, action)

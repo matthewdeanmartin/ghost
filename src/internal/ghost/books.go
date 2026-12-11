@@ -11,6 +11,7 @@ import (
 	"unicode"
 
 	"github.com/matthewdeanmartin/ghost/internal/books"
+	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 	"github.com/matthewdeanmartin/ghost/internal/voice"
@@ -141,10 +142,12 @@ func (g *Ghost) bookshelf(ctx context.Context) (string, bool, error) {
 		return "", false, err
 	}
 	var body strings.Builder
+	var links []mail.Link
 	works := map[string]string{}
 	fmt.Fprintf(&body, "Free reading · %s\n\n", g.Cfg.Books.Genre)
 	for _, p := range picks {
 		b := p.book
+		links = append(links, mail.Link{Text: b.Title, URL: b.URL})
 		works[books.Work(b.Title)] = books.Author(b.Author)
 		fmt.Fprintf(&body, "%s — %s\n%s\n%s · %s\n\n", b.Title, b.Author, p.reason, b.Source, b.URL)
 	}
@@ -155,6 +158,6 @@ func (g *Ghost) bookshelf(ctx context.Context) (string, bool, error) {
 		return "Ghost chose to leave the shelf quiet this week.", false, nil
 	}
 	writeByline(&body, by)
-	_, err = g.post(ctx, g.currentRun, store.BooksSubject, body.String())
+	_, err = g.post(ctx, g.currentRun, mail.Letter{Subject: store.BooksSubject, Body: body.String(), BookLinks: links})
 	return fmt.Sprintf("Selected %d of %d shortlisted books.", len(picks), len(shortlist)), err == nil, err
 }

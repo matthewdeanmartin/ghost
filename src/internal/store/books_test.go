@@ -6,6 +6,11 @@ import (
 )
 
 func TestBookHistoryRequiresDeliveryOrQuietDecision(t *testing.T) {
+	for _, prefix := range []string{"", "[prod] ", "[canary] ", "[unit test] "} {
+		t.Run(prefix+"letter", func(t *testing.T) { checkBookDelivery(t, prefix+BooksSubject) })
+	}
+}
+func checkBookDelivery(t *testing.T, subject string) {
 	ctx := context.Background()
 	s := open(t)
 	for _, run := range []string{"first", "quiet"} {
@@ -20,7 +25,7 @@ func TestBookHistoryRequiresDeliveryOrQuietDecision(t *testing.T) {
 	if err != nil || !when.IsZero() || len(works)+len(authors) != 0 {
 		t.Fatalf("undelivered suggestions became history: %v %v %v %v", when, works, authors, err)
 	}
-	if _, err := s.InsertLetter(ctx, Letter{RunID: "first", Subject: BooksSubject, MessageID: "books-1", Path: "test"}); err != nil {
+	if _, err := s.InsertLetter(ctx, Letter{RunID: "first", Subject: subject, MessageID: "books-1", Path: "test"}); err != nil {
 		t.Fatal(err)
 	}
 	when, works, authors, err = s.BookHistory(ctx)

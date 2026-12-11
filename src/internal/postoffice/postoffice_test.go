@@ -11,6 +11,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/mail"
 )
 
 func office(t *testing.T) (*Office, string, string) {
@@ -136,6 +139,30 @@ func TestPOP3ServesTheOwnersLettersAndKeepsThem(t *testing.T) {
 	cmd(t, c, "QUIT")
 	if _, err := os.Stat(p); err != nil {
 		t.Error("DELE removed the letter")
+	}
+}
+
+func TestReaderFetchesMultipartGhostLetter(t *testing.T) {
+	o, _, addr := office(t)
+	_, err := mail.New(o.RecipientBox).Deliver(mail.Letter{From: "Ghost <ghost@localhost>", To: o.Recipient, Subject: "[ghost] test letter", MessageID: "example@localhost", Date: time.Now(), Body: "A note.\n.dotted line"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := pop(t, addr)
+	cmd(t, client, "USER reader")
+	if line := cmd(t, client, "PASS example"); line != "+OK 1 messages" {
+		t.Fatal(line)
+	}
+	if line := cmd(t, client, "RETR 1"); !strings.HasPrefix(line, "+OK") {
+		t.Fatal(line)
+	}
+	raw, err := client.ReadDotBytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	subject, text, err := mail.ReadLetter(string(raw))
+	if err != nil || subject != "[unit test] [ghost] test letter" || !strings.Contains(text, "\n.dotted line") || !strings.Contains(text, "How to respond") || !strings.Contains(string(raw), "text/html; charset=utf-8") {
+		t.Fatal(subject, text, err)
 	}
 }
 

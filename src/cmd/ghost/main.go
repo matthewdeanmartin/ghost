@@ -464,7 +464,9 @@ func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
 		st.Close()
 		return nil, nil, err
 	}
+	cert, key := tlsFiles(cfg)
 	g := &ghost.Ghost{
+		AdminURL:   defaultSiteURL(cfg.IsCanary(), fileExists(cert) && fileExists(key)),
 		ObserveGPU: sensor.ObserveGPU,
 		Cfg:        cfg, Store: st, Model: mc, Book: book,
 		Mail:   newMaildir(cfg),

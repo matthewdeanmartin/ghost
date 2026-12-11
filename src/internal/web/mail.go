@@ -3,6 +3,8 @@ package web
 import (
 	"strings"
 	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/mail"
 )
 
 // The mail page is DELIBERATELY NOT A MAIL CLIENT. The operator's instruction
@@ -25,12 +27,11 @@ type Letter struct {
 	Folder  string
 }
 
-// splitMessage pulls the subject and body out of an RFC822-ish message.
-//
-// Hand-rolled rather than net/mail because these are messages this program
-// wrote minutes ago, and a full parser would add a dependency and a class of
-// failure (a malformed header aborting the page) for no benefit here.
+// Prefer the decoded plain-text part. Keep a malformed historical letter readable.
 func splitMessage(raw string) (subject, body string) {
+	if subject, body, err := mail.ReadLetter(raw); err == nil {
+		return subject, body
+	}
 	raw = strings.ReplaceAll(raw, "\r\n", "\n")
 	i := strings.Index(raw, "\n\n")
 	head := raw

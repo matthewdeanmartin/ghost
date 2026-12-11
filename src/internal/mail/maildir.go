@@ -38,47 +38,6 @@ func (m *Maildir) Ensure() error {
 	return nil
 }
 
-type Letter struct {
-	MessageID string // without angle brackets
-	From      string
-	To        string
-	Subject   string
-	Date      time.Time
-	Body      string
-}
-
-// Bytes renders the message. CRLF line endings, as RFC 5322 requires.
-func (l Letter) Bytes() []byte {
-	var b strings.Builder
-	w := func(k, v string) {
-		b.WriteString(k)
-		b.WriteString(": ")
-		b.WriteString(sanitizeHeader(v))
-		b.WriteString("\r\n")
-	}
-	// Date carries the real local offset. A UTC-stamped letter displays at the
-	// wrong time in Thunderbird, which makes a 3am disk alert look like noon.
-	w("Date", l.Date.Format(time.RFC1123Z))
-	w("From", l.From)
-	w("To", l.To)
-	w("Subject", l.Subject)
-	w("Message-ID", "<"+strings.Trim(l.MessageID, "<>")+">")
-	w("MIME-Version", "1.0")
-	w("Content-Type", "text/plain; charset=utf-8")
-	w("Content-Transfer-Encoding", "8bit")
-	// Marks the letter as automatic so a mail client does not offer to reply
-	// and so filters can act on it.
-	w("Auto-Submitted", "auto-generated")
-	w("X-Ghost-Generated", "1")
-	b.WriteString("\r\n")
-	body := strings.ReplaceAll(l.Body, "\r\n", "\n")
-	b.WriteString(strings.ReplaceAll(body, "\n", "\r\n"))
-	if !strings.HasSuffix(b.String(), "\r\n") {
-		b.WriteString("\r\n")
-	}
-	return []byte(b.String())
-}
-
 // sanitizeHeader strips CR and LF from a header value.
 //
 // This is header-injection defence. A header value reaches this function from
@@ -112,7 +71,12 @@ func (m *Maildir) Deliver(l Letter) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("maildir: create tmp: %w", err)
 	}
-	data := l.Bytes()
+	data, err := l.Bytes()
+	if err != nil {
+		f.Close()
+		os.Remove(tmpPath)
+		return "", fmt.Errorf("maildir: render: %w", err)
+	}
 	if _, err := f.Write(data); err != nil {
 		f.Close()
 		os.Remove(tmpPath)

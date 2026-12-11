@@ -2,6 +2,12 @@
 
 PI2. Claude. Planned and built 2026-12-10.
 
+## Reading letters from Ghost (2026-12-11)
+
+The Thunderbird account name **From Ghost** labels the reader's local inbox. Its SMTP identity sends replies to Ghost's separate mailbox. Each new letter identifies its origin in the subject and the `X-Ghost-Environment` header. Historical subjects retain their original wording.
+
+Letters have a plain-text part and an HTML alternative with inline styles. Both finish with response guidance. A live run links to the corresponding local admin site. An open proposal points to Approvals for the decision. Email replies carry free text for Ghost to read at its next waking. Unit-test mail needs no reply and carries no links to live decisions.
+
 ## Why
 
 Thunderbird cannot read the ghost's Maildir. Tested on 2026-12-10 with

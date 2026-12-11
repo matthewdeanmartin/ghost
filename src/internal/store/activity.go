@@ -40,7 +40,7 @@ func (s *Store) JobActivity(ctx context.Context, from, to time.Time) ([]Activity
 	 UNION ALL SELECT lower(area), CASE kind WHEN 'undo' THEN 'put back' ELSE 'filed' END,1 FROM file_move WHERE moved_at BETWEEN ?1 AND ?2
 	 UNION ALL SELECT lower(json_extract(params,'$.Area')),'groups proposed',1 FROM proposal WHERE action='file_curated_group' AND json_valid(params) AND created_at BETWEEN ?1 AND ?2
 	 UNION ALL SELECT 'books','recommended',1 FROM book_review b WHERE work<>'' AND EXISTS
-	  (SELECT 1 FROM letter l WHERE l.run_id=b.run_id AND l.subject=?3 AND l.created_at BETWEEN ?1 AND ?2)
+	  (SELECT 1 FROM letter l WHERE l.run_id=b.run_id AND substr(l.subject,-length(?3))=?3 AND l.created_at BETWEEN ?1 AND ?2)
 	 UNION ALL SELECT 'ideas','suggestions',1 FROM suggestion WHERE suggested_at BETWEEN ?1 AND ?2
 	 UNION ALL SELECT 'ideas','ideas',1 FROM idea WHERE suggested_at BETWEEN ?1 AND ?2
 	 UNION ALL SELECT 'correspondence','letters',1 FROM letter WHERE created_at BETWEEN ?1 AND ?2

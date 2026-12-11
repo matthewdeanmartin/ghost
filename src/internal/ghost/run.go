@@ -37,6 +37,7 @@ type Ghost struct {
 	Store      *store.Store
 	Model      *model.Client
 	Mail       *mail.Maildir
+	AdminURL   string // Default local site for the run's realm, including its trailing slash.
 	Source     sensor.Source
 	Book       *runbook.Book
 	Log        func(string, ...any)

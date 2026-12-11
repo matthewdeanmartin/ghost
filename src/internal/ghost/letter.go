@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -105,24 +106,31 @@ func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string
 		"including every severity, count and table, was written by Go.\n")
 	fmt.Fprintf(&body, "\nmodel: %s\nvoice: %s\nrun:   %s\n", g.loaded, g.speaking().ID, runID)
 
-	return g.post(ctx, runID, subject, body.String())
+	pending, err := g.Store.HasPendingProposalForRun(ctx, runID)
+	if err != nil {
+		g.logf("mail: could not check this run's proposals: %v", err)
+	}
+	return g.post(ctx, runID, mail.Letter{Subject: subject, Body: body.String(), ReviewPending: pending})
 }
 
 // post writes one letter to the Maildir and records it. Shared by the run's
 // letter and the weekly one.
-func (g *Ghost) post(ctx context.Context, runID, subject, body string) (string, error) {
+func (g *Ghost) post(ctx context.Context, runID string, letter mail.Letter) (string, error) {
 	b := make([]byte, 8)
 	rand.Read(b)
 	msgID := runID + "." + hex.EncodeToString(b) + "@ghost.localhost"
 
-	path, err := g.Mail.Deliver(mail.Letter{
-		MessageID: msgID,
-		From:      "ghost@localhost",
-		To:        g.Cfg.Recipient,
-		Subject:   subject,
-		Date:      time.Now(),
-		Body:      body,
-	})
+	letter.Origin = mail.OriginFor(g.Cfg.IsCanary())
+	letter.Replay = g.IsSimulated()
+	letter.MessageID, letter.Date = msgID, time.Now()
+	letter.From, letter.To = "Ghost <ghost@localhost>", g.Cfg.Recipient
+	if g.AdminURL != "" && letter.Origin != mail.UnitTest {
+		letter.RunURL = g.AdminURL + "work/runs/" + url.PathEscape(runID)
+		if letter.ReviewPending && !letter.Replay {
+			letter.ApprovalsURL = g.AdminURL + "work/approvals"
+		}
+	}
+	path, err := g.Mail.Deliver(letter)
 	if err != nil {
 		return "", err
 	}
@@ -130,7 +138,7 @@ func (g *Ghost) post(ctx context.Context, runID, subject, body string) (string, 
 	// makes a crash between these two steps safe to retry: a duplicate insert
 	// fails loudly instead of silently double-sending.
 	if _, err := g.Store.InsertLetter(ctx, store.Letter{
-		RunID: runID, MessageID: msgID, Subject: subject, Path: path,
+		RunID: runID, MessageID: msgID, Subject: letter.TaggedSubject(), Path: path,
 	}); err != nil {
 		return path, fmt.Errorf("letter written to %s but not recorded: %w", path, err)
 	}

@@ -166,10 +166,14 @@ func watchHarness(ctx context.Context, cfg *config.Config, st *store.Store, srv 
 // otherSiteURL is where the other realm's site listens by default: both run
 // always, each as its own scheduled task.
 func otherSiteURL(canary, tls bool) string {
+	return defaultSiteURL(!canary, tls)
+}
+
+func defaultSiteURL(canary, tls bool) string {
 	switch {
-	case canary && tls:
+	case !canary && tls:
 		return siteURL(true, portProdTLS)
-	case canary:
+	case !canary:
 		return siteURL(false, portProdHTTP)
 	case tls:
 		return siteURL(true, portCanaryTLS)
