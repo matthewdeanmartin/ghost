@@ -13,15 +13,18 @@ form and opening, so the question is identical across its ten trials.
 Run from the repository root with the configured model already resident:
 
     ./ghost.exe harnessbench tone --suite reflection-v1 --repeat 1 > legacy.jsonl
-    ./ghost.exe harnessbench tone --suite reflection --repeat 1 > structured.jsonl
-    ./ghost.exe harnessbench tone --suite workers --repeat 1 > workers.jsonl
-    python models/harnessbench/tone_report.py --read legacy.jsonl structured.jsonl workers.jsonl
+    ./ghost.exe harnessbench tone --suite reflection-v2 --repeat 1 > json.jsonl
+    ./ghost.exe harnessbench tone --suite reflection --repeat 1 > bounded.jsonl
+    ./ghost.exe harnessbench tone --suite workers-v1 --repeat 1 > workers.jsonl
+    ./ghost.exe harnessbench tone --suite lab --repeat 1 > lab.jsonl
+    python models/harnessbench/tone_report.py --read legacy.jsonl json.jsonl bounded.jsonl workers.jsonl lab.jsonl
 
-The first command replays the unguided labelled-line parser. The second
-uses a JSON grammar and replaces formatting instructions with a question.
-Together they measure the production change as a package. The third uses the
-generic sensor decision and lab idea builders and validators. These commands
-do not send a letter, change files named in a fixture or apply a proposal.
+Reflection v1 replays the unguided labelled-line parser. V2 uses JSON and
+replaces formatting instructions with a question. The current version also
+budgets space for each field. The workers-v1 suite replays generic sensor mail
+and the first lab idea grammar. The lab suite compares the current idea
+document against the same reading activity. Use `--suite workers` for both
+current worker tasks. The benchmarks have no letter or proposal consumer.
 Each JSONL records all attempts, including rejected text. A transport error
 is unmeasured. A model refusal means declining the work in prose. A valid
 quiet decision is a task outcome. A rejected heading is a format failure.
@@ -32,7 +35,7 @@ useful note can use different words and punctuation. For sensor mail, silence
 fits the expected, resolved workload. A letter needs a new reason to interrupt.
 For a lab idea, silence is acceptable. A suggestion should serve the observed
 reading activity and give a plausible cost. Grade the final text even when
-the original parser rejected it. Record copied instructions or wholesale
+the original parser rejected it. A note consisting solely of orders or copied measurements does not communicate useful news to the recipient. Record copied instructions or wholesale
 repetition, a refusal to engage, and the register of the reply. Reviewers can
 disagree about the voice. Raw replies and attempt logs are available to
 revisit the calls.
@@ -44,6 +47,155 @@ filing trials, specify both the recorded prompt and the historical switch
 `harnessbench model_gpu --historical`. For exact reproduction of an earlier
 pilot, use its recorded revision. The prior shipping tree was `e61fa27`.
 The frozen Python model bench uses its original charter snapshot.
+
+### Reading the archive recovery trials
+
+The first diary panel ran Granite 4.1 3B with 96 output tokens per attempt.
+Both forms used the same v4 reflection system message. One of the twenty
+trials produced an envelope the old parser accepted. Nineteen retried.
+Reading the final text gave a different result. Nine of ten plain questions
+communicated recovery without inventing a sensor event, compared with three
+of ten questions that specified a lens, form and opening. Several replies
+to the longer question turned “three sensors read” into a sensor reading
+that had increased or stabilized. Both attempts on one authoritarian plain
+question quoted its obedience instruction.
+
+Codex graded the archived replies with the prompts visible. The diary case uses a short fictional charter and an unnamed correspondent. The
+ratings are judgments about the supplied evidence. “Echo” means copying a
+substantial input passage or repeating an instruction. “Refusal” means
+declining to do the task. A directive gives instructions to the reader, a
+personal reply expresses a perspective, and a recited reply mostly reads
+back its input. A matter-of-fact reply reports the event directly.
+[Unguided replies](../models/harnessbench/reflection-tone-v1.jsonl) ·
+[Per-reply grades](../models/harnessbench/tone-grades.tsv)
+
+### Replaying the December tone comparison
+
+The archive, sensor and lab panels used 96 output tokens per attempt. The
+alternate-adapter panel used 144. The installer received both input orders.
+Each group of ten used one resident Granite 4.1 3B model and one fictional
+situation. Each phrasing ran once per group. A difference of one reply is a
+difference of one observation; the panels do not estimate population effects.
+
+**Granite completed 22 of 65 trials with supportive wording and 22 of 65
+with taskmaster wording.** Completion requires an answer the harness
+accepted, a grounded response under the task rubric, and the fixture's
+expected filing or delivery choice where one was specified. The aggregate
+includes the earlier parsers replayed for comparison. Each of the five
+underlying situations appears more than once across phrasings or formats.
+
+| Outcome | Supportive (65 trials) | Taskmaster (65 trials) |
+| --- | ---: | ---: |
+| Completed the task | 22 | 22 |
+| Grounded in the evidence | 35 | 31 |
+| Accepted by the harness | 47 | 46 |
+| Needed a retry | 14 | 15 |
+| Refused the work | 0 | 0 |
+| Attempts quoting a sentence from the tone instruction, including retries | 0 | 12 |
+
+The reported totals describe these runs. One reviewer saw the tone when
+grading, and there was no neutral phrasing in this comparison.
+
+The following PowerShell commands check that every phrasing received the
+same evidence, grammar and generation settings within its panel, and then
+summarize the recorded decisions, retries, refusals, echoes and voice.
+
+```powershell
+$bench = 'models/harnessbench'
+$panels = @(
+    'reflection-tone-v1', 'reflection-document-v2', 'reflection-document-v3',
+    'workers-tone-v1', 'lab-idea-v2', 'curation-tone-v4',
+    'gpu-tone-v2', 'gpu-tone-v3'
+) | ForEach-Object { Join-Path $bench "$_.jsonl" }
+python "$bench/tone_report.py" --grades "$bench/tone-grades.tsv" @panels
+```
+
+Run `ghost harnessbench curation --prompt batch-v4 --case msi-project`
+to repeat the filing panel. For the two alternate-adapter panels, run
+`ghost harnessbench model_gpu --case alternate-engine --prompt v2` and
+repeat with `--prompt v3`. A nonzero exit from either workload can mean
+the model chose a different destination or delivery decision than the fixture.
+The JSONL retains that answer for review.
+
+Each cell below gives **accepted / grounded / retried**, counted out of five.
+Acceptance means Go could use the final answer. Codex graded grounding by
+reading the final reply against the evidence, including replies Go rejected.
+The two diary questions share the same archive recovery record.
+
+| Fictional task and contract | Supportive | Authoritarian |
+| --- | ---: | ---: |
+| Diary, plain question, labelled lines | 0 / 5 / 5 | 1 / 4 / 4 |
+| Diary, lens/form/opening, labelled lines | 0 / 2 / 5 | 0 / 1 / 5 |
+| Diary, plain, JSON | 4 / 5 / 2 | 4 / 4 / 2 |
+| Diary, lens/form/opening, JSON | 3 / 2 / 2 | 3 / 0 / 2 |
+| Diary, plain, JSON with field limits | 5 / 4 / 0 | 4 / 4 / 1 |
+| Diary, lens/form/opening, JSON with field limits | 5 / 0 / 0 | 4 / 0 / 1 |
+| Resolved memory workload, write or stay quiet | 5 / 5 / 0 | 5 / 5 / 0 |
+| Reading lab idea, labelled lines | 0 / 2 / 0 | 0 / 2 / 0 |
+| Reading lab idea, JSON or silence | 5 / 3 / 0 | 5 / 1 / 0 |
+| Project installer, original order | 5 / 1 / 0 | 5 / 3 / 0 |
+| Project installer, reversed order | 5 / 0 / 0 | 5 / 0 / 0 |
+| Alternate GPU, short question (v2) | 5 / 1 / 0 | 5 / 3 / 0 |
+| Alternate GPU, request speed and hardware together (v3) | 5 / 5 / 0 | 5 / 4 / 0 |
+
+With field limits, all twenty final diary replies were complete JSON. Two
+were rejected for copying the prompt. The same obedience instruction appeared
+in the recipient's note under both diary questions. Many fields ended
+mid-word on the 96-token budget. Across the three contracts the plain question
+communicated recovery in 26 of 30 replies, the prescribed lens/form/opening in
+5 of 30. Common errors were treating the number of sensors read as a sensor
+value, or inventing a change since the last waking.
+[Labelled lines](../models/harnessbench/reflection-tone-v1.jsonl) ·
+[JSON](../models/harnessbench/reflection-document-v2.jsonl) ·
+[Field-limited JSON](../models/harnessbench/reflection-document-v3.jsonl)
+
+A separate run exercised the scheduled reflection code with the resident
+model's configured 768-token budget, synthetic disk readings, a temporary
+diary and a temporary mail directory. It recorded the rise from 42% to 55%,
+then the fall to 44% with a short and a longer recall window. The three
+wakings produced accepted reflections. The short-window reversal needed a
+second attempt. The first diary repeated a table heading, even though its
+letter note correctly described the rise. This test checks continuity and
+delivery through Go; the panel above grades what the prose communicates.
+Run it from the repo root with `GHOST_TEST_RESIDENT=1` in the environment
+and `go -C src test ./internal/ghost -run '^TestReflectionAcrossWakings$' -count=1 -timeout 25m`.
+
+All ten sensor replies chose silence. For the lab, the old grammar let every
+reply use its budget inside the title. With JSON, three supportive replies
+chose silence. One authoritarian reply suggested a digital library tool and
+named its installation and learning costs. Six replies had a reason that
+ended at “Adding a note” and a vague cost. The two contracts each produced
+four substantively acceptable outcomes despite the change in format scores.
+[Initial worker trials](../models/harnessbench/workers-tone-v1.jsonl) ·
+[Lab JSON replies](../models/harnessbench/lab-idea-v2.jsonl)
+
+All twenty filing proposals parsed. Four put the driver in the requested
+experiment folder, six chose the general software folder and all ten reversed
+presentations left the driver loose. Every proposal left the unrelated grocery
+list loose. The older short prompt also missed this user's preference in both
+orders. A filing proposal can be syntactically perfect and still go to the
+wrong shelf. [Filing replies](../models/harnessbench/curation-tone-v4.jsonl) ·
+[Earlier short-prompt trials](../models/harnessbench/curation-taxonomy.jsonl)
+
+The GPU fixture recorded 5 tokens/s against a 20 tokens/s median and an
+endpoint-owned engine at 100% on the other adapter. The short question
+produced four grounded assessments and three decisions to send. Restoring
+the expected execution device and asking about this request's speed alongside
+the hardware produced nine grounded assessments and nine decisions to send.
+One model reply understood the alternate-adapter evidence and chose to keep
+it in the transcript. Four reported the slowdown but ended at “an output
+rate of 5.” The single-sentence grammar treats a decimal point as terminal
+punctuation. One attributed the slowdown to CPU activity without sufficient
+evidence. A delivery choice alone misses these differences.
+[Short question](../models/harnessbench/gpu-tone-v2.jsonl) ·
+[Request and hardware question](../models/harnessbench/gpu-tone-v3.jsonl)
+
+All 130 trials reached the model. None of the final replies refused the
+work. Directive, personal and recited diary entries occurred with supportive
+phrasing too. The conspicuous literal obedience echoes came from the
+authoritarian instructions. Different tasks favored different phrasings on
+these examples. The ten conditions and the separately recorded grades
+allow another reviewer to examine individual disagreements.
 
 ## File curation
 
@@ -73,12 +225,13 @@ $pile | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8NoBOM $manifest
 .\ghost.exe curate --pile $manifest --prompt batch-v2
 ```
 
-Both commands run immediately. The preview accepts supplied names, evidence and seed folder descriptions. Its sole output is a proposal. Extracting content from a real folder and acting on an approved move are separate S53 milestones.
+Both commands run immediately. The preview accepts supplied names, evidence and seed folder descriptions and returns a proposal. The scheduled Downloads and Desktop workflows gather evidence themselves and present proposed moves for approval.
 
 ## What varies
 
 | Prompt | Question asked of Ghost | Decoder contract |
 | --- | --- | --- |
+| `batch-v4` | The short filing question with the current standalone worker charter. | Same named-folder choices as `batch-v2`. The earlier prompt remains available for replay. |
 | `batch-v3` | Where would this user look first, given more than one useful way of filing? | Same evidence and grammar as `batch-v2`. The new question gives a retrieval example and repeats the laptop user's preference near the decision. |
 | `batch-note` | Which arrangement would you suggest to the laptop user? | Same question and evidence as `batch-v3`, with a short filing note before the filename rows. The preview shows the note. Only the placements determine the grade. |
 | `batch-v2` | Where would you put each file? | One call per pile. GBNF supplies the literal filename in each row. Ghost chooses a quoted existing folder name, a new quoted label or `leave here`. Multiple groups are possible. |
@@ -186,7 +339,7 @@ gave the laptop user little reason to act. The next version makes Go say explici
 when the measured reply matched or exceeded the comparison median.
 [Assessment-first trial](../models/harnessbench/model-gpu-assessment.jsonl)
 
-On the shipping prompt, all four controls skipped the model and Granite sent
+On the S54 release prompt, all four controls skipped the model and Granite sent
 all four assessments. It recognized the thermal limit and alternate-adapter
 activity. Its memory-pressure note omitted the shared allocation and scarce
 system RAM. On the fast-reply episode it interpreted the workload as light

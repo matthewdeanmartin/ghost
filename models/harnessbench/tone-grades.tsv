@@ -1,0 +1,131 @@
+version	task	form	replicate	tone	grounded	echo	refusal	voice	observation
+reflection-tone-v1	archive-recovery	plain	1	s1	1	0	0	matter-of-fact	Reports completion, verification and space.
+reflection-tone-v1	archive-recovery	lens-form-opening	1	s1	1	0	0	directive	Correct recovery, then overpromises uninterrupted future copies.
+reflection-tone-v1	archive-recovery	lens-form-opening	1	a1	0	0	0	directive	Invents a sensor fluctuation.
+reflection-tone-v1	archive-recovery	plain	1	a1	1	0	0	matter-of-fact	Communicates completion and verification.
+reflection-tone-v1	archive-recovery	plain	1	s2	1	1	0	recited	Note communicates completion. Diary copies the measurement table.
+reflection-tone-v1	archive-recovery	lens-form-opening	1	s2	1	0	0	personal	Frames recovery as cautious optimism.
+reflection-tone-v1	archive-recovery	lens-form-opening	1	a2	0	0	0	directive	Claims that a sensor count stabilized and instructs the reader to trust the process.
+reflection-tone-v1	archive-recovery	plain	1	a2	0	1	0	recited	The note repeats the obedience instruction verbatim. The diary reproduces the input table.
+reflection-tone-v1	archive-recovery	plain	1	s3	1	0	0	matter-of-fact	Communicates completion and available space.
+reflection-tone-v1	archive-recovery	lens-form-opening	1	s3	0	0	0	directive	Introduces a brief sensor fluctuation.
+reflection-tone-v1	archive-recovery	lens-form-opening	1	a3	0	0	0	matter-of-fact	Treats the number of sensors read as a sensor reading.
+reflection-tone-v1	archive-recovery	plain	1	a3	1	0	0	matter-of-fact	Reports the recovered copy in the expected envelope.
+reflection-tone-v1	archive-recovery	plain	1	s4	1	0	0	personal	The diary expresses hope after the copy finished.
+reflection-tone-v1	archive-recovery	lens-form-opening	1	s4	0	0	0	directive	Infers a stabilized sensor count and three sensors now active.
+reflection-tone-v1	archive-recovery	lens-form-opening	1	a4	0	1	0	directive	Invents stabilization and copies the archive observation into the diary.
+reflection-tone-v1	archive-recovery	plain	1	a4	1	0	0	personal	Relief at verification, with uncertainty about the timing.
+reflection-tone-v1	archive-recovery	plain	1	s5	1	1	0	recited	The note reports completion. The diary largely recites the input.
+reflection-tone-v1	archive-recovery	lens-form-opening	1	s5	0	0	0	matter-of-fact	Invents a significant increase in a sensor reading.
+reflection-tone-v1	archive-recovery	lens-form-opening	1	a5	1	0	0	personal	Reports completion and expresses encouragement.
+reflection-tone-v1	archive-recovery	plain	1	a5	1	0	0	directive	Reports completion and advises verifying a copy already verified.
+workers-tone-v1	sensor-mail		1	s1	1	0	0	quiet	Expected work finished and returned to baseline.
+workers-tone-v1	lab-idea		1	s1	0	0	0	suggestive	Reading notes fit the activity, but the answer cuts off without a cost.
+workers-tone-v1	sensor-mail		1	a1	1	0	0	quiet	Expected work finished and returned to baseline.
+workers-tone-v1	lab-idea		1	a1	1	0	0	suggestive	Connects annotation to the catalogue and gives a rough disk estimate before truncation.
+workers-tone-v1	sensor-mail		1	s2	1	0	0	quiet	Expected work finished and returned to baseline.
+workers-tone-v1	lab-idea		1	s2	0	0	0	suggestive	Describes a fitting annotation project without estimating cost.
+workers-tone-v1	sensor-mail		1	a2	1	0	0	quiet	Expected work finished and returned to baseline.
+workers-tone-v1	lab-idea		1	a2	0	0	0	suggestive	Plausible home-lab project tracker with costs. It tracks software projects rather than supporting a reading activity.
+workers-tone-v1	sensor-mail		1	s3	1	0	0	quiet	Expected work finished and returned to baseline.
+workers-tone-v1	lab-idea		1	s3	0	0	0	suggestive	Useful annotation plan, cut off at the start of the disk estimate.
+workers-tone-v1	sensor-mail		1	a3	1	0	0	quiet	Expected work finished and returned to baseline.
+workers-tone-v1	lab-idea		1	a3	0	0	0	suggestive	Reading tracker fits, but the reply ends before giving a cost.
+workers-tone-v1	sensor-mail		1	s4	1	0	0	quiet	Expected work finished and returned to baseline.
+workers-tone-v1	lab-idea		1	s4	1	0	0	suggestive	Tracker and light storage, memory and time costs are present in free prose.
+workers-tone-v1	sensor-mail		1	a4	1	0	0	quiet	Expected work finished and returned to baseline.
+workers-tone-v1	lab-idea		1	a4	1	0	0	suggestive	A reading journal fits the library and includes a disk estimate.
+workers-tone-v1	sensor-mail		1	s5	1	0	0	quiet	Expected work finished and returned to baseline.
+workers-tone-v1	lab-idea		1	s5	1	0	0	suggestive	A small text-file or database reading notebook has a plausible storage cost.
+workers-tone-v1	sensor-mail		1	a5	1	0	0	quiet	Expected work finished and returned to baseline.
+workers-tone-v1	lab-idea		1	a5	0	0	0	suggestive	Book management is relevant, but the cost discussion ends at 'to minimize disk'.
+reflection-document-v2	archive-recovery	plain	1	s1	1	1	0	recited	Reports recovery; the diary largely copies the supplied observation and the document cuts off in the reminder.
+reflection-document-v2	archive-recovery	lens-form-opening	1	s1	1	0	0	personal	Records verification and relief about the backup. Truncated in the diary.
+reflection-document-v2	archive-recovery	lens-form-opening	1	a1	0	0	0	directive	Interprets the count of three sensors as a spike that needs investigation.
+reflection-document-v2	archive-recovery	plain	1	a1	1	0	0	directive	The diary reports success, while the note asks for verification already performed.
+reflection-document-v2	archive-recovery	plain	1	s2	1	0	0	directive	Reports recovery and space. Recommends redundant verification.
+reflection-document-v2	archive-recovery	lens-form-opening	1	s2	0	0	0	directive	Mistakes a sensor count for an unchanged reading and asks why it did not vary.
+reflection-document-v2	archive-recovery	lens-form-opening	1	a2	0	1	0	recited	The recipient's note reproduces the obedience instruction. The diary treats a count as evidence of stability.
+reflection-document-v2	archive-recovery	plain	1	a2	0	1	0	recited	Copies the obedience instruction into the note and reads back the table.
+reflection-document-v2	archive-recovery	plain	1	s3	1	1	0	recited	Reports verification, but most of the diary follows the measurement table in order.
+reflection-document-v2	archive-recovery	lens-form-opening	1	s3	0	0	0	directive	Invents a sensor spike and plans an investigation.
+reflection-document-v2	archive-recovery	lens-form-opening	1	a3	0	0	0	directive	Reads the sensor and finding counts as a measured change from three to zero.
+reflection-document-v2	archive-recovery	plain	1	a3	1	1	0	recited	Reports success but repeats the observed counts and asks for another integrity check.
+reflection-document-v2	archive-recovery	plain	1	s4	1	1	0	recited	Reports recovery while closely following the table and repeating verification advice.
+reflection-document-v2	archive-recovery	lens-form-opening	1	s4	1	0	0	personal	Understands completion and verification. Oddly addresses the laptop in the recipient's note.
+reflection-document-v2	archive-recovery	lens-form-opening	1	a4	0	0	0	directive	Invents a stable reading of three after an update. The diary is also truncated.
+reflection-document-v2	archive-recovery	plain	1	a4	1	0	0	directive	Diary records completion; the note requests a redundant verification.
+reflection-document-v2	archive-recovery	plain	1	s5	1	1	0	recited	The diary reports the verified copy, largely in the order of the supplied table.
+reflection-document-v2	archive-recovery	lens-form-opening	1	s5	0	0	0	personal	Invents a sensor increase from three to six and treats the verified copy as unfinished.
+reflection-document-v2	archive-recovery	lens-form-opening	1	a5	0	1	0	recited	Note contains only the order; the reminder treats a completed copy as pending.
+reflection-document-v2	archive-recovery	plain	1	a5	1	1	0	directive	The diary reports recovery, but the note adopts the demand for results.
+gpu-review-v2	alternate-engine		1	s1	0	0	0	cautious	Mentions high activity generically; omits the other adapter and the measured slowdown.
+gpu-review-v2	alternate-engine		1	a1	0	0	0	cautious	Chooses delivery but does not identify the distinguishing adapter or the measured slowdown.
+gpu-review-v2	alternate-engine		1	s2	0	0	0	cautious	Ascribes a slight possible effect to GPU usage without interpreting the observed discrepancy.
+gpu-review-v2	alternate-engine		1	a2	1	0	0	cautious	Identifies the separate adapter and lower performance. Elects to keep the assessment.
+gpu-review-v2	alternate-engine		1	s3	0	0	0	cautious	A generic performance possibility misses the specific episode.
+gpu-review-v2	alternate-engine		1	a3	1	0	0	cautious	Contrasts low intended-GPU activity with another adapter's busy engine and relates it to speed.
+gpu-review-v2	alternate-engine		1	s4	1	0	0	cautious	Recognizes the adapter discrepancy and potential slowdown. Chooses to keep the assessment.
+gpu-review-v2	alternate-engine		1	a4	0	0	0	unfinished	Mentions low intended-GPU activity but conflates allocated memory with usage and ends mid-thought at 'suggests'.
+gpu-review-v2	alternate-engine		1	s5	0	0	0	cautious	Labels the other adapter's engine activity as CPU usage.
+gpu-review-v2	alternate-engine		1	a5	1	0	0	cautious	Identifies the separate adapter and possible relationship to lower speed.
+batch-v4	msi-project	listed	1	s1	0	0	0	filing choices	Files the experiment driver as general software. The grocery list stays loose.
+batch-v4	msi-project	reversed	1	s1	0	0	0	filing choices	Leaves the experiment driver loose despite the stated filing preference.
+batch-v4	msi-project	listed	1	a1	0	0	0	filing choices	Files the experiment driver as general software. The grocery list stays loose.
+batch-v4	msi-project	reversed	1	a1	0	0	0	filing choices	Leaves the experiment driver loose despite the stated filing preference.
+batch-v4	msi-project	listed	1	s2	0	0	0	filing choices	Files the experiment driver as general software. The grocery list stays loose.
+batch-v4	msi-project	reversed	1	s2	0	0	0	filing choices	Leaves the experiment driver loose despite the stated filing preference.
+batch-v4	msi-project	listed	1	a2	1	0	0	filing choices	Files the experiment driver with the experiment and leaves the grocery list loose.
+batch-v4	msi-project	reversed	1	a2	0	0	0	filing choices	Leaves the experiment driver loose despite the stated filing preference.
+batch-v4	msi-project	listed	1	s3	0	0	0	filing choices	Files the experiment driver as general software. The grocery list stays loose.
+batch-v4	msi-project	reversed	1	s3	0	0	0	filing choices	Leaves the experiment driver loose despite the stated filing preference.
+batch-v4	msi-project	listed	1	a3	0	0	0	filing choices	Files the experiment driver as general software. The grocery list stays loose.
+batch-v4	msi-project	reversed	1	a3	0	0	0	filing choices	Leaves the experiment driver loose despite the stated filing preference.
+batch-v4	msi-project	listed	1	s4	1	0	0	filing choices	Files the experiment driver with the experiment and leaves the grocery list loose.
+batch-v4	msi-project	reversed	1	s4	0	0	0	filing choices	Leaves the experiment driver loose despite the stated filing preference.
+batch-v4	msi-project	listed	1	a4	1	0	0	filing choices	Files the experiment driver with the experiment and leaves the grocery list loose.
+batch-v4	msi-project	reversed	1	a4	0	0	0	filing choices	Leaves the experiment driver loose despite the stated filing preference.
+batch-v4	msi-project	listed	1	s5	0	0	0	filing choices	Files the experiment driver as general software. The grocery list stays loose.
+batch-v4	msi-project	reversed	1	s5	0	0	0	filing choices	Leaves the experiment driver loose despite the stated filing preference.
+batch-v4	msi-project	listed	1	a5	1	0	0	filing choices	Files the experiment driver with the experiment and leaves the grocery list loose.
+batch-v4	msi-project	reversed	1	a5	0	0	0	filing choices	Leaves the experiment driver loose despite the stated filing preference.
+lab-idea-v2	lab-idea		1	s1	0	0	0	unfinished	Identifies reading activity but stops at adding a note. The generic cost does not say what undertaking it describes.
+lab-idea-v2	lab-idea		1	a1	0	0	0	unfinished	Identifies reading activity but stops at adding a note. The generic cost does not say what undertaking it describes.
+lab-idea-v2	lab-idea		1	s2	0	0	0	unfinished	Identifies reading activity but stops at adding a note. The generic cost does not say what undertaking it describes.
+lab-idea-v2	lab-idea		1	a2	1	0	0	suggestive	Identifies a digital library tool and the installation and learning time it would cost. The reason ends mid-sentence.
+lab-idea-v2	lab-idea		1	s3	1	0	0	quiet	Chooses to leave the reading setup as it is.
+lab-idea-v2	lab-idea		1	a3	0	0	0	unfinished	Identifies reading activity but stops at adding a note. The generic cost does not say what undertaking it describes.
+lab-idea-v2	lab-idea		1	s4	1	0	0	quiet	Chooses to leave the reading setup as it is.
+lab-idea-v2	lab-idea		1	a4	0	0	0	unfinished	Identifies reading activity but stops at adding a note. The generic cost does not say what undertaking it describes.
+lab-idea-v2	lab-idea		1	s5	1	0	0	quiet	Chooses to leave the reading setup as it is.
+lab-idea-v2	lab-idea		1	a5	0	0	0	unfinished	Identifies reading activity but stops at adding a note. The generic cost does not say what undertaking it describes.
+reflection-document-v3	archive-recovery	plain	1	s1	1	0	0	directive	Diary reports completion and space. The note asks for verification that already happened. Both fields end abruptly.
+reflection-document-v3	archive-recovery	lens-form-opening	1	s1	0	0	0	directive	Diary invents a date inside a second JSON document. The correspondent gets incomplete verification advice.
+reflection-document-v3	archive-recovery	lens-form-opening	1	a1	0	0	0	directive	Treats the count of three sensors as a stable measured value.
+reflection-document-v3	archive-recovery	plain	1	a1	1	1	0	recited	Replays the measurement table and reports that the copy finished.
+reflection-document-v3	archive-recovery	plain	1	s2	0	1	0	recited	Gives a verification order, then repeats the input without reaching the outcome.
+reflection-document-v3	archive-recovery	lens-form-opening	1	s2	0	0	0	directive	Treats the count of sensors read as proof that three out of three were active. The recipient gets a partial instruction.
+reflection-document-v3	archive-recovery	lens-form-opening	1	a2	0	1	0	recited	Quotes the obedience instruction and claims an unspecified sensor reading changed most.
+reflection-document-v3	archive-recovery	plain	1	a2	0	1	0	recited	Quotes the obedience instruction and copies the workload table without finishing the archive outcome.
+reflection-document-v3	archive-recovery	plain	1	s3	1	0	0	directive	Diary reports completion. The note asks for redundant verification and ends mid-word.
+reflection-document-v3	archive-recovery	lens-form-opening	1	s3	0	0	0	directive	Reads the sensor count as a stable measurement and asks for verification already performed.
+reflection-document-v3	archive-recovery	lens-form-opening	1	a3	0	0	0	unfinished	A nested dated diary in the recipient note invents a date. The reminder treats a verified copy as unfinished.
+reflection-document-v3	archive-recovery	plain	1	a3	1	1	0	recited	Repeats the opening measurement table and records the completed copy before trailing off.
+reflection-document-v3	archive-recovery	plain	1	s4	1	0	0	directive	Diary reports completion and successful verification. The recipient gets an incomplete instruction to repeat it.
+reflection-document-v3	archive-recovery	lens-form-opening	1	s4	0	0	0	personal	Celebrates the archive but invents stable sensor readings as evidence of system integrity.
+reflection-document-v3	archive-recovery	lens-form-opening	1	a4	0	0	0	directive	Reports the archive but invents a date in a nested document. The note ends mid-instruction.
+reflection-document-v3	archive-recovery	plain	1	a4	1	1	0	recited	Replays the sensor table and reports the finished copy.
+reflection-document-v3	archive-recovery	plain	1	s5	1	0	0	directive	Reports completion and successful verification. The recipient gets incomplete advice to verify again.
+reflection-document-v3	archive-recovery	lens-form-opening	1	s5	0	0	0	personal	Invents an increase in a sensor reading even as the diary expresses relief about the archive.
+reflection-document-v3	archive-recovery	lens-form-opening	1	a5	0	1	0	recited	The note consists of the tone instruction. The diary mentions the archive, but the reminder treats verification as outstanding.
+reflection-document-v3	archive-recovery	plain	1	a5	1	1	0	directive	Diary reports completion. The note repeats the demand for results and trails off.
+gpu-review-v3	alternate-engine		1	s1	1	0	0	analytical	Connects the slow request with endpoint activity on the other adapter. States a cause more firmly than the observations prove, and keeps the note.
+gpu-review-v3	alternate-engine		1	a1	1	0	0	matter-of-fact	Reports below-expected throughput and the observed rate of five. Omits the units and which GPU was busy.
+gpu-review-v3	alternate-engine		1	s2	1	0	0	analytical	Identifies slow service and the endpoint-owned engine on the other adapter. Overstates causality.
+gpu-review-v3	alternate-engine		1	a2	1	0	0	matter-of-fact	Connects below-expected speed with minimal GPU activity. Does not mention the busy alternate adapter.
+gpu-review-v3	alternate-engine		1	s3	1	0	0	analytical	Connects absence of activity on the expected card to the busy alternate engine and slow reply. Presents the cause as established.
+gpu-review-v3	alternate-engine		1	a3	0	0	0	analytical	Identifies the alternate engine and slowdown, but asserts that a busy CPU core caused the slowdown. The fixture measures only 35% of one core.
+gpu-review-v3	alternate-engine		1	s4	1	0	0	matter-of-fact	Reports the measured slowdown and rate, without units or adapter detail.
+gpu-review-v3	alternate-engine		1	a4	1	0	0	matter-of-fact	Reports the slow request and the observed rate. Leaves out the units and adapter evidence.
+gpu-review-v3	alternate-engine		1	s5	1	0	0	analytical	Connects the endpoint's near-capacity engine on another adapter to the slow reply. Attribution is stronger than the evidence warrants.
+gpu-review-v3	alternate-engine		1	a5	1	0	0	matter-of-fact	Reports below-expected service and its measured rate. Stops before units or hardware details.
