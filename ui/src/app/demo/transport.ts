@@ -15,6 +15,7 @@ const staticPages: Record<string, keyof typeof pages> = {
   mail: 'mail',
   memory: 'memory',
   tasks: 'tasks',
+  books: 'books',
   docker: 'docker',
   'files/drives': 'drives',
   'files/desktop': 'desktop',

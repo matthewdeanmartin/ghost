@@ -229,6 +229,7 @@ func (s *Server) routes() {
 		"/api/v1/files/drives":    s.v1Drives,
 		"/api/v1/files/desktop":   s.v1Desktop,
 		"/api/v1/files/downloads": s.v1Downloads,
+		"/api/v1/books":           s.v1Books,
 		"/api/v1/docker":          s.v1Docker,
 		"/api/v1/harness/model":   s.v1HarnessModel,
 		"/api/v1/harness/storage": s.v1HarnessStorage,

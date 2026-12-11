@@ -47,6 +47,7 @@ const readings: Record<string, unknown> = {
   'files/desktop': { files: { enabled: false, dir: 'Desktop', folders: [], loose: 3, runs: [] },
     mode: 'off', previewsRemaining: 0, lastPreviewAt: '', lastPreview: [], preview: [] },
   'files/downloads': { enabled: false, dir: 'Downloads', folders: [], loose: 0, runs: [] },
+  books: { library: 'D:\\Documents\\Books', database: 'D:\\Documents\\Books\\metadata.db', libraryStatus: 'ready', count: 0, enabled: true, genre: 'Science fiction', letterAt: '', letterRun: '', letterText: '' },
   docker: { desktop: {}, containers: {}, immich: {}, disk: {}, actions: [] },
   'harness/model': { shell, gpu: { read: false }, slot: { up: false }, cache: [], warm: {} },
   'harness/storage': { stateDir: 'state', files: [] },

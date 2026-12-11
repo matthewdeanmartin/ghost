@@ -44,7 +44,7 @@ describe('App shell', () => {
     const el = await render(shell);
     expect(el.querySelector('.shell')?.textContent).toContain('MiniCPM5-2B');
     expect(labels(el, '.module-link .nav-label')).toEqual(
-      ['overview', 'ghost', 'workflows', 'observability', 'files', 'docker', 'harness', 'System Info', 'help']);
+      ['overview', 'ghost', 'workflows', 'observability', 'files', 'Books', 'docker', 'harness', 'System Info', 'help']);
     expect(el.querySelector('.module-link[aria-current="page"]')?.getAttribute('href')).toBe('/');
     expect(el.querySelector('.canary')).toBeNull();
   });

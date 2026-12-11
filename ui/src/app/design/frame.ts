@@ -27,7 +27,7 @@ export class Frame {
   protected compact = signal(false);
   private folders = signal<Record<string, boolean>>({});
   protected readonly stationNames: Record<string, string> = {
-    '': '總覽', ghost: '日誌', work: '工作流程', observe: '監測', files: '檔案', docker: '容器', harness: '系統',
+    '': '總覽', ghost: '日誌', work: '工作流程', observe: '監測', files: '檔案', books: '書籍', docker: '容器', harness: '系統',
     'system-info': '系統資訊', help: '說明',
   };
   private router = inject(Router);
@@ -56,8 +56,8 @@ export class Frame {
   }
 
   protected jumpModule(event: KeyboardEvent) {
-    if (this.theme() !== 'mainframe' || event.altKey || event.ctrlKey || event.metaKey || !/^[1-9]$/.test(event.key)) return;
-    const link = (event.currentTarget as HTMLElement).querySelectorAll<HTMLAnchorElement>('.module-link')[Number(event.key) - 1];
+    if (this.theme() !== 'mainframe' || event.altKey || event.ctrlKey || event.metaKey || !/^\d$/.test(event.key)) return;
+    const link = (event.currentTarget as HTMLElement).querySelectorAll<HTMLAnchorElement>('.module-link')[(Number(event.key) + 9) % 10];
     if (link) {
       event.preventDefault();
       link.focus();

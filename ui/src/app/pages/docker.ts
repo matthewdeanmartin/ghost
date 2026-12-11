@@ -94,7 +94,8 @@ const sigWords: Record<string, string> = {
           @if (c.version) { · installed {{ c.version }}} @if (c.latest) { · latest {{ c.latest }}}</p>
         @if (c.exposed) {<p class="warn">The book library has a port open beyond loopback.</p>}
       }
-      @if (!readOnly) {<a href="http://127.0.0.1:8083/">Open book library</a>}
+      <p><a routerLink="/books">Books and library setup</a></p>
+      @if (!readOnly) {<a href="http://127.0.0.1:8083/">Open Calibre-Web</a>}
     </section>
   }
   @let k = p.disk;

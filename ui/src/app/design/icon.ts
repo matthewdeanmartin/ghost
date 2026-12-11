@@ -26,5 +26,5 @@ const paths: Record<string, string> = {
 })
 export class Icon {
   name = input.required<string>();
-  protected path = computed(() => paths[this.name()] ?? paths['files']);
+  protected path = computed(() => paths[this.name() === 'books' ? 'book' : this.name()] ?? paths['files']);
 }

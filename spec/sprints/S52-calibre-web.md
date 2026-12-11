@@ -28,6 +28,8 @@ try { docker compose up -d --pull never calibre-web } finally { Pop-Location }
 
 Open the local site, sign in with the image's initial credentials, change the administrator password, and set the Calibre database location to `/books`. Enable uploads in Basic Configuration to add an EPUB you want to keep. Windows stores the collection under Documents in `Books`. The Compose volume retains Calibre-Web accounts and settings across container recreation. [Open the library](http://127.0.0.1:8083/)
 
+The Ghost admin site's **Books** page shows the configured Windows library folder, the location to enter in Calibre-Web, the catalogue count and the latest reading letter. If you install Calibre desktop, choose the existing Windows library folder in the wizard. [Open Books](https://ghost.local/books)
+
 ## Enable the Ghost chores
 
 Add the following property to the ignored `config.local.json`, using the actual absolute value of `$library` for `library`. The existing user and model settings apply to reading letters.

@@ -37,6 +37,7 @@ export const MODULES: ModuleDef[] = [
       { path: 'files/desktop', label: 'desktop' },
     ],
   },
+  { path: 'books', label: 'Books', pages: [] },
   { path: 'docker', label: 'docker', pages: [] },
   {
     path: 'harness', label: 'harness', pages: [

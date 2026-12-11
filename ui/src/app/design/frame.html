@@ -14,8 +14,8 @@
     <nav class="primary" aria-label="Modules" (keydown)="jumpModule($event)">
       @for (m of modules; track m.path; let i = $index) {
         <div class="nav-group" [class.current]="m === current()">
-          <a class="module-link" [title]="theme() === 'mainframe' ? m.label + ' (key ' + (i + 1) + ')' : m.label"
-             [attr.aria-keyshortcuts]="theme() === 'mainframe' && i < 9 ? i + 1 : null"
+          <a class="module-link" [title]="theme() === 'mainframe' && i < 10 ? m.label + ' (key ' + ((i + 1) % 10) + ')' : m.label"
+             [attr.aria-keyshortcuts]="theme() === 'mainframe' && i < 10 ? (i + 1) % 10 : null"
              [attr.aria-label]="m.label" [routerLink]="'/' + m.path" [class.on]="m === current()"
              [attr.aria-current]="m === current() ? (m.pages.length ? 'location' : 'page') : null"
              (click)="closeMenu(content)">

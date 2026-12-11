@@ -258,6 +258,12 @@ export const pages = {
       },
     ],
   },
+  books: {
+    enabled: true, genre: 'Science fiction', library: 'D:\\Documents\\Books',
+    database: 'D:\\Documents\\Books\\metadata.db', libraryStatus: 'ready', count: 3,
+    letterAt: latest.endedAt, letterRun: latest.runId,
+    letterText: 'The Time Machine — H. G. Wells\nA traveller sees how the divisions of his own century might shape a distant future.\nProject Gutenberg · https://www.gutenberg.org/ebooks/35',
+  },
   docker: {
     desktop: {
       takenAt: now,

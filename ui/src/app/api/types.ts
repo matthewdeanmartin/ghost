@@ -215,6 +215,18 @@ export interface DrivesPage {
   space: SpaceScan[];
 }
 
+export interface BooksPage {
+  library: string;
+  database: string;
+  libraryStatus: string;
+  count: number;
+  enabled: boolean;
+  genre: string;
+  letterAt: string;
+  letterRun: string;
+  letterText: string;
+}
+
 export interface DownloadsPage {
   previewOnly: boolean;
   enabled: boolean;

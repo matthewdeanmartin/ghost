@@ -7,6 +7,7 @@ import { HarnessModelPage, HarnessStoragePage } from './pages/harness';
 import { HelpThunderbirdPage } from './pages/help';
 import { SystemInfoPage } from './pages/system-info';
 import { OverviewPage } from './pages/overview';
+import { BooksPage } from './pages/books';
 import { DockerPage } from './pages/docker';
 import { DesktopPage, DownloadsPage, DrivesPage } from './pages/files';
 import { SensorPage } from './pages/sensor';
@@ -41,6 +42,7 @@ export const COMPONENTS: Record<string, Route['component']> = {
   'files/drives': DrivesPage,
   'files/desktop': DesktopPage,
   'files/downloads': DownloadsPage,
+  books: BooksPage,
   docker: DockerPage,
   'harness/model': HarnessModelPage,
   'harness/tasks': TasksPage,

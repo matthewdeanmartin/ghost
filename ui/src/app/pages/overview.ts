@@ -140,7 +140,7 @@ export class OverviewPage {
       { key: 'downloads', name: 'Downloads', link: '/files/downloads' },
       { key: 'desktop', name: 'Desktop', link: '/files/desktop' },
       { key: 'pictures', name: 'Pictures', link: '/harness/tasks' },
-      { key: 'books', name: 'Reading recommendations', link: '/ghost/mail' },
+      { key: 'books', name: 'Reading recommendations', link: '/books' },
       { key: 'ideas', name: 'Lab suggestions', link: '/work/suggestions' },
       { key: 'correspondence', name: 'Diary and mail', link: '/ghost/diary' },
       { key: 'backup', name: 'Continuity backup', link: '/ghost/memory' },

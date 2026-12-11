@@ -204,9 +204,17 @@ func (s *Store) InsertLetter(ctx context.Context, l Letter) (int64, error) {
 }
 
 func (s *Store) RecentLetters(ctx context.Context, limit int) ([]Letter, error) {
+	return s.recentLetters(ctx, limit, "")
+}
+
+func (s *Store) RecentBookLetters(ctx context.Context, limit int) ([]Letter, error) {
+	return s.recentLetters(ctx, limit, BooksSubject)
+}
+
+func (s *Store) recentLetters(ctx context.Context, limit int, subject string) ([]Letter, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, run_id, message_id, subject, path, created_at
-		   FROM letter ORDER BY id DESC LIMIT ?`, limit)
+		   FROM letter WHERE (?1='' OR substr(subject,-length(?1))=?1) ORDER BY id DESC LIMIT ?2`, subject, limit)
 	if err != nil {
 		return nil, err
 	}

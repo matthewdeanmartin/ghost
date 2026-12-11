@@ -28,6 +28,7 @@ const args = {
   drives: [],
   downloads: [],
   desktop: [],
+  books: [],
   docker: [],
   harnessModel: [],
   harnessStorage: [],

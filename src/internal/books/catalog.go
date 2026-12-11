@@ -212,7 +212,7 @@ func Fetch(ctx context.Context, genre string) ([][]Book, []error) {
 	}
 	return shelves, problems
 }
-func Owned(ctx context.Context, dir string) (map[string]bool, error) {
+func openLibrary(dir string) (*sql.DB, error) {
 	if !filepath.IsAbs(dir) {
 		return nil, errors.New("books.library must be absolute")
 	}
@@ -221,7 +221,23 @@ func Owned(ctx context.Context, dir string) (map[string]bool, error) {
 		path = "/" + path
 	}
 	u := url.URL{Scheme: "file", Path: path, RawQuery: "mode=ro"}
-	db, err := sql.Open("sqlite", u.String())
+	return sql.Open("sqlite", u.String())
+}
+
+// CountLibrary counts catalogue records, including editions sharing the same title.
+func CountLibrary(ctx context.Context, dir string) (int, error) {
+	db, err := openLibrary(dir)
+	if err != nil {
+		return 0, err
+	}
+	defer db.Close()
+	var count int
+	err = db.QueryRowContext(ctx, "SELECT count(*) FROM books").Scan(&count)
+	return count, err
+}
+
+func Owned(ctx context.Context, dir string) (map[string]bool, error) {
+	db, err := openLibrary(dir)
 	if err != nil {
 		return nil, err
 	}
