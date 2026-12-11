@@ -152,6 +152,8 @@ func (p HarnessPayload) Problems() (critical, warning []string) {
 			warning = append(warning, fmt.Sprintf("task %q is not registered", t.Name))
 		case strings.HasPrefix(t.Verdict, "failed"):
 			warning = append(warning, fmt.Sprintf("task %q last result: %s", t.Name, t.Verdict))
+		case t.Name == TaskModel && strings.EqualFold(t.Status, "Ready"):
+			warning = append(warning, "Ghost model server task is idle. Check the live probe on Harness → Model.")
 		}
 	}
 	if p.EveryHours > 0 && p.LastScheduledAgeH > float64(3*p.EveryHours) {

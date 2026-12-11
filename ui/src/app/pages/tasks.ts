@@ -12,7 +12,6 @@ const okVerdicts = new Set(['ok', 'running', 'ok (partial run)']);
   template: `
 <h1>tasks</h1>
 <p class="note">The four Windows scheduled tasks that keep the ghost alive: the wake-up, this site, the canary's site, and the model server.</p>
-<p class="note">The three Windows scheduled tasks that keep the ghost alive: the wake-up, this site, and the model server.</p>
 <g-err [error]="r.error()" what="the harness reading" />
 @if (r.hasValue()) {
   @let t = r.value();
@@ -27,7 +26,8 @@ const okVerdicts = new Set(['ok', 'running', 'ok (partial run)']);
         @for (c of t.critical; track $index) {<li><span class="tag sev-crit">critical</span> {{ c }}</li>}
         @for (w of t.warning; track $index) {<li><span class="tag sev-warn">warning</span> {{ w }}</li>}
       </ul>
-    } @else {<p>All healthy.</p>}
+    } @else {<p>Harness checks passed.</p>}
+    <p><a routerLink="/harness/model">Check the live model server and recovery steps</a></p>
 
     <h2>Scheduled and logon tasks</h2>
     <table><tr><th>task</th><th>state</th><th>last run</th><th>last result</th><th>next run</th></tr>

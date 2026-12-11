@@ -5,6 +5,7 @@
 export const WRITE_HEADER = "X-Ghost-Write";
 
 export interface Shell {
+  probeError: string;
   up: boolean;
   loaded: string;
   ctx: number;

@@ -1,6 +1,7 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
+import { AttemptRubric, attemptRubric } from '../shared/attempt-rubric';
 import { Err, Raw } from '../shared/parts';
 import { ShortTimePipe } from '../shared/pipes';
 
@@ -22,7 +23,7 @@ const KIND: Record<string, string> = {
  */
 @Component({
   selector: 'g-waking',
-  imports: [RouterLink, Err, Raw, ShortTimePipe],
+  imports: [RouterLink, AttemptRubric, Err, Raw, ShortTimePipe],
   template: `
 <g-err [error]="r.error()" what="this waking" />
 @if (r.hasValue()) {
@@ -55,7 +56,8 @@ const KIND: Record<string, string> = {
       <div class="convo-said">
         @for (u of w.utterances; track u.attempt) {
           <button type="button" class="seg" [class.ok]="u.accepted" [class.bad]="!u.accepted && u.reason !== 'void'"
-            [class.void]="u.reason === 'void'" (click)="jump('att-' + u.attempt)">
+            [class.void]="u.reason === 'void'" [attr.title]="rubric(u.reason, w.sensor, w.voice)"
+            (click)="jump('att-' + u.attempt)">
             <span class="seg-k">attempt {{ u.attempt }}</span>
             <span class="seg-t">{{ u.accepted ? 'accepted' : u.reason === 'void' ? 'nothing returned' : 'rejected: ' + u.reason }}</span>
             <span class="seg-n">{{ u.outTok }} tok</span>
@@ -97,7 +99,10 @@ const KIND: Record<string, string> = {
   <p class="note">Each attempt shows the original reply and the harness’s validation result.</p>
   @for (u of w.utterances; track u.attempt) {
     <div class="utt" [id]="'att-' + u.attempt" [class.ok]="u.accepted" [class.bad]="!u.accepted">
-      <div class="utt-h">attempt {{ u.attempt }} · t={{ u.temp.toFixed(2) }} · {{ u.label }}
+      <div class="utt-h">attempt {{ u.attempt }} · t={{ u.temp.toFixed(2) }} ·
+        @if (u.accepted) {{{ u.label }}} @else {
+          <g-attempt-rubric [reason]="u.reason" [label]="u.label" [task]="w.sensor" [voice]="w.voice" />
+        }
         <span class="dim">· {{ u.promptTok }} tok in · {{ u.outTok }} tok out
           @if (u.genTokS) { · {{ u.genTokS.toFixed(1) }} tok/s}
           @if (u.cacheTok) { · {{ u.cacheTok }} from cache, {{ u.freshTok }} read fresh}</span></div>
@@ -126,6 +131,7 @@ export class WakingPage {
   protected r = read.waking(() => this.id());
 
   protected kind = (k: string) => KIND[k] ?? k;
+  protected rubric = attemptRubric;
   protected kb = (b: number) => (b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} KB`);
 
   /** Open the part if it is folded, and scroll to it. */

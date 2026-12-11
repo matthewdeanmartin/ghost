@@ -17,3 +17,4 @@
 *.gguf binary
 *.png  binary
 Makefile text eol=lf
+start-model.sh text eol=lf

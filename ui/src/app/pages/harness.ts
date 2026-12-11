@@ -1,4 +1,5 @@
 import { Component, computed } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
 import { Err } from '../shared/parts';
 import { ShortTimePipe } from '../shared/pipes';
@@ -6,7 +7,7 @@ import { ShortTimePipe } from '../shared/pipes';
 /** The model server the ghost thinks with (S38). */
 @Component({
   selector: 'g-harness-model',
-  imports: [Err, ShortTimePipe],
+  imports: [Err, ShortTimePipe, RouterLink],
   template: `
 <h1>model</h1>
 <g-err [error]="r.error()" what="the model server" />
@@ -23,6 +24,14 @@ import { ShortTimePipe } from '../shared/pipes';
     <tr><th>reflection</th><td>{{ h.shell.reflection ? 'on' : 'off' }}</td></tr>
   </table>
 
+  @if (!h.shell.up) {
+    <h2>Recover the model server</h2>
+    <p>The model probe failed. <code>{{ h.shell.probeError }}</code></p>
+    <p>Check the <a routerLink="/harness/tasks">Ghost model server task</a>.
+      If it is Ready, run <code>schtasks /Run /TN "Ghost model server"</code> in PowerShell.
+      If it exits again, check <code>llama-server.log</code> in the model launcher's state folder under <code>run</code>.</p>
+    <button type="button" (click)="r.reload()">Check again</button>
+  }
   <h2>Video memory</h2>
   @if (h.gpu.read) {
     <p class="vram-text">@if (h.gpu.totalMb) { {{ h.gpu.usedMb }} of {{ h.gpu.totalMb }} MB in use.}

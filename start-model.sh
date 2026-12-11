@@ -32,6 +32,13 @@
 #
 #   GHOST_MODEL=minicpm5 ./start-model.sh   -- the previous default, ctx 8192
 set -euo pipefail
+# Task Scheduler starts a non-login bash. Resolve Git's utilities there too.
+export PATH="/usr/bin:$PATH"
+LOG="${GHOST_STATE:-$HOME/.ghost}/run/llama-server.log"
+mkdir -p "$(dirname "$LOG")"
+[ -f "$LOG" ] && mv -f "$LOG" "$LOG.1"
+exec >"$LOG" 2>&1 </dev/null
+echo "Starting model server at $(date -Iseconds)"
 S=/e/github/gobbonet/llama-cpp/llama-server.exe
 DEVICE=Vulkan1
 case "${GHOST_MODEL:-granite-4.1}" in
@@ -69,7 +76,6 @@ esac
 # took the graphics stack and the machine down (System event 2004 at 09:04).
 # A server that lives for days and logs every request is exactly the shape of
 # process that must not be attached to a console nobody is reading.
-LOG="${GHOST_STATE:-$HOME/.ghost}/run/llama-server.log"
 # THE WARM CACHE (S20). One slot, so the whole context is one conversation's,
 # and a folder the server may save that slot's KV cache to and restore it
 # from, through /slots/0?action=save|restore. The flag only enables those
@@ -86,10 +92,6 @@ LOG="${GHOST_STATE:-$HOME/.ghost}/run/llama-server.log"
 # the ~1,500-token prompts the ghost actually sends.
 SLOTS="${GHOST_STATE:-$HOME/.ghost}/run/slots"
 mkdir -p "$SLOTS"
-mkdir -p "$(dirname "$LOG")"
-# Keep one previous log; never let it grow across restarts.
-[ -f "$LOG" ] && mv -f "$LOG" "$LOG.1"
-echo "logging to $LOG"
 echo "model $M, ctx $CTX ${KV[*]}"
 exec "$S" -m "$M" \
   --host 127.0.0.1 --port 18800 \
@@ -97,5 +99,4 @@ exec "$S" -m "$M" \
   -np 1 --slot-save-path "$SLOTS" --cache-reuse 256 --cache-ram 1024 \
   --batch-size 512 --ubatch-size 128 \
   --device "$DEVICE" -ngl 99 \
-  --jinja --chat-template-kwargs '{"enable_thinking":false}' \
-  >"$LOG" 2>&1 </dev/null
+  --jinja --chat-template-kwargs '{"enable_thinking":false}'

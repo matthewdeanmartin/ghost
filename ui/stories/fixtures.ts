@@ -5,7 +5,7 @@ import { Finding, Overview, Run, Shell } from '../src/app/api/types';
 // Handwritten examples for the component workshop.
 export const shell: Shell = {
   up: true, loaded: 'Granite 4.1 3B', ctx: 5120, configured: 'Granite 4.1 3B', mismatch: false,
-  voice: 'v3-household', voiceOk: true, ladder: '0.00 → 0.35', maxTokens: 400,
+  voice: 'v3-household', probeError: '', voiceOk: true, ladder: '0.00 → 0.35', maxTokens: 400,
   reflection: true, lastRunModel: '', lastRunVoice: '', realm: 'canary', canary: false, otherUrl: '',
 };
 

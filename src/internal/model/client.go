@@ -425,6 +425,9 @@ func (c *Client) LoadedModel(ctx context.Context) (string, error) {
 		return "", err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("model list returned HTTP %d", resp.StatusCode)
+	}
 	var out struct {
 		Data []struct {
 			ID string `json:"id"`

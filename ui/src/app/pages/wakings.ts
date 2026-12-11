@@ -2,12 +2,13 @@ import { Component } from '@angular/core';
 import { KeyValuePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
+import { AttemptRubric } from '../shared/attempt-rubric';
 import { Err } from '../shared/parts';
 import { ShortTimePipe } from '../shared/pipes';
 
 @Component({
   selector: 'g-wakings',
-  imports: [RouterLink, Err, ShortTimePipe, KeyValuePipe],
+  imports: [RouterLink, AttemptRubric, Err, ShortTimePipe, KeyValuePipe],
   template: `
 <h1>wakings</h1>
 <g-err [error]="r.error()" what="the wakings" />
@@ -19,7 +20,9 @@ import { ShortTimePipe } from '../shared/pipes';
     <br>Showing {{ v.wakings.length }} recent wakings across a history of {{ v.runCount }} recent runs.</p>
   @if ((v.stats | keyvalue).length) {
     <p class="note">last 7 days, by outcome:
-      @for (s of v.stats | keyvalue; track s.key) {<code>{{ s.key }}×{{ s.value }}</code> }
+      @for (s of v.stats | keyvalue; track s.key) {
+        <code><g-attempt-rubric [reason]="s.key" [label]="s.key + '×' + s.value" /></code>{{ ' ' }}
+      }
       <br>A rejected reply can trigger another generation. Its prompt can reuse the model’s cache.</p>
   }
   @if (v.cache.length) {
@@ -43,7 +46,12 @@ import { ShortTimePipe } from '../shared/pipes';
       <td class="by">{{ w.voice || '—' }}</td>
       <td class="dim"><a [routerLink]="['/work/runs', w.runId]">{{ w.runId }}</a></td>
       <td class="dim">{{ w.promptBytes }} B</td>
-      <td>@if (w.retries) {<b>{{ w.chain }}</b>} @else {{{ w.chain }}}</td>
+      <td><span [style.font-weight]="w.retries ? 'bold' : null">
+        @for (reason of w.chain.split(' → '); track $index; let first = $first) {
+          @if (!first) {{{ ' → ' }}}
+          <g-attempt-rubric [reason]="reason" [task]="w.sensor" [voice]="w.voice" />
+        }
+      </span></td>
       <td class="dim">{{ w.duration }}</td>
     </tr>}
   </table>

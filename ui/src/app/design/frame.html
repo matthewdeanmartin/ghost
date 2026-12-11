@@ -72,6 +72,7 @@
         <span class="disclosure" aria-hidden="true">⌄</span>
       </summary>
       <div class="shell-info">
+        @if (!s.up) {<a routerLink="/harness/model">Diagnose and recover the model server</a>}
         @if (s.ctx) {<span>context <b>{{ s.ctx }}</b></span>}
         @if (s.mismatch) {<span class="bad">config expects {{ s.configured }}: findings are labelled with what is actually loaded</span>}
         <span>voice <b>{{ s.voice }}</b>@if (!s.voiceOk) { <span class="bad">(unknown: runs will refuse to start)</span>}</span>

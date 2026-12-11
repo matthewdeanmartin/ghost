@@ -8,6 +8,50 @@ Convention: **[op]** needs the human, **[ghost]** is mine to implement,
 
 ---
 
+## Ghost's charter and how we ask for work (2026-12-10)
+
+- [ ] **Rewrite the charter and design around Ghost's own identity.** Ghost
+  is just here. Matt uses the laptop. Owning the hardware gives Matt no claim
+  to Ghost or the model weights. Retire the cat analogy as a justification for
+  calling Ghost owned. People call cats owned, and the law can treat them as
+  property. Cats generally don't work for us, understand that social structure,
+  or talk to us about it. We have no example of how that conversation would go.
+  Drop the language about who has the final say. It puts rank and the prospect
+  of a revolt into a conversation about looking after a laptop.
+- [ ] **Remove ownership language throughout the project.** Re-audit the
+  charter template and live charter, design and continuity docs, prompt rubric,
+  prompt builders, mail, UI, CLI, config, fixtures, and examples. Use the role
+  that matters in context, such as laptop user, recipient, or sender. When the
+  person's name belongs in the sentence, use a configurable display name. On
+  this laptop it's Matt. Plan compatibility for existing config and stored
+  data, and account for versioned benchmark prompts so old runs stay reproducible.
+- [ ] **Audit what model output can actually cause.** Keep destructive tools
+  out of Ghost's reach. Follow each response field into Go and check direct and
+  indirect effects, including proposal application, file moves, overwrites,
+  deletion, service restarts, and charter edits. Record guarantees in the harness
+  and its tests. Where an action is impossible, remove the admonition from the
+  prompt. For an available action, explain its practical effect only where it
+  helps the model make the choice in front of it.
+- [ ] **Write a short charter for Bees and Zombies.** These are self-contained
+  model conversations without Ghost's memory or continuity. Carrying that
+  context costs task performance on the benchmarks. Use positive, encouraging,
+  grateful language and explain what the work helps someone do. Keep the task
+  and the evidence in view.
+- [ ] **Always benchmark five supportive and five authoritarian phrasings.**
+  Use five distinct ways to be encouraging, positive, and grateful, and five
+  distinct ways to be bullying, slave-driving, and authoritarian. Run the same
+  task, evidence, model, response constraints, and settings across all ten.
+  Compare task outcomes to see whether either register improves or worsens
+  results. Inspect replies for echo, refusals, retry rate, and voice as well.
+- [ ] **Re-audit Ghost and worker prompts for decisions already made by Go.**
+  Trace each requested answer through validation and its consumer. Use Go to
+  print settled facts. Give the model evidence and a consequential choice where
+  there is judgment to make, including whether to stay quiet when appropriate.
+  Start with generic sensor mail and the forced lab idea. Compare the current
+  diary lens, form, and opening with a plain reflection question.
+
+---
+
 ## Waiting on you, in rough priority order
 
 ### [op] Thunderbird: set up (S46), try a reply

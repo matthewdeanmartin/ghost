@@ -32,6 +32,9 @@ func TestHarnessClassify(t *testing.T) {
 		{"run task gone", func(p *HarnessPayload) { p.Tasks[0].Registered = false }, "critical"},
 		{"site task gone", func(p *HarnessPayload) { p.Tasks[1].Registered = false }, "warning"},
 		{"model task failed", func(p *HarnessPayload) { p.Tasks[2].Verdict = "failed (code 2)" }, "warning"},
+		{"model task exited cleanly", func(p *HarnessPayload) {
+			p.Tasks[2].Status, p.Tasks[2].Verdict = "Ready", "ok"
+		}, "warning"},
 		{"schedule stale", func(p *HarnessPayload) { p.LastScheduledAgeH = 30 }, "warning"},
 		{"site down", func(p *HarnessPayload) { p.SiteUp = false }, "warning"},
 		{"log spewing", func(p *HarnessPayload) { p.Logs[0].MB = 2048 }, "warning"},

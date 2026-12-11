@@ -13,7 +13,7 @@ class Stub {}
 
 const shell: Shell = {
   up: true, loaded: 'MiniCPM5-2B', ctx: 8192, configured: 'MiniCPM5-2B', mismatch: false,
-  voice: 'v3-household', voiceOk: true, ladder: '0.00 -> 0.35 -> 0.80', maxTokens: 400,
+  voice: 'v3-household', probeError: '', voiceOk: true, ladder: '0.00 -> 0.35 -> 0.80', maxTokens: 400,
   reflection: true, lastRunModel: 'MiniCPM5-2B', lastRunVoice: 'v3-household', realm: 'prod', canary: false,
   otherUrl: '',
 };

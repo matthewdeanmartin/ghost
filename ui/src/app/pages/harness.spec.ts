@@ -4,7 +4,7 @@ import { HarnessModelPage, HarnessStoragePage } from './harness';
 
 const shell: HarnessModel['shell'] = {
   up: true, loaded: 'granite', ctx: 5120, configured: 'granite', mismatch: false,
-  voice: 'v3', voiceOk: true, ladder: '0.00 -> 0.35', maxTokens: 400,
+  voice: 'v3', probeError: '', voiceOk: true, ladder: '0.00 -> 0.35', maxTokens: 400,
   reflection: true, lastRunModel: 'granite', lastRunVoice: 'v3', realm: 'prod', canary: false, otherUrl: '',
 };
 const empty: HarnessModel = {
@@ -15,6 +15,15 @@ const empty: HarnessModel = {
 };
 
 describe('Harness model page', () => {
+  it('shows the probe failure and how to start the task', async () => {
+    const { el } = await renderPage(HarnessModelPage, (c) => c.expectOne('/api/v1/harness/model').flush({
+      ...empty, shell: { ...shell, up: false, loaded: '', probeError: 'connection refused' },
+    }));
+    expect(el.textContent).toContain('connection refused');
+    expect(el.textContent).toContain('schtasks /Run /TN "Ghost model server"');
+    expect(el.querySelector('button')?.textContent).toContain('Check again');
+  });
+
   it('says so, verbatim, when there is nothing to show', async () => {
     const { el } = await renderPage(HarnessModelPage, (c) => c.expectOne('/api/v1/harness/model').flush(empty));
     const t = el.textContent ?? '';

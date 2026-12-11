@@ -27,7 +27,7 @@ export const shell: Shell = {
   ctx: 5120,
   mismatch: false,
   voice,
-  voiceOk: true,
+  probeError: '', voiceOk: true,
   ladder: '0.0 → 0.3',
   maxTokens: 768,
   reflection: true,
