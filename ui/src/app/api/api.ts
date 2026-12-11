@@ -7,7 +7,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  ChatTurn, ChatIndex, ChatDetail, ChatRequest, ChatNotice, BooksPage, PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
+  RecordedPage, ChatTurn, ChatIndex, ChatDetail, ChatRequest, ChatNotice, BooksPage, PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
   Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
   HistorySeries, WRITE_HEADER, WriteResult,
 } from './types';
@@ -30,7 +30,11 @@ export const read = {
   suggestions: () => httpResource<Suggestion[]>(() => `${v1}/suggestions`),
   sensors: () => httpResource<SensorsPage>(() => `${v1}/sensors`),
   wakings: () => httpResource<WakingsPage>(() => `${v1}/wakings`),
-  waking: (id: () => string) => httpResource<WakingDetail>(() => `${v1}/wakings/${encodeURIComponent(id())}`),
+  waking: (id: () => string) => httpResource<WakingDetail>(() => id() ? `${v1}/wakings/${encodeURIComponent(id())}` : undefined),
+  recordedChats: (before: () => number | undefined) => httpResource<RecordedPage>(() => {
+    const cursor = before();
+    return cursor === undefined ? undefined : v1 + '/chat/recorded' + (cursor ? '?before=' + cursor : '');
+  }),
   self: () => httpResource<Text>(() => `${v1}/self`),
   diary: () => httpResource<DiaryPage>(() => `${v1}/diary`),
   mail: () => httpResource<MailPage>(() => `${v1}/mail`),

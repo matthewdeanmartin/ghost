@@ -1,21 +1,29 @@
 import { afterRenderEffect, Component, computed, DestroyRef, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { errorText, read, watchChat, Writes } from '../api/api';
 import { READ_ONLY } from '../api/read-only';
 import { ChatTurn } from '../api/types';
 import { Err } from '../shared/parts';
+import { ShortTimePipe } from '../shared/pipes';
 import { Icon } from '../design/icon';
 
 @Component({
-  selector: 'g-chat', imports: [Err, Icon], templateUrl: './chat.html', styleUrl: './chat.css',
+  selector: 'g-chat', imports: [Err, Icon, RouterLink, ShortTimePipe], templateUrl: './chat.html', styleUrl: './chat.css',
 })
 export class ChatPage {
   protected index = read.chat();
   private params = toSignal(inject(ActivatedRoute).queryParamMap);
   protected thread = computed(() => this.params()?.get('thread') ?? '');
   protected detail = read.chatThread(this.thread);
+  protected wakingId = computed(() => /^waking\.([1-9]\d*)$/.exec(this.thread())?.[1] ?? '');
+  protected waking = read.waking(this.wakingId);
+  protected browsing = signal(false);
+  protected cursors = signal([0]);
+  protected recorded = read.recordedChats(() => this.browsing() ? this.cursors().at(-1) : undefined);
+  protected older(cursor: number) { this.cursors.update(pages => [...pages, cursor]); }
+  protected newer() { this.cursors.update(pages => pages.slice(0,-1)); }
   protected threads = computed(() => this.index.hasValue() ? this.index.value().threads : []);
   protected profiles = computed(() => this.index.hasValue() ? this.index.value().profiles : []);
   private stored = computed(() => this.detail.hasValue() ? this.detail.value().turns : []);
@@ -28,7 +36,8 @@ export class ChatPage {
   private transcript = viewChild<ElementRef<HTMLElement>>('transcript');
   protected following = true;
   protected trackScroll(el: HTMLElement) { this.following = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }
-  protected title = computed(() => this.threads().find(t => t.id === this.thread())?.title || 'New conversation');
+  protected title = computed(() => this.waking.hasValue() ? this.waking.value().sensor + ' · waking ' + this.waking.value().id :
+    this.threads().find(t => t.id === this.thread())?.title || 'New conversation');
   protected choice = signal('');
   protected selected = computed(() => this.choice() || this.stored().at(-1)?.model || (this.index.hasValue() ? this.index.value().resident : ''));
   protected mode = signal('auto');
@@ -63,7 +72,10 @@ export class ChatPage {
     const timer = setInterval(() => {
       if (document.hidden) return;
       this.now.set(Date.now());
-      if (++ticks % 20 === 0) this.detail.reload();
+      if (++ticks % 20 === 0) {
+        this.detail.reload();
+        if (this.browsing() && this.cursors().length === 1) this.recorded.reload();
+      }
       if (Date.now() - this.lastIndex > 5000) this.refreshIndex();
     }, 500);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
@@ -89,7 +101,7 @@ export class ChatPage {
   }
   protected async send() {
     const prompt=this.draft().trim();
-    if (!prompt || this.demo || !this.selected() || this.busy() || this.generating()) return;
+    if ((this.wakingId() && !this.waking.hasValue()) || !prompt || this.demo || !this.selected() || this.busy() || this.generating()) return;
     this.following = true;
     this.busy.set(true); this.error.set('');
     const signature=JSON.stringify([this.thread(),prompt,this.selected(),this.mode(),this.thinking()]);

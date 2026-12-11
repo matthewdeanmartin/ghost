@@ -475,7 +475,7 @@ type WriteResult struct {
 func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
-		HarnessModel{}, HarnessStorage{}, DrivesPage{}, ChatIndex{}, ChatDetail{}, ChatRequest{}, ChatRead{}, ChatNotice{}, BooksPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
+		HarnessModel{}, HarnessStorage{}, DrivesPage{}, RecordedPage{}, ChatIndex{}, ChatDetail{}, ChatRequest{}, ChatRead{}, ChatNotice{}, BooksPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
 		Suggestion{}, DeclineRequest{}, PinRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}}
 }
 

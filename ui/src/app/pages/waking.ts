@@ -31,6 +31,7 @@ const KIND: Record<string, string> = {
   <h1>waking {{ w.id }} · {{ w.sensor }}</h1>
   <p class="note">run <a [routerLink]="['/work/runs', w.runId]"><code>{{ w.runId }}</code></a> · model <code>{{ w.model }}</code>
     @if (w.configured && w.configured !== w.model) {<span class="tag sev-warn">config expected {{ w.configured }}</span>}
+    · <a routerLink="/chat" [queryParams]="{thread:'waking.' + w.id}">Continue in Chat</a>
     · voice <code>{{ w.voice || 'unrecorded' }}</code> · {{ w.started | shortTime }} · {{ w.attempts }} attempt(s)</p>
 
   @if (w.zombie) {

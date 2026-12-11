@@ -60,8 +60,8 @@ func (s *Server) v1ChatNotice(r *http.Request) (any, error) {
 }
 func (s *Server) v1ChatThread(r *http.Request) (any, error) {
 	thread := r.URL.Query().Get("id")
-	if !chatID.MatchString(thread) {
-		return nil, errors.New("invalid conversation")
+	if _, err := sourceID(thread); err != nil {
+		return nil, err
 	}
 	turns, err := s.Store.ChatTurns(r.Context(), thread)
 	if err != nil {
@@ -99,7 +99,11 @@ func (s *Server) markChatRead(w http.ResponseWriter, r *http.Request) error {
 func (s *Server) sendChat(w http.ResponseWriter, r *http.Request) error {
 	id, thread, prompt := r.FormValue("id"), r.FormValue("thread"), strings.TrimSpace(r.FormValue("prompt"))
 	p, ok := chat.Find(r.FormValue("model"))
-	if !ok || !chatID.MatchString(id) || !chatID.MatchString(thread) || prompt == "" || len(prompt) > 48000 {
+	waking, sourceErr := sourceID(thread)
+	if sourceErr != nil {
+		return sourceErr
+	}
+	if !ok || !chatID.MatchString(id) || prompt == "" || len(prompt) > 48000 {
 		return errors.New("choose a supported model and enter a message under 48 KB")
 	}
 	mode := r.FormValue("mode")
@@ -118,6 +122,10 @@ func (s *Server) sendChat(w http.ResponseWriter, r *http.Request) error {
 	if s.chat.live.ID != "" {
 		return errors.New("another chat reply is generating")
 	}
+	source, err := s.recordedContext(r.Context(), waking)
+	if err != nil {
+		return err
+	}
 	lock, err := runlock.Acquire(s.Cfg.LockDir())
 	if err != nil {
 		return fmt.Errorf("shared model is reserved: %w", err)
@@ -133,10 +141,10 @@ func (s *Server) sendChat(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	s.chat.live = t
-	go s.runChat(p, t, history, r.FormValue("thinking") == "true", lock)
+	go s.runChat(p, t, history, source, r.FormValue("thinking") == "true", lock)
 	return wrote(w)
 }
-func (s *Server) runChat(p chat.Profile, t store.ChatTurn, history []store.ChatTurn, thinking bool, lock *runlock.Lock) {
+func (s *Server) runChat(p chat.Profile, t store.ChatTurn, history []store.ChatTurn, source chat.Source, thinking bool, lock *runlock.Lock) {
 	defer lock.Release()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
@@ -148,7 +156,7 @@ func (s *Server) runChat(p chat.Profile, t store.ChatTurn, history []store.ChatT
 		switched = err == nil
 	}
 	if err == nil {
-		err = chat.Generate(ctx, base, p, thinking, history, &t, func() { s.chat.mu.Lock(); s.chat.live = t; s.chat.mu.Unlock() })
+		err = chat.Generate(ctx, base, p, thinking, history, source, &t, func() { s.chat.mu.Lock(); s.chat.live = t; s.chat.mu.Unlock() })
 	}
 	if switched {
 		restore, done := context.WithTimeout(context.Background(), 2*time.Minute)

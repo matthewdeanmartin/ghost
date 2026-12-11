@@ -236,6 +236,7 @@ func (s *Server) routes() {
 		"/api/v1/files/drives":    s.v1Drives,
 		"/api/v1/files/desktop":   s.v1Desktop,
 		"/api/v1/files/downloads": s.v1Downloads,
+		"/api/v1/chat/recorded":   s.recordedChats,
 		"/api/v1/chat":            s.v1Chat,
 		"/api/v1/chat/thread":     s.v1ChatThread,
 		"/api/v1/chat/notice":     s.v1ChatNotice,

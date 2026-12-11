@@ -24,7 +24,7 @@ Start with the [Windows installation guide](docs/Installation.md). It covers the
 - **Curates photos.** A daily job imports photos and videos into Immich by content checksum. During a weekly batch, a vision model captions loose pictures and Granite chooses folders and searchable tags. [Pictures workflow](spec/sprints/PI2-S8-photo-curation.md#running-the-jobs)
 - **Organizes Downloads and Desktop.** Ghost reads loose files alongside examples from existing folders and proposes where they belong. You can approve a group, leave it alone, or undo a completed move. [Folder workflow](spec/sprints/S53-file-curation-proposal.md#daily-review)
 
-The **Chat** page keeps conversations in the local Ghost database. Choose a supported text model and send a message to use it. Automatic delivery streams faster models and collects Granite 4.2 replies in the background. You can leave the page and return to the unread dot. Each reply records elapsed time, decode speed and measured prompt cache reuse. [Open Chat](https://ghost.local/chat)
+The **Chat** page keeps conversations in the local Ghost database. Choose a supported text model and send a message to use it. Automatic delivery streams faster models and collects Granite 4.2 replies in the background. You can leave the page and return to the unread dot. Each reply records elapsed time, decode speed and measured prompt cache reuse. Choose **Browse recorded wakings** or **Continue in Chat** on a waking to ask about its original prompt and replies. Follow-ups are saved with a link to the original waking. [Open Chat](https://ghost.local/chat)
 
 ## Models that work on this graphics card
 

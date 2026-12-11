@@ -20,7 +20,7 @@ import {
 
 type StaticRead = Exclude<
   keyof typeof read,
-  'chatThread' | 'run' | 'runs' | 'waking' | 'findings' | 'approvals' | 'sensor' | 'history'
+  'recordedChats' | 'chatThread' | 'run' | 'runs' | 'waking' | 'findings' | 'approvals' | 'sensor' | 'history'
 >;
 type Responses = { [K in StaticRead]: NonNullable<ReturnType<ReturnType<(typeof read)[K]>['value']>> };
 const health = sensors.map((sensor) => ({

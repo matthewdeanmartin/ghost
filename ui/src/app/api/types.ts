@@ -215,6 +215,11 @@ export interface DrivesPage {
   space: SpaceScan[];
 }
 
+export interface RecordedPage {
+  wakings: RecordedChat[];
+  next: number;
+}
+
 export interface ChatIndex {
   profiles: Profile[];
   resident: string;
@@ -560,6 +565,13 @@ export interface SpaceScan {
   mount: string;
   at: string;
   report: string;
+}
+
+export interface RecordedChat {
+  id: number;
+  sensor: string;
+  started: string;
+  trigger: string;
 }
 
 export interface Profile {

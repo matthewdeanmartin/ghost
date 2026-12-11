@@ -26,7 +26,11 @@ const staticPages: Record<string, keyof typeof pages> = {
 function lookup(path: string, query: URLSearchParams): unknown {
   if (Object.hasOwn(staticPages, path)) return pages[staticPages[path]];
   switch (path) {
+    case 'chat/recorded':
+      return {wakings: wakings.filter(w => !query.get('before') || w.id < Number(query.get('before')))
+        .map(w => ({id:w.id,sensor:w.sensor,started:w.started,trigger:'scheduled'})),next:0};
     case 'chat/thread':
+      if (wakings.some(w => query.get('id') === 'waking.' + w.id)) return {cache:'No chat reply yet',turns:[]};
       return query.get('id') === 'reading' ? {cache:'Outside the active slot',turns:[{
         id:'first',thread:'reading',prompt:'How could I start a reading journal?',model:'granite-4.1',
         answer:'After each story, write down one image that stayed with you and one question you would ask the author.',

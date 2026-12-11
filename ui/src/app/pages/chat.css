@@ -1,5 +1,9 @@
 .chat-layout {display:grid;grid-template-columns:minmax(10rem,15rem) minmax(0,1fr);gap:1rem;align-items:start}
 .archive header,.conversation-head,.controls,.metrics {display:flex;align-items:center;gap:.7rem}
+.browse {width:100%;margin-bottom:.55rem}
+.recorded-list {max-height:19rem;overflow:auto}
+.paging {display:flex;gap:.5rem;margin:.4rem 0}
+.recorded-source {border-bottom:1px solid var(--line);padding-bottom:.7rem}
 .archive header {justify-content:space-between;margin-bottom:.8rem}
 .archive header h2,.conversation-head h2 {margin:0}
 .archive button,.controls button,.metrics button,.controls select,textarea {font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:.35rem;padding:.35rem .55rem}

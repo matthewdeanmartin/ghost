@@ -3,21 +3,54 @@
 <div class="chat-layout">
   <aside class="section-panel archive">
     <header><h2>Conversations</h2><button type="button" (click)="open('')" [disabled]="busy() || demo" aria-label="New conversation">+ New</button></header>
+    <button type="button" class="browse" [attr.aria-expanded]="browsing()" (click)="browsing.set(!browsing())">Browse recorded wakings</button>
+    @if (browsing()) {
+      <g-err [error]="recorded.error()" what="recorded wakings" />
+      @if (recorded.hasValue()) {
+        <div class="recorded-list">
+          @for (w of recorded.value().wakings; track w.id) {
+            <button type="button" class="thread" [class.selected]="wakingId() === w.id.toString()" (click)="open('waking.' + w.id)" [disabled]="busy()">
+              {{ w.sensor }} · #{{ w.id }}<small>{{ w.started | shortTime }} · {{ w.trigger }}</small>
+            </button>
+          } @empty {<p>Recorded conversations appear here after Ghost calls a model during a job.</p>}
+        </div>
+        <div class="paging">
+          @if (cursors().length > 1) {<button type="button" (click)="newer()">Newer</button>}
+          @if (recorded.value().next) {<button type="button" (click)="older(recorded.value().next)">Older</button>}
+        </div>
+      }
+    }
     @for (item of threads(); track item.id) {
       <button class="thread" type="button" [class.selected]="thread() === item.id" [attr.aria-current]="thread() === item.id ? 'true' : null" (click)="open(item.id)" [disabled]="busy()">
         <span>{{ item.title }}</span>
+        @if (item.id.startsWith('waking.')) {<small>Waking #{{ item.id.slice(7) }}</small>}
         @if (item.unread) {<small class="unread">● Unread reply</small>}
         @else if (item.status === 'generating') {<small>Generating…</small>}
       </button>
-    } @empty {<p class="muted">Your conversations will appear here.</p>}
+    } @empty {<p class="muted">Your follow-ups will appear here.</p>}
   </aside>
   <section class="section-panel conversation">
     <header class="conversation-head"><g-icon name="chat" /><div><h2>{{ title() }}</h2>
       @if (thread() && detail.hasValue()) {<small>{{ detail.value().cache }}</small>}
       @else if (index.hasValue()) {<small>Resident model · {{ name(index.value().resident) }}</small>}
     </div></header>
+    <g-err [error]="waking.error()" what="the recorded waking" />
     <g-err [error]="detail.error()" what="this conversation" />
     <div class="transcript" #transcript (scroll)="trackScroll(transcript)">
+      @if (waking.hasValue()) {
+        @let w = waking.value();
+        <section class="recorded-source" aria-label="Recorded conversation">
+          <div class="byline">Recorded waking · {{ w.started | shortTime }}</div>
+          <details><summary>Original task and instructions</summary><p class="message">{{ w.prompt }}</p></details>
+          @for (u of w.utterances; track u.attempt) {
+            <article class="reply">
+              <div class="byline">{{ w.model || 'Model' }} · attempt {{ u.attempt }} · {{ u.label }}</div>
+              <p class="message">{{ u.raw || 'No text returned.' }}</p>
+            </article>
+          } @empty {<p>No reply was recorded.</p>}
+          <a [routerLink]="['/work/wakings', w.id]">View original waking</a>
+        </section>
+      }
       @for (t of turns(); track t.id) {
         <article><div class="byline">You</div><p class="message">{{ t.prompt }}</p></article>
         <article class="reply"><div class="byline">{{ name(t.model) }}</div>
@@ -53,7 +86,7 @@
             <option value="auto">Automatic</option><option value="stream">Stream reply</option><option value="background">Background</option>
           </select></label>
           <label class="check"><input type="checkbox" [checked]="thinking()" (change)="thinking.set(!thinking())"> Reasoning</label>
-          <button class="send" type="submit" [disabled]="!draft().trim() || !selected() || busy() || generating()">Send</button>
+          <button class="send" type="submit" [disabled]="(wakingId() && !waking.hasValue()) || !draft().trim() || !selected() || busy() || generating()">Send</button>
         </div>
         @if (index.hasValue() && index.value().resident && selected() !== index.value().resident) {<small>Sending loads {{ name(selected()) }} on the shared GPU. Ghost returns to {{ name(index.value().resident) }} after the reply.</small>}
         @if (background()) {<small>Ghost will collect the reply and mark Chat with a dot when it’s ready.</small>}

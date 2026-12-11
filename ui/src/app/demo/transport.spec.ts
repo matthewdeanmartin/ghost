@@ -28,7 +28,7 @@ const args = {
   drives: [],
   downloads: [],
   desktop: [],
-  books: [], chat: [], chatNotice: [], chatThread:[() => 'reading'],
+  books: [], chat: [], chatNotice: [], chatThread:[() => 'reading'], recordedChats:[() => 0],
   docker: [],
   harnessModel: [],
   harnessStorage: [],
