@@ -30,6 +30,10 @@ type Config struct {
 		Dir     string `json:"dir"`
 		Push    bool   `json:"push"`
 	} `json:"backup"`
+	Desktop struct {
+		Mode string `json:"mode"`
+		Dir  string `json:"dir"`
+	} `json:"desktop"`
 	Tidy struct {
 		Enabled     bool   `json:"enabled"`
 		Dir         string `json:"dir"`
@@ -198,6 +202,7 @@ func (c *Config) TLSDir() string { return filepath.Join(c.ProdStateDir, "tls") }
 
 func Default() *Config {
 	var c Config
+	c.Desktop.Mode = "off"
 	c.Tidy.MinAgeHours = 24
 	c.Tidy.MaxMoves = 200
 	c.Immich.URL = "http://127.0.0.1:2283"
@@ -286,6 +291,16 @@ func (c *Config) validate() error {
 	}
 	if c.Backup.Enabled && !filepath.IsAbs(c.Backup.Dir) {
 		return fmt.Errorf("config: backup.dir must be absolute")
+	}
+	switch c.Desktop.Mode {
+	case "off", "preview", "auto":
+	default:
+		return fmt.Errorf("config: desktop.mode must be off, preview or auto")
+	}
+	if c.Desktop.Mode != "off" || c.Desktop.Dir != "" {
+		if !filepath.IsAbs(c.Desktop.Dir) || !strings.EqualFold(filepath.Base(c.Desktop.Dir), "Desktop") {
+			return fmt.Errorf("config: desktop.dir must be an absolute Desktop folder")
+		}
 	}
 	if c.Tidy.MinAgeHours < 1 || c.Tidy.MaxMoves < 1 {
 		return fmt.Errorf("config: tidy limits must be positive")

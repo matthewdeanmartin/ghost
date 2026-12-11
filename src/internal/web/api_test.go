@@ -36,6 +36,7 @@ func v1Routes(run string, waking int64) map[string]any {
 		"/api/v1/tasks":                   TasksPage{},
 		"/api/v1/harness/model":           HarnessModel{},
 		"/api/v1/harness/storage":         HarnessStorage{},
+		"/api/v1/files/desktop":           DesktopPage{},
 		"/api/v1/files/drives":            DrivesPage{},
 		"/api/v1/files/downloads":         DownloadsPage{},
 		"/api/v1/docker":                  DockerPage{},
@@ -249,7 +250,7 @@ func TestOverviewToday(t *testing.T) {
 	for _, d := range o.Did {
 		switch {
 		case d.What == "moved 2 file(s) in Downloads":
-			moved = d.Undo == "ghost tidy undo --run r-new --prod" && d.Link == "/work/runs/r-new"
+			moved = d.Undo == "ghost tidy undo --run r-new --area Downloads --prod" && d.Link == "/work/runs/r-new"
 		case strings.HasSuffix(d.What, ": restarted Docker Desktop and its VM"):
 			restarted = true
 		}

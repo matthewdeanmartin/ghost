@@ -17,6 +17,7 @@ const staticPages: Record<string, keyof typeof pages> = {
   tasks: 'tasks',
   docker: 'docker',
   'files/drives': 'drives',
+  'files/desktop': 'desktop',
   'files/downloads': 'downloads',
   'harness/model': 'harnessModel',
   'harness/storage': 'harnessStorage',

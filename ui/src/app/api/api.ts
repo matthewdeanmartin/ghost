@@ -7,7 +7,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  DeclineRequest, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
+  DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
   Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
   HistorySeries, WRITE_HEADER, WriteResult,
 } from './types';
@@ -39,6 +39,7 @@ export const read = {
   sensor: (name: () => string) => httpResource<SensorDetail>(() => `${v1}/sensors/${encodeURIComponent(name())}`),
   history: (name: () => string) => httpResource<HistorySeries[]>(() => `${v1}/sensors/${encodeURIComponent(name())}/series?days=30`),
   drives: () => httpResource<DrivesPage>(() => `${v1}/files/drives`),
+  desktop: () => httpResource<DesktopPage>(() => `${v1}/files/desktop`),
   downloads: () => httpResource<DownloadsPage>(() => `${v1}/files/downloads`),
   docker: () => httpResource<DockerPage>(() => `${v1}/docker`),
   harnessModel: () => httpResource<HarnessModel>(() => `${v1}/harness/model`),

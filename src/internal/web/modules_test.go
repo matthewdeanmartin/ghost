@@ -93,6 +93,9 @@ func TestDownloads(t *testing.T) {
 	ms, _ := st.MovesToUndo(ctx, "r1")
 	st.RecordMove(ctx, "r1", ms[0].To, ms[0].From, ms[0].ID)
 
+	if err := st.RecordAreaMove(ctx, "Desktop", "r1", filepath.Join(dir, "other.pdf"), filepath.Join(dir, "documents", "other.pdf"), 0); err != nil {
+		t.Fatal(err)
+	}
 	var p DownloadsPage
 	getJSON(t, s, "/api/v1/files/downloads", &p)
 	if p.Loose != 1 || len(p.Folders) != 2 {

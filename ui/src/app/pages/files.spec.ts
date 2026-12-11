@@ -1,6 +1,6 @@
 import { Drive, DownloadsPage as Dl, DrivesPage as Dr } from '../api/types';
 import { renderPage } from '../testing';
-import { DownloadsPage, DrivesPage } from './files';
+import { DesktopPage, DownloadsPage, DrivesPage } from './files';
 
 const drive = (d: Partial<Drive>): Drive => ({
   mount: 'C:', totalGb: 500, freeGb: 70, status: 'ok', hasRate: true, medianGbPerDay: 0, days: 12,
@@ -58,5 +58,17 @@ describe('Downloads page', () => {
     expect(el.querySelector('.tidy-run')?.textContent).toContain('moved 2 file(s) into Archives, Installers');
     expect(el.querySelector('.undo code')?.textContent).toBe('ghost tidy undo --run r --prod');
     expect(el.querySelector('.moves li')?.textContent?.trim()).toBe('a.msi → Installers\\a.msi');
+  });
+});
+
+describe('Desktop page', () => {
+  it('shows the proposed destination while preview mode keeps files in place', async () => {
+    const { el } = await renderPage(DesktopPage, c => c.expectOne('/api/v1/files/desktop').flush({
+      mode: 'preview', previewsRemaining: 2, lastPreviewAt: '', lastPreview: [],
+      files: { dir: 'Desktop', enabled: true, loose: 2, folders: [], runs: [] },
+      preview: [{ from: 'chart.pdf', to: 'documents/chart.pdf', undone: false }],
+    }));
+    expect(el.textContent).toContain('Preview mode');
+    expect(el.textContent).toContain('chart.pdf → documents/chart.pdf');
   });
 });

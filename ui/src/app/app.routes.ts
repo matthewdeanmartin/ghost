@@ -8,7 +8,7 @@ import { HelpThunderbirdPage } from './pages/help';
 import { SystemInfoPage } from './pages/system-info';
 import { OverviewPage } from './pages/overview';
 import { DockerPage } from './pages/docker';
-import { DownloadsPage, DrivesPage } from './pages/files';
+import { DesktopPage, DownloadsPage, DrivesPage } from './pages/files';
 import { SensorPage } from './pages/sensor';
 import { RunPage } from './pages/run';
 import { RunsPage } from './pages/runs';
@@ -39,6 +39,7 @@ export const COMPONENTS: Record<string, Route['component']> = {
   'observe/findings': FindingsPage,
   'observe/sensors': SensorsPage,
   'files/drives': DrivesPage,
+  'files/desktop': DesktopPage,
   'files/downloads': DownloadsPage,
   docker: DockerPage,
   'harness/model': HarnessModelPage,

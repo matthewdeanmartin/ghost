@@ -50,7 +50,7 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `ghost -- the laptop's ghost
 
-  ghost tidy undo --run RUN_ID [--prod]  put back files moved in that run
+  ghost tidy undo --run RUN_ID [--area Desktop|Downloads] [--prod]
   ghost photos <import|pending|caption|preview|curate|status|undo> --prod  manage Pictures and its Immich copies
   ghost books [--prod]        review the free reading shelf if due (default: canary mailbox)
   ghost run [--once] [--prod] [--early]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
