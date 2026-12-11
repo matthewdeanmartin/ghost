@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -38,8 +39,18 @@ func key(s string) string {
 		return -1
 	}, s))
 }
-func Work(title string) string  { main, _, _ := strings.Cut(title, ":"); return key(main) }
-func Author(name string) string { return key(name) }
+func Work(title string) string { main, _, _ := strings.Cut(title, ":"); return key(main) }
+
+// Keep individual credits comparable across publisher catalogues and reviews.
+func Author(name string) string {
+	var people []string
+	for _, part := range strings.Split(name, ";") {
+		if person := key(part); person != "" {
+			people = append(people, person)
+		}
+	}
+	return strings.Join(people, ";")
+}
 func excerpt(s string, limit int) string {
 	r := []rune(clean(s))
 	if len(r) > limit {
@@ -59,17 +70,23 @@ func hasGenre(tags, genre string) bool {
 var dates = regexp.MustCompile(`,?\s*\d{3,4}[-–?\d ]*$`)
 
 func pgAuthor(s string) string {
-	names := strings.Split(s, ";")
-	for i, n := range names {
+	var names []string
+	for _, n := range strings.Split(s, ";") {
+		n, role, credited := strings.Cut(n, "[")
+		if credited && !strings.EqualFold(strings.TrimSpace(role), "author]") {
+			continue
+		}
 		n = dates.ReplaceAllString(n, "")
 		n, _, _ = strings.Cut(n, "(")
 		last, first, found := strings.Cut(n, ",")
 		if found {
 			n = strings.TrimSpace(first) + " " + last
 		}
-		names[i] = clean(n)
+		if name := clean(n); name != "" {
+			names = append(names, name)
+		}
 	}
-	return strings.Join(names, ", ")
+	return strings.Join(names, "; ")
 }
 func readGutenberg(r io.Reader, genre string) ([]Book, error) {
 	gz, err := gzip.NewReader(r)
@@ -151,7 +168,7 @@ func readStandard(r io.Reader, genre string) ([]Book, error) {
 		if !eligible || !epub || !strings.Contains(strings.ToLower(e.Rights), "public domain in the united states") || err != nil || u.Scheme != "https" || u.Host != "standardebooks.org" || u.User != nil || !strings.HasPrefix(u.Path, "/ebooks/") || u.RawQuery != "" || u.Fragment != "" {
 			continue
 		}
-		books = append(books, Book{clean(e.Title), clean(strings.Join(e.Authors, ", ")), excerpt(e.Summary, 220), u.String(), "Standard Ebooks"})
+		books = append(books, Book{clean(e.Title), clean(strings.Join(e.Authors, "; ")), excerpt(e.Summary, 220), u.String(), "Standard Ebooks"})
 	}
 	return books, nil
 }
@@ -241,11 +258,17 @@ func Shortlist(shelves [][]Book, seen, authors map[string]bool, week string) []B
 				shelves[i] = set
 				more = true
 				title, who := Work(b.Title), Author(b.Author)
-				if title == "" || who == "" || len([]rune(b.Title)) > 180 || len([]rune(b.Author)) > 120 || seen[title] || authors[who] {
+				if title == "" || who == "" || len([]rune(b.Title)) > 180 || len([]rune(b.Author)) > 120 || seen[title] {
+					continue
+				}
+				credits := strings.Split(who, ";")
+				if slices.ContainsFunc(credits, func(person string) bool { return authors[person] }) {
 					continue
 				}
 				seen[title] = true
-				authors[who] = true
+				for _, person := range credits {
+					authors[person] = true
+				}
 				out = append(out, b)
 				break
 			}

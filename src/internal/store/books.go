@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"strings"
 	"time"
 )
 
@@ -32,7 +33,9 @@ func (s *Store) BookHistory(ctx context.Context) (time.Time, map[string]bool, ma
 		if work != "" {
 			works[work] = true
 			if time.Since(at) < 28*24*time.Hour {
-				authors[author] = true
+				for _, person := range strings.Split(author, ";") {
+					authors[person] = true
+				}
 			}
 		}
 	}

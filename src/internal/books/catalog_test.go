@@ -31,3 +31,14 @@ func TestShortlistSkipsOwnedAndRepeatedAuthorsAcrossSources(t *testing.T) {
 		t.Fatal(result)
 	}
 }
+
+func TestAuthorCooldownAcrossCredits(t *testing.T) {
+	name := pgAuthor("Reader, Ann, 1900-1980; Painter, Tom, 1900-1990 [Illustrator]; Writer, Chris [Author]")
+	if name != "Ann Reader; Chris Writer" {
+		t.Fatal(name)
+	}
+	set := [][]Book{{{Title: "Another collaboration", Author: name}}}
+	if picks := Shortlist(set, map[string]bool{}, map[string]bool{Author("Chris Writer"): true}, "one"); len(picks) != 0 {
+		t.Fatal(picks)
+	}
+}
