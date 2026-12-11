@@ -14,6 +14,7 @@ const paths: Record<string, string> = {
   chevron: 'm9 5 7 7-7 7',
   appearance: 'M4 4h16v16H4z M12 4v16 M16 8v1 M16 12v1 M16 16v1',
   activity: 'M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2',
+  chat: 'M3 4h18v13H9l-6 4z M7 9h10 M7 12h6',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6 M12 17v.5',
   book: 'M4 4h13a2 2 0 0 1 2 2v15H6a2 2 0 0 1-2-2z M4 17h15 M8 8h7',
 };

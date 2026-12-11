@@ -5,7 +5,7 @@ import { pages } from './pages';
 import { detail, findings, proposals, runs, sensorDetail, sensors, series, wakings } from './story';
 
 const staticPages: Record<string, keyof typeof pages> = {
-  shell: 'shell',
+  shell: 'shell', chat:'chat', 'chat/notice':'chatNotice',
   overview: 'overview',
   suggestions: 'suggestions',
   sensors: 'sensors',
@@ -26,6 +26,12 @@ const staticPages: Record<string, keyof typeof pages> = {
 function lookup(path: string, query: URLSearchParams): unknown {
   if (Object.hasOwn(staticPages, path)) return pages[staticPages[path]];
   switch (path) {
+    case 'chat/thread':
+      return query.get('id') === 'reading' ? {cache:'Outside the active slot',turns:[{
+        id:'first',thread:'reading',prompt:'How could I start a reading journal?',model:'granite-4.1',
+        answer:'After each story, write down one image that stayed with you and one question you would ask the author.',
+        reasoning:'',status:'complete',problem:'',started:pages.chat.threads[0].updated,
+        elapsed:3200,tps:16.7,cached:0,omitted:0,slow:false,unread:false}]} : undefined;
     case 'runs':
       return runs.filter((r) => !query.get('trigger') || r.trigger === query.get('trigger'));
     case 'findings':

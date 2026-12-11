@@ -246,6 +246,10 @@ KV cache from nothing. That's tens of seconds, more than a whole run of judging.
 **Benchmarking is the exception.** `ghostbench` switches constantly; never let
 bench convenience leak into the operational path.
 
+### Interactive chat
+
+A laptop user may explicitly select a benchmarked text profile for a conversation. The admin site takes the shared run lock. The operator's switch script checks for an idle slot and verifies the process listening on the managed port before changing weights. Model replies are text and cannot select profiles or invoke tools. Chat history belongs to the current realm and remains separate from Ghost's diary and workflow memory. Older exchanges remain readable when the loaded model's context fits only recent turns.
+
 ### Weekly switch window
 
 > "Let's allow weekly model switches. I don't think I like the idea of 2 models

@@ -20,7 +20,7 @@ describe('Modules and routes', () => {
 
   it('labels the modules in order', () => {
     expect(MODULES.map((m) => m.label)).toEqual(
-      ['overview', 'ghost', 'workflows', 'observability', 'files', 'Books', 'docker', 'harness', 'System Info', 'help']);
+      ['overview', 'ghost', 'workflows', 'observability', 'files', 'Books', 'docker', 'harness', 'System Info', 'Chat', 'help']);
   });
 
   it('sends every old address to its new one', async () => {

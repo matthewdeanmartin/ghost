@@ -20,7 +20,7 @@ import {
 
 type StaticRead = Exclude<
   keyof typeof read,
-  'run' | 'runs' | 'waking' | 'findings' | 'approvals' | 'sensor' | 'history'
+  'chatThread' | 'run' | 'runs' | 'waking' | 'findings' | 'approvals' | 'sensor' | 'history'
 >;
 type Responses = { [K in StaticRead]: NonNullable<ReturnType<ReturnType<(typeof read)[K]>['value']>> };
 const health = sensors.map((sensor) => ({
@@ -37,6 +37,13 @@ const completed = proposals[1];
 
 export const pages = {
   shell,
+  chat: {
+    resident: 'granite-4.1', profiles: [
+      {id:'granite-4.1',name:'Granite 4.1 3B',rate:16.9},{id:'minicpm5',name:'MiniCPM5-2B',rate:36.5},
+      {id:'qwen3',name:'Qwen3-1.7B',rate:35.9},{id:'granite-4.2',name:'Granite 4.2 3B',rate:6.1}],
+    threads:[{id:'reading',title:'A reading journal',updated:Date.parse(now),status:'complete',unread:false}],
+  },
+  chatNotice:{unread:0},
   overview: {
     todayCounts: { runs: 3, readings: 3 * sensors.length, findings: 3, letters: 2 },
     activity: [

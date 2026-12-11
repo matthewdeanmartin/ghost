@@ -48,7 +48,13 @@ case "${GHOST_MODEL:-granite-4.1}" in
   minicpm5)
     M=/e/github/GobboNet/models/MiniCPM5-2B-Q4_K_M.gguf
     CTX=8192; KV=() ;;
-  *) echo "unknown GHOST_MODEL '${GHOST_MODEL}': granite-4.1 or minicpm5" >&2; exit 1 ;;
+  granite-4.2)
+    M=/e/github/GobboNet/models/granite-4.2-3b-Q3_K_S.gguf
+    CTX=2048; KV=(-fa on -ctk q8_0 -ctv q8_0) ;;
+  qwen3)
+    M=/e/github/GobboNet/models/Qwen_Qwen3-1.7B-Q5_K_M.gguf
+    CTX=4096; KV=() ;;
+  *) echo "unknown GHOST_MODEL '${GHOST_MODEL}'" >&2; exit 1 ;;
 esac
 
 # THE DEVICE IS PINNED BY POSITION, SO CHECK WHAT IS AT THAT POSITION.

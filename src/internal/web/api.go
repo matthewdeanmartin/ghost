@@ -15,8 +15,7 @@ package web
 //     already escaped, and sanitised AGAIN by Angular when bound; mapSvg is
 //     the run's map, whose labels are Go's alone (convmap.go). A waking's
 //     prompt arrives split into its parts (convo.go); Angular draws that.
-//   - Still read-only. The write surface remains the three POST endpoints in
-//     routes(), which take JSON only (with the X-Ghost-Write header).
+//   - routes() registers every mutation behind the same JSON write guard.
 
 import (
 	"context"
@@ -476,7 +475,7 @@ type WriteResult struct {
 func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
-		HarnessModel{}, HarnessStorage{}, DrivesPage{}, BooksPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
+		HarnessModel{}, HarnessStorage{}, DrivesPage{}, ChatIndex{}, ChatDetail{}, ChatRequest{}, ChatRead{}, ChatNotice{}, BooksPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
 		Suggestion{}, DeclineRequest{}, PinRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}}
 }
 

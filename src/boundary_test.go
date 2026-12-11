@@ -55,6 +55,9 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 		"internal/sensor/docker.go": {
 			"exec.CommandContext(cctx, name, args...)",
 		},
+		// Only a laptop user's typed chat model selection reaches this fixed script.
+		// The enum is passed as data in the environment and validated on both sides.
+		"internal/chat/resident.go": {`exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-File", "scripts/chat-model.ps1")`},
 		// Resolve only the installed managed project. Arguments are fixed, and
 		// the collector retains only the project, service names and replica counts.
 		"internal/sensor/compose_inventory.go": {

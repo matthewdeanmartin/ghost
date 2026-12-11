@@ -30,6 +30,7 @@ async function render(s: Shell, url = '/') {
   await TestBed.inject(Router).navigateByUrl(url);
   TestBed.tick(); // runs the resource's effect, which sends the request
   TestBed.inject(HttpTestingController).match('/api/v1/shell').forEach((r) => r.flush(s));
+  TestBed.inject(HttpTestingController).match('/api/v1/chat/notice').forEach(r => r.flush({unread:0}));
   await f.whenStable();
   f.detectChanges();
   return f.nativeElement as HTMLElement;
@@ -44,7 +45,7 @@ describe('App shell', () => {
     const el = await render(shell);
     expect(el.querySelector('.shell')?.textContent).toContain('MiniCPM5-2B');
     expect(labels(el, '.module-link .nav-label')).toEqual(
-      ['overview', 'ghost', 'workflows', 'observability', 'files', 'Books', 'docker', 'harness', 'System Info', 'help']);
+      ['overview', 'ghost', 'workflows', 'observability', 'files', 'Books', 'docker', 'harness', 'System Info', 'Chat', 'help']);
     expect(el.querySelector('.module-link[aria-current="page"]')?.getAttribute('href')).toBe('/');
     expect(el.querySelector('.canary')).toBeNull();
   });

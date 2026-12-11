@@ -19,6 +19,7 @@ export class Frame {
   protected readonly build = build;
   protected readonly source = source;
   protected readOnly = inject(READ_ONLY);
+  unreadChats = input(0);
   shell = input<Shell>();
   theme = model<Theme>(DEFAULT_THEME);
   protected themes = THEMES;
@@ -28,7 +29,7 @@ export class Frame {
   private folders = signal<Record<string, boolean>>({});
   protected readonly stationNames: Record<string, string> = {
     '': '總覽', ghost: '日誌', work: '工作流程', observe: '監測', files: '檔案', books: '書籍', docker: '容器', harness: '系統',
-    'system-info': '系統資訊', help: '說明',
+    'system-info': '系統資訊', chat: '對話', help: '說明',
   };
   private router = inject(Router);
   private url = toSignal(this.router.events.pipe(

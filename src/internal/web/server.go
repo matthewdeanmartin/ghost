@@ -8,11 +8,10 @@
 //     reachable from the hotel network is a gift to whoever else is on it.
 //     boundary_test.go greps the whole repo for "0.0.0.0" as well.
 //
-//  2. The WRITE SURFACE IS THREE ENDPOINTS: decide, undecide, label. Nothing
-//     else mutates. Everything else is a SELECT.
+//  2. Mutations require same-origin JSON POSTs with a custom header.
 //
-//  3. It never executes anything. No exec.Command in this package, no action
-//     dispatch. Approving a proposal records an approval; running it is a
+//  3. Only an explicit human chat request can select a model profile.
+//     Approving a proposal records an approval; running it is a
 //     separate concern owned by the ghost, which re-checks the allowlist.
 //     Approval is not execution -- see CONTRIBUTING.md.
 package web
@@ -44,6 +43,7 @@ type Server struct {
 	mux    *http.ServeMux
 	shellC shellCache
 	slotC  slotCache
+	chat   chatWorker
 
 	// Serve describes how the site is served (for the tasks page).
 	Serve   ServeInfo
@@ -114,6 +114,10 @@ func (s *Server) Listen(ctx context.Context, o Options) error {
 	// bind the way ":8787" would.
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
+		return err
+	}
+	if err := s.Store.InterruptChats(ctx); err != nil {
+		ln.Close()
 		return err
 	}
 	srv := &http.Server{
@@ -199,11 +203,14 @@ func (s *Server) routes() {
 	// An unknown API path is a 404, never the app's index.html.
 	m.HandleFunc("/api/", http.NotFound)
 
-	// ---- THE ENTIRE WRITE SURFACE. Three endpoints, all POST, all JSON
+	// ---- THE ENTIRE WRITE SURFACE. All POST, all JSON
 	// with the X-Ghost-Write header (S16).
 	m.HandleFunc("/api/decide", s.postOnly(s.apiDecide, DecideRequest{}))
 	m.HandleFunc("/api/undecide", s.postOnly(s.apiUndecide, UndecideRequest{}))
 	m.HandleFunc("/api/v1/suggestions/decline", s.postOnly(s.apiDecline, DeclineRequest{}))
+	m.HandleFunc("/api/v1/chat/events", s.chatEvents)
+	m.HandleFunc("/api/v1/chat/send", s.postOnly(s.sendChat, ChatRequest{}))
+	m.HandleFunc("/api/v1/chat/read", s.postOnly(s.markChatRead, ChatRead{}))
 	m.HandleFunc("/api/v1/memory/pin", s.postOnly(s.apiPin, PinRequest{}))
 	m.HandleFunc("/api/label", s.postOnly(s.apiLabel, LabelRequest{}))
 
@@ -229,6 +236,9 @@ func (s *Server) routes() {
 		"/api/v1/files/drives":    s.v1Drives,
 		"/api/v1/files/desktop":   s.v1Desktop,
 		"/api/v1/files/downloads": s.v1Downloads,
+		"/api/v1/chat":            s.v1Chat,
+		"/api/v1/chat/thread":     s.v1ChatThread,
+		"/api/v1/chat/notice":     s.v1ChatNotice,
 		"/api/v1/books":           s.v1Books,
 		"/api/v1/docker":          s.v1Docker,
 		"/api/v1/harness/model":   s.v1HarnessModel,

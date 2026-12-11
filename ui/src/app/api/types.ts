@@ -215,6 +215,34 @@ export interface DrivesPage {
   space: SpaceScan[];
 }
 
+export interface ChatIndex {
+  profiles: Profile[];
+  resident: string;
+  threads: ChatThread[];
+}
+
+export interface ChatDetail {
+  turns: ChatTurn[];
+  cache: string;
+}
+
+export interface ChatRequest {
+  id: string;
+  thread: string;
+  model: string;
+  prompt: string;
+  thinking: boolean;
+  mode: string;
+}
+
+export interface ChatRead {
+  id: string;
+}
+
+export interface ChatNotice {
+  unread: number;
+}
+
 export interface BooksPage {
   library: string;
   database: string;
@@ -532,6 +560,38 @@ export interface SpaceScan {
   mount: string;
   at: string;
   report: string;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  rate: number;
+}
+
+export interface ChatThread {
+  id: string;
+  title: string;
+  updated: number;
+  status: string;
+  unread: boolean;
+}
+
+export interface ChatTurn {
+  id: string;
+  thread: string;
+  prompt: string;
+  answer: string;
+  reasoning: string;
+  model: string;
+  status: string;
+  problem: string;
+  started: number;
+  elapsed: number;
+  tps: number;
+  cached: number;
+  omitted: number;
+  slow: boolean;
+  unread: boolean;
 }
 
 export interface FolderCount {

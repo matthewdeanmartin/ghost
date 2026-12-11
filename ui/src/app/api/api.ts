@@ -7,7 +7,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  BooksPage, PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
+  ChatTurn, ChatIndex, ChatDetail, ChatRequest, ChatNotice, BooksPage, PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
   Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
   HistorySeries, WRITE_HEADER, WriteResult,
 } from './types';
@@ -41,11 +41,22 @@ export const read = {
   drives: () => httpResource<DrivesPage>(() => `${v1}/files/drives`),
   desktop: () => httpResource<DesktopPage>(() => `${v1}/files/desktop`),
   downloads: () => httpResource<DownloadsPage>(() => `${v1}/files/downloads`),
+  chat: () => httpResource<ChatIndex>(() => v1 + '/chat'),
+  chatThread: (id: () => string) => httpResource<ChatDetail>(() => id() ? {url: v1 + '/chat/thread', params: {id: id()}} : undefined),
+  chatNotice: () => httpResource<ChatNotice>(() => v1 + '/chat/notice'),
   books: () => httpResource<BooksPage>(() => `${v1}/books`),
   docker: () => httpResource<DockerPage>(() => `${v1}/docker`),
   harnessModel: () => httpResource<HarnessModel>(() => `${v1}/harness/model`),
   harnessStorage: () => httpResource<HarnessStorage>(() => `${v1}/harness/storage`),
 };
+
+/** A subscriber only owns the stream. Closing it leaves the server job running. */
+export function watchChat(id: string, update: (turn: ChatTurn) => void, settled: () => void) {
+  const events = new EventSource(v1 + '/chat/events?id=' + encodeURIComponent(id));
+  events.onmessage = event => update(JSON.parse(event.data) as ChatTurn);
+  events.addEventListener('settled', () => { events.close(); settled(); });
+  return () => events.close();
+}
 
 function clean(q: Record<string, string | undefined>): Record<string, string> {
   const out: Record<string, string> = {};
@@ -58,6 +69,8 @@ function clean(q: Record<string, string | undefined>): Record<string, string> {
 export class Writes {
   private http = inject(HttpClient);
 
+  sendChat(req: ChatRequest) { return this.post(v1 + '/chat/send', req); }
+  readChat(id: string) { return this.post(v1 + '/chat/read', {id}); }
   pin(req: PinRequest): Observable<WriteResult> {
     return this.post(`${v1}/memory/pin`, req);
   }

@@ -49,6 +49,7 @@ export const MODULES: ModuleDef[] = [
   {
     path: 'system-info', label: 'System Info', pages: [],
   },
+  { path: 'chat', label: 'Chat', pages: [] },
   {
     path: 'help', label: 'help', pages: [
       { path: 'help/thunderbird', label: 'thunderbird' },

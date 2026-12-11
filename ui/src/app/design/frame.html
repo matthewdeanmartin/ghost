@@ -16,11 +16,12 @@
         <div class="nav-group" [class.current]="m === current()">
           <a class="module-link" [title]="theme() === 'mainframe' && i < 10 ? m.label + ' (key ' + ((i + 1) % 10) + ')' : m.label"
              [attr.aria-keyshortcuts]="theme() === 'mainframe' && i < 10 ? (i + 1) % 10 : null"
-             [attr.aria-label]="m.label" [routerLink]="'/' + m.path" [class.on]="m === current()"
+             [attr.aria-label]="m.path === 'chat' && unreadChats() ? 'Chat, unread replies' : m.label" [routerLink]="'/' + m.path" [class.on]="m === current()"
              [attr.aria-current]="m === current() ? (m.pages.length ? 'location' : 'page') : null"
              (click)="closeMenu(content)">
             @if (theme() === 'mainframe') {<span class="address" aria-hidden="true">{{ (i + 1).toString().padStart(2, '0') }}</span>}
             <g-icon [name]="m.path" /><span class="nav-label">{{ m.label }}</span>
+            @if (m.path === 'chat' && unreadChats()) {<span class="chat-dot" title="Unread chat replies">●</span>}
             @if (theme() === 'metro') {<span class="station-name" lang="zh-Hant">{{ stationNames[m.path] }}</span>}
           </a>
           @if ((theme() === 'explorer' || theme() === 'workspace') && m.pages.length) {

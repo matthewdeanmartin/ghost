@@ -63,7 +63,7 @@ func TestLoopbackRequestIsAllowed(t *testing.T) {
 // PROPERTY 2: the write surface is four endpoints, all POST-only.
 func TestWriteEndpointsRefuseGET(t *testing.T) {
 	s, _ := newTestServer(t)
-	for _, path := range []string{"/api/decide", "/api/undecide", "/api/label", "/api/v1/suggestions/decline"} {
+	for _, path := range []string{"/api/decide", "/api/undecide", "/api/label", "/api/v1/suggestions/decline", "/api/v1/chat/send", "/api/v1/chat/read"} {
 		req := httptest.NewRequest("GET", path, nil)
 		req.RemoteAddr = "127.0.0.1:1"
 		w := httptest.NewRecorder()

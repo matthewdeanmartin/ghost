@@ -1,0 +1,64 @@
+<h1>Chat</h1>
+<g-err [error]="index.error()" what="conversations" />
+<div class="chat-layout">
+  <aside class="section-panel archive">
+    <header><h2>Conversations</h2><button type="button" (click)="open('')" [disabled]="busy() || demo" aria-label="New conversation">+ New</button></header>
+    @for (item of threads(); track item.id) {
+      <button class="thread" type="button" [class.selected]="thread() === item.id" [attr.aria-current]="thread() === item.id ? 'true' : null" (click)="open(item.id)" [disabled]="busy()">
+        <span>{{ item.title }}</span>
+        @if (item.unread) {<small class="unread">● Unread reply</small>}
+        @else if (item.status === 'generating') {<small>Generating…</small>}
+      </button>
+    } @empty {<p class="muted">Your conversations will appear here.</p>}
+  </aside>
+  <section class="section-panel conversation">
+    <header class="conversation-head"><g-icon name="chat" /><div><h2>{{ title() }}</h2>
+      @if (thread() && detail.hasValue()) {<small>{{ detail.value().cache }}</small>}
+      @else if (index.hasValue()) {<small>Resident model · {{ name(index.value().resident) }}</small>}
+    </div></header>
+    <g-err [error]="detail.error()" what="this conversation" />
+    <div class="transcript" #transcript (scroll)="trackScroll(transcript)">
+      @for (t of turns(); track t.id) {
+        <article><div class="byline">You</div><p class="message">{{ t.prompt }}</p></article>
+        <article class="reply"><div class="byline">{{ name(t.model) }}</div>
+          @if (t.reasoning) {<details><summary>Reasoning</summary><p class="message">{{ t.reasoning }}</p></details>}
+          @if (t.answer) {<p class="message">{{ t.answer }}</p>}
+          @if (t.status === 'generating') {<small role="status">{{ t.slow ? 'Generating in the background' : 'Generating…' }} · {{ duration(now() - t.started) }}</small>}
+          @else {
+            @if (t.problem) {<p class="warn">{{ t.problem }}</p>}
+            <div class="metrics">
+              <span>{{ duration(t.elapsed) }}</span>
+              <span>{{ t.tps ? t.tps.toFixed(1) + ' tok/s' : 'Speed unavailable' }}</span>
+              <span>{{ t.cached < 0 ? 'Cache reuse unknown' : t.cached + ' cached prompt tokens' }}</span>
+              @if (t.omitted) {<span>{{ t.omitted }} earlier exchanges outside context</span>}
+              @if (t.unread && !demo) {<button type="button" (click)="mark(t.id)">● Mark read</button>}
+            </div>
+          }
+        </article>
+      } @empty {
+        @if (!thread()) {<p class="welcome">What would you like to ask?</p>}
+      }
+    </div>
+    @if (demo) {<p class="muted">The demo includes a saved conversation. Open it from the list to read it.</p>}
+    @else {
+      <form (submit)="$event.preventDefault(); send()">
+        <label class="message-label" for="chat-message">Message</label>
+        <textarea id="chat-message" #message rows="3" placeholder="Write a message…" [value]="draft()" (input)="draft.set(message.value)"
+          (keydown.control.enter)="$event.preventDefault(); send()" [disabled]="busy()"></textarea>
+        <div class="controls">
+          <label>Model<select #model [value]="selected()" (change)="choice.set(model.value)">
+            @for (p of profiles(); track p.id) {<option [value]="p.id" [selected]="p.id===selected()">{{ p.name }}</option>}
+          </select></label>
+          <label>Delivery<select #delivery [value]="mode()" (change)="mode.set(delivery.value)">
+            <option value="auto">Automatic</option><option value="stream">Stream reply</option><option value="background">Background</option>
+          </select></label>
+          <label class="check"><input type="checkbox" [checked]="thinking()" (change)="thinking.set(!thinking())"> Reasoning</label>
+          <button class="send" type="submit" [disabled]="!draft().trim() || !selected() || busy() || generating()">Send</button>
+        </div>
+        @if (index.hasValue() && index.value().resident && selected() !== index.value().resident) {<small>Sending loads {{ name(selected()) }} on the shared GPU. Ghost returns to {{ name(index.value().resident) }} after the reply.</small>}
+        @if (background()) {<small>Ghost will collect the reply and mark Chat with a dot when it’s ready.</small>}
+        @if (error()) {<p class="warn" role="alert">{{ error() }}</p>}
+      </form>
+    }
+  </section>
+</div>
