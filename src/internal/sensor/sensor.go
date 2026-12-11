@@ -160,6 +160,7 @@ func Live() Source { return liveSource{} }
 // configuration cannot be tested in isolation, and S4's fixtures depend on
 // constructing them freely. Settings are pushed in, never pulled.
 type Settings struct {
+	CalibreEnabled               bool
 	ImmichDir, ImmichURL, RunDir string
 	CheckImmichReleases          bool
 	IgnoreVolumes                map[string]string
@@ -201,6 +202,10 @@ func Configure(st Settings) {
 	}
 	reg["docker_cpu"] = DockerCPU{History: st.CPUHistory}
 	delete(reg, "immich")
+	delete(reg, "calibre_web")
+	if st.CalibreEnabled {
+		reg["calibre_web"] = Calibre{RunDir: st.RunDir}
+	}
 	delete(reg, "immich_release")
 	if st.ImmichDir != "" {
 		reg["immich"] = Immich{URL: st.ImmichURL}

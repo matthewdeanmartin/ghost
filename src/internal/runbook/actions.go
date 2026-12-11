@@ -92,6 +92,10 @@ var allowlist = map[string]ActionSpec{
 		Summary: "bring Immich's containers back up (docker compose up -d in its folder)", Reversible: true, Implemented: true,
 		Note: "Proposed when Immich is down, partly down, unhealthy or not answering; run by Go on the next wake-up after approval. Literal arguments; the folder comes from config and is checked to be inside lab_dir and to hold docker-compose.yml. Refused when memory commit is at 80% or more.",
 	},
+	"restart_calibre_web": {
+		Summary: "recreate the local Calibre-Web service using its installed image", Reversible: true, Implemented: true,
+		Note: "Requires owner approval, a fresh service reading and available memory. The library and configuration are mounted independently.",
+	},
 	"start_docker": {
 		Summary:     "start Docker Desktop",
 		Reversible:  true, // the operator quits it from the tray

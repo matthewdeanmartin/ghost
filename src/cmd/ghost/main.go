@@ -52,6 +52,7 @@ func usage() {
 
   ghost tidy undo --run RUN_ID [--prod]  put back files moved in that run
   ghost photos <import|pending|caption|preview|curate|status|undo> --prod  manage Pictures and its Immich copies
+  ghost books [--prod]        review the free reading shelf if due (default: canary mailbox)
   ghost run [--once] [--prod] [--early]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
                              --early: do not wait for the day (tidy, quiet jobs, backup push, reckoning).
                              --reckon also writes the weekly digest and letter now.
@@ -103,6 +104,36 @@ func run() int {
 	}
 
 	switch os.Args[1] {
+	case "books":
+		fs := flag.NewFlagSet("books", flag.ContinueOnError)
+		prod := fs.Bool("prod", false, "deliver to the owner's Ghost mailbox")
+		if err := fs.Parse(os.Args[2:]); err != nil || fs.NArg() != 0 {
+			return exitConfig
+		}
+		if !*prod {
+			cfg.UseCanary()
+		}
+		lock, err := runlock.Acquire(cfg.LockDir())
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return exitFailed
+		}
+		defer lock.Release()
+		g, cleanup, err := build(cfg)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return exitConfig
+		}
+		defer cleanup()
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+		defer cancel()
+		note, err := g.ManualBooks(ctx)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return exitFailed
+		}
+		fmt.Println(note)
+		return exitOK
 	case "photos":
 		return cmdPhotos(ctx, cfg)
 	case "tidy":
@@ -434,7 +465,8 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 		TopN:         cfg.Quiet.Browser.TopN,
 	})
 	s := sensor.Settings{
-		ImmichDir: cfg.Immich.Dir, ImmichURL: cfg.Immich.URL, CheckImmichReleases: cfg.Immich.CheckReleases, RunDir: cfg.RunDir(),
+		CalibreEnabled: cfg.Books.Enabled,
+		ImmichDir:      cfg.Immich.Dir, ImmichURL: cfg.Immich.URL, CheckImmichReleases: cfg.Immich.CheckReleases, RunDir: cfg.RunDir(),
 		IgnoreVolumes:  cfg.Known.IgnoreVolumes,
 		DiskWarnFreeGB: cfg.Thresholds.DiskWarnFreeGB,
 		DiskCritFreeGB: cfg.Thresholds.DiskCriticalFreeGB,

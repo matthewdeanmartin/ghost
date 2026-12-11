@@ -18,11 +18,12 @@ import (
 )
 
 type DockerPage struct {
-	Desktop    DesktopState    `json:"desktop"`
-	Containers ContainersState `json:"containers"`
-	Immich     ImmichState     `json:"immich"`
-	Disk       DockerDiskState `json:"disk"`
-	Actions    []DockerAction  `json:"actions"`
+	Desktop    DesktopState        `json:"desktop"`
+	Containers ContainersState     `json:"containers"`
+	Immich     LibraryServiceState `json:"immich"`
+	Calibre    LibraryServiceState `json:"calibre"`
+	Disk       DockerDiskState     `json:"disk"`
+	Actions    []DockerAction      `json:"actions"`
 }
 
 // Each state's TakenAt is "" when there is no reading yet.
@@ -71,7 +72,7 @@ type ContainerState struct {
 	Status string `json:"status"`
 }
 
-type ImmichState struct {
+type LibraryServiceState struct {
 	Configured bool   `json:"configured"`
 	TakenAt    string `json:"takenAt"`
 	Up         int    `json:"up"`
@@ -103,7 +104,8 @@ type DockerAction struct {
 
 // dockerActions are the runbook actions that touch Docker.
 var dockerActions = map[string]bool{
-	"start_docker": true, "restart_docker_desktop": true, "restart_immich": true, "docker_prune_build_cache": true,
+	"restart_calibre_web": true,
+	"start_docker":        true, "restart_docker_desktop": true, "restart_immich": true, "docker_prune_build_cache": true,
 }
 
 func (s *Server) v1Docker(r *http.Request) (any, error) {
@@ -162,6 +164,17 @@ func (s *Server) v1Docker(r *http.Request) (any, error) {
 		}
 	}
 
+	if s.Cfg.Books.Enabled {
+		var c sensor.CalibrePayload
+		at, err := s.latest(ctx, "calibre_web", &c)
+		if err != nil {
+			return nil, err
+		}
+		p.Calibre = LibraryServiceState{Configured: true, TakenAt: at, Answering: c.Answering, Version: c.Version, Latest: c.Latest, Exposed: c.Exposed, DockerDown: c.DockerDown}
+		if c.Running {
+			p.Calibre.Up = 1
+		}
+	}
 	var dk sensor.DockerDiskPayload
 	if at, err := s.latest(ctx, "docker_disk", &dk); err != nil {
 		return nil, err

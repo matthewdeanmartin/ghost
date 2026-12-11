@@ -11,6 +11,7 @@ import (
 
 // Rules, in order. For each sensor the first that fires settles it.
 var Rules = []Rule{
+	{ID: "calibre_web.health", Speaks: "calibre_web", Knows: "The book library should answer locally. When Docker itself is down the Docker rule speaks for it.", Decide: calibreHealth},
 	immichRule("docker_down", "Docker is stopped.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
 		if p.DockerDown {
 			return Conclusion{Quiet: true, Because: []string{"immich: Docker not running"}}, true

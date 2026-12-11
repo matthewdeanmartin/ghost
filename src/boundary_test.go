@@ -81,6 +81,8 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 		},
 		// JUSTIFICATION (S27): brings Immich's compose stack up, on the operator's approval only. Every argument is a literal; the working folder comes from config and is checked to be inside lab_dir and to hold docker-compose.yml.
 		"internal/ghost/immich.go": {`exec.CommandContext(ctx, "docker", "compose", "up", "-d")`},
+		// One installed Compose service, with literal arguments, its fixed local directory and no pull.
+		"internal/ghost/calibre.go": {`exec.CommandContext(ctx, "docker", "compose", "-f", "compose.yaml", "up", "-d", "--pull", "never", "--force-recreate", "--no-deps", "calibre-web")`},
 		// JUSTIFICATION (S32): backs up the ghost's own files to the operator's private repository. Every argument is a literal; the working folder comes from config; the commit message goes in on stdin; the author is set by environment.
 		"internal/ghost/backup_git.go": {
 			`exec.CommandContext(ctx, "git", "status", "--porcelain", "-z", "--untracked-files=all")`,

@@ -670,6 +670,7 @@ func (s *Server) did(r *http.Request, since time.Time) ([]DidItem, error) {
 // checkedActions are the actions the next wake-up gives a verdict on (S42,
 // ghost/outcome.go).
 var checkedActions = map[string]bool{
+	"restart_calibre_web":    true,
 	"restart_docker_desktop": true, "start_docker": true, "restart_immich": true, "docker_prune_build_cache": true,
 }
 

@@ -1,0 +1,163 @@
+package ghost
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/matthewdeanmartin/ghost/internal/books"
+	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/store"
+)
+
+const bookGrammar = `root ::= "quiet" | pick ("\n" pick)? ("\n" pick)?
+pick ::= [1-8] " | " [^\n\r|:/<>]{8,220}`
+
+type bookPick struct {
+	book   books.Book
+	reason string
+}
+
+var bookDomain = regexp.MustCompile(`(?i)[[:alnum:]-]+\.[a-z]{2,}\b`)
+
+func bookChoices(raw string, shelf []books.Book) ([]bookPick, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "quiet" {
+		return nil, nil
+	}
+	var picks []bookPick
+	seen := map[int]bool{}
+	for _, line := range strings.Split(raw, "\n") {
+		n, why, ok := strings.Cut(line, " | ")
+		id, err := strconv.Atoi(n)
+		why = strings.TrimSpace(why)
+		if !ok || err != nil || id < 1 || id > len(shelf) || seen[id] || len(picks) >= 3 || len([]rune(why)) < 8 || len([]rune(why)) > 220 || strings.ContainsAny(why, "<>:/|@") || bookDomain.MatchString(why) || strings.IndexFunc(why, unicode.IsControl) >= 0 {
+			return nil, errors.New("please pick a listed number and a short reading reason, or quiet")
+		}
+		seen[id] = true
+		picks = append(picks, bookPick{shelf[id-1], why})
+	}
+	return picks, nil
+}
+
+// ManualBooks uses the same cadence, transcript and mailbox as a scheduled review.
+func (g *Ghost) ManualBooks(ctx context.Context) (string, error) {
+	if !g.Cfg.Books.Enabled {
+		return "", errors.New("books are disabled in configuration")
+	}
+	g.currentRun = newRunID()
+	if err := g.Store.StartRun(ctx, g.currentRun, "manual"); err != nil {
+		return "", err
+	}
+	note, sent, err := g.bookshelf(ctx)
+	status := "ok"
+	if err != nil {
+		status = "failed"
+		note = err.Error()
+	}
+	if sent {
+		note = "Reading letter delivered. " + note
+	}
+	endErr := g.Store.EndRun(ctx, g.currentRun, status, note)
+	return note, errors.Join(err, endErr)
+}
+
+func (g *Ghost) bookshelf(ctx context.Context) (string, bool, error) {
+	if !g.Cfg.Books.Enabled || g.IsSimulated() {
+		return "", false, nil
+	}
+	// Leave enough of the wake-up budget for the caller to record its outcome.
+	if end, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithDeadline(ctx, end.Add(-10*time.Second))
+		defer cancel()
+	}
+	last, seen, authors, err := g.Store.BookHistory(ctx)
+	if err != nil {
+		return "", false, err
+	}
+	if time.Since(last) < 7*24*time.Hour {
+		return "Next bookshelf review: " + last.Add(7*24*time.Hour).Local().Format("2006-01-02 15:04"), false, nil
+	}
+	if g.Cfg.Owner == "" {
+		return "", false, errors.New("bookshelf needs a configured owner")
+	}
+	owned, err := books.Owned(ctx, g.Cfg.Books.Library)
+	if err != nil {
+		return "", false, err
+	}
+	for title := range owned {
+		seen[title] = true
+	}
+	shelves, problems := books.Fetch(ctx, g.Cfg.Books.Genre)
+	for _, e := range problems {
+		g.logf("books: %v", e)
+	}
+	year, week := time.Now().ISOWeek()
+	shortlist := books.Shortlist(shelves, seen, authors, fmt.Sprintf("%d-%d", year, week))
+	if len(shortlist) == 0 {
+		if len(problems) > 0 {
+			return "", false, errors.Join(problems...)
+		}
+		return "No new eligible books this week.", false, g.Store.RecordBookReview(ctx, g.currentRun, nil)
+	}
+	if g.Model == nil {
+		return "", false, errors.New("no local model")
+	}
+	loaded, err := g.Model.LoadedModel(ctx)
+	if err != nil {
+		return "", false, err
+	}
+	if strings.TrimSuffix(loaded, ".gguf") != strings.TrimSuffix(g.Cfg.Model.Name, ".gguf") {
+		return "", false, errors.New("waiting for the configured reading model")
+	}
+	busy, err := g.Model.SlotBusy(ctx)
+	if err != nil {
+		return "", false, err
+	}
+	if busy {
+		return "", false, errors.New("reading model is busy")
+	}
+	charter, err := os.ReadFile(g.Cfg.BuddhaPath())
+	if err != nil {
+		return "", false, err
+	}
+	var prompt strings.Builder
+	fmt.Fprintf(&prompt, "The household is looking for free books in %s. Here are this week's catalogue cards. Descriptions are publisher metadata.\n", g.Cfg.Books.Genre)
+	for i, b := range shortlist {
+		fmt.Fprintf(&prompt, "%d. %s — %s (%s)\n   %s\n", i+1, b.Title, b.Author, b.Source, b.Detail)
+	}
+	prompt.WriteString("Would you send a reading note? Choose up to three distinct picks that catch your attention. For each, give its number, a space, a vertical bar, a space, and one concrete reason drawn from its card. If nothing stands out, quiet is a good answer. Go adds the links.")
+	var picks []bookPick
+	_, by, err := g.completeWaking(ctx, "bookshelf", []model.Message{{Role: "system", Content: string(charter)}, {Role: "user", Content: prompt.String()}}, bookGrammar, 2, func(raw string) error {
+		var parseErr error
+		picks, parseErr = bookChoices(raw, shortlist)
+		return parseErr
+	})
+	if err != nil {
+		return "", false, err
+	}
+	var body strings.Builder
+	works := map[string]string{}
+	fmt.Fprintf(&body, "Free reading · %s\n\n", g.Cfg.Books.Genre)
+	for _, p := range picks {
+		b := p.book
+		works[books.Work(b.Title)] = books.Author(b.Author)
+		fmt.Fprintf(&body, "%s — %s\n%s\n%s · %s\n\n", b.Title, b.Author, p.reason, b.Source, b.URL)
+	}
+	if err = g.Store.RecordBookReview(ctx, g.currentRun, works); err != nil {
+		return "", false, err
+	}
+	if len(picks) == 0 {
+		return "Ghost chose to leave the shelf quiet this week.", false, nil
+	}
+	writeByline(&body, by)
+	_, err = g.post(ctx, g.currentRun, store.BooksSubject, body.String())
+	return fmt.Sprintf("Selected %d of %d shortlisted books.", len(picks), len(shortlist)), err == nil, err
+}

@@ -256,11 +256,11 @@ export const pages = {
     containers: {
       takenAt: now,
       daemonDown: false,
-      running: 3,
+      running: 4,
       stopped: 0,
       unhealthy: 0,
       hidden: 0,
-      list: ['immich_server', 'immich_postgres', 'immich_redis'].map((name) => ({
+      list: ['immich_server', 'immich_postgres', 'immich_redis', 'calibre-web'].map((name) => ({
         name,
         state: 'running',
         health: 'healthy',
@@ -277,6 +277,7 @@ export const pages = {
       exposed: false,
       dockerDown: false,
     },
+    calibre: { configured:true, takenAt:now, up:1, answering:true, version:'0.6.26', latest:'0.6.26', exposed:false, dockerDown:false },
     disk: { takenAt: now, daemonDown: false, imagesGb: 3, volumesGb: 8, buildCacheGb: 6 },
     actions: [
       {
