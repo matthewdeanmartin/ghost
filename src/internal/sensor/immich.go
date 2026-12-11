@@ -147,30 +147,38 @@ type ImmichReleasePayload struct {
 func (ImmichRelease) Name() string { return "immich_release" }
 func (ImmichRelease) Tier() Tier   { return Tier1 }
 func (s ImmichRelease) Read(ctx context.Context) Reading {
-	path := filepath.Join(s.RunDir, "immich_release.json")
+	endpoint := s.endpoint
+	if endpoint == "" {
+		endpoint = "https://api.github.com/repos/immich-app/immich/releases/latest"
+	}
+	p, err := cachedRelease(ctx, s.RunDir, "immich_release.json", endpoint)
+	if err != nil {
+		return Fail(s.Name(), err)
+	}
+	return ok(s.Name(), p, "info", false)
+}
+
+func cachedRelease(ctx context.Context, dir, filename, endpoint string) (ImmichReleasePayload, error) {
+	path := filepath.Join(dir, filename)
 	var cache struct {
 		CheckedAt time.Time `json:"checked_at"`
 		Tag       string    `json:"tag"`
 	}
 	if err := marker.Read(path, &cache); err != nil || time.Since(cache.CheckedAt) >= 24*time.Hour {
-		endpoint := s.endpoint
-		if endpoint == "" {
-			endpoint = "https://api.github.com/repos/immich-app/immich/releases/latest"
-		}
 		var release struct {
 			Tag string `json:"tag_name"`
 		}
 		cache.CheckedAt, cache.Tag = time.Now().UTC(), ""
 		// Reserve the day before sending, including when the network is away.
 		if err := marker.Write(path, cache); err != nil {
-			return Fail(s.Name(), err)
+			return ImmichReleasePayload{}, err
 		}
 		if immichJSON(ctx, endpoint, 10*time.Second, true, &release) {
 			cache.Tag = release.Tag
 			if err := marker.Write(path, cache); err != nil {
-				return Fail(s.Name(), err)
+				return ImmichReleasePayload{}, err
 			}
 		}
 	}
-	return ok(s.Name(), ImmichReleasePayload{cache.Tag, cache.CheckedAt.Format(time.RFC3339)}, "info", false)
+	return ImmichReleasePayload{cache.Tag, cache.CheckedAt.Format(time.RFC3339)}, nil
 }

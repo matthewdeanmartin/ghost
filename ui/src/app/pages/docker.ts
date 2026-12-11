@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { READ_ONLY } from '../api/read-only';
 import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
 import { DockerAction } from '../api/types';
@@ -82,6 +83,20 @@ const sigWords: Record<string, string> = {
     </section>
   }
 
+  @if (p.calibre.configured) {
+    @let c = p.calibre;
+    <section>
+      <h2>Calibre-Web @if (c.takenAt) {<span class="asof">as of {{ c.takenAt | shortTime }}</span>}</h2>
+      @if (!c.takenAt) {<p class="empty">No reading yet.</p>}
+      @else if (c.dockerDown) {<p>Docker is stopped.</p>}
+      @else {
+        <p>{{ c.up ? 'Container running' : 'Container stopped or missing' }} · {{ c.answering ? 'sign-in page answering' : 'no response' }}
+          @if (c.version) { · installed {{ c.version }}} @if (c.latest) { · latest {{ c.latest }}}</p>
+        @if (c.exposed) {<p class="warn">The book library has a port open beyond loopback.</p>}
+      }
+      @if (!readOnly) {<a href="http://127.0.0.1:8083/">Open book library</a>}
+    </section>
+  }
   @let k = p.disk;
   <section class="space">
     <h2>Space @if (k.takenAt) {<span class="asof">as of {{ k.takenAt | shortTime }}</span>}</h2>
@@ -102,6 +117,7 @@ const sigWords: Record<string, string> = {
 }`,
 })
 export class DockerPage {
+  protected readOnly = inject(READ_ONLY);
   protected r = read.docker();
   protected engine(e: string, err: string): string {
     if (e === 'error') return `error: ${err}`;

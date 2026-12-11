@@ -8,6 +8,7 @@ const empty: Page = {
     clientVersion: '', clientPath: '', bundledCli: '', cliShadowed: false, signatures: [], unknown: [] },
   containers: { takenAt: '', daemonDown: false, running: 0, stopped: 0, unhealthy: 0, list: [], hidden: 0 },
   immich: { configured: false, takenAt: '', up: 0, answering: false, version: '', latest: '', exposed: false, dockerDown: false },
+  calibre: { configured: false, takenAt: '', up: 0, answering: false, version: '', latest: '', exposed: false, dockerDown: false },
   disk: { takenAt: '', daemonDown: false, imagesGb: 0, volumesGb: 0, buildCacheGb: 0 },
   actions: [],
 };

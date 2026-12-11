@@ -20,6 +20,11 @@ import (
 )
 
 type Config struct {
+	Books struct {
+		Enabled bool   `json:"enabled"`
+		Genre   string `json:"genre"`
+		Library string `json:"library"`
+	} `json:"books"`
 	Backup struct {
 		Enabled bool   `json:"enabled"`
 		Dir     string `json:"dir"`
@@ -196,6 +201,7 @@ func Default() *Config {
 	c.Tidy.MinAgeHours = 24
 	c.Tidy.MaxMoves = 200
 	c.Immich.URL = "http://127.0.0.1:2283"
+	c.Books.Genre = "Science fiction"
 	c.Immich.CheckReleases = true
 	c.Model.BaseURL = "http://127.0.0.1:18800"
 	c.Model.Name = "MiniCPM5-2B-Q4_K_M"
@@ -275,6 +281,9 @@ func Load(dir string) (*Config, error) {
 }
 
 func (c *Config) validate() error {
+	if c.Books.Enabled && (!filepath.IsAbs(c.Books.Library) || strings.TrimSpace(c.Books.Genre) == "" || len(c.Books.Genre) > 120 || strings.ContainsAny(c.Books.Genre, "\r\n")) {
+		return fmt.Errorf("config: enabled books need an absolute library folder and a single genre")
+	}
 	if c.Backup.Enabled && !filepath.IsAbs(c.Backup.Dir) {
 		return fmt.Errorf("config: backup.dir must be absolute")
 	}

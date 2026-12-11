@@ -133,8 +133,8 @@ func newRunID() string {
 //
 // Order is deliberate: the run row is written FIRST, so a process killed
 // mid-run is visible afterwards as outcome IS NULL rather than vanishing.
-func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
-	out := Outcome{RunID: newRunID(), Status: "failed"}
+func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr error) {
+	out = Outcome{RunID: newRunID(), Status: "failed"}
 	began := time.Now()
 	// Set before anything can judge, so a transcript can never be orphaned
 	// from the run that produced it.
@@ -161,6 +161,17 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		g.logf("run: could not record the model for this run (%v)", err)
 	}
 	defer func() {
+		// Finish operational mail first. A slow catalogue cannot delay an alert.
+		if g.Cfg.Books.Enabled && runErr == nil && ctx.Err() == nil && !g.IsSimulated() {
+			if _, sent, err := g.bookshelf(ctx); err != nil {
+				g.logf("bookshelf: %v", err)
+			} else if sent {
+				out.Letters++
+				if out.Letters == 1 {
+					out.Note = "reading letter delivered"
+				}
+			}
+		}
 		g.Store.EndRun(ctx, out.RunID, out.Status, out.Note)
 	}()
 
@@ -259,6 +270,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		// Approved runbook acts that need this run's readings (S26).
 		g.applyStartDocker(ctx, all)
 		g.applyRestartImmich(ctx, all)
+		g.applyCalibre(ctx, all, restoreCalibre)
 		g.applyRestartDockerDesktop(ctx, all)
 	}
 	// Did what the ghost did before this run work? (S42)
@@ -478,7 +490,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (Outcome, error) {
 		out.Status = "failed"
 		return out, err
 	}
-	out.Letters = 1
+	out.Letters++
 	g.logf("letter -> %s", path)
 
 	// Delivered. "partial" now means exactly one thing: the letter went out,

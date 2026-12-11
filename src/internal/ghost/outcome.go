@@ -29,6 +29,13 @@ type outcomeCheck struct {
 }
 
 var outcomeChecks = map[string]outcomeCheck{
+	"restart_calibre_web": {"calibre_web", func(r sensor.Reading) (bool, string) {
+		p, ok := r.Payload.(sensor.CalibrePayload)
+		if ok && p.Running && p.Answering && !p.Exposed {
+			return true, "Calibre-Web is running and its local sign-in page answers"
+		}
+		return false, "Calibre-Web did not return to a healthy, local-only state"
+	}},
 	restartDockerDesktopAction: {"docker_desktop", func(r sensor.Reading) (bool, string) {
 		p, _ := r.Payload.(sensor.DockerDesktopPayload)
 		switch {

@@ -128,6 +128,9 @@ func (g *Ghost) proposeFor(ctx context.Context, runID string, fid int64, respons
 		adds     string
 	)
 	switch response {
+	case "restart_calibre_web":
+		proposed, err = g.proposeService(ctx, runID, fid, response, "Bring Calibre-Web back using the installed image and its existing library and settings.")
+		adds = ". I've asked for approval to bring the book library back."
 	case "restart_immich":
 		proposed, err = g.proposeService(ctx, runID, fid, "restart_immich", immichRationale)
 		adds = ". I've asked to bring Immich back up: once you approve it on the admin site, the next wake-up does it"

@@ -1,0 +1,15 @@
+name: ghost-books
+services:
+  calibre-web:
+    image: ${CALIBRE_IMAGE:?Set the pulled LinuxServer Calibre-Web image digest}
+    container_name: calibre-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8083:8083"
+    volumes:
+      - config:/config
+      - type: bind
+        source: ${CALIBRE_BOOKS:?Set the Windows Books folder}
+        target: /books
+volumes:
+  config:

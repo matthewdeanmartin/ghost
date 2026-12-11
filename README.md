@@ -19,7 +19,8 @@ Start with the [Windows installation guide](docs/Installation.md). It covers the
 - **Understands what is normal for this machine.** For example, Go compares each container’s CPU use with its own history. When a sustained change stands out, Ghost sees the rest of that wake-up and decides whether to write.
 - **Shows its work.** Follow a finding back to the Go rule that fired or the model conversation that produced it. The admin site brings sensor history, prompts, retries, approvals, and subsequent observations together.
 - **Remembers across wake-ups.** A charter gives Ghost its identity. A diary and weekly digest carry its experience forward when the model changes. You can read its letters and reply through a local Thunderbird mailbox.
-- **Looks after Docker and Immich.** Ghost can propose starting Docker Desktop or bringing Immich back up. After an approved action, a later wake-up records what the sensors saw.
+- **Looks after Docker, Immich and Calibre-Web.** Ghost can propose starting Docker Desktop or restoring either library. After an approved action, a later wake-up checks whether the service recovered.
+- **Finds free books by genre.** Each week Go looks through Project Gutenberg and Standard Ebooks, skips books already on the shelf, and rotates authors. Granite chooses whether to send a reading letter with reasons and publisher links. [Reading shelf and setup](spec/sprints/S52-calibre-web.md)
 - **Curates files and photos.** Downloads tidying keeps an undo log. A daily job imports photos and videos into Immich by content checksum. During a weekly batch, a vision model captions loose pictures and Granite chooses folders and searchable tags. [Pictures workflow](spec/sprints/PI2-S8-photo-curation.md#running-the-jobs)
 
 ## Models that work on this graphics card

@@ -235,7 +235,7 @@ func TestUnreadSensorsAreLeftAlone(t *testing.T) {
 
 func TestEveryRuleIsDocumentedAndSpeaksForARealSensor(t *testing.T) {
 	// disk_growth and lab_drift exist only once configured.
-	sensor.Configure(sensor.Settings{ImmichDir: t.TempDir(), CheckImmichReleases: true, LabDir: t.TempDir(),
+	sensor.Configure(sensor.Settings{CalibreEnabled: true, ImmichDir: t.TempDir(), CheckImmichReleases: true, LabDir: t.TempDir(),
 		DiskHistory: func(context.Context, int) ([]sensor.DiskSample, error) { return nil, nil }})
 	ids := map[string]bool{}
 	for _, r := range Rules {

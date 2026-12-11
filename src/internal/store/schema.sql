@@ -95,6 +95,14 @@ CREATE TABLE IF NOT EXISTS letter (
   created_at  TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS book_review (
+  run_id TEXT NOT NULL REFERENCES run(run_id),
+  work TEXT NOT NULL,
+  author TEXT NOT NULL,
+  reviewed_at TEXT NOT NULL,
+  PRIMARY KEY(run_id, work)
+);
+
 -- ---------------------------------------------------------------- decisions
 -- Written by the admin site (S5), read by the ghost. Defined here because S1
 -- owns the schema file and the ghost must be able to read these from day one.

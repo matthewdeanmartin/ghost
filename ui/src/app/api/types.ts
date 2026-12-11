@@ -220,7 +220,8 @@ export interface DownloadsPage {
 export interface DockerPage {
   desktop: DesktopState;
   containers: ContainersState;
-  immich: ImmichState;
+  immich: LibraryServiceState;
+  calibre: LibraryServiceState;
   disk: DockerDiskState;
   actions: DockerAction[];
 }
@@ -508,7 +509,7 @@ export interface ContainersState {
   hidden: number;
 }
 
-export interface ImmichState {
+export interface LibraryServiceState {
   configured: boolean;
   takenAt: string;
   up: number;
