@@ -5,16 +5,19 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"strings"
 
 	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 )
 
 // The rubric and acceptable choices never enter the model request.
-func InventoryRows(ctx context.Context, c *model.Client, begin func(context.Context) (string, func(), error), repeat int, out io.Writer, historical bool) error {
+func InventoryRows(ctx context.Context, c *model.Client, begin func(context.Context) (string, func(), error), repeat int, out io.Writer, suite string) error {
 	if repeat < 1 {
 		return errors.New("repeat must be positive")
 	}
+	client := *c
+	client.MaxTokens = inventory.ReviewTokens
 	type scenario struct {
 		name                     string
 		prior                    inventory.State
@@ -38,20 +41,36 @@ func InventoryRows(ctx context.Context, c *model.Client, begin func(context.Cont
 			for _, tc := range cases {
 				p := inventory.Snapshot{Project: inventory.Immich, Expected: expected, Running: tc.running}
 				r := inventory.Review{Snapshot: p, State: inventory.Advance(tc.prior, p, tc.endpoint), Endpoint: tc.endpoint, Repair: tc.repair}
-				msgs := tone.messages(r.Messages("Alex"))
+				prompt := r.Messages("Alex")
 				gr := r.Grammar()
-				version := "compose-inventory-v2"
-				if historical {
-					gr = r.GrammarV1()
-					version = "compose-inventory-v1"
+				version := "compose-inventory-v3"
+				if suite == "inventory-v1" || suite == "inventory-v2" {
+					client.MaxTokens = 96
+					prompt = r.HistoricalMessages("Alex")
+					version = "compose-" + suite
+					gr = r.GrammarV2()
+					if suite == "inventory-v1" {
+						gr = r.GrammarV1()
+					}
 				}
+				msgs := tone.messages(prompt)
 				loaded, release, err := begin(ctx)
 				if err != nil {
 					return err
 				}
 				var logs []map[string]any
 				var reply inventory.Reply
-				res, err := c.CompleteObserved(ctx, msgs, gr, 2, func(raw string) error {
+				res, err := client.CompleteObserved(ctx, msgs, gr, 2, func(raw string) error {
+					if suite == "inventory-v1" || suite == "inventory-v2" {
+						var d inventory.Reply
+						if err := json.Unmarshal([]byte(raw), &d); err != nil {
+							return err
+						}
+						note := strings.TrimSpace(d.Assessment)
+						if note == "" || strings.ContainsAny(note, "\r\n") || len([]rune(note)) > 512 {
+							return errors.New("invalid assessment")
+						}
+					}
 					var err error
 					reply, err = r.Parse(raw)
 					return err
@@ -67,7 +86,7 @@ func InventoryRows(ctx context.Context, c *model.Client, begin func(context.Cont
 					"model":              loaded,
 					"messages":           msgs,
 					"grammar":            gr,
-					"max_tokens":         c.MaxTokens,
+					"max_tokens":         client.MaxTokens,
 					"temperature_ladder": model.RetryTemps[:2],
 					"attempts":           len(logs),
 					"attempt_log":        logs,

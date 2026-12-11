@@ -15,6 +15,7 @@ import (
 
 const Immich = "immich"
 const Books = "ghost-books"
+const ReviewTokens = 144
 
 type Snapshot struct {
 	Project  string         `json:"project"`
@@ -96,6 +97,14 @@ type Review struct {
 }
 
 func (r Review) Messages(person string) []model.Message {
+	return r.messages(person, "In a sentence or two, what does the change mean for someone trying to use this service?")
+}
+
+func (r Review) HistoricalMessages(person string) []model.Message {
+	return r.messages(person, "What does this mean for someone using the service?")
+}
+
+func (r Review) messages(person, question string) []model.Message {
 	p, s := r.Snapshot, r.State
 	var b strings.Builder
 	fmt.Fprintf(&b, "Managed Compose project: %s\nInventory issue: %s\n", p.Project, s.Event)
@@ -111,7 +120,7 @@ func (r Review) Messages(person string) []model.Message {
 	if s.LastDecision != "" {
 		fmt.Fprintf(&b, "Previous review chose: %s\n", s.LastDecision)
 	}
-	fmt.Fprintf(&b, "What does this mean for someone using the service? You can keep your assessment with this waking or send it to %s.", person)
+	fmt.Fprintf(&b, "%s You can keep your assessment with this waking or send it to %s.", question, person)
 	if r.Repair != "" {
 		b.WriteString(" You can also send your assessment and propose restoring this project's service for approval.")
 	}
@@ -132,9 +141,15 @@ func (r Review) GrammarV1() string {
 
 // Finish the assessment at sentence punctuation. A decimal inside a
 // measurement can continue; the first full stop can also close the note.
-func (r Review) Grammar() string {
+func (r Review) GrammarV2() string {
 	return `root ::= "{\"assessment\":\"" part+ [.!?] "\",\"decision\":\"" decision "\"}"
 part ::= [^"\\.!?\x00-\x1F] | "." [0-9] | "\\" ["\\/]` + r.choices()
+}
+
+// Record the delivery choice first and give the remaining budget to the note.
+// JSON supplies the boundaries; punctuation and sentence length belong to the writer.
+func (r Review) Grammar() string {
+	return `root ::= "{\"decision\":\"" decision "\",\"assessment\":\"" char+ "\"}"` + r.choices() + "\n" + grammar.JSONChar
 }
 
 type Reply struct {
@@ -147,9 +162,11 @@ func (r Review) Parse(raw string) (Reply, error) {
 	if err := json.Unmarshal([]byte(raw), &d); err != nil {
 		return d, err
 	}
-	d.Assessment = strings.TrimSpace(d.Assessment)
-	if d.Assessment == "" || strings.ContainsAny(d.Assessment, "\r\n") || len([]rune(d.Assessment)) > 512 {
-		return d, errors.New("invalid assessment")
+	// Decode JSON first. Wrapping or spacing in the note cannot change
+	// the separate delivery decision. The request already bounds generation.
+	d.Assessment = strings.Join(strings.Fields(d.Assessment), " ")
+	if d.Assessment == "" {
+		return d, errors.New("empty assessment")
 	}
 	if d.Decision == "keep" || d.Decision == "send" || (d.Decision == "propose" && r.Repair != "") {
 		return d, nil

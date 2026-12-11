@@ -64,7 +64,7 @@ func (g *Ghost) inventoryDecision(ctx context.Context, r sensor.Reading, v inven
 	}
 	var d inventory.Reply
 	client := *g.Model
-	client.MaxTokens = 96
+	client.MaxTokens = inventory.ReviewTokens
 	raw, by, err := g.completeWakingWith(ctx, &client, r.Sensor, v.Messages(g.Cfg.Correspondent()), v.Grammar(), 2, func(raw string) error {
 		var err error
 		d, err = v.Parse(raw)

@@ -55,6 +55,10 @@ func TestInventoryExtraReplicaCannotSelectRepair(t *testing.T) {
 	if _, err := (inventory.Review{Repair: repair}).Parse(`{"assessment":"Try removing it.","decision":"propose"}`); err == nil {
 		t.Fatal("unoffered action")
 	}
+	r, err := (inventory.Review{}).Parse(`{"decision":"keep","assessment":"The library still answers.\n  Is the extra worker intentional?"}`)
+	if err != nil || r.Assessment != "The library still answers. Is the extra worker intentional?" || r.Decision != "keep" {
+		t.Fatal("ordinary formatting changed the outcome", r, err)
+	}
 }
 
 func TestRecoveredInventoryKeepsEndpointFaultSeparate(t *testing.T) {

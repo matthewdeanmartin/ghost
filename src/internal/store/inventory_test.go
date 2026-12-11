@@ -33,6 +33,11 @@ func TestInventoryIssuesSurviveMissingEvidenceAndFailedReviews(t *testing.T) {
 	if err := st.ReviewedInventory(ctx, "live", p.Project, first.Revision, "propose"); err != nil {
 		t.Fatal(err)
 	}
+	books := inventory.Snapshot{Project: inventory.Books, Expected: map[string]int{"calibre-web": 1}, Running: map[string]int{}}
+	bookIssue, err := st.ObserveInventory(ctx, "live", books, "not answering")
+	if err != nil || bookIssue.Event != "opened" || bookIssue.Revision != 1 || bookIssue.Reviewed {
+		t.Fatal("book and photo incidents must be independent", bookIssue, err)
+	}
 	if s := observe("not answering"); !s.Reviewed || s.LastDecision != "propose" || s.Revision != 1 {
 		t.Fatal(s)
 	}
@@ -58,6 +63,9 @@ func TestInventoryIssuesSurviveMissingEvidenceAndFailedReviews(t *testing.T) {
 	p.Running = map[string]int{}
 	if s := observe("not answering"); s.Revision != 4 || s.Event != "opened" {
 		t.Fatal(s)
+	}
+	if stillOpen, err := st.ObserveInventory(ctx, "live", books, "not answering"); err != nil || stillOpen != bookIssue {
+		t.Fatal("photo recovery or reopening changed the book incident", stillOpen, err)
 	}
 	other, err := st.ObserveInventory(ctx, "fixture:test", p, "not answering")
 	if err != nil || other.Revision != 1 {
