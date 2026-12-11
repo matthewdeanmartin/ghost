@@ -39,8 +39,8 @@ func TestDrives(t *testing.T) {
 	st.StartRun(ctx, "r1", "schedule")
 	now := time.Now().UTC()
 	// Two readings yesterday, one today: the series keeps the last of each day.
-	reading(t, st, "r1", "disk", now.Add(-26*time.Hour), `{"volumes":[{"mount":"C:","total_gb":500,"free_gb":70}]}`)
-	reading(t, st, "r1", "disk", now.Add(-25*time.Hour), `{"volumes":[{"mount":"C:","total_gb":500,"free_gb":69}]}`)
+	reading(t, st, "r1", "disk", now.Truncate(24*time.Hour).Add(-2*time.Hour), `{"volumes":[{"mount":"C:","total_gb":500,"free_gb":70}]}`)
+	reading(t, st, "r1", "disk", now.Truncate(24*time.Hour).Add(-time.Hour), `{"volumes":[{"mount":"C:","total_gb":500,"free_gb":69}]}`)
 	reading(t, st, "r1", "disk", now, `{"volumes":[{"mount":"C:","total_gb":500,"free_gb":15},{"mount":"D:","total_gb":100,"free_gb":60},{"mount":"E:","total_gb":100,"free_gb":3}],"skipped":{"Z:":"known dead"}}`)
 	reading(t, st, "r1", "disk_growth", now, `{"points":[
 	  {"mount":"C:","median_pct_per_day":0.2,"days":12,"days_to_full":15,"day_pct":1.0},

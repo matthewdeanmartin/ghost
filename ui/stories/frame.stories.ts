@@ -39,7 +39,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Frame>;
 export const Today: Story = { decorators: [startAt('/')] };
-export const DesktopPreview: Story = { decorators: [startAt('/files/desktop')] };
+export const DesktopHistory: Story = { decorators: [startAt('/files/desktop')] };
 export const RunHistory: Story = { decorators: [startAt('/work/runs')] };
 export const CanaryOffline: Story = {
   decorators: [startAt('/observe/findings')],

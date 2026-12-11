@@ -41,7 +41,7 @@ describe('Downloads page', () => {
   it('shows folders and runs, and the empty states verbatim', async () => {
     const off: Dl = { enabled: false, dir: '%USERPROFILE%\\Downloads', folders: [], loose: 0, runs: [] };
     const { el } = await renderPage(DownloadsPage, (c) => c.expectOne('/api/v1/files/downloads').flush(off));
-    expect(el.textContent).toContain('Tidying is off. Turn it on with tidy.enabled in config.local.json.');
+    expect(el.textContent).toContain('Automatic filing is retired.');
     expect(el.textContent).toContain('Nothing moved in the last 30 days.');
   });
 
@@ -62,13 +62,13 @@ describe('Downloads page', () => {
 });
 
 describe('Desktop page', () => {
-  it('shows the proposed destination while preview mode keeps files in place', async () => {
+  it('shows history without advertising new moves', async () => {
     const { el } = await renderPage(DesktopPage, c => c.expectOne('/api/v1/files/desktop').flush({
       mode: 'preview', previewsRemaining: 2, lastPreviewAt: '', lastPreview: [],
       files: { dir: 'Desktop', enabled: true, loose: 2, folders: [], runs: [] },
       preview: [{ from: 'chart.pdf', to: 'documents/chart.pdf', undone: false }],
     }));
-    expect(el.textContent).toContain('Preview mode');
-    expect(el.textContent).toContain('chart.pdf → documents/chart.pdf');
+    expect(el.textContent).toContain('Automatic filing is retired.');
+    expect(el.textContent).not.toContain('chart.pdf');
   });
 });

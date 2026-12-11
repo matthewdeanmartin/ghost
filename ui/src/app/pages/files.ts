@@ -106,11 +106,10 @@ class FolderContents {
   imports: [Err, FolderContents],
   template: `
 <h1>downloads</h1>
-<p class="note">The ghost files loose downloads into topic folders once a day, inside Downloads only, never overwriting, at most three folders deep. Every run can be undone.</p>
+<p class="note">Automatic filing is retired. Previous moves can still be undone.</p>
 <g-err [error]="r.error()" what="Downloads" />
 @if (r.hasValue()) {
   @let p = r.value();
-  @if (!p.enabled) {<p class="warn">Tidying is off. Turn it on with tidy.enabled in config.local.json.</p>}
   <g-folder-contents [folder]="p" />
 }`,
 })
@@ -120,29 +119,13 @@ export class DownloadsPage {
 
 @Component({
   selector: 'g-desktop',
-  imports: [Err, FolderContents, ShortTimePipe],
+  imports: [Err, FolderContents],
   template: `
 <h1>desktop</h1>
 <g-err [error]="r.error()" what="Desktop" />
 @if (r.hasValue()) {
   @let p = r.value();
-  @if (!p.files.enabled) {
-    <p class="note">Desktop tidying is off. Set desktop.mode to preview in config.local.json to review proposed moves.</p>
-  } @else {
-    <p class="note">Ghost checks loose files daily. Shortcuts, files changed in the last 14 days, and files you put back stay on the Desktop.</p>
-    @if (p.mode === 'preview') {<p>Preview mode. Files stay in place.</p>}
-    @else if (p.previewsRemaining > 0) {<p>Automatic filing starts after {{ p.previewsRemaining }} more daily previews with eligible files.</p>}
-    @else {<p>Automatic filing is on.</p>}
-    <h2>Proposed moves</h2>
-    @if (p.lastPreviewAt) {
-      <details><summary>Last scheduled preview · {{ p.lastPreviewAt | shortTime }}</summary>
-        <ul>@for (m of p.lastPreview; track m.from) {<li>{{ m.from }} → {{ m.to }}</li>}</ul>
-        @if (!p.lastPreview.length) {<p>No eligible files at that review.</p>}
-      </details>
-    }
-    <ul>@for (m of p.preview; track m.from) {<li>{{ m.from }} → {{ m.to }}</li>}</ul>
-    @if (!p.preview.length) {<p class="empty">No eligible files to move.</p>}
-  }
+  <p class="note">Automatic filing is retired. Previous moves can still be undone.</p>
   <g-folder-contents [folder]="p.files" />
 }`,
 })

@@ -1,5 +1,8 @@
 # S45 — desktop tidying
 
+**Retired.** The extension sorter has been removed. The instructions below describe the historical implementation. Existing moves can still be undone from the Files pages.
+
+
 PI2. Implemented.
 
 ## What

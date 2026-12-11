@@ -179,5 +179,5 @@ func (s Suggest) Run(ctx context.Context) (Result, error) {
 // Constructed empty: the test checks that each job can describe what wakes it,
 // which is a property of the type rather than of a configured instance.
 func All() []Job {
-	return []Job{Inbox{}, Suggest{}, IdeaJob{}}
+	return []Job{Suggest{}, IdeaJob{}}
 }
