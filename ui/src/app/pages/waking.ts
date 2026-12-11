@@ -57,7 +57,7 @@ const KIND: Record<string, string> = {
           <button type="button" class="seg" [class.ok]="u.accepted" [class.bad]="!u.accepted && u.reason !== 'void'"
             [class.void]="u.reason === 'void'" (click)="jump('att-' + u.attempt)">
             <span class="seg-k">attempt {{ u.attempt }}</span>
-            <span class="seg-t">{{ u.accepted ? 'accepted' : u.reason === 'void' ? 'nothing returned' : 'refused: ' + u.reason }}</span>
+            <span class="seg-t">{{ u.accepted ? 'accepted' : u.reason === 'void' ? 'nothing returned' : 'rejected: ' + u.reason }}</span>
             <span class="seg-n">{{ u.outTok }} tok</span>
           </button>
           <span class="arrow">→</span>
@@ -94,8 +94,7 @@ const KIND: Record<string, string> = {
   }
 
   <h2>what the bot said</h2>
-  <p class="note">Every attempt, <b>including the refused ones</b>, verbatim and before validation.
-    A cleaned-up transcript cannot show why something was refused.</p>
+  <p class="note">Each attempt shows the original reply and the harness’s validation result.</p>
   @for (u of w.utterances; track u.attempt) {
     <div class="utt" [id]="'att-' + u.attempt" [class.ok]="u.accepted" [class.bad]="!u.accepted">
       <div class="utt-h">attempt {{ u.attempt }} · t={{ u.temp.toFixed(2) }} · {{ u.label }}

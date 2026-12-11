@@ -48,3 +48,8 @@ value. Environment overrides are `GHOST_RECIPIENT` (legacy `GHOST_OWNER`) and
 `GHOST_DISPLAY_NAME`. POP3 accepts the configured address, `reader`, and the
 old login. Existing messages, diary entries and waking transcripts retain
 their original words. The site recognizes both generations of letter headings.
+
+When updating an established installation, save a copy of the existing
+charter and carry its personal additions into the new wording. The harness
+renders the display name when reading a charter and checks amendment proposals
+against the original file bytes. Private history stays in the state directory.

@@ -29,6 +29,9 @@ func TestLocalCorrespondenceCompatibility(t *testing.T) {
 		if got := cfg.RenderCharter("{{DISPLAY_NAME}} uses this laptop."); got != "Alex uses this laptop." {
 			t.Fatal(got)
 		}
+		if cfg.RenderCharter("A letter for {{OWNER_HANDLE}}.") != "A letter for Alex." {
+			t.Fatal("unresolved legacy display name")
+		}
 	}
 	write("config.json", `{"recipient":"base@example.invalid","display_name":"Alex"}`)
 	write("config.local.json", `{"owner":"legacy@example.invalid"}`)

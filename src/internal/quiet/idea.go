@@ -2,6 +2,7 @@ package quiet
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/matthewdeanmartin/ghost/internal/grammar"
 	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
@@ -20,22 +22,32 @@ func (i IdeaText) Note() string {
 }
 
 type IdeaJob struct {
-	Seen     map[string]int
-	NewHosts []string
-	LabDir   string
-	Ask      func(context.Context, string, string, func(string) error) (model, byline string, err error)
-	Declined func(context.Context, string) (bool, error)
+	// ReplayTitleCheck reproduces the historical benchmark that rejected
+	// titles consisting of program or host names, even for a useful new use.
+	ReplayTitleCheck bool
+	Seen             map[string]int
+	NewHosts         []string
+	LabDir           string
+	Ask              func(context.Context, string, string, func(string) error) (model, byline string, err error)
+	Declined         func(context.Context, string) (bool, error)
 }
 
 func (IdeaJob) Name() string                                { return "lab_idea" }
 func (IdeaJob) Wakes() string                               { return "a day has passed" }
 func (IdeaJob) Fresh(context.Context) (bool, string, error) { return true, "a day has passed", nil }
 
-// Prompt rubric: the model chooses one addition and its tradeoffs. The three
-// capitalised words are parseable field labels specified by the operator.
+// The worker can suggest a worthwhile change and its tradeoffs or stay quiet.
 const ideaSystem = voice.WorkerCharter + " A useful suggestion can help someone get more from the home lab."
-const IdeaGrammar = `root ::= "quiet" | "IDEA: " line "\nWHY: " line "\nCOST: " line
+const IdeaGrammarV1 = `root ::= "quiet" | "IDEA: " line "\nWHY: " line "\nCOST: " line
 line ::= [^\r\n]+`
+
+// Reserve space for the reason and cost. A title that consumes the entire
+// generation budget cannot become a usable idea, however relevant it is.
+const IdeaGrammar = `root ::= "null" | "{\"title\":" title ",\"why\":" why ",\"cost\":" cost "}"
+title ::= "\"" char{1,64} "\""
+why ::= "\"" char{1,120} "\""
+cost ::= "\"" char{1,72} "\""` + "\n" + grammar.JSONChar
+
 const ideaUser = `Programs running here this week:
 %s
 
@@ -84,10 +96,14 @@ func (j IdeaJob) Run(ctx context.Context) (Result, error) {
 	var rejection error
 	model, by, err := j.Ask(ctx, ideaSystem, prompt, func(raw string) error {
 		rejection = nil
-		if strings.TrimSpace(raw) == "quiet" {
+		if word := strings.TrimSpace(raw); word == "quiet" || word == "null" {
 			return nil
 		}
-		idea, why := parseIdea(raw, append(processes, hosts...))
+		var oldInputs []string
+		if j.ReplayTitleCheck {
+			oldInputs = append(append([]string(nil), processes...), hosts...)
+		}
+		idea, why := parseIdea(raw, oldInputs)
 		if why == nil && j.Declined != nil {
 			var declined bool
 			declined, why = j.Declined(ctx, idea.Title)
@@ -112,27 +128,41 @@ func (j IdeaJob) Run(ctx context.Context) (Result, error) {
 	return res, nil
 }
 func parseIdea(raw string, inputs []string) (IdeaText, error) {
-	fields := map[string]string{}
-	for _, line := range strings.Split(strings.TrimSpace(raw), "\n") {
-		if strings.TrimSpace(line) == "" {
-			continue
+	var i IdeaText
+	if strings.HasPrefix(strings.TrimSpace(raw), "{") {
+		if err := json.Unmarshal([]byte(raw), &i); err != nil {
+			return i, err
 		}
-		m := ideaLabel.FindStringSubmatch(strings.TrimSpace(line))
-		if m == nil {
-			return IdeaText{}, errors.New("unexpected line")
+		i.Title, i.Why, i.Cost = strings.TrimSpace(i.Title), strings.TrimSpace(i.Why), strings.TrimSpace(i.Cost)
+		if strings.ContainsAny(i.Title+i.Why+i.Cost, "\r\n") {
+			return i, errors.New("idea fields must each fit on one line")
 		}
-		label := strings.ToLower(m[1])
-		if _, ok := fields[label]; ok {
-			return IdeaText{}, errors.New("duplicate label")
+	} else {
+		fields := map[string]string{}
+		for _, line := range strings.Split(strings.TrimSpace(raw), "\n") {
+			if strings.TrimSpace(line) == "" {
+				continue
+			}
+			m := ideaLabel.FindStringSubmatch(strings.TrimSpace(line))
+			if m == nil {
+				return IdeaText{}, errors.New("unexpected line")
+			}
+			label := strings.ToLower(m[1])
+			if _, ok := fields[label]; ok {
+				return IdeaText{}, errors.New("duplicate label")
+			}
+			fields[label] = strings.TrimSpace(m[2])
 		}
-		fields[label] = strings.TrimSpace(m[2])
+		i = IdeaText{fields["idea"], fields["why"], fields["cost"]}
 	}
-	i := IdeaText{fields["idea"], fields["why"], fields["cost"]}
 	if i.Title == "" || i.Why == "" || i.Cost == "" {
 		return i, errors.New("missing label")
 	}
 	if utf8.RuneCountInString(i.Title) > 80 || utf8.RuneCountInString(i.Why)+utf8.RuneCountInString(i.Cost) > 400 {
 		return i, errors.New("too long")
+	}
+	if len(inputs) == 0 {
+		return i, nil
 	}
 	rest := strings.ToLower(i.Title)
 	// Match complete items, longest first (a process can itself contain spaces).

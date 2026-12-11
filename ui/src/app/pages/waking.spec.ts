@@ -18,7 +18,7 @@ const w: WakingDetail = {
     part('task', 'today', '<p>what happened today</p>'),
   ],
   utterances: [
-    { attempt: 1, temp: 0, accepted: false, reason: 'echo', label: 'refused: echo', promptTok: 1, outTok: 9, genTokS: 0, cacheTok: 0, freshTok: 0,
+    { attempt: 1, temp: 0, accepted: false, reason: 'echo', label: 'rejected: echo', promptTok: 1, outTok: 9, genTokS: 0, cacheTok: 0, freshTok: 0,
       raw: 'echo echo', rawHtml: '<p>echo echo</p>' },
     { attempt: 2, temp: 0.35, accepted: true, reason: '', label: 'accepted', promptTok: 1, outTok: 2, genTokS: 0, cacheTok: 900, freshTok: 40,
       raw: 'finding: hi <script>alert(1)</script>',
@@ -37,7 +37,7 @@ describe('Waking page', () => {
     expect(told.map((s) => s.classList.contains('k-' + s.querySelector('.seg-k')?.textContent))).toEqual([true, true, true, true]);
     const said = [...el.querySelectorAll('.convo-said .seg')].map((s) =>
       [...s.querySelectorAll('span')].map((x) => x.textContent?.trim()).join(' '));
-    expect(said).toEqual(['attempt 1 refused: echo 9 tok', 'attempt 2 accepted 2 tok', "what came of it diary entry · in the ghost's words"]);
+    expect(said).toEqual(['attempt 1 rejected: echo 9 tok', 'attempt 2 accepted 2 tok', "what came of it diary entry · in the ghost's words"]);
     expect(el.querySelector('.zombie')).toBeNull();
   });
 

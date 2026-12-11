@@ -7,27 +7,57 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/matthewdeanmartin/ghost/internal/grammar"
 )
 
-const jsonTextRule = `text ::= "\"" char+ "\""
-char ::= [^"\\\x00-\x1F] | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F]{4})`
+const jsonTextRule = `text ::= "\"" char+ "\""` + "\n" + grammar.JSONChar
 
 const WeeklyGrammar = `root ::= "{\"note\":" text ",\"digest\":" text (",\"charter\":" text)? "}"` + "\n" + jsonTextRule
 
 // DocumentGrammar supplies keys and punctuation. Only the prose and optional
 // memory decisions are generated. The open-note IDs come from this waking.
 func DocumentGrammar(notes []Note) string {
+	return documentGrammar(notes, 0)
+}
+
+// BudgetedDocumentGrammar leaves room for all three fields. At the laptop's
+// full budget the ordinary prose limits apply. Short benchmark generations
+// otherwise frequently end inside a string. Character caps reserve space
+// approximately; tokenization varies with the words the model chooses.
+func BudgetedDocumentGrammar(notes []Note, tokens int) string {
+	return documentGrammar(notes, max(tokens, 1))
+}
+
+func documentGrammar(notes []Note, tokens int) string {
 	root := `root ::= "{\"note\":" text ",\"diary\":" text (",\"to_self\":" text)?`
+	prose := jsonTextRule
+	if tokens > 0 {
+		root = `root ::= "{\"note\":" note ",\"diary\":" diary (",\"to_self\":" reminder)?`
+		field := func(name string, limit int) string {
+			return fmt.Sprintf(`%s ::= "\"" char{1,%d} "\""`, name, max(limit, 1))
+		}
+		prose = strings.Join([]string{
+			field("note", min(MaxNote, tokens*2/3)),
+			field("diary", min(MaxDiary, tokens)),
+			field("reminder", min(MaxToSelf, tokens/2)),
+			grammar.JSONChar,
+		}, "\n")
+	}
 	if len(notes) > 0 {
 		root += ` (",\"done\":[" item ("," item)* "]")?`
 	}
-	g := root + ` "}"` + "\n" + jsonTextRule
+	g := root + ` "}"` + "\n" + prose
 	if len(notes) > 0 {
 		var ids []string
 		for _, n := range notes {
 			ids = append(ids, strconv.Quote(strconv.FormatInt(n.ID, 10)))
 		}
-		g += "\n" + `item ::= "{\"id\":" id ",\"why\":" text "}"` + "\nid ::= " + strings.Join(ids, " | ")
+		reason := "text"
+		if tokens > 0 {
+			reason = "reminder"
+		}
+		g += "\n" + `item ::= "{\"id\":" id ",\"why\":" ` + reason + ` "}"` + "\nid ::= " + strings.Join(ids, " | ")
 	}
 	return g
 }
@@ -75,9 +105,10 @@ func Parse(raw string) (Result, error) {
 		}, heading)
 		var label string
 		switch key {
-		case "note", "noteforcorrespondent", "noteforthecorrespondent", "notetocorrespondent", "noteforthelaptopuser":
+		case "note", "noteforcorrespondent", "noteforthecorrespondent", "notetocorrespondent", "noteforthelaptopuser",
+			"notetoowner", "notetotheowner", "notefortheowner":
 			label = "note"
-		case "diary", "diaryentry", "diaryentryghost", "ghostsdiary":
+		case "diary", "diaryentry", "diaryentryghost", "mydiaryentry", "ghostsdiary", "ghostsdiaryentry", "ghostsdiaryentrytoday":
 			label = "diary"
 		default:
 			continue

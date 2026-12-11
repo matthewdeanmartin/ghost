@@ -6,7 +6,7 @@ will have (S20): who it is, what it has come to know, its recent days, its
 notes, its record and its tools, ordered from least to most often changed.
 
 SYNTHETIC ON PURPOSE. This repo is public and the real diary never goes in
-it. Everything below is generated from the public charter template and a
+it. Everything below is generated from the frozen S23 public charter template and a
 fixed seed, about a fictional laptop. It is ABOUT disks, memory and updates
 on purpose: a life full of the same subjects as the probes is the realistic
 distraction, and the one the bench needs to measure.

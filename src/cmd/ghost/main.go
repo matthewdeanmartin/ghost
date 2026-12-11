@@ -52,7 +52,7 @@ func usage() {
 
   ghost curate --pile cards.json           read-only filing proposal from supplied evidence
   ghost harnessbench curation [--prompt NAME] [--case NAME] [--repeat N] [--model NAME] [--temperature T]
-  ghost harnessbench tone [--suite reflection|reflection-v1|workers] [--repeat N]
+  ghost harnessbench tone [--suite reflection|reflection-v1|reflection-v2|workers|workers-v1|lab] [--repeat N]
   ghost harnessbench model_gpu [--case NAME] [--repeat N]
   ghost tidy undo --run RUN_ID [--area Desktop|Downloads] [--prod]
   ghost photos <import|pending|caption|preview|curate|status|undo> --prod  manage Pictures and its Immich copies

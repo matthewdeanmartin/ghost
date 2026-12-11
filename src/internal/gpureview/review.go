@@ -154,8 +154,15 @@ func MessagesV1(evidence string) []model.Message {
 
 const Grammar = `root ::= "Assessment: " [^.!?\r\n]{1,200} [.!?] "\n" ("Send a note" | "Keep with waking")`
 
-func Messages(evidence string) []model.Message {
+func MessagesV2(evidence string) []model.Message {
 	return []model.Message{{Role: "system", Content: voice.WorkerCharter + " Review a local model request. A busy card or high dedicated memory use can be ordinary. A busy slot may be preparing a prompt. A question mark means unmeasured."}, {Role: "user", Content: evidence + "Could this episode affect someone's work on the laptop? Give a short assessment. Send a note puts your sentence in the letter. Keep with waking leaves it in the transcript."}}
+}
+
+func Messages(evidence string) []model.Message {
+	return []model.Message{
+		{Role: "system", Content: voice.WorkerCharter + " The local model normally runs on the NVIDIA GPU. A working card can be busy or hold most of its memory. Shared GPU memory can be ordinary, and a busy slot can be preparing a prompt. A question mark means unmeasured. You can challenge Go’s interpretation."},
+		{Role: "user", Content: evidence + "What happened to this particular request? Consider its speed alongside the hardware observations. Would interrupting the person using the laptop help? Sending a note shares your assessment. Keeping it with the waking saves it in the transcript."},
+	}
 }
 
 func ParseV1(raw string) (string, error) { return parse(raw, "Send to owner") }

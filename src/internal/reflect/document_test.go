@@ -27,3 +27,22 @@ func TestOlderLabelVariantsKeepTheWordsIntact(t *testing.T) {
 		t.Fatal(d, err)
 	}
 }
+
+func TestStructuredReckoningCarriesItsOptionalAmendment(t *testing.T) {
+	r, err := ParseReckoning(`{"note":"Space recovered.","digest":"The archive finished.","charter":"I check the verification result."}`)
+	if err != nil || r.Digest != "The archive finished." || r.Charter != "I check the verification result." {
+		t.Fatal(r, err)
+	}
+	if _, err := ParseReckoning(`{"note":"Space recovered."}`); err == nil {
+		t.Fatal("missing digest")
+	}
+}
+
+func TestShortGenerationReservesSpaceForBothParagraphs(t *testing.T) {
+	g := BudgetedDocumentGrammar([]Note{{ID: 7}}, 96)
+	for _, part := range []string{"char{1,64}", "char{1,96}", "char{1,48}", `id ::= "7"`} {
+		if !strings.Contains(g, part) {
+			t.Fatal(g)
+		}
+	}
+}

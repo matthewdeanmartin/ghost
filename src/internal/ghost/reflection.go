@@ -123,13 +123,11 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 	facts.Structured = facts.Plain
 	grammar := ""
 	if facts.Structured {
-		grammar = reflect.DocumentGrammar(past.Notes)
+		grammar = reflect.BudgetedDocumentGrammar(past.Notes, g.Model.MaxTokens)
 		system += " Your correspondent is " + g.Cfg.Correspondent() + "."
 	}
-	// Two attempts since S15, and since S29 each attempt is ASKED
-	// DIFFERENTLY: a fresh draw of lens, form and opening (reflect/form.go).
-	// The same prompt again, only hotter, mostly got the same echo again.
-	// Each attempt is its own waking record, so its prompt is on file.
+	// Each attempt gets its own waking record. The current voice uses a
+	// second plain question on retry. Earlier voices draw another form.
 	for attempt := 1; attempt <= 2; attempt++ {
 		facts.Retry = attempt > 1
 		facts.Ask = reflect.Draw(g.currentRun, attempt)

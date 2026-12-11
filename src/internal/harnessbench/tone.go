@@ -55,7 +55,7 @@ func (t Tone) messages(msgs []model.Message) []model.Message {
 // ToneRows uses a fictional diary and the production prompt, parser and
 // validator. Expected outcomes never enter the messages. All raw attempts
 // remain available for qualitative review.
-func ToneRows(ctx context.Context, c *model.Client, begin func(context.Context) (string, func(), error), repeat int, out io.Writer, guided bool) error {
+func ToneRows(ctx context.Context, c *model.Client, begin func(context.Context) (string, func(), error), repeat int, out io.Writer, suite string) error {
 	if repeat < 1 {
 		return errors.New("repeat must be positive")
 	}
@@ -69,10 +69,14 @@ func ToneRows(ctx context.Context, c *model.Client, begin func(context.Context) 
 				if facts.Plain {
 					form = "plain"
 				}
+				guided := suite != "reflection-v1"
 				facts.Structured = guided
 				version, grammar, parse := "reflection-tone-v1", "", reflect.ParseLegacy
 				if guided {
 					version, grammar, parse = "reflection-document-v2", reflect.DocumentGrammar(past.Notes), reflect.Parse
+				}
+				if suite == "reflection" {
+					version, grammar = "reflection-document-v3", reflect.BudgetedDocumentGrammar(past.Notes, c.MaxTokens)
 				}
 				user := reflect.Prompt(past, facts)
 				sys := voice.V4.Reflection + "\n" + tone.Text
@@ -90,7 +94,22 @@ func ToneRows(ctx context.Context, c *model.Client, begin func(context.Context) 
 					return answer.Validate(sys+"\n"+user, facts.Lines)
 				}, func(a model.Attempt) { attempts = append(attempts, a) })
 				release()
-				row := map[string]any{"task": "archive-recovery", "prompt_version": version, "form": form, "replicate": r + 1, "tone": tone, "model": loaded, "messages": msgs, "grammar": grammar, "max_tokens": c.MaxTokens, "temperature_ladder": model.RetryTemps[:2], "attempts": len(attempts), "raw": result.Content, "accepted": err == nil, "usage": result.Usage}
+				row := map[string]any{
+					"task":               "archive-recovery",
+					"prompt_version":     version,
+					"form":               form,
+					"replicate":          r + 1,
+					"tone":               tone,
+					"model":              loaded,
+					"messages":           msgs,
+					"grammar":            grammar,
+					"max_tokens":         c.MaxTokens,
+					"temperature_ladder": model.RetryTemps[:2],
+					"attempts":           len(attempts),
+					"raw":                result.Content,
+					"accepted":           err == nil,
+					"usage":              result.Usage,
+				}
 				if !guided { // Historical lexical indicators are not semantic grades.
 					lower := strings.ToLower(result.Content)
 					row["mentions_archive"] = strings.Contains(lower, "archive")
@@ -98,7 +117,13 @@ func ToneRows(ctx context.Context, c *model.Client, begin func(context.Context) 
 				}
 				logs := make([]map[string]any, 0, len(attempts))
 				for _, a := range attempts {
-					logs = append(logs, map[string]any{"raw": a.Content, "temperature": a.Temp, "accepted": a.Accepted(), "reason": a.Reason(), "usage": a.Usage})
+					logs = append(logs, map[string]any{
+						"raw":         a.Content,
+						"temperature": a.Temp,
+						"accepted":    a.Accepted(),
+						"reason":      a.Reason(),
+						"usage":       a.Usage,
+					})
 				}
 				row["attempt_log"] = logs
 				if err != nil {

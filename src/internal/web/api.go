@@ -851,7 +851,7 @@ func (s *Server) v1Waking(r *http.Request) (any, error) {
 	accepted := false
 	for _, u := range us {
 		accepted = accepted || u.Accepted
-		label := "refused: " + u.Reason
+		label := "rejected: " + u.Reason
 		switch {
 		case u.Accepted:
 			label = "accepted"

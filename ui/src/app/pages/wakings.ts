@@ -20,7 +20,7 @@ import { ShortTimePipe } from '../shared/pipes';
   @if ((v.stats | keyvalue).length) {
     <p class="note">last 7 days, by outcome:
       @for (s of v.stats | keyvalue; track s.key) {<code>{{ s.key }}×{{ s.value }}</code> }
-      <br>A refusal costs a whole generation; a retry's prompt comes back from cache.</p>
+      <br>A rejected reply can trigger another generation. Its prompt can reuse the model’s cache.</p>
   }
   @if (v.cache.length) {
     <p class="note">what the prompt cache did, last 7 days. "saved" prices the cached tokens at

@@ -46,8 +46,11 @@ func gpuCases() []gpuCase {
 	}
 }
 
-func RunGPU(ctx context.Context, client *model.Client, begin func(context.Context) (string, func(), error), filter string, repeat int, out io.Writer, historical bool) error {
+func RunGPU(ctx context.Context, client *model.Client, begin func(context.Context) (string, func(), error), filter string, repeat int, out io.Writer, historical bool, version string) error {
 	messages, grammar, parse := gpureview.Messages, gpureview.Grammar, gpureview.Parse
+	if version == "v2" {
+		messages = gpureview.MessagesV2
+	}
 	if historical {
 		messages, grammar, parse = gpureview.MessagesV1, gpureview.GrammarV1, gpureview.ParseV1
 	}
@@ -84,9 +87,22 @@ func RunGPU(ctx context.Context, client *model.Client, begin func(context.Contex
 					}
 				}
 				pass := review == c.review && slices.Contains(c.outcomes, decision) && err == nil
-				record := map[string]any{"case": c.name, "trial": i, "decision": decision, "review": review, "accepted_decisions": c.outcomes, "decision_pass": pass, "read_note_against": c.rubric, "reply": raw, "evidence": evidence, "model": loaded, "usage": usage}
+				record := map[string]any{
+					"case":               c.name,
+					"trial":              i,
+					"decision":           decision,
+					"review":             review,
+					"accepted_decisions": c.outcomes,
+					"decision_pass":      pass,
+					"read_note_against":  c.rubric,
+					"reply":              raw,
+					"evidence":           evidence,
+					"model":              loaded,
+					"usage":              usage,
+				}
 				if tone.ID != "" {
 					record["tone"] = tone
+					record["gpu_prompt"] = "gpu-review-" + version
 					record["messages"] = tone.messages(messages(evidence))
 					record["grammar"], record["max_tokens"], record["temperature"] = grammar, client.MaxTokens, client.Temp
 				}

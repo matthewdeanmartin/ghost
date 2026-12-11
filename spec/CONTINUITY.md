@@ -62,3 +62,18 @@ fixtures keep the charter used to generate their original trials.
 See [daily reflection](../src/internal/ghost/reflection.go), [weekly
 reckoning](../src/internal/ghost/reckon.go), [charter
 application](../src/internal/ghost/charter.go) and [backup](../src/internal/ghost/backup.go).
+
+## Earlier proposals and open questions
+
+The original design budgeted 1,000 tokens for the charter. A stable prefix
+lets the resident server reuse cached work across wakings. The shorter
+charter also leaves more room for diary entries when the cache is cold.
+
+Two proposed inspection tools would make continuity easier to examine.
+A character-card export would package a chosen diary window and charter for
+debugging. A read-only history view would connect a passage to the revision,
+model file and quantization that produced it. The current waking bylines
+and backup history supply part of the evidence for such a view.
+
+If a second machine joins the household, whether it should share this diary
+or start a separate one is still an open design question.

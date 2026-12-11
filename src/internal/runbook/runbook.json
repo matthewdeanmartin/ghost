@@ -152,7 +152,7 @@
       "means": "docker desktop is running but its engine does not answer. containers cannot be started or listed until it does.",
       "responses": [
         {"id": "describe_only", "kind": "say", "describe": "say the engine is gone and what the log suggests", "reversible": true},
-        {"id": "restart_docker_desktop", "kind": "propose", "action": "restart_docker_desktop", "describe": "restart docker desktop and its linux vm, on the operator's approval", "reversible": true}
+        {"id": "restart_docker_desktop", "kind": "propose", "action": "restart_docker_desktop", "describe": "restart Docker Desktop and its Linux VM. Running containers stop during the restart", "reversible": true}
       ]
     }
   ]

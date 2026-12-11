@@ -388,7 +388,8 @@ func (c *Config) InboxPath() string { return filepath.Join(c.StateDir, "inbox") 
 func (c *Config) RunDir() string    { return filepath.Join(c.StateDir, "run") }
 
 func (c *Config) RenderCharter(raw string) string {
-	return strings.ReplaceAll(raw, "{{DISPLAY_NAME}}", c.Correspondent())
+	name := c.Correspondent()
+	return strings.NewReplacer("{{DISPLAY_NAME}}", name, "{{OWNER_HANDLE}}", name).Replace(raw)
 }
 
 func (c *Config) Correspondent() string {

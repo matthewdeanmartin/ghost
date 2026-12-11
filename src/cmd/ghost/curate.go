@@ -42,7 +42,7 @@ func readPile(path string) (curate.Pile, error) {
 
 func cmdCuration(ctx context.Context, cfg *config.Config, bench bool, args []string) error {
 	fs := flag.NewFlagSet("curation", flag.ContinueOnError)
-	version := fs.String("prompt", curate.ShippingPrompt, "curation prompt (batch-v4, batch-note, batch-v3, batch-v2, single-v2, batch, single, v3, v2 or v1)")
+	version := fs.String("prompt", "", "curation prompt (batch-v4, batch-note, batch-v3, batch-v2, single-v2, batch, single, v3, v2 or v1)")
 	var path, filter string
 	var repeat int
 	var historical bool
@@ -62,6 +62,12 @@ func cmdCuration(ctx context.Context, cfg *config.Config, bench bool, args []str
 			return nil
 		}
 		return err
+	}
+	if *version == "" {
+		*version = curate.ShippingPrompt
+		if historical {
+			*version = "batch-v2"
+		}
 	}
 	if fs.NArg() != 0 || !curate.KnownPrompt(*version) || math.IsNaN(temperature) || temperature < 0 || temperature > 2 || (bench && repeat <= 0) {
 		return errors.New("check the prompt, repeat count, temperature and extra arguments")

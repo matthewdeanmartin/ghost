@@ -17,3 +17,6 @@ import _ "embed"
 //
 //go:embed finding.gbnf
 var Finding string
+
+// JSONChar is one character (or escape) inside a grammar-guided JSON string.
+const JSONChar = `char ::= [^"\\\x00-\x1F] | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F]{4})`

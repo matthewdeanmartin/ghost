@@ -17,6 +17,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/runlock"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
@@ -35,6 +36,18 @@ func (r trendReplay) Read(context.Context) sensor.Reading {
 func TestReflectionAcrossWakings(t *testing.T) {
 	cfg := config.Default()
 	live := os.Getenv("GHOST_TEST_RESIDENT") == "1"
+	if live {
+		host, err := config.Load(filepath.Join("..", "..", ".."))
+		if err != nil {
+			t.Fatal(err)
+		}
+		lock, err := runlock.Acquire(host.LockDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { lock.Release() })
+		cfg.Model = host.Model
+	}
 	if !live {
 		calls := 0
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -82,7 +95,7 @@ func TestReflectionAcrossWakings(t *testing.T) {
 	}
 	defer st.Close()
 	ctx := context.Background()
-	g := Ghost{Cfg: cfg, Store: st, Model: model.New(cfg.Model.BaseURL, cfg.Model.Name, cfg.Model.MaxTokens, 0, time.Minute), Mail: mail.New(cfg.MaildirPath()), Diary: &diary.Diary{Path: cfg.DiaryPath()}, Simulated: fixture.Manifest{Name: "continuity"}, AllTiers: true, Log: t.Logf}
+	g := Ghost{Cfg: cfg, Store: st, Model: model.New(cfg.Model.BaseURL, cfg.Model.Name, cfg.Model.MaxTokens, 0, time.Duration(cfg.Model.TimeoutS)*time.Second), Mail: mail.New(cfg.MaildirPath()), Diary: &diary.Diary{Path: cfg.DiaryPath()}, Simulated: fixture.Manifest{Name: "continuity"}, AllTiers: true, Log: t.Logf}
 	journal := diary.Diary{Path: filepath.Join(cfg.StateDir, "simulation-days.md")}
 	run := func(from, to float64, letters int) (string, store.Waking, store.Utterance) {
 		t.Helper()
