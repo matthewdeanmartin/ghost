@@ -1,5 +1,22 @@
 # Harnessbench
 
+## Which jobs have a benchmark?
+
+| Ghost's job | What has been measured on this laptop | What still needs a judgment benchmark |
+| --- | --- | --- |
+| Recommend free ebooks | Go tests cover eligibility, author variety, duplicate suppression and valid selections. The weekly job gives Granite up to eight cards and accepts silence or up to three recommendations with reasons. [Bookshelf](sprints/S52-calibre-web.md) | A repeatable shelf with several defensible picks, a weak shelf worth skipping, and a check for invented plot details. The reading-themed lab-idea trial scores suggestions for the home lab. |
+| Curate Pictures | SmolVLM2 captioned the same two public images in two model-switch trials. Go tests cover category validation, moves, undo and import. [Vision measurements](sprints/PI2-S8-photo-curation.md#measured-on-the-gtx-1050-ti-2026-12-10) | Score the caption and Granite's folder and tags separately, then score the full path. Compare similar-looking pictures from different projects and several acceptable ways to file one picture. |
+| Curate Downloads and Desktop | Both use the shared filing workflow. Ten fictional piles run in both orders, with alternative layouts allowed where appropriate. The earlier short prompt matched 8/20 piles. The current prompt has a ten-phrasing comparison on the project installer and matched 4/20 presentations. [Filing trials](#comparing-prompts-when-several-layouts-fit) | A full ten-pile score for the current prompt, and cases that start with files on disk and test the evidence Ghost actually receives. |
+| Assess the laptop as a whole | GPU review has eight fictional episodes, including four controls. Container CPU review gets a service baseline and the surrounding waking, with Go tests and a live sampling check. Generic sensor mail has one resolved-workload tone panel. [GPU](#gpu-workload-review) · [Container CPU](sprints/S47-container-cpu.md) | A whole-waking comparison. Hold utilization constant and vary the job, throughput, temperature, memory pressure and recent notices. Score whether Ghost explains the impact, distinguishes observations from possible causes, and makes a useful choice about interrupting the reader. |
+| Diary, mail and memory | Archive recovery, discretionary sensor mail and lab ideas have tone panels. A resident-model test follows a synthetic disk trend through three reflections. [Tone results](#replaying-the-december-tone-comparison) | Weekly digest fidelity, remembering corrections across wakings, retiring resolved reminders, and avoiding a repeat letter unless the situation changes. |
+| Check a repair's outcome | Go checks later readings for service recovery and records the outcome. [Outcome tests](../src/internal/ghost/outcome_test.go) | Where a review calls for judgment, compare a successful restart, a process that restarted while its service stayed down, and a failure that immediately recurred. |
+
+The frozen model comparison also tests arithmetic, thresholds and ordering
+preclassified findings by urgency. Those scores measure individual model
+skills. A whole-laptop assessment needs evidence that allows different
+interpretations and an observable decision about what to do with it.
+[Model probes](../models/ghostbench/README.md#the-probes)
+
 ## Tone and structured reflection
 
 Every new comparison includes five supportive phrasings and five authoritarian

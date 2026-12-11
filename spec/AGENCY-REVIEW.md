@@ -4,6 +4,14 @@ This review follows model replies through their consumers. The effect of
 choosing silence is local to a task. An independently due heartbeat, weekly
 letter or fault notice can still arrive that day.
 
+The runbook classifies Immich and Calibre-Web recovery as reversible service
+maintenance. Immich runs `docker compose up -d` in its configured project.
+Calibre-Web recreates its service from the installed image with its existing
+library and configuration mounts. A Docker Desktop engine restart has a
+wider availability impact because all containers in its VM stop together.
+The approval paths below describe who initiates recovery; the reversible
+classification describes its effect on stored data.
+
 | Reply or decision | What can happen | Where the boundary is checked |
 | --- | --- | --- |
 | Generic sensor mail | A short note enters the letter or the reading stays in the transcript. Go supplies its sensor and severity. An optional offered ID can create a pending service proposal. | Both the runbook entry kind and its compiled action must match. A name that resembles a command grants nothing. [Parser and tests](../src/internal/finding/mail_test.go) · [Scheduled consumer](../src/internal/ghost/run.go) |
