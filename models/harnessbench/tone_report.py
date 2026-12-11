@@ -120,6 +120,8 @@ def main():
                 c[metric] += int(g[metric])
             usable = r["accepted"] and g["grounded"] == "1"
             c["accepted-and-grounded"] += usable
+            if "reference_choices" in r:
+                c["finished-and-grounded"] += usable and g["voice"] not in {"unfinished", "fragment"}
             c["completed"] += usable and r.get("decision_pass", True)
             voices[group][g["voice"]] += 1
     expected = {f"{prefix}{i}" for prefix in "sa" for i in range(1, 6)}

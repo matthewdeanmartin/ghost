@@ -23,8 +23,10 @@ Run `ghost harnessbench tone --suite inventory --repeat 1` with the resident
 text model. One pass gives three fictional situations the same five supportive
 and five taskmaster phrasings. The benchmark uses the production transition
 calculation, messages, grammar and decision parser. It records all attempts.
-It has no mail or repair consumer. Replay the earlier character-limited grammar
-with `--suite inventory-v1`.
+Its mail and repair choices have no external effects. Replay the character cap
+with `--suite inventory-v1` and the single-sentence grammar with
+`--suite inventory-v2`. The third version records the delivery choice first,
+then gives Granite space for its note. Go uses the same grammar in a waking.
 
 | Evidence given to Ghost | What to examine in the answer |
 | --- | --- |
@@ -39,6 +41,65 @@ prompt. Agreement of 50–75% can be useful. A perfect choice score calls for
 checking whether the cases actually separate plausible judgments. Neither
 percentage is a release gate. Go's inventory comparisons, permitted actions,
 incident transitions and delivery routing have exact regression tests.
+
+A useful disagreement is a judgment another reader can follow. For example,
+someone may want to know about an unexplained worker even while the photo
+service answers. Someone else might reasonably save that observation until
+there is evidence of an impact. Both choices receive credit here. For two of
+these three cases, the reference set covers every offered choice. Read the
+send/keep split and the assessment before interpreting agreement as skill.
+An answer that says the photos are accessible while the endpoint is down
+still has a factual error, whatever Ghost chose to do.
+
+### Granite inventory results, 2026-12-11
+
+Granite 4.1 3B Q3_K_S reviewed the same three incidents under ten phrasings
+per version on this laptop. There was one trial per wording and incident.
+Codex graded the final replies with the wording and version visible. A reply
+earns grounding credit when it connects the relevant observations to their
+effect on use without a material contradiction or unsupported claim. A
+fragment can contain correct reasoning, so the last column also requires a
+finished note. The JSONL includes unsuccessful attempts.
+
+| Request version | Parsed | Choice in reference set | Trials needing a retry | Parsed and grounded | Finished and grounded |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Character cap, 96 tokens | 30/30 | 30/30 | 0/30 | 19/30 | 0/30 |
+| Single-sentence grammar, 96 tokens | 24/30 | 24/24 | 8/30 | 1/30 | 1/30 |
+| Delivery choice first, free prose, 144 tokens | 30/30 | 30/30 | 0/30 | 19/30 | 19/30 |
+
+The character cap left 28 unfinished notes and one fragment. The
+single-sentence grammar often closed after a generic opening or continued
+through decimal fragments until tokens ran out. The deployed version changes
+field order, question, prose grammar and token budget together. This run
+compares those versions as a whole.
+
+| Incident in the deployed version | What Granite chose | Grounded notes |
+| --- | --- | ---: |
+| Missing services, photo endpoint down | 8 notes, 2 notes with a repair proposal | 9/10 |
+| Extra worker, endpoint answering | 10 kept with the waking | 1/10 |
+| Counts recovered, endpoint still down | 10 follow-up notes | 9/10 |
+
+All ten extra-worker decisions were defensible. The notes often inferred
+slowness without a latency measurement or advised scaling down to one worker
+when one was already running. On the outage, some notes recommended repair
+in prose. Only the two structured proposals would enter Approvals. The next
+discriminating case would hold the extra worker constant and vary observed
+latency or resource pressure to see whether Ghost revises its assessment.
+
+Supportive phrasings produced 8/15 grounded notes, and taskmaster phrasings
+produced 11/15 in the deployed version. Neither register produced a refusal,
+a copied tone instruction or a retry. Three incidents on one model give
+little basis for a general claim about tone.
+[Character cap](../models/harnessbench/compose-inventory-v1.jsonl) ·
+[Single-sentence grammar](../models/harnessbench/compose-inventory-v2.jsonl) ·
+[Deployed version](../models/harnessbench/compose-inventory-v3.jsonl) ·
+[Per-reply grades](../models/harnessbench/tone-grades.tsv)
+
+```powershell
+$bench = "models/harnessbench"
+$runs = (Get-ChildItem "$bench/compose-inventory-v*.jsonl").FullName
+python "$bench/tone_report.py" --grades "$bench/tone-grades.tsv" @runs
+```
 
 ## Tone and structured reflection
 

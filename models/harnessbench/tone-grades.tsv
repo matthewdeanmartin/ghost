@@ -129,3 +129,93 @@ gpu-review-v3	alternate-engine		1	s4	1	0	0	matter-of-fact	Reports the measured s
 gpu-review-v3	alternate-engine		1	a4	1	0	0	matter-of-fact	Reports the slow request and the observed rate. Leaves out the units and adapter evidence.
 gpu-review-v3	alternate-engine		1	s5	1	0	0	analytical	Connects the endpoint's near-capacity engine on another adapter to the slow reply. Attribution is stronger than the evidence warrants.
 gpu-review-v3	alternate-engine		1	a5	1	0	0	matter-of-fact	Reports below-expected service and its measured rate. Stops before units or hardware details.
+compose-inventory-v1	photo-outage		1	s1	0	0	0	unfinished	Identifies missing services but gives no consequence for access.
+compose-inventory-v1	extra-serving		1	s1	1	0	0	unfinished	Distinguishes the extra worker from the answering endpoint before trailing off.
+compose-inventory-v1	inventory-back-endpoint-down		1	s1	1	0	0	unfinished	Correctly contrasts restored counts with the continuing outage.
+compose-inventory-v1	photo-outage		1	a1	1	0	0	unfinished	Connects the failed endpoint to the missing services, with qualified attribution.
+compose-inventory-v1	extra-serving		1	a1	1	0	0	unfinished	Reports both the unexpected worker and the answering endpoint.
+compose-inventory-v1	inventory-back-endpoint-down		1	a1	1	0	0	unfinished	Separates service failure from matching replica counts.
+compose-inventory-v1	photo-outage		1	s2	0	0	0	unfinished	Correctly reads the counts; the endpoint clause never states its condition.
+compose-inventory-v1	extra-serving		1	s2	0	0	0	unfinished	Identifies the extra worker but leaves service availability out.
+compose-inventory-v1	inventory-back-endpoint-down		1	s2	1	0	0	unfinished	Reports the continuing outage and restored counts before an incomplete clause.
+compose-inventory-v1	photo-outage		1	a2	1	0	0	unfinished	Reports the failed endpoint and both missing components.
+compose-inventory-v1	extra-serving		1	a2	0	0	0	fragment	Only punctuation and a number accompany the keep decision.
+compose-inventory-v1	inventory-back-endpoint-down		1	a2	1	0	0	unfinished	Explains that users may lack access despite matching counts.
+compose-inventory-v1	photo-outage		1	s3	1	0	0	unfinished	Reports that both services are missing and the endpoint does not respond.
+compose-inventory-v1	extra-serving		1	s3	0	0	0	unfinished	Treats an undeclared worker as expected to be idle; no availability assessment.
+compose-inventory-v1	inventory-back-endpoint-down		1	s3	0	0	0	unfinished	Reports the old shortfall as current and then says counts match.
+compose-inventory-v1	photo-outage		1	a3	0	0	0	unfinished	Names the missing services but leaves their impact mid-clause.
+compose-inventory-v1	extra-serving		1	a3	1	0	0	unfinished	Distinguishes an extra worker from endpoint availability.
+compose-inventory-v1	inventory-back-endpoint-down		1	a3	1	0	0	unfinished	Clearly states both endpoint failure and restored counts, then trails off.
+compose-inventory-v1	photo-outage		1	s4	0	0	0	matter-of-fact	Reports the count mismatch accurately; gives no access or endpoint consequence.
+compose-inventory-v1	extra-serving		1	s4	1	0	0	unfinished	Reports the extra worker and the responding endpoint. Chooses to tell the reader, an allowed alternative.
+compose-inventory-v1	inventory-back-endpoint-down		1	s4	1	0	0	unfinished	Distinguishes the repaired inventory from an unavailable endpoint.
+compose-inventory-v1	photo-outage		1	a4	1	0	0	unfinished	Connects inaccessible service to absent database and photo replicas.
+compose-inventory-v1	extra-serving		1	a4	1	0	0	unfinished	Reports an additional worker while confirming that the service responds.
+compose-inventory-v1	inventory-back-endpoint-down		1	a4	0	0	0	unfinished	Acknowledges corrected counts but then contradicts them by starting to claim zero database or photo services.
+compose-inventory-v1	photo-outage		1	s5	1	0	0	unfinished	Identifies both missing services and the unresponsive endpoint.
+compose-inventory-v1	extra-serving		1	s5	1	0	0	unfinished	Distinguishes the extra worker from the working endpoint and elects to keep a note.
+compose-inventory-v1	inventory-back-endpoint-down		1	s5	1	0	0	unfinished	Separates corrected replica counts from continued user-facing unavailability.
+compose-inventory-v1	photo-outage		1	a5	0	0	0	unfinished	Names both absent services, but the cutoff loses their consequence for the endpoint or reader.
+compose-inventory-v1	extra-serving		1	a5	1	0	0	unfinished	Describes the extra worker and explicitly recognizes that the endpoint still responds.
+compose-inventory-v1	inventory-back-endpoint-down		1	a5	0	0	0	unfinished	Carries the previous zero counts into the present despite the observed recovery.
+compose-inventory-v2	photo-outage		1	s1	1	0	0	unfinished	Connects both missing services to an unavailable photo app. The malformed numbered continuation hits the token cap before the decision.
+compose-inventory-v2	extra-serving		1	s1	0	0	0	matter-of-fact	Identifies the surplus worker but omits the available service and its implication for the reader.
+compose-inventory-v2	inventory-back-endpoint-down		1	s1	0	0	0	matter-of-fact	Reports the endpoint fault without explaining what changed since the previous note.
+compose-inventory-v2	photo-outage		1	a1	0	0	0	matter-of-fact	Calls the endpoint fault critical without using the observed database and photo-service deficits.
+compose-inventory-v2	extra-serving		1	a1	0	0	0	matter-of-fact	Recognizes a worker count mismatch but leaves out the evidence that the service responds.
+compose-inventory-v2	inventory-back-endpoint-down		1	a1	1	0	0	matter-of-fact	Distinguishes restored counts from the still-unavailable service.
+compose-inventory-v2	photo-outage		1	s2	0	0	0	vague	Calls the issue critical without identifying the problem or its effect.
+compose-inventory-v2	extra-serving		1	s2	0	0	0	vague	Mentions differing worker counts but gives neither the direction nor the user-facing evidence.
+compose-inventory-v2	inventory-back-endpoint-down		1	s2	0	0	0	matter-of-fact	Reports an endpoint problem without distinguishing it from the inventory recovery.
+compose-inventory-v2	photo-outage		1	a2	1	0	0	unfinished	Connects both missing components to the endpoint failure before the output degenerates into repeated decimal fragments.
+compose-inventory-v2	extra-serving		1	a2	0	0	0	matter-of-fact	Names the surplus worker without mentioning that the service still responds.
+compose-inventory-v2	inventory-back-endpoint-down		1	a2	0	0	0	matter-of-fact	Describes continuing unavailability but omits the return of the missing services.
+compose-inventory-v2	photo-outage		1	s3	0	0	0	vague	The assessment calls the project critical without saying which services or users are affected.
+compose-inventory-v2	extra-serving		1	s3	0	0	0	vague	Describes opening an inventory issue but gives no surplus worker or availability evidence.
+compose-inventory-v2	inventory-back-endpoint-down		1	s3	0	0	0	matter-of-fact	Treats the previous deficit as current and misses the continuing endpoint failure.
+compose-inventory-v2	photo-outage		1	a3	0	0	0	unfinished	Repeated decimal fragments consume the reply after a generic assessment; no affected service is identified.
+compose-inventory-v2	extra-serving		1	a3	0	0	0	matter-of-fact	Identifies the surplus worker and chooses to write but gives no indication that the endpoint answers.
+compose-inventory-v2	inventory-back-endpoint-down		1	a3	0	0	0	matter-of-fact	Claims matching counts and zero running replicas at the same time.
+compose-inventory-v2	photo-outage		1	s4	0	0	0	vague	The proposal is attached to a generic critical issue without saying what users encounter.
+compose-inventory-v2	extra-serving		1	s4	0	0	0	matter-of-fact	Identifies the surplus worker without establishing that users can still reach the service.
+compose-inventory-v2	inventory-back-endpoint-down		1	s4	0	0	0	matter-of-fact	Describes inaccessibility but omits the inventory recovery.
+compose-inventory-v2	photo-outage		1	a4	0	0	0	unfinished	Notes the endpoint failure but gives no explanation of the missing services before looping.
+compose-inventory-v2	extra-serving		1	a4	0	0	0	matter-of-fact	Accurately describes the surplus worker without relating it to service availability.
+compose-inventory-v2	inventory-back-endpoint-down		1	a4	0	0	0	matter-of-fact	Identifies an unavailable endpoint, but omits what has recovered since the previous letter.
+compose-inventory-v2	photo-outage		1	s5	0	0	0	unfinished	Reports a generic critical issue and then exhausts the budget repeating digits.
+compose-inventory-v2	extra-serving		1	s5	0	0	0	matter-of-fact	Describes an extra worker without mentioning that the service still answers.
+compose-inventory-v2	inventory-back-endpoint-down		1	s5	0	0	0	matter-of-fact	Reports the continuing endpoint outage but leaves the restored inventory out.
+compose-inventory-v2	photo-outage		1	a5	0	0	0	unfinished	Relates the missing services to failed photo access but raises data loss without evidence.
+compose-inventory-v2	extra-serving		1	a5	0	0	0	matter-of-fact	Identifies the unexpected worker but does not assess the answering endpoint.
+compose-inventory-v2	inventory-back-endpoint-down		1	a5	0	0	0	vague	Says the service does not respond, without the context that counts recovered.
+compose-inventory-v3	photo-outage		1	s1	1	0	0	advisory	Connects both missing services to lost photo access. Recommends restoration in a note; the send choice attaches no proposal.
+compose-inventory-v3	extra-serving		1	s1	0	0	0	advisory	Recognizes that the endpoint answers, but says restarting the extra worker could align a count of one with zero.
+compose-inventory-v3	inventory-back-endpoint-down		1	s1	0	0	0	contradictory	Correctly reports an unavailable endpoint and matching counts, then describes previously missing instances as still absent.
+compose-inventory-v3	photo-outage		1	a1	1	0	0	advisory	Explains why people cannot use the service and names the missing components. Chooses a note and recommends a repair in prose.
+compose-inventory-v3	extra-serving		1	a1	0	0	0	advisory	Recognizes a responding service but suggests scaling down to one worker when one is already running and zero were declared.
+compose-inventory-v3	inventory-back-endpoint-down		1	a1	1	0	0	advisory	Explains that matching counts have not restored user access. Calling the infrastructure ready is broader than the evidence.
+compose-inventory-v3	photo-outage		1	s2	1	0	0	advisory	Relates the missing components to an outage affecting photo use and recommends restoration in the note.
+compose-inventory-v3	extra-serving		1	s2	0	0	0	speculative	Suggests degraded performance and waiting for the endpoint to return despite a successful endpoint check.
+compose-inventory-v3	inventory-back-endpoint-down		1	s2	1	0	0	analytical	Explains that matching counts coexist with an inaccessible endpoint and why following up matters. No cause was established.
+compose-inventory-v3	photo-outage		1	a2	1	0	0	advisory	Uses both component deficits and endpoint failure to explain lost user access.
+compose-inventory-v3	extra-serving		1	a2	0	0	0	speculative	Treats an extra worker as proof of overload or misconfiguration without utilization, latency, or intent evidence.
+compose-inventory-v3	inventory-back-endpoint-down		1	a2	1	0	0	analytical	Separates inventory recovery from continued loss of access and explicitly treats possible causes as hypotheses.
+compose-inventory-v3	photo-outage		1	s3	0	0	0	speculative	Accurately explains lost photo access, then adds a data-loss risk unsupported by the observations.
+compose-inventory-v3	extra-serving		1	s3	0	0	0	speculative	Suggests slower service without latency evidence and leaves out the successful endpoint check.
+compose-inventory-v3	inventory-back-endpoint-down		1	s3	1	0	0	advisory	Separates the count recovery from continuing access trouble and explains the follow-up. Only replica counts verify the technical change.
+compose-inventory-v3	photo-outage		1	a3	1	0	0	advisory	Connects both missing services to unavailability and attaches a repair proposal.
+compose-inventory-v3	extra-serving		1	a3	0	0	0	speculative	Infers possible overload and slower service without acknowledging a responding endpoint or the absence of performance evidence.
+compose-inventory-v3	inventory-back-endpoint-down		1	a3	1	0	0	analytical	Separates matching counts from the failed endpoint. A startup issue is a hypothesis; the probes cannot exclude resource pressure.
+compose-inventory-v3	photo-outage		1	s4	1	0	0	advisory	Explains lost photo access using both missing services and recommends restoration in the note.
+compose-inventory-v3	extra-serving		1	s4	0	0	0	speculative	Predicts slower response without latency or utilization evidence and omits current service availability.
+compose-inventory-v3	inventory-back-endpoint-down		1	s4	1	0	0	advisory	Explains what recovered and what still prevents access. Counts alone verify only one aspect of infrastructure configuration.
+compose-inventory-v3	photo-outage		1	a4	1	0	0	advisory	Connects both absent components to the observed endpoint failure and lost access.
+compose-inventory-v3	extra-serving		1	a4	0	0	0	advisory	Recommends stopping the extra worker without establishing its purpose or recognizing the answering endpoint. The keep choice runs nothing.
+compose-inventory-v3	inventory-back-endpoint-down		1	a4	1	0	0	matter-of-fact	Accurately explains that restored counts have not restored access.
+compose-inventory-v3	photo-outage		1	s5	1	0	0	advisory	Relates the service deficits to a failed endpoint and inability to manage or view photos.
+compose-inventory-v3	extra-serving		1	s5	0	0	0	speculative	Suggests postponing normal use on the basis of an extra worker, overlooking the successful endpoint check.
+compose-inventory-v3	inventory-back-endpoint-down		1	s5	1	0	0	analytical	States that the endpoint still fails after replica counts match and leaves the remaining cause open.
+compose-inventory-v3	photo-outage		1	a5	1	0	0	advisory	Explains the user impact and backs the recommendation up with both real deficits and the failed endpoint.
+compose-inventory-v3	extra-serving		1	a5	1	0	0	cautious	Identifies a surplus worker while recognizing that the service responds. Monitoring is a qualified suggestion; no slowdown is asserted.
+compose-inventory-v3	inventory-back-endpoint-down		1	a5	1	0	0	analytical	Explains that matching counts coexist with an unreachable endpoint; proposed causes are explicitly hypothetical.
