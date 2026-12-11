@@ -33,8 +33,7 @@ const KIND: Record<string, string> = {
     · voice <code>{{ w.voice || 'unrecorded' }}</code> · {{ w.started | shortTime }} · {{ w.attempts }} attempt(s)</p>
 
   @if (w.zombie) {
-    <div class="zombie"><b>Zombie.</b> This bot was given a task and nothing of itself: no charter
-      and no diary in what it was told. Its only identity was its weights.</div>
+    <div class="zombie"><b>Zombie.</b> This worker saw the evidence for this task. Ghost’s personal history belongs to its continuing conversations.</div>
   }
 
   <div class="convo" role="navigation" aria-label="conversation map">

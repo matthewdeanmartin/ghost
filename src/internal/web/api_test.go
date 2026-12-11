@@ -6,13 +6,33 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
+
+func TestCharterRendersConfiguredNameInBothViews(t *testing.T) {
+	c := config.Default()
+	c.StateDir = t.TempDir()
+	c.DisplayName = "Alex"
+	if err := os.WriteFile(c.BuddhaPath(), []byte("{{DISPLAY_NAME}} uses this laptop."), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s := Server{Cfg: c}
+	result, err := s.v1Self(httptest.NewRequest("GET", "/api/v1/self", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := result.(Text)
+	if page.Text != "Alex uses this laptop." || !strings.Contains(page.Html, page.Text) {
+		t.Fatal(page)
+	}
+}
 
 // v1Routes is every typed read endpoint and the type it promises. The test
 // decodes each answer STRICTLY into that type, so a field Go sends that the

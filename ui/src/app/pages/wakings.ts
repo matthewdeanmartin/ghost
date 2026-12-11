@@ -15,8 +15,7 @@ import { ShortTimePipe } from '../shared/pipes';
   @let v = r.value();
   <p class="note">Each waking records a conversation. Open a <b>reflection</b> to read what Ghost
     knew and what it wrote. A quiet run can have a diary entry and send no mail.
-    A <span class="tag zombie-tag">zombie</span> was given a task and nothing of itself, no charter
-    and no diary, so its only identity was its weights.
+    A <span class="tag zombie-tag">zombie</span> reviews the evidence for one task. Ghost’s personal history stays in its continuing conversations.
     <br>Showing {{ v.wakings.length }} recent wakings across a history of {{ v.runCount }} recent runs.</p>
   @if ((v.stats | keyvalue).length) {
     <p class="note">last 7 days, by outcome:
@@ -38,7 +37,7 @@ import { ShortTimePipe } from '../shared/pipes';
     <tr><th>when</th><th>sensor</th><th>model</th><th>voice</th><th>run</th><th>prompt</th><th>attempts</th><th>took</th></tr>
     @for (w of v.wakings; track w.id) {<tr>
       <td><a [routerLink]="['/work/wakings', w.id]">{{ w.started | shortTime }}</a></td>
-      <td>{{ w.sensor }}@if (w.zombie) { <span class="tag zombie-tag" title="given a task and no self: no charter, no diary">zombie</span>}</td>
+      <td>{{ w.sensor }}@if (w.zombie) { <span class="tag zombie-tag" title="self-contained task without Ghost’s diary">zombie</span>}</td>
       <td class="by">{{ w.model || '—' }}
         @if (w.configured && w.configured !== w.model) { <span class="tag sev-warn">config: {{ w.configured }}</span>}</td>
       <td class="by">{{ w.voice || '—' }}</td>

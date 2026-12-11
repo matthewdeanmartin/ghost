@@ -71,7 +71,7 @@ describe('Waking page', () => {
 
   it('calls a bot with no self a zombie', async () => {
     const { el } = await render({ ...w, zombie: true });
-    expect(el.querySelector('.zombie')?.textContent).toContain('Its only identity was its weights');
+    expect(el.querySelector('.zombie')?.textContent).toContain('This worker saw the evidence for this task');
   });
 
   it('shows raw text as text, in the diagnostic popup', async () => {

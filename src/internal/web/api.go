@@ -873,8 +873,9 @@ func (s *Server) v1Self(r *http.Request) (any, error) {
 	if err != nil && !missing {
 		return nil, err
 	}
-	return Text{Missing: missing, Path: s.Cfg.BuddhaPath(), Text: s.Cfg.RenderCharter(string(raw)),
-		Html: string(md.Render(string(raw))), Bytes: len(raw)}, nil
+	text := s.Cfg.RenderCharter(string(raw))
+	return Text{Missing: missing, Path: s.Cfg.BuddhaPath(), Text: text,
+		Html: string(md.Render(text)), Bytes: len(raw)}, nil
 }
 
 func (s *Server) v1Diary(r *http.Request) (any, error) {
