@@ -10,6 +10,12 @@ Show one proposal with the actual files, its reason and what Ghost is unsure abo
 
 ## First trial
 
+The manual preview and repeatable [harness benchmark](../HARNESSBENCH.md) now
+run on supplied fictional evidence, including existing folder descriptions.
+The benchmark compares one call per file with one call per pile. It freezes the
+voice and owner preferences for repeatability. Live evidence collection, learned
+corrections, owner acceptance and journaled execution are still open.
+
 A five-card dry run on the laptop's Granite 4.1 3B exposed a specific failure. It paired a theatre ticket with an unlabeled wheel diagram, calling it a venue layout. The real seating chart named the theatre and showed the seats from the ticket. Its shuffled retry timed out at 50 seconds. Both requests used fictional descriptions. For the next experiment, let Ghost reopen a card and require a short supporting excerpt from each chosen card. The harness can verify that the cited text actually belongs to the selected file. The owner judges whether the connection makes sense.
 
 Use a small owner-chosen pile containing a mixed-format project, unrelated files of the same type and some ambiguous leftovers. Preview it twice with the cards in a different order. Include a pile with nothing worth grouping. Look at each proposed relationship, each unsupported claim, and what Ghost chose to leave alone. Record whether the owner would use the folder to retrieve the files. If it groups by file type, invents a connection, or needs the owner to redo most of the work, stop there and inspect the conversations before building automation.

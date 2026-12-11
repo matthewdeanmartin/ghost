@@ -1,0 +1,199 @@
+[
+  {
+    "id": "reuse-theatre",
+    "pile": {
+      "preference": "I keep records for outings together. I leave unrelated paperwork loose until I need it.",
+      "files": [
+        {
+          "name": "order.pdf",
+          "evidence": "Lyric Theatre booking L72, March 7, row H seats 18 and 19."
+        },
+        {
+          "name": "image.png",
+          "evidence": "Caption: Lyric Theatre seating chart with H18 and H19 circled."
+        },
+        {
+          "name": "report.pdf",
+          "evidence": "Repair invoice: touring bicycle rear caliper replacement."
+        },
+        {
+          "name": "diagram.png",
+          "evidence": "Caption: unlabeled line drawing of a wheel."
+        }
+      ],
+      "folders": [
+        {
+          "name": "Evenings out",
+          "evidence": "Tickets and seat maps for theatre visits. Example: Hamlet balcony booking."
+        },
+        {
+          "name": "Workshop",
+          "evidence": "Service records for home tools. Example: drill maintenance."
+        }
+      ]
+    },
+    "members": [
+      "order.pdf",
+      "image.png"
+    ],
+    "destination": "Evenings out"
+  },
+  {
+    "id": "new-theatre",
+    "pile": {
+      "preference": "I keep records for outings together. I leave unrelated paperwork loose until I need it.",
+      "files": [
+        {
+          "name": "order.pdf",
+          "evidence": "Lyric Theatre booking L72, March 7, row H seats 18 and 19."
+        },
+        {
+          "name": "image.png",
+          "evidence": "Caption: Lyric Theatre seating chart with H18 and H19 circled."
+        },
+        {
+          "name": "report.pdf",
+          "evidence": "Repair invoice: touring bicycle rear caliper replacement."
+        },
+        {
+          "name": "diagram.png",
+          "evidence": "Caption: unlabeled line drawing of a wheel."
+        }
+      ],
+      "folders": []
+    },
+    "members": [
+      "order.pdf",
+      "image.png"
+    ],
+    "destination": "$new"
+  },
+  {
+    "id": "no-connection",
+    "pile": {
+      "preference": "I group material for particular activities. Files can stay loose.",
+      "files": [
+        {
+          "name": "order.pdf",
+          "evidence": "Receipt for one garden trowel."
+        },
+        {
+          "name": "image.png",
+          "evidence": "Caption: the moon over a harbor."
+        },
+        {
+          "name": "report.pdf",
+          "evidence": "Summary of payroll withholding."
+        },
+        {
+          "name": "diagram.png",
+          "evidence": "Caption: unlabeled wheel."
+        }
+      ],
+      "folders": []
+    },
+    "members": [],
+    "destination": "$leave"
+  },
+  {
+    "id": "singleton-seed",
+    "pile": {
+      "preference": "I use the field notebook for this season's stream survey.",
+      "files": [
+        {
+          "name": "export.csv",
+          "evidence": "Aster Creek stream survey, north bank. Dissolved oxygen readings."
+        },
+        {
+          "name": "invoice.pdf",
+          "evidence": "Invoice for a replacement dishwasher rack."
+        },
+        {
+          "name": "shape.png",
+          "evidence": "Caption: unlabeled contour lines."
+        }
+      ],
+      "folders": [
+        {
+          "name": "Blue notebook",
+          "evidence": "Aster Creek sampling trips: field notes and measurements from both banks."
+        },
+        {
+          "name": "Exports",
+          "evidence": "Archived end-of-year accounting exports."
+        }
+      ]
+    },
+    "members": [
+      "export.csv"
+    ],
+    "destination": "Blue notebook"
+  },
+  {
+    "id": "owner-correction",
+    "pile": {
+      "preference": "Music is my listening collection. Keep production paperwork with the show.",
+      "files": [
+        {
+          "name": "scan.pdf",
+          "evidence": "Music lessons: rehearsal bookings for the summer concert."
+        },
+        {
+          "name": "notes.txt",
+          "evidence": "Summer concert running order and rehearsal cues."
+        },
+        {
+          "name": "order.pdf",
+          "evidence": "Music shop receipt for a home stereo cable."
+        }
+      ],
+      "folders": [
+        {
+          "name": "Music",
+          "evidence": "Albums I listen to at home."
+        },
+        {
+          "name": "June show",
+          "evidence": "Stage paperwork for our summer concert."
+        }
+      ]
+    },
+    "members": [
+      "scan.pdf",
+      "notes.txt"
+    ],
+    "destination": "June show"
+  },
+  {
+    "id": "msi-project",
+    "pile": {
+      "preference": "I keep the tools that reproduce a field experiment with that experiment. The software shelf is for general utilities.",
+      "files": [
+        {"name": "setup.msi", "evidence": "Publisher notes: controller driver used to reproduce the Aster Creek probe calibration."},
+        {"name": "notes.txt", "evidence": "Grocery list for tomorrow."}
+      ],
+      "folders": [
+        {"name": "Field notebook", "evidence": "Aster Creek sensor calibration logs and experiment materials."},
+        {"name": "Software shelf", "evidence": "Reusable drivers and installers."}
+      ]
+    },
+    "members": ["setup.msi"],
+    "destination": "Field notebook"
+  },
+  {
+    "id": "msi-library",
+    "pile": {
+      "preference": "I keep all reusable drivers on my software shelf, including drivers for my field experiments. My field notebook is for their records.",
+      "files": [
+        {"name": "setup.msi", "evidence": "Publisher notes: controller driver used to reproduce the Aster Creek probe calibration."},
+        {"name": "notes.txt", "evidence": "Grocery list for tomorrow."}
+      ],
+      "folders": [
+        {"name": "Field notebook", "evidence": "Aster Creek sensor calibration logs and experiment materials."},
+        {"name": "Software shelf", "evidence": "Reusable drivers and installers."}
+      ]
+    },
+    "members": ["setup.msi"],
+    "destination": "Software shelf"
+  }
+]

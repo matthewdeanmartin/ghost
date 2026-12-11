@@ -92,7 +92,7 @@ code. The open-ended sprints stay with Claude.
 | S35 | **Docker Desktop, taught from a real incident**: the app vs its engine, the log (current and rotated), Resource Saver, the CLI on PATH; rules for the known causes, a worker bee for the unknown, a restart on approval. Retro and the method ("the ladder") | Claude | built ([record](sprints/S35-docker-desktop.md)) |
 | S36–S41 | **UI side quest** ([index](sprints/UI-SIDE-QUEST.md)): the admin site by module. S36 two-level navigation and new routes; S37 Overview as "Today", with the ghost's note to you stored; S38 Harness; S39 File system (drives, Downloads and what the ghost moved); S40 Docker; S41 Observability (a page per sensor) | Claude | built |
 | S11 | **Parked** (operator, 2026-12-10: Granite runs everything for now; revisit after S29). **The ghost chooses its own weights**: a read-only tool that tells the model what weights exist and what a switch costs; it may *request* a switch. The operator: Granite may do most work no one is waiting on. A request is a proposal; the ghost never starts or stops the server | — | planned |
-| S12 | **harnessbench**: the ghost's real tasks through the real harness while temperature, voice, prompt form and weights vary. S29 builds its first slice | Claude | planned |
+| S12 | **harnessbench** measures real tasks through the harness. S29 covers reflection experiments. File curation has a repeatable [fictional workload](HARNESSBENCH.md). Broader voice and sampling comparisons remain open. | Claude | in progress |
 | S42 | **Checking the result after acting**: the wake-up after an action reads the sensor it was meant to change and records worked / didn't / can't tell; a Docker Desktop restart that didn't work is not repeated | Claude | built ([spec](sprints/S42-verify-after-acting.md)) |
 | S43 | **History and graphs**: free space per drive, memory commit, GPU memory and battery charge, with thresholds and measurement tables | Claude | built ([record](sprints/S43-history-and-graphs.md)) |
 | S44 | **Policy change events**: a dated `policy.md`, written by whoever changes a rule, shown to the model so yesterday's alarm reads as yesterday's rule. Waits until policies settle | Claude | planned, waits ([spec](sprints/S44-policy-change-events.md)) |
@@ -101,7 +101,7 @@ code. The open-ended sprints stay with Claude.
 | S45 | Desktop extension sorter | — | retired; historical moves remain undoable |
 | S51 | **Ghost on GitHub Pages**: tour the Angular admin site with a fictional laptop history and read-only actions. Preserve the published benchmarks. | — | implemented ([sprint](sprints/S51-pages-demo.md), [tour](https://matthewdeanmartin.github.io/ghost/)) |
 | S52 | **Calibre-Web and a free reading shelf**. Ghost checks the library, proposes repairs and curates weekly genre-based reading letters from two publishers. | — | built ([sprint and setup](sprints/S52-calibre-web.md)) |
-| S53 | **Ghost curates by purpose**. Use file contents and owner corrections to decide what belongs together. First milestone is a read-only trial on a small pile. | — | [proposed](sprints/S53-file-curation-proposal.md) |
+| S53 | **Ghost curates by purpose**. A read-only preview and [harness benchmark](HARNESSBENCH.md) exercise supplied file evidence, seed folders and owner preferences. Gathering evidence from a real folder and applying approved proposals remain open. | — | [in progress](sprints/S53-file-curation-proposal.md) |
 
 ### Backlog (PI2, not yet a sprint)
 

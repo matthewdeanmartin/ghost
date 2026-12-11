@@ -6,6 +6,9 @@ specific job — and reports throughput from the same requests.**
 Stdlib Python only. No API key, no internet, no judge model, no dependencies.
 Points at any OpenAI-compatible endpoint.
 
+For fictional file piles run through the real Ghost preview, see the
+[curation harness benchmark](../../spec/HARNESSBENCH.md).
+
 ```bash
 python ghostbench.py --base-url http://127.0.0.1:8080
 ```

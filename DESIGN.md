@@ -11,21 +11,46 @@ Deeper references: [spec/ARCHITECTURE.md](spec/ARCHITECTURE.md),
 
 ## The shape of a run
 
-A scheduled wake-up reads every sensor and stores every reading. **Go decides**
-which readings are interesting and what their severity is. Only interesting
-readings go to the model, one lean, identity-free call per sensor
-("perception"). Then **one** reflection call per run carries `buddha_nature.md`,
+A scheduled wake-up reads sensors and records their observations. Go computes
+severity, applies expert rules and selects unresolved readings for perception.
+Some rules produce a letter section directly. Container CPU review gives Ghost
+the recent baseline and lets it decide whether to write. Reflection carries `buddha_nature.md`,
 the ghost's digest, its recent diary and today's facts, and writes the diary
 and the note at the top of the letter. A calm day sends no letter; a weekly
 heartbeat keeps the silence legible.
 
-## Go computes, the model speaks
+<a id="go-computes-the-model-speaks"></a>
 
-The ghost does not ask a model to do what ordinary code does fine: templating,
-arithmetic, thresholds, severity, choosing which measurement matters. Small
-models state wrong numbers confidently (FINDINGS §1) and inflate severity when
-asked to grade it. Go decides; the model's job is to say it well, and to choose
-among labelled runbook options, which this model class does well.
+## What the ghost decides
+
+Go measures free space, computes its rate of change, identifies the volume and
+records explicit operating limits. Ghost can use those facts to decide whether
+someone needs to hear about the change today. It needs the machine's role,
+recent workload, usual range and earlier notices to make that call. A card
+holding the resident model can be nearly full every day. An unexpected process
+displacing that model gives the same percentage a different meaning.
+
+Every model task should name a choice and the code that consumes it. A book
+selection determines which links reach the owner. A quiet decision suppresses
+the reading note. A diary entry changes what the next waking remembers. A
+fixed operational duty, such as importing each new photo, belongs in ordinary
+code. If a particular fault always requires a notice, record the rule and send
+its facts directly.
+
+For file curation, give Ghost excerpts, captions, owner preferences and examples
+from existing folders. It can recognize one outing across a receipt and a seat
+map, reuse the owner's name for it, suggest a new group, or leave files loose.
+An `.msi` identifies a Windows Installer package. Go can supply that fact once.
+An experimental driver might belong beside a project's calibration records
+or in the owner's software collection. Ghost gets the context to choose.
+Go resolves the chosen references and checks permissions and collisions before
+any future move. The read-only trial stops at a proposal.
+
+Review a task in both directions. Hold file names and formats constant and change
+what the files are for. Does Ghost's proposal change? Hold the observations
+constant and trace two reasonable choices through the caller. Can the owner
+see the difference? The [agency review](spec/AGENCY-REVIEW.md) records where
+the current harness still falls short.
 
 ## Who wrote it: bylines
 
@@ -242,8 +267,9 @@ threshold; that is if/then/else done expensively. So perception is Go, and
 conclusions are drawn by **expert rules** (`internal/expert`): Go functions,
 written by Claude as the expert, each reading *all* of a run's perceptions and
 returning its verdict with the facts it rests on. A rule's finding has no
-model byline and names its rule in the letter. The model is called only for
-what no rule settles, which is where judgement is actually needed. Rule
+model byline and names its rule in the letter. This ordering describes the
+current perception pipeline. Even when a rule settles the diagnosis, the
+context can leave an editorial decision about timing or attention. Rule
 languages were not used: they promised that experts would write rules, and
 programmers ended up writing them in a weaker language. The part worth
 keeping, the explanation trace, costs nothing in Go.

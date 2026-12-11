@@ -1,0 +1,23 @@
+[
+  {
+    "id": "two-projects",
+    "pile": {
+      "preference": "I open a project's own folder when I get back to work on it.",
+      "files": [
+        {"name": "scan.pdf", "evidence": "Aster Creek survey permit for the north bank."},
+        {"name": "notes.txt", "evidence": "Lyric Theatre booking L72, costume rehearsal schedule."},
+        {"name": "readings.csv", "evidence": "Aster Creek survey, north bank stream readings."},
+        {"name": "map.pdf", "evidence": "Lyric Theatre stage layout for booking L72."},
+        {"name": "order.txt", "evidence": "Receipt for a replacement dishwasher rack."}
+      ],
+      "folders": [
+        {"name": "Field notebook", "evidence": "Permits and measurements from the Aster Creek survey."},
+        {"name": "June show", "evidence": "Rehearsal and stage materials for our Lyric Theatre production."}
+      ]
+    },
+    "groups": [
+      {"members": ["scan.pdf", "readings.csv"], "destination": "Field notebook"},
+      {"members": ["notes.txt", "map.pdf"], "destination": "June show"}
+    ]
+  }
+]

@@ -21,10 +21,11 @@ If the prompt fully determines the output, the model is a `print()` statement
 with a 10-second latency and a failure rate. Write it in Go instead.
 
 - **Ask:** could a template fill in this answer just as well? If yes, it's Go's
-  job (DESIGN.md, "Go computes, the model speaks"): severities, counts,
+  job (DESIGN.md, "What the ghost decides"): severities, counts,
   tables, thresholds, dates.
-- **Ask:** is there more than one good answer? Perception chooses how to read a
-  measurement and whether to escalate past Go's floor. Reflection chooses what
+- **Ask:** which line of code consumes the choice? Container CPU review can
+  keep a reading quiet or put a particular container in the letter. Generic
+  perception currently overwrites the returned severity. Reflection chooses what
   the day meant and what to remember. The Reckoning chooses what to keep of a
   week. Each of those is a real choice.
 - **Ask:** is the output's *conclusion* written into the prompt? A finding the
@@ -95,3 +96,6 @@ model then talks about it.
 | v3-household | ok | ok | ok | ok | ok | in force since S15 |
 | charter rev 1 | ok | **fails** ("You will not", "must never") | **fails** ("just a language model", "no feelings you can verify", death framing) | ok | ok | backed up as `buddha_nature.md.rev1.bak` |
 | charter rev 2 | ok | ok | ok | ok | ok | 2026-12-09 |
+| curation v1/v2 | ok | ok | ok | weak | ok | exact excerpt transcription consumed trials where the filing decision could have been scored |
+| curation v3 | ok | ok | ok | mixed | ok | file numbers avoid transcription, but require a reference lookup |
+| curation single and batch forms | ok | ok | ok | ok | ok | filenames and folder choices are readable, and the decoder supplies the envelope. Filing quality is measured separately. |

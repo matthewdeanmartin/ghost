@@ -50,6 +50,8 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `ghost -- the laptop's ghost
 
+  ghost curate --pile cards.json           read-only filing proposal from supplied evidence
+  ghost harnessbench curation [--prompt NAME] [--case NAME] [--repeat N] [--model NAME] [--temperature T]
   ghost tidy undo --run RUN_ID [--area Desktop|Downloads] [--prod]
   ghost photos <import|pending|caption|preview|curate|status|undo> --prod  manage Pictures and its Immich copies
   ghost books [--prod]        review the free reading shelf if due (default: canary mailbox)
@@ -104,6 +106,21 @@ func run() int {
 	}
 
 	switch os.Args[1] {
+	case "harnessbench", "curate":
+		args := os.Args[2:]
+		bench := os.Args[1] == "harnessbench"
+		if bench {
+			if len(args) == 0 || args[0] != "curation" {
+				usage()
+				return exitConfig
+			}
+			args = args[1:]
+		}
+		if err := cmdCuration(ctx, cfg, bench, args); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return exitFailed
+		}
+		return exitOK
 	case "books":
 		fs := flag.NewFlagSet("books", flag.ContinueOnError)
 		prod := fs.Bool("prod", false, "deliver to the owner's Ghost mailbox")
