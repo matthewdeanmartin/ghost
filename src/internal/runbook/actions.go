@@ -75,11 +75,6 @@ var allowlist = map[string]ActionSpec{
 			"rewrites its own charter: it may only ask to add to it.",
 	},
 	// --- the machine's own programs, on approval (S26)
-	"tidy_desktop": {Summary: "file older loose Desktop files in topic folders", Reversible: true, Implemented: true,
-		Note: "Automatic mode follows two daily previews. Shortcuts, recent files and returned paths stay put. Each move is journaled for undo."},
-	"tidy_downloads": {Summary: "move loose files in Downloads into topic folders, inside Downloads only", Reversible: true, Implemented: true,
-		Note: "Autonomous by the operator's decision (2026-12-10): 'the bot literally can't f*k it up because I can search folders'. Never leaves Downloads, never overwrites, never deletes, at most three folders deep, every move recorded and undoable with 'ghost tidy undo --run'.",
-	},
 	"restart_docker_desktop": {
 		Summary:     "quit Docker Desktop, stop its Linux VM and start it again",
 		Reversible:  true,

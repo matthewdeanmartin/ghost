@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
-	"github.com/matthewdeanmartin/ghost/internal/tidy"
 )
 
 type DrivesPage struct {
@@ -194,44 +193,13 @@ func (s *Server) v1Downloads(r *http.Request) (any, error) {
 			dir = filepath.Join(home, "Downloads")
 		}
 	}
-	return s.folderPage(r.Context(), dir, "Downloads", s.Cfg.Tidy.Enabled)
+	return s.folderPage(r.Context(), dir, "Downloads", false)
 }
 
 func (s *Server) v1Desktop(r *http.Request) (any, error) {
-	cfg := s.Cfg.Desktop
-	enabled := cfg.Mode == "auto" || cfg.Mode == "preview"
-	p := DesktopPage{Mode: cfg.Mode, Preview: []MoveRow{}, LastPreview: []MoveRow{}, PreviewsRemaining: tidy.DesktopPreviews}
-	if enabled && s.Cfg.IsCanary() {
-		p.Mode = "preview"
-	}
-	ctx := r.Context()
-	if enabled {
-		filed, err := s.Store.DesktopFiled(ctx, cfg.Dir)
-		if err != nil {
-			return nil, err
-		}
-		moves, err := tidy.DesktopPlan(ctx, cfg.Dir, time.Now(), filed)
-		if err != nil {
-			return nil, err
-		}
-		for _, m := range moves {
-			p.Preview = append(p.Preview, MoveRow{From: relTo(cfg.Dir, m.From), To: relTo(cfg.Dir, m.To)})
-		}
-		review, err := tidy.ReadDesktopReview(s.Cfg.RunDir(), cfg.Dir)
-		if err != nil {
-			return nil, err
-		}
-		if !review.PreviewAt.IsZero() {
-			p.LastPreviewAt = review.PreviewAt.UTC().Format(time.RFC3339)
-			for _, m := range review.Proposed {
-				p.LastPreview = append(p.LastPreview, MoveRow{From: relTo(cfg.Dir, m.From), To: relTo(cfg.Dir, m.To)})
-			}
-		}
-		p.PreviewsRemaining = tidy.DesktopPreviews - review.Previews
-	}
-	files, err := s.folderPage(ctx, cfg.Dir, "Desktop", enabled)
-	p.Files = files
-	return p, err
+	files, err := s.folderPage(r.Context(), s.Cfg.Desktop.Dir, "Desktop", false)
+	// Keep the previous API shape for clients showing the historical move journal.
+	return DesktopPage{Files: files, Mode: "off", Preview: []MoveRow{}, LastPreview: []MoveRow{}}, err
 }
 
 func (s *Server) folderPage(ctx context.Context, dir, area string, enabled bool) (DownloadsPage, error) {

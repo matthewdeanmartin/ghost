@@ -82,7 +82,7 @@ code. The open-ended sprints stay with Claude.
 | Sprint | What | Who | State |
 |---|---|---|---|
 | S27 | **Managing Immich**, the first lab container: up, healthy, answering, exposed to the network, out of date; restart on approval | Astra | built ([spec](sprints/S27-immich.md)) |
-| S28 | **Tidying Downloads**: the ghost moves files itself, inside Downloads only, never overwriting, at most 3 folders deep, with an undo log | Astra | built ([spec](sprints/S28-tidy-downloads.md)) |
+| S28 | Downloads extension sorter | — | retired; historical moves remain undoable |
 | S29 | **Voice variety**: many forms of the reflection prompt, so the diary is not the same entry every day | Claude | **built**, a week to judge ([brief](sprints/S29-voice-variety.md)) |
 | S30 | **ROADMAP reconciled** with PROGRAM.md: what is done ticked, what is superseded marked | Astra | done ([spec](sprints/S30-roadmap-reconcile.md)) |
 | S31 | **Calm, redefined, and two kinds of suggestion**: quiet jobs run when the model is free and a day has passed, findings or not (operator); catalogue suggestions keep a 30-day cooldown, the model's own ideas have none; "Not interested" on the site is forever | Astra | built ([spec](sprints/S31-calm-and-suggestions.md)) |
@@ -98,9 +98,10 @@ code. The open-ended sprints stay with Claude.
 | S44 | **Policy change events**: a dated `policy.md`, written by whoever changes a rule, shown to the model so yesterday's alarm reads as yesterday's rule. Waits until policies settle | Claude | planned, waits ([spec](sprints/S44-policy-change-events.md)) |
 | S46 | **A post office**: Thunderbird cannot read a Maildir written by another program (tested), so `ghost serve` runs a loopback SMTP + POP3 server, same-user only, local delivery only, a mailbox for the owner and one for the ghost; Thunderbird configured to use it | Claude | built ([spec](sprints/S46-post-office.md)) |
 | S47 | **Containers that hog the CPU**: Go measures sustained departures from each container's own CPU history. The ghost decides whether to write home | Claude | built, live baseline pending ([record](sprints/S47-container-cpu.md)) |
-| S45 | **Desktop tidying**. Two daily previews before optional automatic filing. Shortcuts, recent files and returned paths stay put. | — | built ([operation and undo](sprints/S45-desktop-tidying.md)) |
+| S45 | Desktop extension sorter | — | retired; historical moves remain undoable |
 | S51 | **Ghost on GitHub Pages**: tour the Angular admin site with a fictional laptop history and read-only actions. Preserve the published benchmarks. | — | implemented ([sprint](sprints/S51-pages-demo.md), [tour](https://matthewdeanmartin.github.io/ghost/)) |
 | S52 | **Calibre-Web and a free reading shelf**. Ghost checks the library, proposes repairs and curates weekly genre-based reading letters from two publishers. | — | built ([sprint and setup](sprints/S52-calibre-web.md)) |
+| S53 | **Ghost curates by purpose**. Use file contents and owner corrections to decide what belongs together. First milestone is a read-only trial on a small pile. | — | [proposed](sprints/S53-file-curation-proposal.md) |
 
 ### Backlog (PI2, not yet a sprint)
 

@@ -222,17 +222,11 @@ export const pages = {
     space: [{ mount: 'C:', at: now, report: 'Docker build cache: 6 GB reclaimable.' }],
   },
   desktop: {
-    files: { enabled: true, dir: 'Desktop', loose: 5, folders: [], runs: [] },
-    mode: 'preview', previewsRemaining: 1, lastPreviewAt: now,
-    lastPreview: [{ from: 'Observatory.pdf', to: 'documents/Observatory.pdf', undone: false },
-      { from: 'Star chart.pdf', to: 'documents/Star chart.pdf', undone: false }],
-    preview: [
-      { from: 'Observatory.pdf', to: 'documents/Observatory.pdf', undone: false },
-      { from: 'Star chart.pdf', to: 'documents/Star chart.pdf', undone: false },
-    ],
+    files: { enabled: false, dir: 'Desktop', loose: 5, folders: [], runs: [] },
+    mode: 'off', previewsRemaining: 0, lastPreviewAt: '', lastPreview: [], preview: [],
   },
   downloads: {
-    enabled: true,
+    enabled: false,
     dir: 'Downloads',
     folders: [{ name: 'Documents', files: 4, capped: false }],
     loose: 1,

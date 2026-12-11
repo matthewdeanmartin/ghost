@@ -21,7 +21,7 @@ Start with the [Windows installation guide](docs/Installation.md). It covers the
 - **Remembers across wake-ups.** A charter gives Ghost its identity. A diary and weekly digest carry its experience forward when the model changes. You can read its letters and reply through a local Thunderbird mailbox.
 - **Looks after Docker, Immich and Calibre-Web.** Ghost can propose starting Docker Desktop or restoring either library. After an approved action, a later wake-up checks whether the service recovered.
 - **Finds free books by genre.** Each week Go looks through Project Gutenberg and Standard Ebooks, skips books already on the shelf, and rotates authors. Granite chooses whether to send a reading letter with reasons and publisher links. [Reading shelf and setup](spec/sprints/S52-calibre-web.md)
-- **Curates files and photos.** Downloads and Desktop tidying keep an undo log. The Desktop starts in preview and remembers files you put back. [Desktop workflow](spec/sprints/S45-desktop-tidying.md) A daily job imports photos and videos into Immich by content checksum. During a weekly batch, a vision model captions loose pictures and Granite chooses folders and searchable tags. [Pictures workflow](spec/sprints/PI2-S8-photo-curation.md#running-the-jobs)
+- **Curates photos.** A daily job imports photos and videos into Immich by content checksum. During a weekly batch, a vision model captions loose pictures and Granite chooses folders and searchable tags. [Pictures workflow](spec/sprints/PI2-S8-photo-curation.md#running-the-jobs)
 
 ## Models that work on this graphics card
 

@@ -1,5 +1,8 @@
 # S28 — tidying Downloads
 
+**Retired.** The extension sorter has been removed. The instructions below describe the historical implementation. Existing moves can still be undone from the Files pages.
+
+
 PI2. Planned 2026-12-10. **Built by Astra** from this spec. Written by Claude.
 
 ## For the builder: read this first

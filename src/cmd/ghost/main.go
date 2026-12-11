@@ -582,14 +582,6 @@ func cmdRunbook(cfg *config.Config) int {
 func buildQuiet(ctx context.Context, g *ghost.Ghost, cfg *config.Config, st *store.Store) *quiet.Registry {
 	var jobs []quiet.Job
 
-	if cfg.Quiet.Inbox.Enabled && len(cfg.Quiet.Inbox.Dirs) > 0 {
-		jobs = append(jobs, quiet.Inbox{
-			Enabled:  true,
-			Dirs:     cfg.Quiet.Inbox.Dirs,
-			MinFiles: cfg.Quiet.Inbox.MinFiles,
-		})
-	}
-
 	if cfg.Quiet.Suggest.Enabled || cfg.Quiet.Idea.Enabled {
 		hosts, seen := lastQuietInputs(st)
 		if cfg.Quiet.Suggest.Enabled {
