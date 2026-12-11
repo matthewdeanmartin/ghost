@@ -104,6 +104,7 @@ code. The open-ended sprints stay with Claude.
 | S53 | **Ghost curates by purpose**. Daily Downloads and Desktop reviews use file evidence, existing folders and the measured short prompt. The laptop user approves each group. Richer evidence and learning from corrections remain open. | — | [shipped workflow and follow-ups](sprints/S53-file-curation-proposal.md) |
 | S54 | **Ghost interprets GPU workload episodes**. Timed observations during real requests, comparable reply history and a fictional [harness benchmark](HARNESSBENCH.md#gpu-workload-review). | — | implemented |
 | S55 | **Charter, worker decisions and prompt tone**. Independent identity, structured reflection, optional sensor mail and lab ideas, reviewed model actions, and five matched phrasings per register. | — | [effect audit](AGENCY-REVIEW.md) · [benchmark](HARNESSBENCH.md) |
+| S56 | **Memory during a job**. Expiring messages, occasional job-related recollections and optional lookup, remembering and forgetting. | — | [design discussion and benchmark plan](sprints/S56-workflow-memory.md) |
 
 ### Backlog (PI2, not yet a sprint)
 
