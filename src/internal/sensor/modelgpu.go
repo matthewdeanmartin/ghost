@@ -4,34 +4,25 @@ package sensor
 
 import (
 	"context"
+	"net"
+	"net/url"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unsafe"
+
+	"github.com/matthewdeanmartin/ghost/internal/gpureview"
+	"github.com/matthewdeanmartin/ghost/internal/marker"
+	"github.com/matthewdeanmartin/ghost/internal/winauth"
 )
 
 func init() { Register(ModelGPU{}) }
 
-// ModelGPU answers one question every run, from outside the model server:
-// is llama-server actually on the NVIDIA card?
-//
-// WHY THIS EXISTS. The operator's suspicion: "sometimes the ghost runs on the
-// wrong GPU." This laptop has two. The Intel UHD 630 drives the screen; the
-// GTX 1050 Ti is the 4 GB card every constant in this repo was measured on.
-// start-model.sh pins `--device Vulkan1`, which is a POSITION, and Vulkan's
-// order is driver enumeration order -- a driver update can swap them, and
-// then the model silently lands on the display GPU with "16 GB" of shared
-// system RAM. Nothing would fail. The numbers would just stop meaning what
-// they say.
-//
-// start-model.sh now refuses a non-NVIDIA device at launch. This sensor is
-// the other half: objective evidence, recorded on every run, from nvidia-smi
-// -- the driver's own list of processes on the card. The two checks are
-// independent, so one being bypassed or wrong does not hide the other.
-//
-// Fixed literal arguments only (safety rule #1). Reading the NVIDIA process
-// list needs no elevation (safety rule #2).
-type ModelGPU struct{}
+// ModelGPU relates the configured listener to the driver process list and
+// carries measurements from the latest observed model request.
+type ModelGPU struct{ BaseURL, RunDir string }
 
 type ModelGPUPayload struct {
 	// GPU is the NVIDIA card's name, as nvidia-smi reports it.
@@ -39,12 +30,13 @@ type ModelGPUPayload struct {
 	VRAMUsedMB  int    `json:"vram_used_mb"`
 	VRAMTotalMB int    `json:"vram_total_mb"`
 	// ServerRunning is whether any llama-server.exe process exists at all.
-	ServerRunning bool `json:"server_running"`
-	// OnNVIDIA is whether nvidia-smi lists a llama-server process on the card.
+	ServerRunning bool              `json:"server_running"`
+	EndpointPID   uint32            `json:"endpoint_pid,omitempty"`
+	Window        *gpureview.Window `json:"workload,omitempty"`
+	Reviewed      bool              `json:"workload_reviewed,omitempty"`
+	// OnNVIDIA on new rows means the configured listener PID appeared in the driver list.
 	OnNVIDIA bool `json:"on_nvidia"`
-	// ServerPIDs and NVIDIAPIDs are kept so a mismatch can be explained: a
-	// second server on the wrong card is a different fault from one server on
-	// the wrong card.
+	// Process counts are inventory, independent of endpoint placement.
 	ServerPIDs []uint32 `json:"server_pids,omitempty"`
 	NVIDIAPIDs []uint32 `json:"nvidia_pids,omitempty"`
 }
@@ -55,64 +47,55 @@ func (ModelGPU) Tier() Tier   { return Tier0 }
 func (m ModelGPU) Read(ctx context.Context) Reading {
 	p := ModelGPUPayload{ServerPIDs: pidsNamed("llama-server.exe")}
 	p.ServerRunning = len(p.ServerPIDs) > 0
+	p.EndpointPID = endpointPID(m.BaseURL)
+	if m.RunDir != "" {
+		var w gpureview.Window
+		if err := marker.Read(filepath.Join(m.RunDir, "gpu-workload.json"), &w); err == nil && time.Since(w.At) >= 0 && time.Since(w.At) < 24*time.Hour {
+			p.Window = &w
+			var reviewed time.Time
+			p.Reviewed = marker.Read(filepath.Join(m.RunDir, "gpu-reviewed.json"), &reviewed) == nil && reviewed.Equal(w.At)
+		}
+	}
 
 	gpu, err := runLiteral(ctx, "nvidia-smi",
 		"--query-gpu=name,memory.used,memory.total", "--format=csv,noheader,nounits")
-	if err != nil {
-		// No driver tool means no evidence. Reported as a failed reading, not
-		// as "probably fine": absence of evidence is not evidence here.
-		return Fail(m.Name(), err)
+	if err == nil {
+		if f := strings.Split(firstLine(gpu), ","); len(f) == 3 {
+			p.GPU = strings.TrimSpace(f[0])
+			p.VRAMUsedMB, _ = strconv.Atoi(strings.TrimSpace(f[1]))
+			p.VRAMTotalMB, _ = strconv.Atoi(strings.TrimSpace(f[2]))
+		}
 	}
-	if f := strings.Split(firstLine(gpu), ","); len(f) == 3 {
-		p.GPU = strings.TrimSpace(f[0])
-		p.VRAMUsedMB, _ = strconv.Atoi(strings.TrimSpace(f[1]))
-		p.VRAMTotalMB, _ = strconv.Atoi(strings.TrimSpace(f[2]))
-	}
-
 	apps, err := runLiteral(ctx, "nvidia-smi",
-		"--query-compute-apps=pid,process_name", "--format=csv,noheader")
-	if err != nil {
-		return Fail(m.Name(), err)
-	}
-	for _, line := range strings.Split(apps, "\n") {
-		f := strings.SplitN(line, ",", 2)
-		if len(f) != 2 {
-			continue
-		}
-		// Basename only: the full path contains a user directory and this
-		// payload is stored and may be shown (CONTRIBUTING.md, public repo).
-		if !strings.EqualFold(filepath.Base(strings.TrimSpace(f[1])), "llama-server.exe") {
-			continue
-		}
-		if pid, err := strconv.ParseUint(strings.TrimSpace(f[0]), 10, 32); err == nil {
-			p.NVIDIAPIDs = append(p.NVIDIAPIDs, uint32(pid))
+		"--query-compute-apps=pid", "--format=csv,noheader,nounits")
+	if err == nil {
+		for _, field := range strings.Fields(apps) {
+			if pid, err := strconv.ParseUint(field, 10, 32); err == nil && slices.Contains(p.ServerPIDs, uint32(pid)) {
+				p.NVIDIAPIDs = append(p.NVIDIAPIDs, uint32(pid))
+			}
 		}
 	}
-	p.OnNVIDIA = len(p.NVIDIAPIDs) > 0
+	p.OnNVIDIA = p.EndpointPID != 0 && slices.Contains(p.NVIDIAPIDs, p.EndpointPID)
 	sev, interesting := p.Classify()
 	return ok(m.Name(), p, sev, interesting)
 }
 
-// Classify: a server that is running and is NOT on the NVIDIA card is
-// critical. Every measurement it makes is on the wrong hardware, and it is
-// sharing the GPU that draws the screen.
-//
-// A server that is not running at all is quiet HERE. That is an operational
-// dependency reported by doctor and by the run itself (DESIGN.md, "One model,
-// resident"), not a GPU fault.
 func (p ModelGPUPayload) Classify() (string, bool) {
-	if !p.ServerRunning {
-		return "info", false
+	return "info", !p.Reviewed && p.Window != nil && len(p.Window.Signals()) > 0
+}
+
+func endpointPID(base string) uint32 {
+	u, err := url.Parse(base)
+	if err != nil {
+		return 0
 	}
-	if !p.OnNVIDIA {
-		return "critical", true
+	ip := net.ParseIP(u.Hostname())
+	port, err := strconv.Atoi(u.Port())
+	if err != nil {
+		return 0
 	}
-	// Every running server must be on the card. Two servers, one on the
-	// wrong GPU, is still a wrong-GPU server.
-	if len(p.ServerPIDs) > len(p.NVIDIAPIDs) {
-		return "critical", true
-	}
-	return "info", false
+	pid, _ := winauth.ListenerPID(ip, port)
+	return pid
 }
 
 func firstLine(s string) string {

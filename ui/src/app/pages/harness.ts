@@ -25,7 +25,8 @@ import { ShortTimePipe } from '../shared/pipes';
 
   <h2>Video memory</h2>
   @if (h.gpu.read) {
-    <p class="vram-text">{{ h.gpu.usedMb }} of {{ h.gpu.totalMb }} MB in use, {{ h.gpu.processes }} process(es)
+    <p class="vram-text">@if (h.gpu.totalMb) { {{ h.gpu.usedMb }} of {{ h.gpu.totalMb }} MB in use.}
+      {{ h.gpu.placement }}
       <span class="dim">· {{ h.gpu.gpu }} · read {{ h.gpu.takenAt | shortTime }}</span></p>
     <svg class="bar" viewBox="0 0 720 18" width="100%" height="18" role="img" aria-label="video memory in use">
       <rect x="0" y="0" width="720" height="18" rx="4" fill="var(--panel)" stroke="var(--line)" />

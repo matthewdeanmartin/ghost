@@ -48,11 +48,12 @@ type Drive struct {
 }
 
 type DownloadsPage struct {
-	Enabled bool          `json:"enabled"`
-	Dir     string        `json:"dir"`
-	Folders []FolderCount `json:"folders"`
-	Loose   int           `json:"loose"`
-	Runs    []TidyRun     `json:"runs"`
+	PreviewOnly bool          `json:"previewOnly"`
+	Enabled     bool          `json:"enabled"`
+	Dir         string        `json:"dir"`
+	Folders     []FolderCount `json:"folders"`
+	Loose       int           `json:"loose"`
+	Runs        []TidyRun     `json:"runs"`
 }
 
 type DesktopPage struct {
@@ -193,17 +194,23 @@ func (s *Server) v1Downloads(r *http.Request) (any, error) {
 			dir = filepath.Join(home, "Downloads")
 		}
 	}
-	return s.folderPage(r.Context(), dir, "Downloads", false)
+	return s.folderPage(r.Context(), dir, "Downloads", s.Cfg.Tidy.Enabled)
 }
 
 func (s *Server) v1Desktop(r *http.Request) (any, error) {
-	files, err := s.folderPage(r.Context(), s.Cfg.Desktop.Dir, "Desktop", false)
-	// Keep the previous API shape for clients showing the historical move journal.
-	return DesktopPage{Files: files, Mode: "off", Preview: []MoveRow{}, LastPreview: []MoveRow{}}, err
+	mode := s.Cfg.Desktop.Mode
+	if mode == "auto" {
+		mode = "review"
+	}
+	if mode == "review" && s.Cfg.IsCanary() {
+		mode = "preview"
+	}
+	files, err := s.folderPage(r.Context(), s.Cfg.Desktop.Dir, "Desktop", mode != "" && mode != "off")
+	return DesktopPage{Files: files, Mode: mode, Preview: []MoveRow{}, LastPreview: []MoveRow{}}, err
 }
 
 func (s *Server) folderPage(ctx context.Context, dir, area string, enabled bool) (DownloadsPage, error) {
-	p := DownloadsPage{Enabled: enabled, Dir: profileRelative(dir), Folders: []FolderCount{}, Runs: []TidyRun{}}
+	p := DownloadsPage{Enabled: enabled, PreviewOnly: enabled && (s.Cfg.IsCanary() || (area == "Desktop" && s.Cfg.Desktop.Mode == "preview")), Dir: profileRelative(dir), Folders: []FolderCount{}, Runs: []TidyRun{}}
 	if ents, err := os.ReadDir(dir); err == nil {
 		for _, e := range ents {
 			if !e.IsDir() {

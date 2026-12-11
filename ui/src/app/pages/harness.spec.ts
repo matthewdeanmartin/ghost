@@ -9,7 +9,7 @@ const shell: HarnessModel['shell'] = {
 };
 const empty: HarnessModel = {
   shell, cache: [],
-  gpu: { read: false, takenAt: '', gpu: '', usedMb: 0, totalMb: 0, processes: 0 },
+  gpu: { placement: '', read: false, takenAt: '', gpu: '', usedMb: 0, totalMb: 0, processes: 0 },
   slot: { up: false, tokens: 0, busy: false },
   warm: { file: '', sizeMb: 0, savedAt: '' },
 };
@@ -28,11 +28,12 @@ describe('Harness model page', () => {
   it('shows video memory, the slot and the warm file', async () => {
     const { el } = await renderPage(HarnessModelPage, (c) => c.expectOne('/api/v1/harness/model').flush({
       ...empty,
-      gpu: { read: true, takenAt: '2026-12-09T15:20:36Z', gpu: 'card', usedMb: 3000, totalMb: 4096, processes: 1 },
+      gpu: { placement: 'Endpoint placement confirmed.', read: true, takenAt: '2026-12-09T15:20:36Z', gpu: 'card', usedMb: 3000, totalMb: 4096, processes: 1 },
       slot: { up: true, tokens: 2400, busy: true },
       warm: { file: 'ghost-ab.bin', sizeMb: 12.34, savedAt: '2026-12-09T15:20:36Z' },
     }));
-    expect(el.querySelector('.vram-text')?.textContent).toContain('3000 of 4096 MB in use, 1 process(es)');
+    expect(el.querySelector('.vram-text')?.textContent).toContain('3000 of 4096 MB in use.');
+    expect(el.querySelector('.vram-text')?.textContent).toContain('Endpoint placement confirmed.');
     expect(el.querySelector('.slot-text')?.textContent).toContain('2400 tokens held · busy');
     expect(el.querySelector('.warm-text')?.textContent).toContain('ghost-ab.bin, 12.3 MB, saved');
     expect(el.querySelector('svg.bar')).not.toBeNull();

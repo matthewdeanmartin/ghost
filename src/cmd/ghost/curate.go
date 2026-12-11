@@ -42,7 +42,7 @@ func readPile(path string) (curate.Pile, error) {
 
 func cmdCuration(ctx context.Context, cfg *config.Config, bench bool, args []string) error {
 	fs := flag.NewFlagSet("curation", flag.ContinueOnError)
-	version := fs.String("prompt", "batch-v2", "curation prompt (batch-note, batch-v3, batch-v2, single-v2, batch, single, v3, v2 or v1)")
+	version := fs.String("prompt", curate.ShippingPrompt, "curation prompt (batch-note, batch-v3, batch-v2, single-v2, batch, single, v3, v2 or v1)")
 	var path, filter string
 	var repeat int
 	expectedModel := cfg.Model.Name
@@ -65,28 +65,7 @@ func cmdCuration(ctx context.Context, cfg *config.Config, bench bool, args []str
 		return errors.New("check the prompt, repeat count, temperature and extra arguments")
 	}
 	client := model.New(cfg.Model.BaseURL, expectedModel, 256, temperature, 120*time.Second)
-	begin := func(ctx context.Context) (string, func(), error) {
-		lock, err := runlock.Acquire(cfg.LockDir())
-		if err != nil {
-			return "", nil, err
-		}
-		loaded, err := client.LoadedModel(ctx)
-		if err == nil && !strings.EqualFold(strings.TrimSuffix(loaded, ".gguf"), strings.TrimSuffix(expectedModel, ".gguf")) {
-			err = fmt.Errorf("expected %s; resident model reports %s", expectedModel, loaded)
-		}
-		if err == nil {
-			var busy bool
-			busy, err = client.SlotBusy(ctx)
-			if err == nil && busy {
-				err = errors.New("resident model busy")
-			}
-		}
-		if err != nil {
-			lock.Release()
-			return "", nil, err
-		}
-		return loaded, func() { lock.Release() }, nil
-	}
+	begin := residentBench(cfg, client, expectedModel)
 	if bench {
 		counts, err := harnessbench.RunCuration(ctx, client, begin, *version, filter, repeat, os.Stdout)
 		if err != nil {
@@ -132,4 +111,29 @@ func cmdCuration(ctx context.Context, cfg *config.Config, bench bool, args []str
 		}
 	}
 	return nil
+}
+
+func residentBench(cfg *config.Config, client *model.Client, expectedModel string) func(context.Context) (string, func(), error) {
+	return func(ctx context.Context) (string, func(), error) {
+		lock, err := runlock.Acquire(cfg.LockDir())
+		if err != nil {
+			return "", nil, err
+		}
+		loaded, err := client.LoadedModel(ctx)
+		if err == nil && !strings.EqualFold(strings.TrimSuffix(loaded, ".gguf"), strings.TrimSuffix(expectedModel, ".gguf")) {
+			err = fmt.Errorf("expected %s; resident model reports %s", expectedModel, loaded)
+		}
+		if err == nil {
+			var busy bool
+			busy, err = client.SlotBusy(ctx)
+			if err == nil && busy {
+				err = errors.New("resident model busy")
+			}
+		}
+		if err != nil {
+			lock.Release()
+			return "", nil, err
+		}
+		return loaded, func() { lock.Release() }, nil
+	}
 }

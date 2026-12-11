@@ -52,6 +52,7 @@ func usage() {
 
   ghost curate --pile cards.json           read-only filing proposal from supplied evidence
   ghost harnessbench curation [--prompt NAME] [--case NAME] [--repeat N] [--model NAME] [--temperature T]
+  ghost harnessbench model_gpu [--case NAME] [--repeat N]
   ghost tidy undo --run RUN_ID [--area Desktop|Downloads] [--prod]
   ghost photos <import|pending|caption|preview|curate|status|undo> --prod  manage Pictures and its Immich copies
   ghost books [--prod]        review the free reading shelf if due (default: canary mailbox)
@@ -110,6 +111,13 @@ func run() int {
 		args := os.Args[2:]
 		bench := os.Args[1] == "harnessbench"
 		if bench {
+			if len(args) > 0 && args[0] == "model_gpu" {
+				if err := cmdGPUBench(ctx, cfg, args[1:]); err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					return exitFailed
+				}
+				return exitOK
+			}
 			if len(args) == 0 || args[0] != "curation" {
 				usage()
 				return exitConfig
@@ -450,7 +458,8 @@ func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
 		return nil, nil, err
 	}
 	g := &ghost.Ghost{
-		Cfg: cfg, Store: st, Model: mc, Book: book,
+		ObserveGPU: sensor.ObserveGPU,
+		Cfg:        cfg, Store: st, Model: mc, Book: book,
 		Mail:   newMaildir(cfg),
 		Source: sensor.Live(),
 		Log:    lg.Logf,
@@ -482,6 +491,7 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 		TopN:         cfg.Quiet.Browser.TopN,
 	})
 	s := sensor.Settings{
+		ModelBaseURL:   cfg.Model.BaseURL,
 		CalibreEnabled: cfg.Books.Enabled,
 		ImmichDir:      cfg.Immich.Dir, ImmichURL: cfg.Immich.URL, CheckImmichReleases: cfg.Immich.CheckReleases, RunDir: cfg.RunDir(),
 		IgnoreVolumes:  cfg.Known.IgnoreVolumes,

@@ -101,7 +101,8 @@ code. The open-ended sprints stay with Claude.
 | S45 | Desktop extension sorter | — | retired; historical moves remain undoable |
 | S51 | **Ghost on GitHub Pages**: tour the Angular admin site with a fictional laptop history and read-only actions. Preserve the published benchmarks. | — | implemented ([sprint](sprints/S51-pages-demo.md), [tour](https://matthewdeanmartin.github.io/ghost/)) |
 | S52 | **Calibre-Web and a free reading shelf**. Ghost checks the library, proposes repairs and curates weekly genre-based reading letters from two publishers. | — | built ([sprint and setup](sprints/S52-calibre-web.md)) |
-| S53 | **Ghost curates by purpose**. A read-only preview and [harness benchmark](HARNESSBENCH.md) exercise supplied file evidence, seed folders and owner preferences. Gathering evidence from a real folder and applying approved proposals remain open. | — | [in progress](sprints/S53-file-curation-proposal.md) |
+| S53 | **Ghost curates by purpose**. Daily Downloads and Desktop reviews use file evidence, existing folders and the measured short prompt. The owner approves each group. Richer evidence and learning from corrections remain open. | — | [shipped workflow and follow-ups](sprints/S53-file-curation-proposal.md) |
+| S54 | **Ghost interprets GPU workload episodes**. Timed observations during real requests, comparable reply history and a fictional [harness benchmark](HARNESSBENCH.md#gpu-workload-review). | — | implemented |
 
 ### Backlog (PI2, not yet a sprint)
 

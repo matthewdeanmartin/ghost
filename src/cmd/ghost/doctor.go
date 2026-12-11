@@ -174,8 +174,8 @@ func cmdDoctor(ctx context.Context, cfg *config.Config, cfgDir string) int {
 				addWarn("model GPU", "could not read the model_gpu reading")
 			case !g.Running:
 				addWarn("model GPU", "no llama-server process found")
-			case !g.OnNVIDIA || r.Interesting:
-				add("model GPU", false, fmt.Sprintf("llama-server is NOT on %s: it is on the display GPU or split across both", g.GPU))
+			case !g.OnNVIDIA:
+				addWarn("model GPU", "The NVIDIA process list did not confirm placement for the configured endpoint.")
 			default:
 				add("model GPU", true, fmt.Sprintf("llama-server is on %s (%d of %d MB in use)", g.GPU, g.Used, g.Total))
 			}

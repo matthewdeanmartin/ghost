@@ -85,6 +85,23 @@ func PeerSID(local, remote net.Addr) (string, uint32, error) {
 // clientPID finds the row whose LOCAL end is the client's address and whose
 // REMOTE end is the server's: the client's half of the connection.
 func clientPID(cIP net.IP, cPort int, sIP net.IP, sPort int) (uint32, error) {
+	return tcpOwner(func(row *[6]uint32) bool {
+		return ipEq(row[1], cIP) && port(row[2]) == cPort && ipEq(row[3], sIP) && port(row[4]) == sPort
+	})
+}
+
+// ListenerPID looks up the local IPv4 listener serving the configured endpoint.
+func ListenerPID(ip net.IP, localPort int) (uint32, error) {
+	ip = ip.To4()
+	if ip == nil || !ip.IsLoopback() {
+		return 0, errors.New("expected IPv4 loopback")
+	}
+	return tcpOwner(func(row *[6]uint32) bool {
+		return row[0] == 2 && (row[1] == 0 || ipEq(row[1], ip)) && port(row[2]) == localPort
+	})
+}
+
+func tcpOwner(matches func(*[6]uint32) bool) (uint32, error) {
 	var size uint32
 	r, _, _ := procGetExtendedTcpTable.Call(0, uintptr(unsafe.Pointer(&size)), 0, afInet, tcpTableOwnerPidAll, 0)
 	if r != errInsufficientBuffer && r != 0 {
@@ -109,7 +126,7 @@ func clientPID(cIP net.IP, cPort int, sIP net.IP, sPort int) (uint32, error) {
 				break
 			}
 			row := (*[6]uint32)(unsafe.Pointer(&buf[off]))
-			if ipEq(row[1], cIP) && port(row[2]) == cPort && ipEq(row[3], sIP) && port(row[4]) == sPort {
+			if matches(row) {
 				return row[5], nil
 			}
 		}

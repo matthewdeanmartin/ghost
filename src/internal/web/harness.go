@@ -30,6 +30,7 @@ type HarnessModel struct {
 }
 
 type GPUState struct {
+	Placement string `json:"placement"`
 	Read      bool   `json:"read"`
 	TakenAt   string `json:"takenAt"`
 	GPU       string `json:"gpu"`
@@ -112,6 +113,10 @@ func (s *Server) v1HarnessModel(r *http.Request) (any, error) {
 		if json.Unmarshal(raw, &p) == nil {
 			h.GPU = GPUState{Read: true, TakenAt: at, GPU: p.GPU, UsedMB: p.VRAMUsedMB, TotalMB: p.VRAMTotalMB,
 				Processes: len(p.NVIDIAPIDs)}
+			h.GPU.Placement = "Placement unconfirmed for the model endpoint."
+			if p.EndpointPID != 0 && p.OnNVIDIA {
+				h.GPU.Placement = "NVIDIA listed the process serving the model endpoint."
+			}
 		}
 	}
 	cs, err := s.Store.CacheStats(ctx, time.Now().AddDate(0, 0, -7))

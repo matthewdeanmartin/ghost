@@ -22,6 +22,7 @@ Start with the [Windows installation guide](docs/Installation.md). It covers the
 - **Looks after Docker, Immich and Calibre-Web.** Ghost can propose starting Docker Desktop or restoring either library. After an approved action, a later wake-up checks whether the service recovered.
 - **Finds free books by genre.** Each week Go looks through Project Gutenberg and Standard Ebooks, skips books already on the shelf, and rotates authors. Granite chooses whether to send a reading letter with reasons and publisher links. [Reading shelf and setup](spec/sprints/S52-calibre-web.md)
 - **Curates photos.** A daily job imports photos and videos into Immich by content checksum. During a weekly batch, a vision model captions loose pictures and Granite chooses folders and searchable tags. [Pictures workflow](spec/sprints/PI2-S8-photo-curation.md#running-the-jobs)
+- **Organizes Downloads and Desktop.** Ghost reads loose files alongside examples from existing folders and proposes where they belong. You can approve a group, leave it alone, or undo a completed move. [Folder workflow](spec/sprints/S53-file-curation-proposal.md#daily-review)
 
 ## Models that work on this graphics card
 

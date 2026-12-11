@@ -210,6 +210,7 @@ export interface DrivesPage {
 }
 
 export interface DownloadsPage {
+  previewOnly: boolean;
   enabled: boolean;
   dir: string;
   folders: FolderCount[];
@@ -429,6 +430,7 @@ export interface FileSize {
 }
 
 export interface GPUState {
+  placement: string;
   read: boolean;
   takenAt: string;
   gpu: string;

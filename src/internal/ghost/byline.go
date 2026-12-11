@@ -3,9 +3,12 @@ package ghost
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/gpureview"
+	"github.com/matthewdeanmartin/ghost/internal/marker"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
@@ -82,6 +85,10 @@ func (g *Ghost) loadedModel(ctx context.Context) string {
 // model the server reported, the voice, and every attempt with the temperature
 // it was sampled at.
 func (g *Ghost) completeWaking(ctx context.Context, sensorName string, msgs []model.Message, grammar string, attempts int, accept func(string) error) (model.Result, Byline, error) {
+	return g.completeWakingWith(ctx, g.Model, sensorName, msgs, grammar, attempts, accept)
+}
+
+func (g *Ghost) completeWakingWith(ctx context.Context, client *model.Client, sensorName string, msgs []model.Message, grammar string, attempts int, accept func(string) error) (model.Result, Byline, error) {
 	by := Byline{Model: g.loaded, Voice: g.speaking().ID}
 	if by.Model == "" {
 		// Called outside Run (tests, tools): ask now.
@@ -107,7 +114,32 @@ func (g *Ghost) completeWaking(ctx context.Context, sensorName string, msgs []mo
 	var utterances []model.Attempt
 	observe := func(a model.Attempt) { utterances = append(utterances, a) }
 
-	res, err := g.Model.CompleteObserved(ctx, msgs, grammar, attempts, accept, observe)
+	var samples chan gpureview.Window
+	var stop context.CancelFunc
+	if sensorName == "reflection" && g.ObserveGPU != nil && !g.IsSimulated() && g.Store != nil {
+		var sampleCtx context.Context
+		sampleCtx, stop = context.WithTimeout(ctx, 20*time.Second)
+		defer stop()
+		samples = make(chan gpureview.Window, 1)
+		go func() { samples <- g.ObserveGPU(sampleCtx, client.BaseURL, client.SlotBusy) }()
+	}
+	res, err := client.CompleteObserved(ctx, msgs, grammar, attempts, accept, observe)
+	if samples != nil {
+		stop()
+		w := <-samples
+		w.Model, w.Task = by.Model, sensorName
+		if err == nil {
+			w.Rate = res.TokensPerSec()
+			var rateErr error
+			w.Median, w.Comparisons, rateErr = g.Store.ComparableRate(ctx, w.Model, w.Task, res.Usage.PromptTokens, res.Usage.FreshTokens, res.Usage.CompletionTokens)
+			if rateErr != nil {
+				g.logf("GPU timing history: %v", rateErr)
+			}
+		}
+		if saveErr := marker.Write(filepath.Join(g.Cfg.RunDir(), "gpu-workload.json"), w); saveErr != nil {
+			g.logf("GPU workload recording: %v", saveErr)
+		}
+	}
 
 	// The byline names the attempt that produced the returned text: the
 	// accepted one, or failing that the last, which is what CompleteObserved

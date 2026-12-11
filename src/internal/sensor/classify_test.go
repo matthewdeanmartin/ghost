@@ -35,8 +35,8 @@ func TestModelGPUClassify(t *testing.T) {
 		interesting bool
 	}{
 		{"on the card", ModelGPUPayload{ServerRunning: true, OnNVIDIA: true, ServerPIDs: []uint32{1}, NVIDIAPIDs: []uint32{1}}, "info", false},
-		{"on the display GPU", ModelGPUPayload{ServerRunning: true, ServerPIDs: []uint32{1}}, "critical", true},
-		{"one right, one wrong", ModelGPUPayload{ServerRunning: true, OnNVIDIA: true, ServerPIDs: []uint32{1, 2}, NVIDIAPIDs: []uint32{1}}, "critical", true},
+		{"placement unconfirmed", ModelGPUPayload{ServerRunning: true, ServerPIDs: []uint32{1}}, "info", false},
+		{"unrelated process counts", ModelGPUPayload{ServerRunning: true, OnNVIDIA: true, ServerPIDs: []uint32{1, 2}, NVIDIAPIDs: []uint32{1}}, "info", false},
 		// Down is an operational dependency, reported elsewhere, not a GPU fault.
 		{"server down", ModelGPUPayload{}, "info", false},
 	}

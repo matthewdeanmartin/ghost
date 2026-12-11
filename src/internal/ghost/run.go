@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -17,7 +18,9 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/expert"
 	"github.com/matthewdeanmartin/ghost/internal/finding"
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
+	"github.com/matthewdeanmartin/ghost/internal/gpureview"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
+	"github.com/matthewdeanmartin/ghost/internal/marker"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/quiet"
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
@@ -28,13 +31,14 @@ import (
 )
 
 type Ghost struct {
-	Cfg    *config.Config
-	Store  *store.Store
-	Model  *model.Client
-	Mail   *mail.Maildir
-	Source sensor.Source
-	Book   *runbook.Book
-	Log    func(string, ...any)
+	ObserveGPU func(context.Context, string, func(context.Context) (bool, error)) gpureview.Window
+	Cfg        *config.Config
+	Store      *store.Store
+	Model      *model.Client
+	Mail       *mail.Maildir
+	Source     sensor.Source
+	Book       *runbook.Book
+	Log        func(string, ...any)
 
 	// Diary is the ghost's own record of what happened to it. Nil disables it.
 	Diary *diary.Diary
@@ -181,6 +185,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	// charter as the operator approved it (S19). A replay never touches it.
 	if !g.IsSimulated() {
 		g.applyCharter(ctx)
+		g.applyFilings(ctx, out.RunID)
 	}
 
 	// ---- sense
@@ -315,6 +320,14 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		letterParts = append(letterParts, renderRuled(c))
 	}
 	quietReviews := 0
+	var reviewedGPU time.Time
+	defer func() {
+		if runErr == nil && !reviewedGPU.IsZero() && !g.IsSimulated() {
+			if err := marker.Write(filepath.Join(g.Cfg.RunDir(), "gpu-reviewed.json"), reviewedGPU); err != nil {
+				g.logf("GPU review record: %v", err)
+			}
+		}
+	}()
 	var letterReadings []taken
 	for _, t := range readings {
 		// Step 2: what the rules left is judged with the whole picture.
@@ -326,6 +339,9 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 			}
 			out.Note = strings.TrimSpace(out.Note + " judge " + t.r.Sensor + " failed;")
 			continue
+		}
+		if p, ok := t.r.Payload.(sensor.ModelGPUPayload); ok && p.Window != nil {
+			reviewedGPU = p.Window.At
 		}
 		if res.Quiet {
 			quietReviews++
@@ -397,6 +413,15 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 			g.Quiet = g.QuietForRun(ctx)
 		}
 		g.runQuiet(ctx, &out, &letterParts)
+		for _, area := range []string{"Downloads", "Desktop"} {
+			note, err := g.reviewFolder(ctx, out.RunID, area)
+			if err != nil {
+				g.logf("%s curation: %v", area, err)
+			}
+			if note != "" {
+				letterParts = append(letterParts, note)
+			}
+		}
 	}
 
 	// What the owner wrote (S33), read before the reflection sees the day.

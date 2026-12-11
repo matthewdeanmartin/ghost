@@ -138,11 +138,20 @@ func folders(root string, parts []string, create bool) (func(), string) {
 }
 func absent(path string) bool { _, err := os.Lstat(path); return os.IsNotExist(err) }
 func applyOne(root string, m quiet.Move, now time.Time, minAge time.Duration, max int, move, record func(string, string) error) (string, bool) {
+	return applyReviewed(root, m, now, minAge, max, nil, move, record)
+}
+
+func applyReviewed(root string, m quiet.Move, now time.Time, minAge time.Duration, max int, verify func(string) error, move, record func(string, string) error) (string, bool) {
 	why, parts := checkMove(root, m, now, minAge, max)
 	if why != "" {
 		return why, false
 	}
 	from, to := filepath.Clean(m.From), filepath.Clean(m.To)
+	if verify != nil {
+		if err := verify(from); err != nil {
+			return err.Error(), false
+		}
+	}
 	release, why := folders(root, parts, true)
 	if why != "" {
 		return why, false

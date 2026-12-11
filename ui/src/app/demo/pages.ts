@@ -185,7 +185,7 @@ export const pages = {
   },
   harnessModel: {
     shell,
-    gpu: { read: true, takenAt: now, gpu: 'GeForce GTX 1050 Ti', usedMb: 1512, totalMb: 4096, processes: 1 },
+    gpu: { placement: 'NVIDIA listed the process serving the model endpoint.', read: true, takenAt: now, gpu: 'GeForce GTX 1050 Ti', usedMb: 1512, totalMb: 4096, processes: 1 },
     slot: { up: true, tokens: 5120, busy: false },
     cache,
     warm: { file: 'reflection.slot', sizeMb: 42, savedAt: latest.endedAt },
@@ -222,13 +222,13 @@ export const pages = {
     space: [{ mount: 'C:', at: now, report: 'Docker build cache: 6 GB reclaimable.' }],
   },
   desktop: {
-    files: { enabled: false, dir: 'Desktop', loose: 5, folders: [], runs: [] },
-    mode: 'off', previewsRemaining: 0, lastPreviewAt: '', lastPreview: [], preview: [],
+    files: { enabled: true, previewOnly: false, dir: 'Desktop', loose: 5, folders: [], runs: [] },
+    mode: 'review', previewsRemaining: 0, lastPreviewAt: '', lastPreview: [], preview: [],
   },
   downloads: {
-    enabled: false,
+    enabled: true, previewOnly: false,
     dir: 'Downloads',
-    folders: [{ name: 'Documents', files: 4, capped: false }],
+    folders: [{ name: 'Radio club', files: 4, capped: false }],
     loose: 1,
     runs: [
       {
@@ -236,9 +236,9 @@ export const pages = {
         at: runs[1].endedAt,
         moved: 1,
         undone: 0,
-        folders: ['Documents'],
+        folders: ['Radio club'],
         undo: 'ghost tidy undo --run ' + runs[1].runId,
-        moves: [{ from: 'Downloads/manual.pdf', to: 'Downloads/Documents/manual.pdf', undone: false }],
+        moves: [{ from: 'Downloads/manual.pdf', to: 'Downloads/Radio club/manual.pdf', undone: false }],
       },
     ],
   },

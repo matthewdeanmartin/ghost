@@ -39,15 +39,15 @@ describe('Drives page', () => {
 
 describe('Downloads page', () => {
   it('shows folders and runs, and the empty states verbatim', async () => {
-    const off: Dl = { enabled: false, dir: '%USERPROFILE%\\Downloads', folders: [], loose: 0, runs: [] };
+    const off: Dl = { previewOnly: false, enabled: false, dir: '%USERPROFILE%\\Downloads', folders: [], loose: 0, runs: [] };
     const { el } = await renderPage(DownloadsPage, (c) => c.expectOne('/api/v1/files/downloads').flush(off));
-    expect(el.textContent).toContain('Automatic filing is retired.');
+    expect(el.textContent).toContain('Downloads curation is off.');
     expect(el.textContent).toContain('Nothing moved in the last 30 days.');
   });
 
   it('lists what was moved with its undo', async () => {
     const p: Dl = {
-      enabled: true, dir: 'D', loose: 3,
+      enabled: true, previewOnly: false, dir: 'D', loose: 3,
       folders: [{ name: 'Installers', files: 1000, capped: true }, { name: 'Archives', files: 2, capped: false }],
       runs: [{ runId: 'r', at: '2026-12-09T15:20:36Z', moved: 2, undone: 0, folders: ['Archives', 'Installers'],
         undo: 'ghost tidy undo --run r --prod', moves: [{ from: 'a.msi', to: 'Installers\\a.msi', undone: false }] }],
@@ -68,7 +68,7 @@ describe('Desktop page', () => {
       files: { dir: 'Desktop', enabled: true, loose: 2, folders: [], runs: [] },
       preview: [{ from: 'chart.pdf', to: 'documents/chart.pdf', undone: false }],
     }));
-    expect(el.textContent).toContain('Automatic filing is retired.');
+    expect(el.textContent).toContain('Preview only.');
     expect(el.textContent).not.toContain('chart.pdf');
   });
 });

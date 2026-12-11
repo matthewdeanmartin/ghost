@@ -43,8 +43,9 @@ map, reuse the owner's name for it, suggest a new group, or leave files loose.
 An `.msi` identifies a Windows Installer package. Go can supply that fact once.
 An experimental driver might belong beside a project's calibration records
 or in the owner's software collection. Ghost gets the context to choose.
-Go resolves the chosen references and checks permissions and collisions before
-any future move. The read-only trial stops at a proposal.
+The daily Downloads and Desktop jobs use the short named-folder prompt. The
+owner sees the proposed filenames and destination together. Approval lets Go
+recheck the files, move them without overwriting, and record how to undo it.
 
 Two people can agree about the contents of every file and still want different
 folders. Someone revisiting an exhibition may want its poster and print settings
@@ -52,6 +53,16 @@ together. Someone preparing a print run may want finished artwork from several
 shows together. Both arrangements serve a concrete way of finding the files.
 When the owner has a preference, use it. When the evidence supports several
 arrangements, Ghost can propose any coherent one and the owner can refine it.
+
+For GPU health, ask what happened to a particular request and whether its
+owner should hear about it. Go identifies the endpoint process, observes GPU
+activity while that endpoint is working, and compares reply speed against
+similar requests. A GPU can sit idle between tokens or requests and its
+memory can stay occupied. Give Ghost evidence about competing explanations:
+adapter activity, thermal limiting, shared memory, available system RAM and
+the effect on replies. State why Go noticed the episode. Ghost can challenge
+that interpretation and choose whether its assessment reaches the owner.
+The transcript retains that choice and the observations behind it.
 
 The curation benchmark can record several acceptable arrangements for the
 same pile, with the retrieval purpose behind each. A proposal that matches

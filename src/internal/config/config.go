@@ -31,10 +31,12 @@ type Config struct {
 		Push    bool   `json:"push"`
 	} `json:"backup"`
 	Desktop struct {
-		Mode string `json:"mode"`
-		Dir  string `json:"dir"`
+		Preference string `json:"preference"`
+		Mode       string `json:"mode"`
+		Dir        string `json:"dir"`
 	} `json:"desktop"`
 	Tidy struct {
+		Preference  string `json:"preference"`
 		Enabled     bool   `json:"enabled"`
 		Dir         string `json:"dir"`
 		MinAgeHours int    `json:"min_age_hours"`
@@ -293,9 +295,9 @@ func (c *Config) validate() error {
 		return fmt.Errorf("config: backup.dir must be absolute")
 	}
 	switch c.Desktop.Mode {
-	case "off", "preview", "auto":
+	case "off", "preview", "review", "auto":
 	default:
-		return fmt.Errorf("config: desktop.mode must be off, preview or auto")
+		return fmt.Errorf("config: desktop.mode must be off, preview, review or auto")
 	}
 	if c.Desktop.Mode != "off" || c.Desktop.Dir != "" {
 		if !filepath.IsAbs(c.Desktop.Dir) || !strings.EqualFold(filepath.Base(c.Desktop.Dir), "Desktop") {

@@ -10,6 +10,10 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/model"
 )
 
+// ShippingPrompt is the measured short named-folder question. Experimental
+// prompt selection is deliberately confined to the preview and benchmark.
+const ShippingPrompt = "batch-v2"
+
 func KnownPrompt(name string) bool {
 	switch name {
 	case "v1", "v2", "v3", "single", "batch", "single-v2", "batch-v2", "batch-v3", "batch-note":

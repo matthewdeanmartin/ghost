@@ -223,27 +223,13 @@ func (s *Store) InsertInferredLabel(ctx context.Context, findingID int64, matter
 // approval and which have not been carried out. Expiry is NOT checked here:
 // the caller refuses an expired one and says so, so it is not silently left.
 func (s *Store) ApprovedToDo(ctx context.Context, action string) ([]Proposal, error) {
-	ps, err := s.Proposals(ctx, false, 500)
+	ps, err := s.ServiceProposals(ctx, action)
 	if err != nil {
 		return nil, err
 	}
-	done := map[int64]bool{}
-	rows, err := s.db.QueryContext(ctx, `SELECT id FROM proposal WHERE action = ? AND done_at IS NOT NULL`, action)
-	if err != nil {
-		return nil, err
-	}
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		done[id] = true
-	}
-	rows.Close()
 	var out []Proposal
 	for i := len(ps) - 1; i >= 0; i-- { // oldest first: amendments apply in order
-		if p := ps[i]; p.Action == action && p.Decision == "approved" && !done[p.ID] {
+		if p := ps[i]; p.Decision == "approved" && p.DoneAt == "" {
 			out = append(out, p)
 		}
 	}

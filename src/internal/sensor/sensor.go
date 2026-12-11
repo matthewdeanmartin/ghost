@@ -160,6 +160,7 @@ func Live() Source { return liveSource{} }
 // configuration cannot be tested in isolation, and S4's fixtures depend on
 // constructing them freely. Settings are pushed in, never pulled.
 type Settings struct {
+	ModelBaseURL                 string
 	CalibreEnabled               bool
 	ImmichDir, ImmichURL, RunDir string
 	CheckImmichReleases          bool
@@ -187,6 +188,7 @@ type Settings struct {
 func Configure(st Settings) {
 	mu.Lock()
 	defer mu.Unlock()
+	reg["model_gpu"] = ModelGPU{BaseURL: st.ModelBaseURL, RunDir: st.RunDir}
 	if d, ok := reg["disk"].(Disk); ok {
 		d.Skip = st.IgnoreVolumes
 		d.WarnFreeGB = st.DiskWarnFreeGB

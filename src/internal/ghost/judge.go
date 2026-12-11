@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/finding"
+	"github.com/matthewdeanmartin/ghost/internal/gpureview"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
@@ -40,6 +41,20 @@ func (g *Ghost) speaking() voice.Voice {
 
 // judge asks the model to interpret one reading.
 func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration, look string) (finding.Result, model.Usage, Byline, bool, error) {
+	if p, ok := r.Payload.(sensor.ModelGPUPayload); ok {
+		if _, review := p.Classify(); !review {
+			return finding.Result{Quiet: true}, model.Usage{}, Byline{}, false, nil
+		}
+		evidence := p.Window.Evidence()
+		client := *g.Model
+		client.MaxTokens = 144
+		res, by, err := g.completeWakingWith(ctx, &client, r.Sensor, gpureview.Messages(evidence), gpureview.Grammar, 1, func(raw string) error { _, err := gpureview.Parse(raw); return err })
+		if err != nil {
+			return finding.Result{}, res.Usage, by, errors.Is(err, model.ErrVoid), err
+		}
+		note, err := gpureview.Parse(res.Content)
+		return finding.Result{Quiet: note == "", Sensor: r.Sensor, Severity: finding.SevInfo, Body: note, Because: strings.Join(p.Window.Signals(), " ")}, res.Usage, by, false, err
+	}
 	if p, ok := r.Payload.(sensor.DockerCPUPayload); ok {
 		return g.reviewContainerCPU(ctx, p, look)
 	}
@@ -202,15 +217,6 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 			fmt.Fprintf(&b, "  top process: %s holding %.0f MB committed (%.0f MB in RAM)\n",
 				fence(pr.Name), pr.CommitMB, pr.WorkingMB)
 		}
-
-	case sensor.ModelGPUPayload:
-		// Only judged when the server is on the wrong card (see Classify),
-		// so this is the prompt for that fault.
-		fmt.Fprintf(&b, "  the model server is running: %t\n", p.ServerRunning)
-		fmt.Fprintf(&b, "  model server processes: %d, of which on %s: %d\n",
-			len(p.ServerPIDs), fence(p.GPU), len(p.NVIDIAPIDs))
-		fmt.Fprintf(&b, "  %s has %d of %d MB in use\n", fence(p.GPU), p.VRAMUsedMB, p.VRAMTotalMB)
-		b.WriteString("  the other GPU is the one that draws the screen\n")
 
 	case sensor.HarnessPayload:
 		// This is about the ghost itself: the tasks that wake it, its logs,

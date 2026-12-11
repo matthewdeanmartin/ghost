@@ -16,6 +16,7 @@ package runbook
 //   - implemented with literal arguments only (constraint #1),
 //   - not an application uninstall (constraint #4 -- the operator does those).
 var allowlist = map[string]ActionSpec{
+	"file_curated_group": {Summary: "file the reviewed group in its approved folder", Reversible: true, Implemented: true, ApprovalOnly: true},
 	// --- autonomous candidates: safe, reversible, unelevated
 	"empty_recycle_bin": {
 		Summary:     "move the contents of the recycle bin to permanent deletion",
@@ -145,6 +146,7 @@ var allowlist = map[string]ActionSpec{
 
 // ActionSpec describes one allowlisted action.
 type ActionSpec struct {
+	ApprovalOnly bool
 	Summary      string
 	Reversible   bool
 	Elevated     bool
@@ -203,6 +205,9 @@ func MayBeAutonomous(id string) (bool, string) {
 		return false, why
 	}
 	s := allowlist[id]
+	if s.ApprovalOnly {
+		return false, "the owner reviews each proposed group"
+	}
 	if !s.Reversible {
 		return false, "action " + id + " is not reversible, so it may never be autonomous"
 	}

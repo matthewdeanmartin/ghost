@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
 import { Drive, DownloadsPage as FolderData } from '../api/types';
 import { Err } from '../shared/parts';
@@ -103,13 +104,15 @@ class FolderContents {
 /** What is in Downloads now, and what the ghost moved (S39). */
 @Component({
   selector: 'g-downloads',
-  imports: [Err, FolderContents],
+  imports: [Err, FolderContents, RouterLink],
   template: `
 <h1>downloads</h1>
-<p class="note">Automatic filing is retired. Previous moves can still be undone.</p>
 <g-err [error]="r.error()" what="Downloads" />
 @if (r.hasValue()) {
   @let p = r.value();
+  @if (p.previewOnly) { <p class="note">Preview only. Ghost sends suggestions in its canary letter.</p> }
+  @else if (p.enabled) { <p class="note">Review Ghost’s proposed groups in <a routerLink="/work/approvals">Approvals</a>.</p> }
+  @else { <p class="note">Downloads curation is off.</p> }
   <g-folder-contents [folder]="p" />
 }`,
 })
@@ -119,13 +122,15 @@ export class DownloadsPage {
 
 @Component({
   selector: 'g-desktop',
-  imports: [Err, FolderContents],
+  imports: [Err, FolderContents, RouterLink],
   template: `
 <h1>desktop</h1>
 <g-err [error]="r.error()" what="Desktop" />
 @if (r.hasValue()) {
   @let p = r.value();
-  <p class="note">Automatic filing is retired. Previous moves can still be undone.</p>
+  @if (p.mode === 'preview') { <p class="note">Preview only. Ghost sends suggestions in its letter.</p> }
+  @else if (p.files.enabled) { <p class="note">Review Ghost’s proposed groups in <a routerLink="/work/approvals">Approvals</a>.</p> }
+  @else { <p class="note">Desktop curation is off.</p> }
   <g-folder-contents [folder]="p.files" />
 }`,
 })

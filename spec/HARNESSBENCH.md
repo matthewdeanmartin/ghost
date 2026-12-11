@@ -90,3 +90,59 @@ The two additional piles had their acceptable layouts written before inference. 
 The short prompt remains the default. In listed order it kept the posters and settings together by exhibition and left the bicycle receipt loose. The longer retrieval prompt used the same sensible exhibition grouping but put the bicycle receipt in Print settings. The named layout makes it possible to recognize the filing principle and identify the unrelated move separately.
 
 These figures measure agreement with the recorded layouts on ten fictional piles. Measuring how often people agree, or how often the owner would accept a real proposal, would require their judgments.
+
+## GPU workload review
+
+Run `ghost harnessbench model_gpu` with the configured text model resident.
+Use `--case memory-pressure` for a single episode, or `--repeat 3` for multiple
+trials. The fictional readings pass through the production classifier, prompt,
+grammar and delivery parser. The benchmark prints one JSON object per trial.
+It sends no mail. Four controls check that ordinary observations use zero model
+calls. Four episodes ask Ghost whether to send its own assessment. Each row
+includes acceptable delivery choices and a rubric for reading the actual note.
+On the fast-reply case a qualified note and silence can both be reasonable.
+
+| Episode | What matters |
+|---|---|
+| Additional server processes or incomplete driver visibility | Windows identifies the listener serving the configured endpoint. Other processes and a missing driver entry leave placement questions open. |
+| Nearly full VRAM with a healthy reply | A resident model uses dedicated memory even between requests. |
+| High GPU utilization with ordinary temperatures and speed | The card is doing the work it was bought for. |
+| Low NVIDIA activity during a slow reply | Check whether the endpoint's own engines are busy on another adapter. An unrelated application's activity would mean something different. |
+| Slow service under memory pressure | Dedicated occupancy, the endpoint's shared allocation and available system RAM bear on a possible spill. The actual execution device for individual model layers is unmeasured. |
+| Heat during inference | The driver's thermal slowdown flag separates observed throttling from a warm, productive card. |
+| Low activity during a fast reply | A busy slot can include prompt preparation. Look at the service the owner actually received. |
+
+On the laptop the sampler observes up to four intervals during an ordinary
+reflection, within a twenty-second window. Slot checks bracket each sample.
+The next waking can review the episode for up to 24 hours. Go computes a
+seven-day median from up to twelve accepted replies from the same model and
+task with similar prompt, fresh-token and output lengths. At least three are
+needed for a speed comparison. Short requests can finish before a sample
+completes. The evidence records missing counters explicitly.
+
+Go offers a review for two active samples at or below 5% NVIDIA activity,
+two with an endpoint-owned engine on another adapter at or above 95%, two
+with at least 95% NVIDIA activity and 80 °C, a reported thermal slowdown,
+or a reply below 65% of its comparison median. Those values select episodes
+to interpret. The GPU's driver supplies the actual thermal-limiting signal.
+An accepted assessment can disagree with Go and can stay in the transcript.
+An episode already reviewed successfully is skipped on subsequent wake-ups.
+
+The first Granite prompt offered an immediate choice of silence or a note.
+Granite chose silence even for a slow reply with driver-confirmed thermal
+limiting. The assessment-first prompt lets the owner inspect Ghost's
+interpretation even when Ghost keeps it with the waking. [First trial](../models/harnessbench/model-gpu-pilot.jsonl)
+
+With one sentence before the delivery choice, Granite sent notes for all four
+reviewed episodes. That passed the delivery rubric, yet its fast-reply note
+gave the owner little reason to act. The next version makes Go say explicitly
+when the measured reply matched or exceeded the comparison median.
+[Assessment-first trial](../models/harnessbench/model-gpu-assessment.jsonl)
+
+On the shipping prompt, all four controls skipped the model and Granite sent
+all four assessments. It recognized the thermal limit and alternate-adapter
+activity. Its memory-pressure note omitted the shared allocation and scarce
+system RAM. On the fast-reply episode it interpreted the workload as light
+but still chose to interrupt. All eight delivery choices fit the frozen
+rubric. Those two notes remain targets for future prompt work.
+[Shipping prompt results and raw assessments](../models/harnessbench/model-gpu-release.jsonl)
