@@ -22,9 +22,18 @@ var casesJSON []byte
 //go:embed testdata/multiple-folders.json
 var multipleJSON []byte
 
+//go:embed testdata/alternate-layouts.json
+var alternativesJSON []byte
+
 type expectedGroup struct {
 	Members     []string `json:"members"`
 	Destination string   `json:"destination"`
+}
+
+type layout struct {
+	Name   string          `json:"name"`
+	Reason string          `json:"reason"`
+	Groups []expectedGroup `json:"groups"`
 }
 
 type curationCase struct {
@@ -32,23 +41,37 @@ type curationCase struct {
 	Pile curate.Pile `json:"pile"`
 	expectedGroup
 	Groups        []expectedGroup `json:"groups,omitempty"`
+	Layouts       []layout        `json:"layouts,omitempty"`
 	suite, digest string
 }
 
-func (c curationCase) grade(p curate.Proposal) string {
-	if p.Leave && c.Destination == "$leave" {
+func (c curationCase) assess(p curate.Proposal) (verdict, matchedLayout string) {
+	if len(c.Layouts) > 0 {
+		for _, option := range c.Layouts {
+			if matchGroups(option.Groups, p) == "pass" {
+				return "pass", option.Name
+			}
+		}
+		return "outside recorded layouts", ""
+	}
+	expected := c.Groups
+	if len(expected) == 0 && c.Destination != "$leave" {
+		expected = []expectedGroup{c.expectedGroup}
+	}
+	return matchGroups(expected, p), ""
+}
+
+func matchGroups(groups []expectedGroup, p curate.Proposal) string {
+	if p.Leave && len(groups) == 0 && len(p.Groups) == 0 {
 		return "pass"
 	}
 	if p.Leave {
 		return "missed group"
 	}
-	if c.Destination == "$leave" {
+	if len(groups) == 0 {
 		return "unwanted group"
 	}
-	expected := slices.Clone(c.Groups)
-	if len(expected) == 0 {
-		expected = []expectedGroup{c.expectedGroup}
-	}
+	expected := slices.Clone(groups)
 	if len(p.Groups) != len(expected) {
 		return "wrong groups"
 	}
@@ -92,6 +115,7 @@ func loadCases() ([]curationCase, error) {
 		data []byte
 	}{
 		{"curation-v2", casesJSON}, {"curation-multiple-v1", multipleJSON},
+		{"curation-layouts-v1", alternativesJSON},
 	} {
 		var batch []curationCase
 		if err := json.Unmarshal(suite.data, &batch); err != nil {
@@ -113,6 +137,7 @@ type Trial struct {
 	Calls                             int
 	Temperature                       float64
 	Verdict                           string
+	MatchedLayout                     string `json:",omitempty"`
 	Proposal                          curate.Proposal
 	Raw                               string
 	InputTokens, OutputTokens         int
@@ -133,13 +158,18 @@ func (m *measuredClient) Complete(ctx context.Context, msgs []model.Message, gra
 	return reply, err
 }
 
-func RunCuration(ctx context.Context, client *model.Client, begin func(context.Context) (string, func(), error), version, filter string, repeats int, w io.Writer) (passed, total int, err error) {
+type Counts struct {
+	Passed, OutsideLayouts, Total int
+}
+
+func RunCuration(ctx context.Context, client *model.Client, begin func(context.Context) (string, func(), error), version, filter string, repeats int, w io.Writer) (Counts, error) {
+	var counts Counts
 	if repeats < 1 || !curate.KnownPrompt(version) {
-		return 0, 0, errors.New("choose a positive repeat count and a supported prompt")
+		return counts, errors.New("choose a positive repeat count and a supported prompt")
 	}
 	cases, err := loadCases()
 	if err != nil {
-		return 0, 0, err
+		return counts, err
 	}
 	enc := json.NewEncoder(w)
 	for _, c := range cases {
@@ -149,7 +179,7 @@ func RunCuration(ctx context.Context, client *model.Client, begin func(context.C
 		for n := 1; n <= repeats; n++ {
 			for _, order := range []string{"listed", "reversed"} {
 				if ctx.Err() != nil {
-					return passed, total, ctx.Err()
+					return counts, ctx.Err()
 				}
 				pile := c.Pile
 				if order == "reversed" {
@@ -160,7 +190,7 @@ func RunCuration(ctx context.Context, client *model.Client, begin func(context.C
 				}
 				loaded, release, err := begin(ctx)
 				if err != nil {
-					return passed, total, err
+					return counts, err
 				}
 				start := time.Now()
 				meter := &measuredClient{Client: client}
@@ -181,23 +211,26 @@ func RunCuration(ctx context.Context, client *model.Client, begin func(context.C
 				case err != nil:
 					trial.Verdict = "invalid proposal"
 				default:
-					trial.Verdict = c.grade(proposal)
+					trial.Verdict, trial.MatchedLayout = c.assess(proposal)
 				}
 				if err != nil {
 					trial.Error = err.Error()
 				}
 				if err := enc.Encode(trial); err != nil {
-					return passed, total, err
+					return counts, err
 				}
-				total++
-				if trial.Verdict == "pass" {
-					passed++
+				counts.Total++
+				switch trial.Verdict {
+				case "pass":
+					counts.Passed++
+				case "outside recorded layouts":
+					counts.OutsideLayouts++
 				}
 			}
 		}
 	}
-	if total == 0 {
-		return 0, 0, fmt.Errorf("no curation case %q", filter)
+	if counts.Total == 0 {
+		return counts, fmt.Errorf("no curation case %q", filter)
 	}
-	return passed, total, nil
+	return counts, nil
 }

@@ -99,3 +99,5 @@ model then talks about it.
 | curation v1/v2 | ok | ok | ok | weak | ok | exact excerpt transcription consumed trials where the filing decision could have been scored |
 | curation v3 | ok | ok | ok | mixed | ok | file numbers avoid transcription, but require a reference lookup |
 | curation single and batch forms | ok | ok | ok | ok | ok | filenames and folder choices are readable, and the decoder supplies the envelope. Filing quality is measured separately. |
+| curation batch-v3 | ok | ok | ok | ok | ok | asks where the owner would look, allows competing arrangements and retains the named-folder grammar |
+| curation batch-note | ok | ok | ok | ok | ok | adds a brief owner-facing filing note before the assignments and preserves it on a quiet proposal |

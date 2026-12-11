@@ -225,7 +225,7 @@ type Completion interface {
 }
 
 func Preview(ctx context.Context, c Completion, p Pile, version string) (Proposal, model.Result, error) {
-	if version == "single" || version == "batch" || version == "single-v2" || version == "batch-v2" {
+	if version == "single" || version == "batch" || namedDestinations(version) {
 		return fileDestinations(ctx, c, p, version)
 	}
 	msgs, err := Prompt(p, version)

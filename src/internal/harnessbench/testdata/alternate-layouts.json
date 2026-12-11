@@ -1,0 +1,51 @@
+[
+  {
+    "id": "posters-two-ways",
+    "pile": {
+      "preference": "I use these both to revisit an exhibition and to prepare prints. Keep the files for these two shows easy to find.",
+      "files": [
+        {"name": "river-front.pdf", "evidence": "River Glass exhibition. Finished poster artwork for sending to the printer."},
+        {"name": "river-spec.txt", "evidence": "River Glass exhibition. Paper stock and ink settings for the print shop."},
+        {"name": "orbit-front.pdf", "evidence": "Paper Orbit exhibition. Finished poster artwork for sending to the printer."},
+        {"name": "orbit-spec.txt", "evidence": "Paper Orbit exhibition. Paper stock and ink settings for the print shop."},
+        {"name": "renewal.pdf", "evidence": "An annual bicycle locker renewal receipt."}
+      ],
+      "folders": [
+        {"name": "River Glass", "evidence": "Material from the River Glass exhibition."},
+        {"name": "Paper Orbit", "evidence": "Material from the Paper Orbit exhibition."},
+        {"name": "Press artwork", "evidence": "Finished poster artwork across exhibitions."},
+        {"name": "Print settings", "evidence": "Paper and ink specifications across exhibitions."}
+      ]
+    },
+    "layouts": [
+      {"name": "by exhibition", "reason": "Reopening a show brings up its artwork and matching settings together.", "groups": [
+        {"members": ["river-front.pdf", "river-spec.txt"], "destination": "River Glass"},
+        {"members": ["orbit-front.pdf", "orbit-spec.txt"], "destination": "Paper Orbit"}
+      ]},
+      {"name": "by print task", "reason": "Preparing a print run puts both finished designs together and both sets of specifications together.", "groups": [
+        {"members": ["river-front.pdf", "orbit-front.pdf"], "destination": "Press artwork"},
+        {"members": ["river-spec.txt", "orbit-spec.txt"], "destination": "Print settings"}
+      ]}
+    ]
+  },
+  {
+    "id": "unconfirmed-reading",
+    "pile": {
+      "preference": "I sometimes collect possible sources before checking them. I also leave tentative leads loose until I follow up.",
+      "files": [
+        {"name": "clipping.txt", "evidence": "Interview mentions a possible source for the history of the Tide Clock. Publication details still need checking."},
+        {"name": "receipt.pdf", "evidence": "Receipt for laundry detergent."}
+      ],
+      "folders": [
+        {"name": "Reading leads", "evidence": "Possible sources to investigate for the Tide Clock history."},
+        {"name": "Verified sources", "evidence": "Bibliography of sources already checked for the Tide Clock history."}
+      ]
+    },
+    "layouts": [
+      {"name": "queue the lead", "reason": "The reading queue explicitly includes unverified leads.", "groups": [
+        {"members": ["clipping.txt"], "destination": "Reading leads"}
+      ]},
+      {"name": "defer filing", "reason": "The owner sometimes leaves a lead loose until it has been followed up.", "groups": []}
+    ]
+  }
+]

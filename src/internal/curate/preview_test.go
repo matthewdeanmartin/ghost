@@ -44,6 +44,34 @@ func TestDestinationForms(t *testing.T) {
 	}
 }
 
+func TestBatchV3ChangesQuestionWithSameEvidenceAndGrammar(t *testing.T) {
+	p := Pile{Preference: "Keep experiment tools with the experiment.", Files: []Card{{"probe.msi", "Calibration driver."}, {"list.txt", "Groceries."}}, Folders: []Card{{"Experiment", "Probe records."}}}
+	a, oldGrammar := destinationRequest(p, p.Files, "batch-v2")
+	b, newGrammar := destinationRequest(p, p.Files, "batch-v3")
+	if a[0] != b[0] || oldGrammar != newGrammar || a[1].Content == b[1].Content {
+		t.Fatal("expected only the user question to vary")
+	}
+	for _, item := range []string{p.Preference, "Windows Installer package. Calibration driver.", "list.txt — Groceries.", "Experiment — Probe records."} {
+		if !strings.Contains(a[1].Content, item) || !strings.Contains(b[1].Content, item) {
+			t.Fatal("missing shared evidence", item)
+		}
+	}
+}
+
+func TestFilingNoteSurvivesAnEmptyPlan(t *testing.T) {
+	p := Pile{Files: []Card{{"lead.txt", "Tentative reading lead."}}}
+	c := completer(func(_ []model.Message, grammar string) (model.Result, error) {
+		if !strings.Contains(grammar, `"Filing note: " note "\n" rows`) {
+			t.Fatal(grammar)
+		}
+		return model.Result{Content: "Filing note: I would wait for the source details.\nlead.txt: leave here"}, nil
+	})
+	proposal, _, err := Preview(context.Background(), c, p, "batch-note")
+	if err != nil || !proposal.Leave || proposal.Reason != "I would wait for the source details." {
+		t.Fatal(proposal, err)
+	}
+}
+
 func TestPreviewRejectsIncompleteOrUnsupportedOutput(t *testing.T) {
 	p := Pile{Files: []Card{{"a", "Aster Creek"}, {"b", "At the bridge"}}, Folders: []Card{{"Creek", "Stream survey"}}}
 	for _, tc := range []struct{ version, raw string }{
@@ -68,7 +96,7 @@ func TestPreviewRejectsIncompleteOrUnsupportedOutput(t *testing.T) {
 
 func TestOneCardWithoutSeedsCanStayLoose(t *testing.T) {
 	p := Pile{Files: []Card{{"a.txt", "Aster Creek"}}}
-	_, g := destinationRequest(p, p.Files, true, false)
+	_, g := destinationRequest(p, p.Files, "single")
 	if strings.Contains(g, `"new "`) || strings.Contains(g, `"folder `) || selectGrammar(1, 0) != "root ::= \"leave\"\n" {
 		t.Fatalf("single card with no seeds has an unavailable destination: %s", g)
 	}

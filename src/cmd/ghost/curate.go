@@ -42,7 +42,7 @@ func readPile(path string) (curate.Pile, error) {
 
 func cmdCuration(ctx context.Context, cfg *config.Config, bench bool, args []string) error {
 	fs := flag.NewFlagSet("curation", flag.ContinueOnError)
-	version := fs.String("prompt", "batch-v2", "curation prompt (batch-v2, single-v2, batch, single, v3, v2 or v1)")
+	version := fs.String("prompt", "batch-v2", "curation prompt (batch-note, batch-v3, batch-v2, single-v2, batch, single, v3, v2 or v1)")
 	var path, filter string
 	var repeat int
 	expectedModel := cfg.Model.Name
@@ -88,12 +88,15 @@ func cmdCuration(ctx context.Context, cfg *config.Config, bench bool, args []str
 		return loaded, func() { lock.Release() }, nil
 	}
 	if bench {
-		passed, total, err := harnessbench.RunCuration(ctx, client, begin, *version, filter, repeat, os.Stdout)
+		counts, err := harnessbench.RunCuration(ctx, client, begin, *version, filter, repeat, os.Stdout)
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(os.Stderr, "%d/%d trials passed\n", passed, total)
-		if passed != total {
+		fmt.Fprintf(os.Stderr, "%d/%d trials passed\n", counts.Passed, counts.Total)
+		if counts.OutsideLayouts > 0 {
+			fmt.Fprintf(os.Stderr, "%d outside the recorded layouts await human review\n", counts.OutsideLayouts)
+		}
+		if counts.Passed != counts.Total {
 			return errors.New("review the nonpassing trials")
 		}
 		return nil
@@ -111,12 +114,12 @@ func cmdCuration(ctx context.Context, cfg *config.Config, bench bool, args []str
 	if err != nil {
 		return err
 	}
+	if proposal.Reason != "" {
+		fmt.Println("Proposed arrangement:", proposal.Reason)
+	}
 	if proposal.Leave {
 		fmt.Println("Ghost would leave this pile alone.")
 		return nil
-	}
-	if proposal.Reason != "" {
-		fmt.Println(proposal.Reason)
 	}
 	for _, group := range proposal.Groups {
 		kind := "Suggested folder"

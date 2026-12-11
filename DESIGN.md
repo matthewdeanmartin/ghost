@@ -46,6 +46,19 @@ or in the owner's software collection. Ghost gets the context to choose.
 Go resolves the chosen references and checks permissions and collisions before
 any future move. The read-only trial stops at a proposal.
 
+Two people can agree about the contents of every file and still want different
+folders. Someone revisiting an exhibition may want its poster and print settings
+together. Someone preparing a print run may want finished artwork from several
+shows together. Both arrangements serve a concrete way of finding the files.
+When the owner has a preference, use it. When the evidence supports several
+arrangements, Ghost can propose any coherent one and the owner can refine it.
+
+The curation benchmark can record several acceptable arrangements for the
+same pile, with the retrieval purpose behind each. A proposal that matches
+one earns full credit. An unfamiliar arrangement remains available for human
+review. For the read-only preview, an owner can supply a correction in the
+preference field of the next pile.
+
 Review a task in both directions. Hold file names and formats constant and change
 what the files are for. Does Ghost's proposal change? Hold the observations
 constant and trace two reasonable choices through the caller. Can the owner

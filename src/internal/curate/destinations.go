@@ -12,15 +12,18 @@ import (
 
 func KnownPrompt(name string) bool {
 	switch name {
-	case "v1", "v2", "v3", "single", "batch", "single-v2", "batch-v2":
+	case "v1", "v2", "v3", "single", "batch", "single-v2", "batch-v2", "batch-v3", "batch-note":
 		return true
 	}
 	return false
 }
 
-// The encoder supplies every filename in batch mode. Only the folder choice
-// is sampled. Both forms see the same surrounding files and seed descriptions.
-func destinationRequest(p Pile, targets []Card, single, literalNames bool) ([]model.Message, string) {
+// The batch grammar supplies the filenames. Ghost chooses the destinations
+// and, in batch-note, describes its arrangement. All forms see the surrounding
+// files and seed descriptions.
+func destinationRequest(p Pile, targets []Card, version string) ([]model.Message, string) {
+	single := strings.HasPrefix(version, "single")
+	literalNames := namedDestinations(version)
 	var prompt strings.Builder
 	fmt.Fprintf(&prompt, "Owner preference: %s\nFolders already in use:\n", clean(p.Preference))
 	options := []string{strconv.Quote("leave here")}
@@ -43,7 +46,14 @@ func destinationRequest(p Pile, targets []Card, single, literalNames bool) ([]mo
 	for _, file := range p.Files {
 		fmt.Fprintf(&prompt, "%s — %s\n", clean(file.Name), cardEvidence(file, literalNames))
 	}
-	prompt.WriteString("Use an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here.")
+	if version == "batch-v3" || version == "batch-note" {
+		prompt.WriteString("Imagine coming back to use these files. A trail recipe could belong with cooking or with a camping trip. Where would this owner look first? Use the folder descriptions and the work the files support. When two arrangements fit, choose one you could use consistently. A shared word alone is thin evidence. Files for one activity can share a new folder; other files can stay here.")
+		if clean(p.Preference) != "" {
+			fmt.Fprintf(&prompt, "\nIn the owner's words: %s\n", clean(p.Preference))
+		}
+	} else {
+		prompt.WriteString("Use an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here.")
+	}
 	if literalNames {
 		prompt.WriteString(" The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.")
 	}
@@ -63,7 +73,16 @@ func destinationRequest(p Pile, targets []Card, single, literalNames bool) ([]mo
 		label = `label ::= [^"\\/:\r\n\t ] [^"\\/:\r\n\t]{0,46}`
 	}
 	grammar := "root ::= " + root + "\ndestination ::= " + strings.Join(options, " | ") + "\n" + label + "\n"
+	if version == "batch-note" {
+		prompt.WriteString("\nStart with a short filing note for the owner naming the arrangement you chose. Then give the file destinations.")
+		grammar = `root ::= "Filing note: " note "\n" rows` + "\n" +
+			`note ::= [^ \r\n\t] [^\r\n]{0,119}` + "\n" + strings.Replace(grammar, "root ::=", "rows ::=", 1)
+	}
 	return []model.Message{{Role: "system", Content: voice}, {Role: "user", Content: prompt.String()}}, grammar
+}
+
+func namedDestinations(version string) bool {
+	return version == "single-v2" || version == "batch-v2" || version == "batch-v3" || version == "batch-note"
 }
 
 // Identifying an installer is a file-format fact. Only Ghost chooses a folder.
@@ -124,13 +143,13 @@ func fileDestinations(ctx context.Context, client Completion, p Pile, version st
 		return proposal, result, err
 	}
 	single := strings.HasPrefix(version, "single")
-	literalNames := strings.HasSuffix(version, "-v2")
+	literalNames := namedDestinations(version)
 	for i := 0; i < len(p.Files); {
 		targets := p.Files[i:]
 		if single {
 			targets = targets[:1]
 		}
-		msgs, grammar := destinationRequest(p, targets, single, literalNames)
+		msgs, grammar := destinationRequest(p, targets, version)
 		reply, err := client.Complete(ctx, msgs, grammar)
 		result.Usage.PromptTokens += reply.Usage.PromptTokens
 		result.Usage.CompletionTokens += reply.Usage.CompletionTokens
@@ -142,6 +161,14 @@ func fileDestinations(ctx context.Context, client Completion, p Pile, version st
 			return Proposal{}, result, err
 		}
 		lines := strings.Split(strings.TrimSpace(reply.Content), "\n")
+		if version == "batch-note" {
+			note, ok := strings.CutPrefix(lines[0], "Filing note: ")
+			if !ok || strings.TrimSpace(note) == "" {
+				return Proposal{}, result, errors.New("missing filing note")
+			}
+			proposal.Reason = strings.TrimSpace(note)
+			lines = lines[1:]
+		}
 		if len(lines) != len(targets) {
 			return Proposal{}, result, errors.New("incomplete file destinations")
 		}
