@@ -16,7 +16,7 @@ func TestCalibrePriorities(t *testing.T) {
 		{sensor.CalibrePayload{Running: true, Answering: true}, true, "describe_only"},
 		{sensor.CalibrePayload{Exposed: true}, false, "describe_only"},
 		{sensor.CalibrePayload{Running: true}, false, "restart_calibre_web"},
-		{sensor.CalibrePayload{}, false, "restart_calibre_web"},
+		{sensor.CalibrePayload{}, true, "describe_only"},
 		{sensor.CalibrePayload{Running: true, Answering: true, Version: "a", Latest: "b"}, false, "describe_only"},
 	} {
 		v, ok := calibreHealth(NewFacts([]sensor.Reading{{Sensor: "calibre_web", OK: true, Payload: tc.p}}, Limits{}))

@@ -72,26 +72,24 @@ preference field of the next pile.
 
 ### Managed Compose inventory
 
-Immich and Calibre-Web have an explicit expectation of continuous service.
-Go resolves each installed Compose project in its deployment directory and
-compares declared replicas with running containers carrying that project's
-service labels. A missing service and an extra service can cancel in the
-total count while still leaving the application broken. Disabled profiles,
-one-off runs and declared completion jobs are outside the running inventory.
-A manual scale override appears as a difference from the declaration.
+A Compose file describes how to start a project. On this laptop, an idle book
+library can be stopped for the afternoon. An extra worker might be processing a
+batch. Even one missing replica can matter if it is the database needed by a
+photo import. The count alone tells us little about any of those situations.
 
-The first mismatch opens an issue. A change in membership or measured endpoint
-availability gives Ghost new evidence. A matching inventory closes the issue
-even if the application still fails its separate endpoint check. Losing access
-to Docker or the declaration leaves the last known issue open. Repeated
-observations of a reviewed issue use no model call. Recorded fixture runs
-keep their issue history separate from the laptop.
+Go compares declared and running replicas by service when someone requests an
+inventory probe or a manual all-tier waking. The reading is available for
+diagnosis. Scheduled wakings skip these probes. A stopped project with no
+evidence of demand can sit quietly. A running service whose local endpoint
+fails or a performed repair whose endpoint still fails has a concrete check
+to report. The independent CPU review can investigate a worker that is using
+unusual resources.
 
-Ghost can keep its assessment in Wakings, send it in the letter, or send it
-with a proposal for an applicable project repair. The proposal uses the
-existing approval and execution checks. An extra container alone offers no
-repair action. Go never offers removal of an unexpected service. The former
-`lab.changed` rule had only file timestamps and has been retired.
+A useful question for Ghost would be whether a blocked Pictures import needs
+attention now, given what is waiting, whether a retry worked, and what the reader
+already heard. A ping measures reachability; an import result measures whether
+the pictures were copied. Treat missing evidence of use or intent as unknown.
+The earlier count-triggered model reviews are archived in the harness benchmark.
 
 Review a task in both directions. Hold file names and formats constant and change
 what the files are for. Does Ghost's proposal change? Hold the observations

@@ -132,6 +132,10 @@ In `internal/sensor/immich.go`. Registered only when `Dir` is set **and**
 
 ### 4. Rules
 
+The table records the original sprint. The current [Compose design](../../DESIGN.md#managed-compose-inventory)
+retires the down and partial count rules. A running service can still fail
+its local ping or report an unhealthy container.
+
 In `internal/expert/rules.go`, speaking for sensor `immich`, in this order
 (the first that fires wins, as for every sensor). Each says exactly the
 text given. `{...}` are filled from the payload. Severity as given.

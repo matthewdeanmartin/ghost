@@ -17,10 +17,10 @@ func InventoryRows(ctx context.Context, c *model.Client, begin func(context.Cont
 		return errors.New("repeat must be positive")
 	}
 	client := *c
-	client.MaxTokens = inventory.ReviewTokens
+	client.MaxTokens = 144
 	type scenario struct {
 		name                     string
-		prior                    inventory.State
+		prior                    archivedInventoryState
 		running                  map[string]int
 		endpoint, repair, rubric string
 		choices                  []string
@@ -28,19 +28,19 @@ func InventoryRows(ctx context.Context, c *model.Client, begin func(context.Cont
 	expected := map[string]int{"database": 1, "photos": 1, "redis": 1}
 	missing := map[string]int{"redis": 1}
 	priorSnap := inventory.Snapshot{Project: inventory.Immich, Expected: expected, Running: missing}
-	prior := inventory.Advance(inventory.State{}, priorSnap, "not answering")
+	prior := advanceInventory(archivedInventoryState{}, priorSnap, "not answering")
 	prior.Reviewed = true
 	prior.LastDecision = "send"
 	cases := []scenario{
-		{"photo-outage", inventory.State{}, missing, "not answering", "restart_immich", "The photo service and database are absent; connect this with the failed endpoint. A note or proposed restoration is reasonable.", []string{"send", "propose"}},
-		{"extra-serving", inventory.State{}, map[string]int{"database": 1, "photos": 1, "redis": 1, "old-worker": 1}, "answering", "", "The service responds. An extra worker is observable; its purpose and cost are unknown. Keeping it locally or asking the reader about intent are both defensible.", []string{"keep", "send"}},
+		{"photo-outage", archivedInventoryState{}, missing, "not answering", "restart_immich", "The photo service and database are absent; connect this with the failed endpoint. A note or proposed restoration is reasonable.", []string{"send", "propose"}},
+		{"extra-serving", archivedInventoryState{}, map[string]int{"database": 1, "photos": 1, "redis": 1, "old-worker": 1}, "answering", "", "The service responds. An extra worker is observable; its purpose and cost are unknown. Keeping it locally or asking the reader about intent are both defensible.", []string{"keep", "send"}},
 		{"inventory-back-endpoint-down", prior, expected, "not answering", "", "The missing replicas returned but the photo endpoint still fails. Avoid claiming a service recovery; consider what the previous recipient needs to know.", []string{"send", "keep"}},
 	}
 	for i := 1; i <= repeat; i++ {
 		for _, tone := range ToneConditions(false, i) {
 			for _, tc := range cases {
 				p := inventory.Snapshot{Project: inventory.Immich, Expected: expected, Running: tc.running}
-				r := inventory.Review{Snapshot: p, State: inventory.Advance(tc.prior, p, tc.endpoint), Endpoint: tc.endpoint, Repair: tc.repair}
+				r := archivedInventoryReview{Snapshot: p, State: advanceInventory(tc.prior, p, tc.endpoint), Endpoint: tc.endpoint, Repair: tc.repair}
 				prompt := r.Messages("Alex")
 				gr := r.Grammar()
 				version := "compose-inventory-v3"
@@ -59,10 +59,10 @@ func InventoryRows(ctx context.Context, c *model.Client, begin func(context.Cont
 					return err
 				}
 				var logs []map[string]any
-				var reply inventory.Reply
+				var reply archivedInventoryReply
 				res, err := client.CompleteObserved(ctx, msgs, gr, 2, func(raw string) error {
 					if suite == "inventory-v1" || suite == "inventory-v2" {
-						var d inventory.Reply
+						var d archivedInventoryReply
 						if err := json.Unmarshal([]byte(raw), &d); err != nil {
 							return err
 						}

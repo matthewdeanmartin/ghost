@@ -89,6 +89,8 @@ func (s *Server) v1Sensor(r *http.Request) (any, error) {
 
 func tierName(t sensor.Tier) string {
 	switch t {
+	case sensor.OnDemand:
+		return "on demand"
 	case sensor.Tier0:
 		return "0: every wake-up"
 	case sensor.Tier1:

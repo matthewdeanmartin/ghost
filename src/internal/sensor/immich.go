@@ -34,25 +34,17 @@ type ImmichContainer struct {
 	Exposed bool   `json:"exposed,omitempty"`
 }
 
-func (p ImmichPayload) Missing() []string {
-	var missing []string
-	for _, name := range []string{"immich_server", "immich_redis", "immich_postgres"} {
-		running := false
-		for _, c := range p.Containers {
-			if name == c.Name && c.State == "running" {
-				running = true
-				break
-			}
-		}
-		if !running {
-			missing = append(missing, name)
+func (p ImmichPayload) HasRunningContainer() bool {
+	for _, c := range p.Containers {
+		if c.State == "running" && c.Name != "immich_machine_learning" {
+			return true
 		}
 	}
-	return missing
+	return false
 }
 func (p ImmichPayload) Unhealthy() string {
 	for _, c := range p.Containers {
-		if c.Health == "unhealthy" && c.Name != "immich_machine_learning" {
+		if c.State == "running" && c.Health == "unhealthy" && c.Name != "immich_machine_learning" {
 			return c.Name
 		}
 	}

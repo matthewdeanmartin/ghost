@@ -10,7 +10,6 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/finding"
 	"github.com/matthewdeanmartin/ghost/internal/flat"
 	"github.com/matthewdeanmartin/ghost/internal/gpureview"
-	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
@@ -42,9 +41,6 @@ func (g *Ghost) speaking() voice.Voice {
 
 // judge asks the model to interpret one reading.
 func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration, look string) (finding.Result, model.Usage, Byline, bool, error) {
-	if v, ok := r.Payload.(inventory.Review); ok {
-		return g.inventoryDecision(ctx, r, v)
-	}
 	if p, ok := r.Payload.(sensor.ModelGPUPayload); ok {
 		if _, review := p.Classify(); !review {
 			return finding.Result{Quiet: true}, model.Usage{}, Byline{}, false, nil

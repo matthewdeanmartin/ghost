@@ -14,7 +14,7 @@ import (
 
 func cmdTone(ctx context.Context, cfg *config.Config, args []string) error {
 	fs := flag.NewFlagSet("tone", flag.ContinueOnError)
-	task := fs.String("suite", "reflection", "reflection (structured), reflection-v1/v2 (archived), workers, workers-v1, lab, inventory, or inventory-v1/v2 (archived)")
+	task := fs.String("suite", "reflection", "reflection (structured), reflection-v1/v2 (archived), workers, workers-v1, lab, or inventory/inventory-v1/inventory-v2 (archived)")
 	repeat := fs.Int("repeat", 2, "matched replicates in opposite order")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {

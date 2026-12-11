@@ -60,7 +60,7 @@ func TestTheNextWakeUpSaysWhetherAnActionWorked(t *testing.T) {
 	refused := doneAction(t, st, "restart_docker_desktop", "refused: expired yesterday")
 	g = withReadings(g,
 		fixed{"immich", sensor.Reading{Severity: "info", Payload: sensor.ImmichPayload{Answering: true, Containers: []sensor.ImmichContainer{
-			{Name: "immich_server", State: "running"}, {Name: "immich_redis", State: "running"}, {Name: "immich_postgres", State: "running"}}}}},
+			{Name: "photo-app", State: "running"}}}}},
 		fixed{"docker_state", sensor.Reading{Severity: "info", Payload: sensor.DockerStatePayload{DaemonDown: true}}})
 	if _, err := g.Run(ctx, "manual"); err != nil {
 		t.Fatal(err)
@@ -75,7 +75,7 @@ func TestTheNextWakeUpSaysWhetherAnActionWorked(t *testing.T) {
 	if fs := findingsOf(t, st, "outcome.start_docker"); len(fs) != 1 || fs[0].Severity != "warning" || !strings.HasPrefix(fs[0].Body, "It did not work:") {
 		t.Errorf("failed finding: %+v", fs)
 	}
-	if fs := findingsOf(t, st, "outcome.restart_immich"); len(fs) != 1 || !strings.Contains(fs[0].Body, "all three containers run") {
+	if fs := findingsOf(t, st, "outcome.restart_immich"); len(fs) != 1 || !strings.Contains(fs[0].Body, "local ping answers") {
 		t.Errorf("worked finding: %+v", fs)
 	}
 	// Once: the next run says nothing more.

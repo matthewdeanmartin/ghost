@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
@@ -44,16 +43,11 @@ func (g *Ghost) restartImmich(ctx context.Context, p store.Proposal, readings []
 	}
 	var stack *sensor.ImmichPayload
 	var memory *sensor.MemoryPayload
-	var desired inventory.Snapshot
 	for _, r := range readings {
 		if !r.OK {
 			continue
 		}
 		switch v := r.Payload.(type) {
-		case inventory.Snapshot:
-			if r.Sensor == "immich_inventory" && v.Project == inventory.Immich && v.Known() {
-				desired = v
-			}
 		case sensor.ImmichPayload:
 			if r.Sensor == "immich" {
 				stack = &v
@@ -70,11 +64,7 @@ func (g *Ghost) restartImmich(ctx context.Context, p store.Proposal, readings []
 	if stack.DockerDown {
 		return "refused: Docker isn't running"
 	}
-	missing := len(stack.Missing()) > 0
-	if desired.Known() {
-		missing = len(desired.MissingReplicas()) > 0
-	}
-	if !missing && stack.Answering && stack.Unhealthy() == "" {
+	if stack.Answering && stack.Unhealthy() == "" {
 		return "not needed: Immich was already up"
 	}
 	if memory == nil {

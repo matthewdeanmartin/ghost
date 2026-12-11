@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/expert"
-	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
@@ -32,8 +31,8 @@ type outcomeCheck struct {
 var outcomeChecks = map[string]outcomeCheck{
 	"restart_calibre_web": {"calibre_web", func(r sensor.Reading) (bool, string) {
 		p, ok := r.Payload.(sensor.CalibrePayload)
-		if ok && p.Running && p.Answering && !p.Exposed {
-			return true, "Calibre-Web is running and its local sign-in page answers"
+		if ok && !p.DockerDown && p.Answering && !p.Exposed {
+			return true, "Calibre-Web's local sign-in page answers"
 		}
 		return false, "Calibre-Web did not return to a healthy, local-only state"
 	}},
@@ -56,16 +55,15 @@ var outcomeChecks = map[string]outcomeCheck{
 	}},
 	"restart_immich": {"immich", func(r sensor.Reading) (bool, string) {
 		p, _ := r.Payload.(sensor.ImmichPayload)
-		missing := p.Missing()
 		switch {
 		case p.DockerDown:
-			return false, "Docker is not running, so Immich cannot be"
-		case len(missing) == 0 && p.Answering:
-			return true, "all three containers run and the server answers"
-		case len(missing) == 0:
-			return false, "its containers run but the server does not answer"
+			return false, "Docker is unavailable"
+		case !p.Answering:
+			return false, "Immich's local ping did not answer"
+		case p.Unhealthy() != "":
+			return false, "Immich answers but a container reports an unhealthy check"
 		}
-		return false, "not running: " + strings.Join(missing, ", ")
+		return true, "Immich's local ping answers and no container reports an unhealthy check"
 	}},
 	"docker_prune_build_cache": {"docker_disk", func(r sensor.Reading) (bool, string) {
 		p, _ := r.Payload.(sensor.DockerDiskPayload)
@@ -130,7 +128,7 @@ func (g *Ghost) checkOutcomes(ctx context.Context, runID string, began time.Time
 		t, have := read[chk.sensor]
 		switch {
 		case have && t.r.OK:
-			worked, ev := serviceOutcome(p.Action, chk, t.r, read)
+			worked, ev := chk.judge(t.r)
 			verdict, evidence = "failed", ev
 			if worked {
 				verdict = "worked"
@@ -148,39 +146,6 @@ func (g *Ghost) checkOutcomes(ctx context.Context, runID string, began time.Time
 		out = append(out, ruledReading{t: t, c: outcomeConclusion(p, at, chk.sensor, verdict, evidence)})
 	}
 	return out
-}
-
-// A service check can answer even while its inventory is short of replicas.
-func serviceOutcome(action string, chk outcomeCheck, reading sensor.Reading, readings map[string]taken) (bool, string) {
-	name := ""
-	switch action {
-	case "restart_immich":
-		name = "immich_inventory"
-	case "restart_calibre_web":
-		name = "calibre_inventory"
-	default:
-		return chk.judge(reading)
-	}
-	snap, ok := readings[name].r.Payload.(inventory.Snapshot)
-	if !ok {
-		return chk.judge(reading)
-	} // Historical samples predate service inventory.
-	worked, ev := chk.judge(reading)
-	if health, ok := reading.Payload.(sensor.ImmichPayload); ok {
-		worked = !health.DockerDown && health.Answering && health.Unhealthy() == ""
-		if worked {
-			ev = "Immich answers and its containers report no unhealthy checks"
-		} else {
-			ev = "Immich has not returned to healthy service"
-		}
-	}
-	if !snap.Known() {
-		return worked, ev + "; replica inventory unmeasured"
-	}
-	if missing := snap.MissingReplicas(); len(missing) > 0 {
-		return false, "still short of declared replicas: " + strings.Join(missing, ", ")
-	}
-	return worked, ev
 }
 
 func outcomeConclusion(p store.Proposal, at time.Time, sensorName, verdict, evidence string) expert.Conclusion {

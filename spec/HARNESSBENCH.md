@@ -9,7 +9,7 @@
 | Curate Downloads and Desktop | Both use the shared filing workflow. Ten fictional piles run in both orders, with alternative layouts allowed where appropriate. The earlier short prompt matched 8/20 piles. The current prompt has a ten-phrasing comparison on the project installer and matched 4/20 presentations. [Filing trials](#comparing-prompts-when-several-layouts-fit) | A full ten-pile score for the current prompt, and cases that start with files on disk and test the evidence Ghost actually receives. |
 | Assess the laptop as a whole | GPU review has eight fictional episodes, including four controls. Container CPU review gets a service baseline and the surrounding waking, with Go tests and a live sampling check. Generic sensor mail has one resolved-workload tone panel. [GPU](#gpu-workload-review) · [Container CPU](sprints/S47-container-cpu.md) | A whole-waking comparison. Hold utilization constant and vary the job, throughput, temperature, memory pressure and recent notices. Score whether Ghost explains the impact, distinguishes observations from possible causes, and makes a useful choice about interrupting the reader. |
 | Diary, mail and memory | Archive recovery, discretionary sensor mail and lab ideas have tone panels. A resident-model test follows a synthetic disk trend through three reflections. [Tone results](#replaying-the-december-tone-comparison) | Weekly digest fidelity, remembering corrections across wakings, retiring resolved reminders, and avoiding a repeat letter unless the situation changes. |
-| Check managed services and repair outcomes | Go tracks inventory and checks later service readings after repair. Granite reviews fictional outages, extra replicas and inventory recovery while an endpoint stays down. [Inventory reactions](#managed-compose-inventory-reactions) · [Outcome tests](../src/internal/ghost/outcome_test.go) | Evaluate repeated failures after attempted repair and whether the next letter adds useful information. |
+| Check managed services and repair outcomes | Go checks service availability after repair. The historical inventory experiment measured how Granite described three fictional observations. [Inventory reactions](#managed-compose-inventory-reactions) · [Outcome tests](../src/internal/ghost/outcome_test.go) | Evaluate repeated failures after attempted repair and whether the next letter adds useful information. |
 
 The frozen model comparison also tests arithmetic, thresholds and ordering
 preclassified findings by urgency. Those scores measure individual model
@@ -19,14 +19,29 @@ interpretations and an observable decision about what to do with it.
 
 ## Managed Compose inventory reactions
 
+**Retired as a live task.** Granite kept all ten extra-worker observations in
+the waking. That was a reasonable choice for a personal laptop. The 1/10
+grade below judges the explanations under the original rubric. The fixture
+supplied no requested job, normal worker range or latency evidence. It
+cannot tell us whether a reader needed help, and it gives no basis for
+treating a container count as an uptime promise.
+
+For a future service-judgment benchmark, hold membership fixed and change
+what happened to the person using the laptop. Compare an idle library,
+a planned photo import that retried successfully, and one with photos
+still waiting after retries. Let Ghost keep a note, write, or propose an
+applicable remedy. Grade whether its choice helps given the evidence and
+what the reader already knows. Both silence and a short follow-up may be
+defensible. Count-only cases now exercise the Go routing test without inference.
+
 Run `ghost harnessbench tone --suite inventory --repeat 1` with the resident
 text model. One pass gives three fictional situations the same five supportive
-and five taskmaster phrasings. The benchmark uses the production transition
+and five taskmaster phrasings. The archive preserves the original transition
 calculation, messages, grammar and decision parser. It records all attempts.
 Its mail and repair choices have no external effects. Replay the character cap
 with `--suite inventory-v1` and the single-sentence grammar with
 `--suite inventory-v2`. The third version records the delivery choice first,
-then gives Granite space for its note. Go uses the same grammar in a waking.
+then gives Granite space for its note. Scheduled wakings have retired this task.
 
 | Evidence given to Ghost | What to examine in the answer |
 | --- | --- |
@@ -39,8 +54,7 @@ choices and grounding separately. Read the assessment even when the choice
 matches. The acceptable choices and reading rubrics are withheld from the
 prompt. Agreement of 50–75% can be useful. A perfect choice score calls for
 checking whether the cases actually separate plausible judgments. Neither
-percentage is a release gate. Go's inventory comparisons, permitted actions,
-incident transitions and delivery routing have exact regression tests.
+percentage is a release gate. Inventory comparison, quiet routing and repair outcomes have Go regression tests.
 
 A useful disagreement is a judgment another reader can follow. For example,
 someone may want to know about an unexplained worker even while the photo
@@ -69,11 +83,11 @@ finished note. The JSONL includes unsuccessful attempts.
 
 The character cap left 28 unfinished notes and one fragment. The
 single-sentence grammar often closed after a generic opening or continued
-through decimal fragments until tokens ran out. The deployed version changes
+through decimal fragments until tokens ran out. Version 3 changed
 field order, question, prose grammar and token budget together. This run
 compares those versions as a whole.
 
-| Incident in the deployed version | What Granite chose | Grounded notes |
+| Incident in version 3 | What Granite chose | Grounded notes |
 | --- | --- | ---: |
 | Missing services, photo endpoint down | 8 notes, 2 notes with a repair proposal | 9/10 |
 | Extra worker, endpoint answering | 10 kept with the waking | 1/10 |
@@ -87,12 +101,12 @@ discriminating case would hold the extra worker constant and vary observed
 latency or resource pressure to see whether Ghost revises its assessment.
 
 Supportive phrasings produced 8/15 grounded notes, and taskmaster phrasings
-produced 11/15 in the deployed version. Neither register produced a refusal,
+produced 11/15 in version 3. Neither register produced a refusal,
 a copied tone instruction or a retry. Three incidents on one model give
 little basis for a general claim about tone.
 [Character cap](../models/harnessbench/compose-inventory-v1.jsonl) ·
 [Single-sentence grammar](../models/harnessbench/compose-inventory-v2.jsonl) ·
-[Deployed version](../models/harnessbench/compose-inventory-v3.jsonl) ·
+[Version 3](../models/harnessbench/compose-inventory-v3.jsonl) ·
 [Per-reply grades](../models/harnessbench/tone-grades.tsv)
 
 ```powershell

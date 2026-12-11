@@ -88,11 +88,7 @@ func TestRestartImmichRefusals(t *testing.T) {
 		case "down":
 			r[0].Payload = sensor.ImmichPayload{DockerDown: true}
 		case "up":
-			v := sensor.ImmichPayload{Answering: true}
-			for _, name := range []string{"immich_server", "immich_redis", "immich_postgres"} {
-				v.Containers = append(v.Containers, sensor.ImmichContainer{Name: name, State: "running"})
-			}
-			r[0].Payload = v
+			r[0].Payload = sensor.ImmichPayload{Answering: true}
 		case "outside":
 			g.Cfg.Immich.Dir = t.TempDir()
 		case "traversal":

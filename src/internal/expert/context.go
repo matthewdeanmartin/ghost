@@ -121,7 +121,7 @@ func brief(f Facts, name string) string {
 		if p.Answering {
 			answer = "answering"
 		}
-		return fmt.Sprintf("%d of 3 up, %s", 3-len(p.Missing()), answer)
+		return answer
 	case sensor.DockerCPUPayload:
 		if p.DaemonDown {
 			return "docker not running"

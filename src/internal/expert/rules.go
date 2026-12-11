@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 )
 
@@ -19,31 +18,6 @@ var Rules = []Rule{
 		}
 		return Conclusion{}, false
 	}),
-	immichRule("down", "All containers are stopped.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
-		if _, measured := get[inventory.Snapshot](f, "immich_inventory"); measured {
-			return Conclusion{}, false
-		}
-		up := false
-		for _, c := range p.Containers {
-			if c.Name != "immich_machine_learning" && c.State == "running" {
-				up = true
-			}
-		}
-		if !up {
-			return immichFinding("Immich isn't running: none of its containers are up", "none running"), true
-		}
-		return Conclusion{}, false
-	}),
-	immichRule("partial", "All three services must be running.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
-		if _, measured := get[inventory.Snapshot](f, "immich_inventory"); measured {
-			return Conclusion{}, false
-		}
-		if miss := p.Missing(); len(miss) > 0 {
-			names := strings.Join(miss, ", ")
-			return immichFinding("Immich is partly down: "+names+" not running", names+" not running"), true
-		}
-		return Conclusion{}, false
-	}),
 	immichRule("unhealthy", "A running container can be unhealthy.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
 		if name := p.Unhealthy(); name != "" {
 			return immichFinding("Immich's "+name+" reports itself unhealthy", name+" unhealthy"), true
@@ -51,12 +25,7 @@ var Rules = []Rule{
 		return Conclusion{}, false
 	}),
 	immichRule("not_answering", "A running server must answer its ping.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
-		// While counts disagree the inventory reviewer owns this symptom.
-		// Once counts match, a failed endpoint is an independent health fault.
-		if v, _ := get[inventory.Snapshot](f, "immich_inventory"); v.Known() && v.Differences() != "" {
-			return Conclusion{}, false
-		}
-		if !p.Answering {
+		if !p.Answering && p.HasRunningContainer() {
 			return immichFinding("Immich's server isn't answering at "+p.URL, "server ping failed"), true
 		}
 		return Conclusion{}, false

@@ -13,7 +13,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/inventory"
 )
 
-// Only the two managed deployments have an expectation of continuous service.
+// On-demand inventory of the two configured projects on this laptop.
 type ComposeInventory struct{ Project, Dir string }
 
 func (s ComposeInventory) Name() string {
@@ -22,7 +22,7 @@ func (s ComposeInventory) Name() string {
 	}
 	return "immich_inventory"
 }
-func (ComposeInventory) Tier() Tier { return Tier1 }
+func (ComposeInventory) Tier() Tier { return OnDemand }
 
 var composeName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]*$`)
 
@@ -80,7 +80,7 @@ func (s ComposeInventory) Read(parent context.Context) Reading {
 	if err != nil {
 		return unknown("Docker service membership could not be verified")
 	}
-	return ok(s.Name(), p, "info", false) // The waking compares this observation with its open issue.
+	return ok(s.Name(), p, "info", false)
 }
 
 func declaredServices(data []byte, project string) (map[string]int, error) {

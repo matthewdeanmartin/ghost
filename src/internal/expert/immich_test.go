@@ -16,6 +16,7 @@ func TestImmichRules(t *testing.T) {
 		case "docker_down":
 			p.DockerDown = true
 		case "down":
+			p.Answering = false
 			p.Containers = nil
 		case "partial":
 			p.Containers = p.Containers[:1]
@@ -32,7 +33,7 @@ func TestImmichRules(t *testing.T) {
 		if !got["immich_release"].Quiet {
 			t.Fatal(got)
 		}
-		if id == "current" {
+		if id == "current" || id == "down" || id == "partial" {
 			if _, ok := got["immich"]; ok {
 				t.Fatal(got)
 			}

@@ -9,12 +9,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"os"
 	"path/filepath"
 	"sort"
 	"sync"
 	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/inventory"
 )
 
 // Tier controls how often a sensor runs. One wake-up should not run everything:
@@ -23,9 +24,10 @@ import (
 type Tier int
 
 const (
-	Tier0 Tier = iota // cheap, every run
-	Tier1             // moderate, a few times a day
-	Tier2             // expensive or noisy, daily at most
+	Tier0    Tier = iota // cheap, every run
+	Tier1                // moderate, a few times a day
+	Tier2                // expensive or noisy, daily at most
+	OnDemand             // explicit probe, manual run or fixture only
 )
 
 // Reading is one sensor execution.
