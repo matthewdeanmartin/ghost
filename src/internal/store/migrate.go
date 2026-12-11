@@ -46,6 +46,7 @@ var added = []struct{ table, column, decl string }{
 	{"utterance", "prompt_ms", "REAL"},
 	{"suggestion", "description", "TEXT"},
 	{"file_move", "area", "TEXT NOT NULL DEFAULT 'Downloads'"},
+	{"note_to_self", "job", "TEXT NOT NULL DEFAULT ''"},
 }
 
 func migrate(db *sql.DB) error {

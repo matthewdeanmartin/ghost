@@ -99,12 +99,7 @@ var allowlist = map[string]ActionSpec{
 		Reversible:  true, // the operator quits it from the tray
 		Elevated:    false,
 		Implemented: true,
-		Note: "The operator: 'docker not running should have a runbook. Start " +
-			"docker desktop!' Proposed when the engine does not answer, started " +
-			"by Go on the next wake-up after approval: one literal path, no " +
-			"arguments. Refused if memory commit is already high, because Docker " +
-			"Desktop with WSL takes gigabytes on a laptop whose commit limit has " +
-			"been exhausted once (2026-12-09).",
+		Note:        "Go starts Docker Desktop when its stopped-engine rule fires on a production waking. A running app gets time to initialize. Starting requires a current memory reading below 80% commit. The next waking verifies the engine.",
 	},
 	// --- operator only, permanently
 	"uninstall_application": {

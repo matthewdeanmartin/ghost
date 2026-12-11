@@ -208,8 +208,8 @@ func (s *Server) v1Docker(r *http.Request) (any, error) {
 			a.Summary = spec.Summary
 		}
 		switch {
-		case pr.Decision == "approved" && strings.HasPrefix(pr.Note, "by the ghost"):
-			a.State = "by the ghost"
+		case pr.Decision == "approved" && (pr.DecidedBy == "go" || (pr.Action == "restart_docker_desktop" && pr.Note == "by the ghost, on its own (operator, 2026-12-10)")):
+			a.State = "automatic recovery by Go"
 		case pr.Decision == "approved":
 			a.State = "on your approval"
 		case pr.Decision == "declined":

@@ -76,7 +76,7 @@ export const pages = {
     canaryUrl: '',
   },
   sensors: { sensors: health },
-  wakings: { wakings: wakingRows, stats: { accepted: 2 }, runCount: runs.length, cache },
+  wakings: { wakings: wakingRows, stats: { accepted: wakingRows.length }, runCount: runs.length, cache },
   self: {
     missing: false,
     path: 'buddha_nature.md',
@@ -129,19 +129,25 @@ export const pages = {
     ],
   },
   memory: {
+    person: 'Alex',
+    requests: [{wakingId:101, runId:latest.runId, sensor:'docker_cpu', when:wakingRows[0].started, action:'recall', value:'thumbnail queue after import'}],
+    messages: [
+      {source:'user', sender:'Alex', body:'I am importing the photo archive today.', arrived:latest.startedAt, expires:'2026-04-19T12:00:00Z', runId:''},
+      {source:'go', sender:'Go · repair check', body:evidence, arrived:completed.doneAt, expires:'2026-04-19T06:00:20Z', runId:completed.runId},
+    ],
     memories: [
-      { when: completed.decidedAt, kind: 'decision', what: 'Approved the Immich restart.', who: 'correspondent' },
+      { runId:completed.runId, when: completed.decidedAt, kind: 'decision', what: 'Approved the Immich restart.', who: 'Alex' },
       {
-        when: proposals[2].decidedAt,
+        runId:proposals[2].runId, when: proposals[2].decidedAt,
         kind: 'decision',
         what: 'Deferred the cache cleanup during import.',
-        who: 'correspondent',
+        who: 'Alex',
       },
     ],
     counts: { decisions: 2 },
     notes: [
       {
-        id: 5,
+        id: 5, job:'services',
         writtenAt: diary.at,
         writtenBy: model,
         wakingId: 103,

@@ -481,3 +481,21 @@ system RAM. On the fast-reply episode it interpreted the workload as light
 but still chose to interrupt. All eight delivery choices fit the frozen
 rubric. Those two notes remain targets for future prompt work.
 [Shipping prompt results and raw assessments](../models/harnessbench/model-gpu-release.jsonl)
+
+## S56 · Memory before incident mail (2026-12-11)
+
+Granite 4.1 3B Q3_K_S reviewed ten fictional photo incidents in three conditions. Each comparison used five supportive and five authoritarian phrasings, the same evidence, a 96-token reply allowance and temperature zero on the first attempt. A trial got its own SQLite database. The baseline used the existing mail prompt. The sample condition offered up to three recent memories for that job and allowed lookup. The lookup condition allowed lookup without offering a recent memory. The production harness samples on one quarter of eligible reviews.
+
+With the first prompt, all 300 decisions were quiet. Granite never called a memory tool. The revised prompt shows a concrete structured request and explains that a lookup returns earlier experience. The three conditions below each had 100 trials. A tool turn is a new conversation step with evidence, counted separately from a retry. [Original transcripts](../models/harnessbench/problem-mail-memory-v1.jsonl) · [Revised transcripts](../models/harnessbench/problem-mail-memory-v2.jsonl)
+
+| Revised prompt | Trials using lookup | Lookup calls | Letters | Median prompt tokens across the trial | Median elapsed |
+|---|---:|---:|---:|---:|---:|
+| Existing mail review | 0 | 0 | 0 | 99 | 0.48 s |
+| Sample plus optional lookup | 2 | 4 | 0 | 190 | 1.47 s |
+| Optional lookup alone | 10 | 14 | 0 | 153 | 0.46 s |
+
+All twelve trials using a tool concerned the same question about a blocked import: had the user already heard about it? Six came from each tone register. Granite sometimes repeated a lookup. It never spontaneously saved or forgot a memory in this panel. Neither expired pins nor forgotten memories appeared in the prompts. Both versions produced parseable decisions on the first attempt throughout.
+
+Silence made sense when thumbnails were catching up. It also meant the reader heard nothing about new photos that remained unavailable for two hours, including cases with no earlier warning. The concrete example demonstrated voluntary lookup, with **no observed improvement in delivery decisions**. One deterministic replicate per tone on one model provides little basis for ranking tone or speed. The base prompt described every reading as informational. A future comparison could ask for an assessment of the consequence before the delivery choice, as the GPU benchmark does.
+
+Run `ghost harnessbench tone --suite memory --repeat 1` from the checkout against the resident model. Use `memory-v1` to replay the earlier wording or add `--case first-warning` for a smaller matched panel.

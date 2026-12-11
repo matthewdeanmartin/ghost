@@ -7,7 +7,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
+  PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
   Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
   HistorySeries, WRITE_HEADER, WriteResult,
 } from './types';
@@ -57,6 +57,9 @@ function clean(q: Record<string, string | undefined>): Record<string, string> {
 export class Writes {
   private http = inject(HttpClient);
 
+  pin(req: PinRequest): Observable<WriteResult> {
+    return this.post(`${v1}/memory/pin`, req);
+  }
   decline(req: DeclineRequest): Observable<WriteResult> {
     return this.post(`${v1}/suggestions/decline`, req);
   }

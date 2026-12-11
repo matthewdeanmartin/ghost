@@ -58,6 +58,9 @@ func (g *Ghost) readInbox(ctx context.Context, runID string) string {
 			continue
 		}
 		rec := store.Reply{RunID: runID, File: e.Name()}
+		if info, err := e.Info(); err == nil {
+			rec.ReceivedAt = info.ModTime().UTC().Format(time.RFC3339)
+		}
 		p, perr := mail.ParseReply(raw)
 		switch {
 		case perr != nil:
@@ -109,12 +112,16 @@ func (g *Ghost) incomingLetters(ctx context.Context) []reflect.IncomingLetter {
 	if g.Store == nil {
 		return nil
 	}
-	since, err := g.Store.LatestDayNoteAt(ctx)
+	if g.IsSimulated() {
+		return nil
+	}
+	since := time.Now().Add(-24 * time.Hour).UTC().Format(time.RFC3339)
+	last, err := g.Store.LatestDayNoteAt(ctx)
 	if err != nil {
 		g.logf("inbox: %v", err)
 		return nil
 	}
-	rs, err := g.Store.AcceptedSince(ctx, since, 3)
+	rs, err := g.Store.AcceptedSince(ctx, max(since, last), 3)
 	if err != nil {
 		g.logf("inbox: %v", err)
 		return nil

@@ -63,6 +63,6 @@ func (g *Ghost) reviewContainerCPU(ctx context.Context, p sensor.DockerCPUPayloa
 			Because: fmt.Sprintf("Go measured over %.0f s for %s: %s", p.Ended.Sub(p.Started).Seconds(), c.Name, c.Comparison())}
 		return nil
 	}
-	res, by, err := g.completeWaking(ctx, "docker_cpu", msgs, cpuMailGrammar, 2, accept)
+	res, by, err := g.reviewBeforeMail(ctx, g.Model, "docker_cpu", msgs, cpuMailGrammar, 2, accept)
 	return decision, res.Usage, by, errors.Is(err, model.ErrVoid), err
 }

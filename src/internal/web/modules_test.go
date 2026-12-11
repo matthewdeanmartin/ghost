@@ -159,7 +159,7 @@ func TestDockerPage(t *testing.T) {
 			st.MarkProposalDone(ctx, id, done)
 		}
 	}
-	mk("restart_docker_desktop", "approved", "by the ghost, on its own", "restarted Docker Desktop and its VM")
+	mk("restart_docker_desktop", "approved", "by the ghost, on its own (operator, 2026-12-10)", "restarted Docker Desktop and its VM")
 	mk("start_docker", "approved", "", "started Docker Desktop")
 	mk("restart_immich", "", "", "")
 	mk("empty_recycle_bin", "", "", "")
@@ -183,7 +183,7 @@ func TestDockerPage(t *testing.T) {
 	for _, a := range p.Actions {
 		states[a.Action] = a.State
 	}
-	want := map[string]string{"restart_docker_desktop": "by the ghost", "start_docker": "on your approval", "restart_immich": "waiting for you"}
+	want := map[string]string{"restart_docker_desktop": "automatic recovery by Go", "start_docker": "on your approval", "restart_immich": "waiting for you"}
 	if fmt.Sprint(states) != fmt.Sprint(want) {
 		t.Errorf("actions: %v", states)
 	}

@@ -14,6 +14,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/voice"
+	"github.com/matthewdeanmartin/ghost/internal/workmemory"
 )
 
 // The perception system prompt lives in internal/voice, versioned, so that
@@ -48,7 +49,7 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration, 
 		evidence := p.Window.Evidence()
 		client := *g.Model
 		client.MaxTokens = 144
-		res, by, err := g.completeWakingWith(ctx, &client, r.Sensor, gpureview.Messages(evidence), gpureview.Grammar, 1, func(raw string) error { _, err := gpureview.Parse(raw); return err })
+		res, by, err := g.reviewBeforeMail(ctx, &client, r.Sensor, gpureview.Messages(evidence), gpureview.Grammar, 1, func(raw string) error { _, err := gpureview.Parse(raw); return err })
 		if err != nil {
 			return finding.Result{}, res.Usage, by, errors.Is(err, model.ErrVoid), err
 		}
@@ -443,12 +444,28 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 func (g *Ghost) sensorMail(ctx context.Context, r sensor.Reading, evidence string, offered map[string]runbook.Response) (finding.Result, model.Usage, Byline, bool, error) {
 	user, grammar := finding.MailRequest(r.Sensor, r.Severity, g.Cfg.Correspondent(), evidence, offered)
 	var decision finding.Result
-	res, by, err := g.completeWaking(ctx, r.Sensor, []model.Message{{Role: "system", Content: g.speaking().Perception}, {Role: "user", Content: user}}, grammar, 2, func(raw string) error {
+	res, by, err := g.reviewBeforeMail(ctx, g.Model, r.Sensor, []model.Message{{Role: "system", Content: g.speaking().Perception}, {Role: "user", Content: user}}, grammar, 2, func(raw string) error {
 		var err error
 		decision, err = finding.ParseMail(raw, r.Sensor, r.Severity, offered)
 		return err
 	})
 	return decision, res.Usage, by, errors.Is(err, model.ErrVoid), err
+}
+
+// S56 is available only in a live discretionary review, once Go has evidence.
+func (g *Ghost) reviewBeforeMail(ctx context.Context, client *model.Client, sensorName string, msgs []model.Message, gr string, attempts int, accept func(string) error) (model.Result, Byline, error) {
+	if g.IsSimulated() || g.Store == nil || g.currentRun == "" || g.speaking().ID != voice.V4.ID {
+		return g.completeWakingWith(ctx, client, sensorName, msgs, gr, attempts, accept)
+	}
+	job := workmemory.Job(sensorName)
+	review := workmemory.Review{Store: g.Store, Run: g.currentRun, Job: job, Person: g.Cfg.Correspondent(), Now: time.Now(), Sample: workmemory.Sample(g.currentRun, job)}
+	var by Byline
+	reply, err := review.RunReview(ctx, client, msgs, gr, accept, func(ctx context.Context, m []model.Message, grammar string, validate func(string) error) (workmemory.Reply, error) {
+		res, b, err := g.completeWakingWith(ctx, client, sensorName, m, grammar, attempts, validate)
+		by = b
+		return workmemory.Reply{Result: res, Model: b.Model, WakingID: b.WakingID}, err
+	})
+	return reply.Result, by, err
 }
 
 // fence wraps a value that came from outside the ghost's control.

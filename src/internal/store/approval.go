@@ -29,6 +29,7 @@ type Proposal struct {
 	ExpiresAt  string
 	Decision   string // latest decision, or "" if undecided
 	DecidedAt  string
+	DecidedBy  string
 	Note       string
 	Sensor     string
 	Severity   string
@@ -105,7 +106,7 @@ func (s *Store) proposals(ctx context.Context, pendingOnly bool, limit int, acti
 	rows, err := s.db.QueryContext(ctx, `
 	  SELECT p.id, p.run_id, COALESCE(p.finding_id,0), p.kind, p.action, p.params,
 	         p.rationale, p.created_at, COALESCE(p.expires_at,''),
-	         COALESCE(a.decision,''), COALESCE(a.decided_at,''), COALESCE(a.note,''),
+	         COALESCE(a.decision,''), COALESCE(a.decided_at,''), COALESCE(a.note,''), COALESCE(a.decided_by,''),
 	         COALESCE(f.sensor,''), COALESCE(f.severity,''), COALESCE(f.body,''),
 	         COALESCE(p.done_at,''), COALESCE(p.done_note,'')
 	    FROM proposal p
@@ -125,7 +126,7 @@ func (s *Store) proposals(ctx context.Context, pendingOnly bool, limit int, acti
 	for rows.Next() {
 		var p Proposal
 		if err := rows.Scan(&p.ID, &p.RunID, &p.FindingID, &p.Kind, &p.Action, &p.Params,
-			&p.Rationale, &p.CreatedAt, &p.ExpiresAt, &p.Decision, &p.DecidedAt, &p.Note,
+			&p.Rationale, &p.CreatedAt, &p.ExpiresAt, &p.Decision, &p.DecidedAt, &p.Note, &p.DecidedBy,
 			&p.Sensor, &p.Severity, &p.FindingTxt, &p.DoneAt, &p.DoneNote); err != nil {
 			return nil, err
 		}
@@ -153,6 +154,12 @@ func (s *Store) Proposal(ctx context.Context, id int64) (Proposal, error) {
 // Append-only: a change of mind inserts another row. The history of decisions
 // is itself worth keeping, and an UPDATE would destroy it.
 func (s *Store) Decide(ctx context.Context, id int64, decision, note, gotHash string) error {
+	return s.decide(ctx, id, decision, note, gotHash, "operator")
+}
+func (s *Store) ApproveRecovery(ctx context.Context, id int64, note, hash string) error {
+	return s.decide(ctx, id, "approved", note, hash, "go")
+}
+func (s *Store) decide(ctx context.Context, id int64, decision, note, gotHash, actor string) error {
 	switch decision {
 	case "approved", "rejected", "deferred":
 	default:
@@ -181,8 +188,8 @@ func (s *Store) Decide(ctx context.Context, id int64, decision, note, gotHash st
 	}
 	_, err = s.db.ExecContext(ctx,
 		`INSERT INTO approval (proposal_id, decision, note, decided_at, decided_by)
-		 VALUES (?,?,?,?,'operator')`,
-		id, decision, note, nowUTC())
+		 VALUES (?,?,?,?,?)`,
+		id, decision, note, nowUTC(), actor)
 	return err
 }
 

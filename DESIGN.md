@@ -186,6 +186,12 @@ requests against the same evidence and format. Read the words alongside
 the outcome, retries, echoes and refusals before drawing a conclusion.
 See [the prompt rubric](spec/PROMPT-RUBRIC.md).
 
+### Memory during an incident
+
+Once Go has observed a problem that merits judgment, Ghost can consult earlier experience before choosing whether to write. A lookup returns up to three dated memories. Ghost can also keep a lesson, put away a memory it has seen, or proceed straight to the mail decision. Each tool request and the evidence used on the next turn are visible in Wakings. Go retains responsibility for authorization and repair.
+
+Messages from the laptop user and measured repair checks from Go expire after 24 hours. Ghost’s own job-related memories stay available until put away. Occasional suggestions and requested results share a measured token budget. The current reading always has room first. [Workflow memory](spec/sprints/S56-workflow-memory.md)
+
 ## The Reckoning: what the ghost keeps of a week
 
 Reflection reads a window of recent diary entries. Older entries drop out of

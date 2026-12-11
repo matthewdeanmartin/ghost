@@ -29,7 +29,7 @@ afterwards.
 | S23 | **done.** No stock answers: the quotable charter line removed (template and production), a test refuses another; a frame against invented days measured on Granite and not shipped, because it did not help | [done](sprints/S23-no-stock-answers.md) |
 | S24 | **done (a live week pending).** A longer memory: recent days oldest first since Monday of last week, budget 3,500, the prefix extends across wakings; Granite's reflections, all refused on format, now accepted | [done](sprints/S24-a-longer-memory.md) |
 | S25 | **done.** Warm start: the slot is saved after a reflection and restored after a server restart (32 s cold to 0.6 s, measured); the wakings page shows what the cache saved; timeout 300 s for Granite. Found: Granite repeats its diary | [done](sprints/S25-warm-start.md) |
-| S26 | **built (an approved start not yet seen).** Docker stopped is a fact, not two sensor failures; a rule proposes starting Docker Desktop, one proposal at a time; approved, the next wake-up starts it unless memory commit is at 80% or more | [built](sprints/S26-start-docker.md) |
+| S26 | **Implemented.** Go starts a stopped Docker Desktop during the same waking when measured memory commit is below 80%. A subsequent reading checks whether the engine recovered. | [built](sprints/S26-start-docker.md) |
 | S18 | **after S17. The expert system.** Perception becomes Go: sensors measure and reduce, with no model call (pure perception is not AI). A Go module of rules, written by Claude as the expert, reads all of a run's perceptions *together* and draws conclusions none of them can draw alone ("the machine is hot and the CPU is at 1%: that is odd"). The model is called only for the cases the rules cannot settle, and then it gets the whole picture and enough tokens to weigh it ("is 500 MB enough? For browsing, yes; for pulling Docker images, no"). Rules are Go code, each with a test that proves it fires. This retires the zombies by construction | [done](sprints/S18-the-expert.md): rules, whole-picture prompt, DAG node |
 | S16 | The admin site moves to Angular: a typed Go JSON API, generated TypeScript types, and a strangler migration that retired `templates.go` | [done](sprints/S16-angular.md) |
 | S14 | reading the ghost: conversation maps (waking and run), Markdown by default, raw text as a diagnostic popup | [done](sprints/S14-reading-the-ghost.md) |
@@ -38,8 +38,7 @@ afterwards.
 
 ### Backlog (PI1, not yet a sprint)
 
-- **Why is memory unused?** Answered in S19: the page is the operator's
-  labels and decisions, and there have been none yet. See the S19 spec.
+- **Workflow memory** shipped in S56 for discretionary problem mail. The Memory page links requests to the conversation and keeps feedback and approvals in their own history.
 - **The charter's heading appears twice in the reflection prompt.**
   `reflect.Prompt` writes `# Who you are` and `buddha_nature.md` opens with the
   same heading. Small, but it changes the prompt, so it waits for the rubric
@@ -104,7 +103,7 @@ code. The open-ended sprints stay with Claude.
 | S53 | **Ghost curates by purpose**. Daily Downloads and Desktop reviews use file evidence, existing folders and the measured short prompt. The laptop user approves each group. Richer evidence and learning from corrections remain open. | — | [shipped workflow and follow-ups](sprints/S53-file-curation-proposal.md) |
 | S54 | **Ghost interprets GPU workload episodes**. Timed observations during real requests, comparable reply history and a fictional [harness benchmark](HARNESSBENCH.md#gpu-workload-review). | — | implemented |
 | S55 | **Charter, worker decisions and prompt tone**. Independent identity, structured reflection, optional sensor mail and lab ideas, reviewed model actions, and five matched phrasings per register. | — | [effect audit](AGENCY-REVIEW.md) · [benchmark](HARNESSBENCH.md) |
-| S56 | **Memory during a job**. Expiring messages, occasional job-related recollections and optional lookup, remembering and forgetting. | — | [design discussion and benchmark plan](sprints/S56-workflow-memory.md) |
+| S56 | **Memory during a job**. Expiring messages, occasional job-related recollections and optional lookup, remembering and forgetting. | — | [implemented for problem mail](sprints/S56-workflow-memory.md) |
 
 ### Backlog (PI2, not yet a sprint)
 

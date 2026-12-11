@@ -38,6 +38,14 @@ Open **http://127.0.0.1:8788/** in a browser under the same Windows account. Sta
 
 For the production instance, put a personalized copy of [the charter template](../BUDDHA_NATURE.template.md) at `buddha_nature.md` in the production state directory and fill in the machine placeholders. From the repo root, use `./ghost.exe schedule install` to register the wake-up, sites, and model launcher for your Windows account. Use `./ghost.exe schedule status` to inspect them and `./ghost.exe doctor` to check the installation. The production HTTP site uses port 8787. Run `./ghost.exe tls` for the local HTTPS setup.
 
+### Docker Desktop and GobboNet at sign-in
+
+In Docker Desktop, turn on **Start Docker Desktop when you sign in**. If the engine later stops, Ghost’s scheduled production waking can launch Desktop and record the result. An engine check on a later waking verifies recovery.
+
+For a local GobboNet installation that shares Granite, configure a GobboNet profile with `server_exe = ""` and `llm_url = "http://127.0.0.1:18800"`, retaining the installation’s authentication settings. In Windows Task Scheduler, create an **At log on** task for the laptop user, running with ordinary privileges in that user’s session. Set the program to the installed `gobbonet.exe` and the arguments to `serve --host 127.0.0.1 --config "<path to profile>"`. The service can then accept local requests through the existing model server.
+
+### Other integrations
+
 Private backups and photo curation have separate setup. For Pictures, the import needs a running local Immich instance and an API key. The weekly caption job also needs the vision weights and matching projector. [Pictures setup and undo](../spec/sprints/PI2-S8-photo-curation.md#running-the-jobs)
 
 For a local ebook library and weekly reading letters, install Calibre-Web from its published Docker image, connect Windows Documents\Books, and enable the books chore. [Calibre-Web installation and reading preferences](../spec/sprints/S52-calibre-web.md)

@@ -48,6 +48,7 @@ import (
 // and a 2B model asked to establish them will inflate. It gets to decide what
 // the day MEANT, which is the one thing it can do that Go cannot.
 type Facts struct {
+	Messages    []string
 	Structured  bool
 	RunID       string
 	Readings    int
@@ -264,6 +265,8 @@ func Fit(p Past, f Facts, limit int, count func(string) (int, error)) (string, e
 			return prompt, nil
 		}
 		switch {
+		case len(f.Messages) > 0:
+			f.Messages = f.Messages[:len(f.Messages)-1]
 		case len(p.Ledger) > 0:
 			p.Ledger = p.Ledger[:len(p.Ledger)-1]
 		case len(p.Recent) > 0:
@@ -310,6 +313,12 @@ func (f Facts) Table() string {
 		// the ghost's own future reading of this should not mistake an absence
 		// for a judgement.
 		fmt.Fprintf(&b, "no answer       %d (a gap in what you know, not a verdict)\n", f.Voids)
+	}
+	if len(f.Messages) > 0 {
+		b.WriteString("\nActive messages:\n")
+		for _, msg := range f.Messages {
+			b.WriteString(msg + "\n")
+		}
 	}
 	if len(f.Lines) > 0 {
 		b.WriteString("\nobservations:\n")

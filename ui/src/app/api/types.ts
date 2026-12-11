@@ -161,6 +161,9 @@ export interface MailPage {
 }
 
 export interface MemoryPage {
+  requests: MemoryRequest[];
+  messages: ContextMessage[];
+  person: string;
   memories: MemoryItem[];
   counts: Record<string, number>;
   notes: NoteItem[];
@@ -268,6 +271,10 @@ export interface Suggestion {
 export interface DeclineRequest {
   kind: string;
   ref: string;
+}
+
+export interface PinRequest {
+  body: string;
 }
 
 export interface WriteResult {
@@ -411,7 +418,26 @@ export interface ReplyRow {
   why: string;
 }
 
+export interface MemoryRequest {
+  wakingId: number;
+  runId: string;
+  sensor: string;
+  when: string;
+  action: string;
+  value: string;
+}
+
+export interface ContextMessage {
+  source: string;
+  sender: string;
+  body: string;
+  arrived: string;
+  expires: string;
+  runId: string;
+}
+
 export interface MemoryItem {
+  runId: string;
   when: string;
   kind: string;
   what: string;
@@ -419,6 +445,7 @@ export interface MemoryItem {
 }
 
 export interface NoteItem {
+  job: string;
   id: number;
   writtenAt: string;
   writtenBy: string;

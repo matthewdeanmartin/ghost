@@ -198,7 +198,7 @@ func (g *Ghost) restartDockerDesktopNow(ctx context.Context, runID string, fid i
 		Rationale: restartDockerDesktopRationale, ExpiresAt: time.Now().UTC().Add(time.Hour).Format(time.RFC3339),
 	})
 	if err == nil {
-		err = g.Store.Decide(ctx, id, "approved", "by the ghost, on its own (operator, 2026-12-10)",
+		err = g.Store.ApproveRecovery(ctx, id, "Go applied the Docker Desktop recovery rule.",
 			store.RationaleHash(restartDockerDesktopAction, "{}", restartDockerDesktopRationale))
 	}
 	if err != nil {

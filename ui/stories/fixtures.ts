@@ -39,7 +39,7 @@ const overview: Overview = {
 const readings: Record<string, unknown> = {
   overview, runs, findings: [finding], approvals: [], suggestions: [],
   diary: { entries: [overview.diary], path: 'days.md' },
-  self: { missing: true, path: 'buddha_nature.md' }, memory: { memories: [], counts: {}, notes: [] },
+  self: { missing: true, path: 'buddha_nature.md' }, memory: { person:'Alex', requests:[], messages:[], memories: [], counts: {}, notes: [] },
   mail: { letters: [], dir: 'mail' }, sensors: { sensors: [] },
   'sensors/disk': { name: 'disk', tier: '', rules: [], readings: [], findings: [finding] },
   wakings: { wakings: [], stats: {}, runCount: 0, cache: [] },

@@ -205,9 +205,13 @@ export const cache: CacheRow[] = [
 ];
 export const wakings: WakingDetail[] = [
   conversation(
+    101, 'docker_cpu', whyCPU, 'Would an earlier import help explain this worker?',
+    '{"recall":"thumbnail queue after import"}', 'Looked up an earlier import',
+  ),
+  conversation(
     102,
     'docker_cpu',
-    whyCPU + ' The import finished two hours ago; Immich answers its ping.',
+    whyCPU + ' The import finished two hours ago; Immich answers its ping. An earlier thumbnail queue drained within an hour.',
     'Would you write to the laptop user about the worker?',
     cpuText,
     'Included in the letter',
@@ -243,7 +247,7 @@ function conversation(
     id,
     sensor,
     runId: latest.runId,
-    started: time(0, id === 102 ? 122 : 135),
+    started: time(0, id === 101 ? 120 : id === 102 ? 122 : 135),
     model,
     configured: model,
     voice,

@@ -57,6 +57,7 @@ describe('public demo transport', () => {
   it('rejects every write, unknown records and unrecognized URLs', async () => {
     const w = TestBed.inject(Writes);
     for (const op of [
+      w.pin({ body: 'Photo import today' }),
       w.decide({ id: 2, decision: 'approved', note: '', rationale_hash: '' }),
       w.undecide({ id: 1 }),
       w.label({ id: 3, mattered: 'yes', note: '' }),

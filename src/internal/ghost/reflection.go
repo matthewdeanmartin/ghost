@@ -86,6 +86,23 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 			return answer, by, err
 		}
 		past.Digest = string(digest)
+		pins, err := g.Store.ActiveMessages(ctx, time.Now(), g.Cfg.Correspondent(), "reflection")
+		if err == nil {
+			for _, pin := range pins {
+				// New letters are presented separately. Answered mail remains context until expiry.
+				duplicate := false
+				for _, l := range facts.Letters {
+					if pin.Source == "user" && pin.RunID != "" && (strings.HasPrefix(pin.Body, l.Subject+" "+l.Body) || strings.HasPrefix(l.Subject+" "+l.Body, pin.Body)) {
+						duplicate = true
+						break
+					}
+				}
+				if duplicate {
+					continue
+				}
+				facts.Messages = append(facts.Messages, fmt.Sprintf("%s (%s, expires %s): %q", pin.Sender, pin.Arrived, pin.Expires, pin.Body))
+			}
+		}
 	}
 	entries, err := journal.Read()
 	if err != nil {

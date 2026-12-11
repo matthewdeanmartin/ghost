@@ -67,7 +67,7 @@ var Rules = []Rule{
 	{ID: "winget.outdated", Speaks: "winget_outdated", Decide: wingetOutdated,
 		Knows: "Outdated programs are a list for the operator, not a judgement."},
 	{ID: "docker.stopped", Speaks: "docker_state", Decide: dockerStopped,
-		Knows: "Docker not running is a fact with a remedy the operator can approve: start Docker Desktop."},
+		Knows: "Go starts Docker Desktop when the engine is stopped and the current memory reading allows it."},
 	{ID: "docker_desktop.paused_hung", Speaks: "docker_desktop", Decide: desktopPauseHung,
 		Knows: "Docker Desktop's Resource Saver can freeze its VM and never wake it: the app runs, the engine is gone, and a restart of both is the fix."},
 	{ID: "docker_desktop.vm_silent", Speaks: "docker_desktop", Decide: desktopVMSilent,

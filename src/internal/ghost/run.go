@@ -190,6 +190,9 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		g.applyFilings(ctx, out.RunID)
 	}
 
+	// Receive new correspondence before discretionary mail reviews consult active pins.
+	ack := g.readInbox(ctx, out.RunID)
+
 	// ---- sense
 	//
 	// Everything registered for this run's tiers is read and STORED. Only the
@@ -266,9 +269,10 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		DiskJumpGB:     g.Cfg.Thresholds.DiskJumpGB,
 	})
 	verdicts := expert.Settle(seen)
+	dockerStarted := false
 	if !g.IsSimulated() {
 		// Approved runbook acts that need this run's readings (S26).
-		g.applyStartDocker(ctx, all)
+		dockerStarted = g.applyStartDocker(ctx, all)
 		g.applyRestartImmich(ctx, all)
 		g.applyCalibre(ctx, all, restoreCalibre)
 		g.applyRestartDockerDesktop(ctx, all)
@@ -313,7 +317,15 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		}
 		out.Findings++
 		out.Ruled++
-		c.Says += g.proposeFor(ctx, out.RunID, fid, c.Response)
+		if c.Rule == "docker.stopped" && c.Response == startDockerAction {
+			if dockerStarted {
+				c.Says += ". Go already started Docker Desktop this waking."
+			} else {
+				c.Says += g.startStoppedDocker(ctx, out.RunID, fid, all)
+			}
+		} else {
+			c.Says += g.proposeFor(ctx, out.RunID, fid, c.Response)
+		}
 		observations = append(observations, c.Sensor+" ["+c.Severity+"]: "+c.Says+" (rule "+c.Rule+")")
 		worst = worseOf(worst, c.Severity)
 		letterParts = append(letterParts, renderRuled(c))
@@ -425,7 +437,6 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	}
 
 	// What the correspondent wrote (S33), read before the reflection sees the day.
-	ack := g.readInbox(ctx, out.RunID)
 	facts := reflect.Facts{
 		Readings: out.Readings, Findings: out.Findings, Quiet: out.Quiet,
 		Voids: out.Voids, SensorFail: out.SensorFail, Suggestions: out.QuietNotes,

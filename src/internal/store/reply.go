@@ -25,10 +25,13 @@ type Reply struct {
 // AddReply stores a reply once: the same message id again is ignored, and
 // added reports which it was.
 func (s *Store) AddReply(ctx context.Context, r Reply) (added bool, err error) {
+	if r.ReceivedAt == "" {
+		r.ReceivedAt = nowUTC()
+	}
 	res, err := s.db.ExecContext(ctx, `INSERT OR IGNORE INTO reply
 	  (message_id, in_reply_to, from_addr, subject, body, sent_at, received_at, accepted, why, run_id, file)
 	  VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-		r.MessageID, r.InReplyTo, r.From, r.Subject, r.Body, r.SentAt, nowUTC(), r.Accepted, r.Why, r.RunID, r.File)
+		r.MessageID, r.InReplyTo, r.From, r.Subject, r.Body, r.SentAt, r.ReceivedAt, r.Accepted, r.Why, r.RunID, r.File)
 	if err != nil {
 		return false, err
 	}

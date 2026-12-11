@@ -2,6 +2,8 @@
 
 PI1. 2026-12-10, after S25.
 
+Since S56, the production waking that detects a stopped engine can start Desktop directly. It records Go as the decision maker. A fresh memory reading below 80% commit is required, and a subsequent waking checks the engine. An already-running Desktop with an unreachable engine takes the separate S35 recovery path.
+
 ## Why
 
 > "docker not running should have a runbook. Start docker desktop!"

@@ -204,6 +204,7 @@ func (s *Server) routes() {
 	m.HandleFunc("/api/decide", s.postOnly(s.apiDecide, DecideRequest{}))
 	m.HandleFunc("/api/undecide", s.postOnly(s.apiUndecide, UndecideRequest{}))
 	m.HandleFunc("/api/v1/suggestions/decline", s.postOnly(s.apiDecline, DeclineRequest{}))
+	m.HandleFunc("/api/v1/memory/pin", s.postOnly(s.apiPin, PinRequest{}))
 	m.HandleFunc("/api/label", s.postOnly(s.apiLabel, LabelRequest{}))
 
 	// ---- the read API (S16): typed, versioned, GET only, every one.

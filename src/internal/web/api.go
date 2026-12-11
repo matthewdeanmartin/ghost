@@ -369,20 +369,29 @@ type ReplyRow struct {
 }
 
 type MemoryItem struct {
-	When string `json:"when"`
-	Kind string `json:"kind"`
-	What string `json:"what"`
-	Who  string `json:"who"`
+	RunID string `json:"runId"`
+	When  string `json:"when"`
+	Kind  string `json:"kind"`
+	What  string `json:"what"`
+	Who   string `json:"who"`
+}
+
+type PinRequest struct {
+	Body string `json:"body"`
 }
 
 type MemoryPage struct {
-	Memories []MemoryItem   `json:"memories"`
-	Counts   map[string]int `json:"counts"`
-	Notes    []NoteItem     `json:"notes"` // notes to self, open first (S19)
+	Requests []store.MemoryRequest  `json:"requests"`
+	Messages []store.ContextMessage `json:"messages"`
+	Person   string                 `json:"person"`
+	Memories []MemoryItem           `json:"memories"`
+	Counts   map[string]int         `json:"counts"`
+	Notes    []NoteItem             `json:"notes"` // notes to self, open first (S19)
 }
 
 // NoteItem is a note the ghost left itself.
 type NoteItem struct {
+	Job       string `json:"job"`
 	ID        int64  `json:"id"`
 	WrittenAt string `json:"writtenAt"`
 	WrittenBy string `json:"writtenBy"`
@@ -468,7 +477,7 @@ func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
 		HarnessModel{}, HarnessStorage{}, DrivesPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
-		Suggestion{}, DeclineRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}}
+		Suggestion{}, DeclineRequest{}, PinRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}}
 }
 
 // ---------------------------------------------------------------- mapping
@@ -914,31 +923,35 @@ func (s *Server) v1Mail(r *http.Request) (any, error) {
 	return p, nil
 }
 
-// v1Memory shows what the ghost has learned.
-//
-// WHAT COUNTS AS A MEMORY, and this needed a decision rather than a guess.
-// Not the sensor history -- that is the machine's past, shown on /runs. Not
-// the diary -- that is the ghost's own narration, shown on /diary. A MEMORY
-// here is something that CHANGES FUTURE BEHAVIOUR:
-//
-//   - a label: the operator said a finding mattered or did not, which moves
-//     the thresholds and the priors
-//   - a decision: a proposal approved, declined or deferred, which is standing
-//     instruction about what may happen again
-//   - a suggestion: something already offered, which must not be offered again
-//     until its cooldown expires
-//
-// All three already exist in append-only tables, so this invents no new
-// storage: "what does it remember" should be answerable from what already
-// constrains it, not from a separate memory file that could disagree.
+// v1Memory shows the current messages, memories, and their sources.
 func (s *Server) v1Memory(r *http.Request) (any, error) {
 	ms, err := s.Store.Memories(r.Context(), 300)
 	if err != nil {
 		return nil, err
 	}
 	p := MemoryPage{Memories: make([]MemoryItem, 0, len(ms)), Counts: map[string]int{}, Notes: []NoteItem{}}
+	p.Requests, err = s.Store.MemoryRequests(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	p.Person = s.Cfg.Correspondent()
+	p.Messages, err = s.Store.ActiveMessages(r.Context(), time.Now(), p.Person, "")
+	if err != nil {
+		return nil, err
+	}
 	for _, m := range ms {
-		p.Memories = append(p.Memories, MemoryItem{When: stamp(m.When), Kind: m.Kind, What: m.What, Who: m.Who})
+		who := m.Who
+		switch who {
+		case "operator":
+			who = p.Person
+		case "inferred":
+			who = "Go · inferred from proposal response"
+		case "go":
+			who = "Go · automatic recovery"
+		case "ghost":
+			who = "Ghost"
+		}
+		p.Memories = append(p.Memories, MemoryItem{RunID: m.RunID, When: stamp(m.When), Kind: m.Kind, What: m.What, Who: who})
 		p.Counts[m.Kind]++
 	}
 	ns, err := s.Store.NotesToSelf(r.Context(), true, 200)
@@ -946,8 +959,9 @@ func (s *Server) v1Memory(r *http.Request) (any, error) {
 		return nil, err
 	}
 	var put []NoteItem
-	for _, n := range ns {
-		it := NoteItem{ID: n.ID, WrittenAt: n.WrittenAt, WrittenBy: n.WrittenBy, WakingID: n.WakingID,
+	for i := len(ns) - 1; i >= 0; i-- {
+		n := ns[i]
+		it := NoteItem{Job: n.Job, ID: n.ID, WrittenAt: n.WrittenAt, WrittenBy: n.WrittenBy, WakingID: n.WakingID,
 			Body: n.Body, Shown: n.ReadCount, PutAwayAt: n.DeletedAt, Why: n.DeletedWhy}
 		if it.PutAwayAt == "" {
 			p.Notes = append(p.Notes, it)

@@ -7,6 +7,7 @@ import (
 
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
 	"github.com/matthewdeanmartin/ghost/internal/store"
+	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
 // NOTES TO SELF (S19). The reflection may leave one note for a later waking
@@ -42,7 +43,15 @@ func (g *Ghost) retireNotes(ctx context.Context, now time.Time) ([]store.NoteToS
 		}
 		g.logf("note to self #%d put away (%s)", n.ID, why)
 	}
-	return keep, nil
+	if g.speaking().ID != voice.V4.ID {
+		return keep, nil
+	}
+	recent, err := g.Store.Recall(ctx, "reflection", "")
+	if err != nil {
+		return nil, err
+	}
+	keep = append(keep, recent...)
+	return keep[:min(len(keep), 3)], nil
 }
 
 func asPromptNotes(ns []store.NoteToSelf) []reflect.Note {
@@ -82,8 +91,12 @@ func (g *Ghost) keepNotes(ctx context.Context, runID string, by Byline, shown []
 		}
 	}
 	if answer.ToSelf != "" {
+		job := ""
+		if g.speaking().ID == voice.V4.ID {
+			job = "reflection"
+		}
 		if _, err := g.Store.AddNoteToSelf(ctx, store.NoteToSelf{RunID: runID, WakingID: by.WakingID,
-			WrittenBy: by.Model, Body: answer.ToSelf}); err != nil {
+			WrittenBy: by.Model, Body: answer.ToSelf, Job: job}); err != nil {
 			g.logf("notes: could not keep the note to self: %v", err)
 		}
 	}

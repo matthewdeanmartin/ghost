@@ -1,9 +1,8 @@
 # S56 · Memory during a job
 
-Design discussion, 2026-12-11. The production harness currently gives daily
+Implemented for discretionary problem mail, 2026-12-11. The harness gives daily
 reflection a recent diary window, the weekly digest, open reminders and incoming
-correspondence. Ghost can write and retire a reminder. It cannot look up a
-memory midway through deciding whether to send a letter.
+correspondence. During a problem review Ghost can consult its memories before choosing whether to send a letter.
 
 ## What belongs in the next prompt?
 
@@ -13,9 +12,9 @@ memory midway through deciding whether to send a letter.
 | Go | A recent event such as “the import finished” can help a workflow interpret what it observes. Identify the component, time and supporting record. | Expire the message automatically. A shorter event-specific lifetime may make sense. The underlying measurement keeps its own history. |
 | Ghost | A workflow can keep something it learned for another occasion. Show when Ghost wrote it, which job it came from and the evidence it referred to. | Ghost can look it up later or forget it. Frequency of display alone says little about its future usefulness. |
 
-These are the three sources identified so far. The existing diary and digest
-already serve reflection. Whether the diary is a fourth source a job should
-be able to consult is open. The charter supplies identity. A human approval,
+These are the three sources for S56. Go may offer a memory and Ghost may
+ask for it later. Both paths retrieve the same record, attributed to Ghost.
+The diary and digest serve reflection. The charter supplies identity. A human approval,
 a measured temperature and Ghost's recollection each have different authority.
 Recalling a past approval cannot authorize another action.
 
@@ -68,5 +67,28 @@ reasonable decisions where appropriate. Test expiry, provenance, retrieval
 after forgetting, retry safety and the token ceiling deterministically.
 Exercise new prompt phrasing with the existing ten-tone harness protocol.
 
-The first workflow and the possible fourth source are still open. No general
-memory prompt or new expiry rule has shipped with this brief.
+## Shipping behavior
+
+After a reading qualifies for a discretionary sensor, GPU or container CPU
+mail review, the current voice can recall, remember or forget and then choose
+delivery. A direct mail or quiet decision takes one model call. At most two
+tool calls precede the delivery choice. Recorded wakings show the request,
+dated evidence, tool result and decision. Mandatory Go rule notices continue
+on their own path.
+
+A stable hash of run and job offers up to three recent memories on one quarter
+of reviews. Lookup matches words across Ghost's memories and returns up to
+three, including their source job and time. A forgotten entry drops out of
+both paths. Go tokenizes the actual conversation, caps the added context at
+480 tokens and reserves the completion budget. Each inclusion rate and limit
+is a starting value for the laptop.
+
+Memory shows active user pins, accepted replies and checked repair receipts.
+Each expires 24 hours after arrival or observation. Ghost's own entries carry
+a source waking. Existing feedback and decisions have a separate, collapsible
+history with attribution and source runs. Legacy reminders retain their
+original retirement policy; new Ghost memories stay eligible until put away.
+The demo uses the same page with fictional data.
+
+Run `ghost harnessbench tone --suite memory --repeat 1` for the matched panel.
+Use `--case repeat-warning` for a single scenario. Granite voluntarily used lookup in 12 of 200 tool-enabled trials with the revised prompt. It still stayed quiet on every case, including first warnings about blocked photos. [Measured results and raw transcripts](../HARNESSBENCH.md#s56--memory-before-incident-mail-2026-12-11)

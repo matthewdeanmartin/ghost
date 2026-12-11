@@ -1,7 +1,7 @@
-import { Component } from '@angular/core';
-import { KeyValuePipe } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
+import { READ_ONLY } from '../api/read-only';
 import { RouterLink } from '@angular/router';
-import { read } from '../api/api';
+import { read, Writes, errorText } from '../api/api';
 import { Err, Raw } from '../shared/parts';
 import { ShortTimePipe } from '../shared/pipes';
 
@@ -58,48 +58,73 @@ export class DiaryPage {
 
 @Component({
   selector: 'g-memory',
-  imports: [RouterLink, Err, ShortTimePipe, KeyValuePipe],
+  imports: [RouterLink, Err, ShortTimePipe],
   template: `
-<h1>memory</h1>
-<g-err [error]="r.error()" what="the memory" />
+<h1>Memory</h1>
+<g-err [error]="r.error()" what="memory" />
 @if (r.hasValue()) {
   @let m = r.value();
-  <p class="note">A memory here is something that <b>changes future behaviour</b>: not the
-    machine's past, which is on <a routerLink="/work/runs">runs</a>, and not the ghost's own
-    narration, which is on <a routerLink="/ghost/diary">diary</a>.<br><br>
-    <b>labels</b> are the operator saying a finding mattered or did not, which moves the
-    thresholds and the priors. <b>decisions</b> are proposals approved, declined or deferred:
-    standing instruction about what may happen again. <b>suggestions</b> are things already
-    offered, which must not be offered again until the cooldown expires.<br><br>
-    All three come from the existing append-only tables. There is no separate memory file,
-    deliberately: "what does it remember" should be answerable from what actually constrains
-    it, not from a second store that could disagree.
-    @for (c of m.counts | keyvalue; track c.key) { <code>{{ c.key }}×{{ c.value }}</code>}</p>
-  <table><tr><th>when</th><th>kind</th><th>what</th><th>who</th></tr>
-    @for (x of m.memories; track $index) {<tr>
-      <td class="dim">{{ x.when | shortTime }}</td><td>{{ x.kind }}</td><td>{{ x.what }}</td><td class="dim">{{ x.who }}</td>
-    </tr>}
-  </table>
-  @if (!m.memories.length) {<p class="note">Nothing remembered yet. Label a finding or decide a
-    proposal and it appears here.</p>}
-  <h2>Notes to self</h2>
-  <p class="note">Messages the ghost leaves a later waking. <b>Not memories:</b> each is written to be
-    read and then put away, by the ghost when it has done its job or by Go after five showings or
-    a week. Put away is hidden from the ghost, never erased.</p>
-  @if (m.notes.length) {
-    <table><tr><th>#</th><th>written</th><th>note</th><th>shown</th><th>by</th><th>put away</th></tr>
-      @for (n of m.notes; track n.id) {<tr [class.dim]="n.putAwayAt">
-        <td class="mono">{{ n.id }}</td><td class="dim">{{ n.writtenAt | shortTime }}</td>
-        <td>{{ n.body }}</td><td>{{ n.shown }}</td>
-        <td>@if (n.wakingId) {<a [routerLink]="['/work/wakings', n.wakingId]">{{ n.writtenBy }}</a>} @else {{{ n.writtenBy }}}</td>
-        <td>@if (n.putAwayAt) {{{ n.putAwayAt | shortTime }}: {{ n.why }}} @else {<span class="tag sev-info">open</span>}</td>
-      </tr>}
-    </table>
-  } @else {<p class="note">No notes yet. The reflection may leave one with a <code>to self:</code> line.</p>}
+  <section class="section-panel memory-pins">
+    <h2>Active messages</h2>
+    @for (msg of m.messages; track $index) {
+      <article class="entry"><div class="entry-h"><b>{{ msg.sender }}</b> · expires {{ msg.expires | shortTime }}</div>
+        <p>{{ msg.body }}</p>@if (msg.runId) {<a [routerLink]="['/work/runs',msg.runId]">Source run →</a>}
+      </article>
+    } @empty {<p class="empty">No active messages.</p>}
+    <form (submit)="$event.preventDefault(); pin()">
+      <label for="pin-body">Message from {{ m.person }}</label>
+      <textarea id="pin-body" rows="2" maxlength="500" [value]="draft()" [disabled]="demo || busy()" (input)="draft.set($any($event.target).value)"></textarea>
+      <button type="submit" [disabled]="demo || busy() || !draft().trim()">Pin for 24 hours</button>
+      <span role="status">{{ feedback() }}</span>
+    </form>
+  </section>
+  <section class="section-panel">
+    <h2>What Ghost remembers</h2>
+    @for (n of m.notes; track n.id) {
+      <article class="entry" [class.dim]="n.putAwayAt">
+        <div class="entry-h">{{ n.writtenBy === 'go' ? 'Go' : 'Ghost · ' + n.writtenBy }} · {{ n.job || 'reflection' }} · {{ n.writtenAt | shortTime }}</div>
+        <p>{{ n.body }}</p>
+        @if (n.putAwayAt) {<span>Put away {{ n.putAwayAt | shortTime }} · {{ n.why }}</span> }
+        @if (n.wakingId) {<a [routerLink]="['/work/wakings', n.wakingId]">Source waking →</a>}
+      </article>
+    } @empty {<p class="empty">Ghost hasn’t kept a memory yet.</p>}
+  </section>
+  @if (m.requests.length) {
+    <section class="section-panel"><h2>Recent memory requests</h2>
+      @for (req of m.requests; track req.wakingId) {
+        <article class="entry"><div class="entry-h">Ghost · {{ req.sensor }} · {{ req.when | shortTime }}</div>
+          <p>{{ req.action === 'recall' ? 'Look up' : req.action === 'remember' ? 'Keep' : 'Put away memory #' }} {{ req.value }}</p>
+          <a [routerLink]="['/work/wakings',req.wakingId]">Read request</a> · <a [routerLink]="['/work/runs',req.runId]">Follow the decision →</a>
+        </article>
+      }
+    </section>
+  }
+  <details class="section-panel"><summary>Feedback and decisions ({{ m.memories.length }})</summary>
+    @for (item of m.memories; track $index) {
+      <article class="entry"><div class="entry-h">{{ item.who }} · {{ item.when | shortTime }}</div>
+        <p>{{ item.what }}</p>@if (item.runId) {<a [routerLink]="['/work/runs',item.runId]">Source run →</a>}
+      </article>
+    } @empty {<p class="empty">No feedback or decisions recorded.</p>}
+  </details>
 }`,
 })
 export class MemoryPage {
   protected r = read.memory();
+  protected demo = inject(READ_ONLY);
+  protected draft = signal('');
+  protected feedback = signal('');
+  protected busy = signal(false);
+  private writes = inject(Writes);
+  protected pin() {
+    const body = this.draft().trim();
+    if (!body || this.demo || this.busy()) return;
+    this.busy.set(true);
+    this.feedback.set('');
+    this.writes.pin({body}).subscribe({
+      next: () => {this.busy.set(false); this.draft.set(''); this.feedback.set('Pinned for 24 hours.'); this.r.reload();},
+      error: e => {this.busy.set(false); this.feedback.set(errorText(e));},
+    });
+  }
 }
 
 @Component({

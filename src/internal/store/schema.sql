@@ -334,16 +334,15 @@ END;
 -- anything. But, man, they will talk to each other." So the ghost gets a
 -- place to leave itself messages.
 --
--- NOT A MEMORY. A memory is kept for as long as it seems useful. A note to
--- self is written to be READ and then DISPOSED OF: "check whether C: is
--- still falling tomorrow". So each note records when it was read and, when
--- done with, why it was put away. Put away, not erased: deleted_at hides it
--- from the ghost, and the record keeps what was said and why it ended.
+-- Legacy reminders with an empty job keep their original retirement policy.
+-- S56 memories carry a source job and stay available until put away. deleted_at
+-- excludes an entry from retrieval while preserving its provenance.
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS note_to_self (
   id           INTEGER PRIMARY KEY,
   run_id       TEXT REFERENCES run(run_id),
   waking_id    INTEGER REFERENCES waking(id),
+  job          TEXT NOT NULL DEFAULT '',
   written_by   TEXT NOT NULL,      -- the model's name, or 'go'
   body         TEXT NOT NULL,
   written_at   TEXT NOT NULL,
@@ -354,6 +353,11 @@ CREATE TABLE IF NOT EXISTS note_to_self (
 );
 CREATE INDEX IF NOT EXISTS note_to_self_open ON note_to_self(deleted_at, id);
 
+
+CREATE TABLE IF NOT EXISTS pinned_message (
+ id INTEGER PRIMARY KEY, sender TEXT NOT NULL, body TEXT NOT NULL, arrived TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pinned_message_arrived ON pinned_message(arrived);
 
 CREATE TABLE IF NOT EXISTS idea (
  id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES run(run_id),

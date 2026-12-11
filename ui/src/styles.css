@@ -131,6 +131,8 @@ table.news td{vertical-align:top}
 .other-jobs { margin-top:6px; }
 .other-jobs summary { cursor:pointer; }
 .metric-strip { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 18px; padding:8px 0; margin-bottom:8px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+.memory-pins textarea { display:block; width:100%; max-width:62ch; box-sizing:border-box; margin:.4rem 0; padding:.5rem; color:var(--ink); background:var(--surface); border:1px solid var(--line); font:inherit; }
+.memory-pins form { margin-top:1rem; }
 .metric-strip small { color:var(--dim); }
 .metric-strip a small { margin-inline-start:.25em; }
 @media(max-width:760px) { .overview-lead { grid-template-columns:minmax(0,1fr); } }
