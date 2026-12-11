@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 )
 
@@ -148,8 +149,7 @@ func brief(f Facts, name string) string {
 		return fmt.Sprintf("real-time protection %t, signatures %d days old", p.RealTimeEnabled, p.SignatureAgeDays)
 	case sensor.FirewallPayload:
 		return fmt.Sprintf("all profiles on %t", p.AllEnabled)
-	case sensor.LabDriftPayload:
-		return fmt.Sprintf("%d of %d compose files edited this week", len(p.Recent), p.Checked)
+
 	}
 	return ""
 }
@@ -159,6 +159,15 @@ func brief(f Facts, name string) string {
 func Brief(r sensor.Reading) string {
 	if !r.OK {
 		return ""
+	}
+	if p, ok := r.Payload.(inventory.Snapshot); ok {
+		if !p.Known() {
+			return "Inventory unmeasured: " + p.Unknown
+		}
+		if delta := p.Differences(); delta != "" {
+			return delta
+		}
+		return "Declared and running replica counts match."
 	}
 	return brief(NewFacts([]sensor.Reading{r}, Limits{}), r.Sensor)
 }

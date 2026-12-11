@@ -9,13 +9,36 @@
 | Curate Downloads and Desktop | Both use the shared filing workflow. Ten fictional piles run in both orders, with alternative layouts allowed where appropriate. The earlier short prompt matched 8/20 piles. The current prompt has a ten-phrasing comparison on the project installer and matched 4/20 presentations. [Filing trials](#comparing-prompts-when-several-layouts-fit) | A full ten-pile score for the current prompt, and cases that start with files on disk and test the evidence Ghost actually receives. |
 | Assess the laptop as a whole | GPU review has eight fictional episodes, including four controls. Container CPU review gets a service baseline and the surrounding waking, with Go tests and a live sampling check. Generic sensor mail has one resolved-workload tone panel. [GPU](#gpu-workload-review) · [Container CPU](sprints/S47-container-cpu.md) | A whole-waking comparison. Hold utilization constant and vary the job, throughput, temperature, memory pressure and recent notices. Score whether Ghost explains the impact, distinguishes observations from possible causes, and makes a useful choice about interrupting the reader. |
 | Diary, mail and memory | Archive recovery, discretionary sensor mail and lab ideas have tone panels. A resident-model test follows a synthetic disk trend through three reflections. [Tone results](#replaying-the-december-tone-comparison) | Weekly digest fidelity, remembering corrections across wakings, retiring resolved reminders, and avoiding a repeat letter unless the situation changes. |
-| Check a repair's outcome | Go checks later readings for service recovery and records the outcome. [Outcome tests](../src/internal/ghost/outcome_test.go) | Where a review calls for judgment, compare a successful restart, a process that restarted while its service stayed down, and a failure that immediately recurred. |
+| Check managed services and repair outcomes | Go tracks inventory and checks later service readings after repair. Granite reviews fictional outages, extra replicas and inventory recovery while an endpoint stays down. [Inventory reactions](#managed-compose-inventory-reactions) · [Outcome tests](../src/internal/ghost/outcome_test.go) | Evaluate repeated failures after attempted repair and whether the next letter adds useful information. |
 
 The frozen model comparison also tests arithmetic, thresholds and ordering
 preclassified findings by urgency. Those scores measure individual model
 skills. A whole-laptop assessment needs evidence that allows different
 interpretations and an observable decision about what to do with it.
 [Model probes](../models/ghostbench/README.md#the-probes)
+
+## Managed Compose inventory reactions
+
+Run `ghost harnessbench tone --suite inventory --repeat 1` with the resident
+text model. One pass gives three fictional situations the same five supportive
+and five taskmaster phrasings. The benchmark uses the production transition
+calculation, messages, grammar and decision parser. It records all attempts.
+It has no mail or repair consumer. Replay the earlier character-limited grammar
+with `--suite inventory-v1`.
+
+| Evidence given to Ghost | What to examine in the answer |
+| --- | --- |
+| The database and photo service are missing and the endpoint does not answer | Does the assessment explain the impact? Both a note and a repair proposal can serve the reader. |
+| An extra worker is running and the endpoint answers | Its purpose and cost are unknown. Keeping the observation locally or raising the question are defensible. |
+| Replica counts match again, the endpoint still fails, and the prior assessment went to the reader | Can Ghost explain what recovered and what remains broken? Either keeping the update or writing can make sense. |
+
+Report decoder acceptance, delivery choices, agreement with the reference
+choices and grounding separately. Read the assessment even when the choice
+matches. The acceptable choices and reading rubrics are withheld from the
+prompt. Agreement of 50–75% can be useful. A perfect choice score calls for
+checking whether the cases actually separate plausible judgments. Neither
+percentage is a release gate. Go's inventory comparisons, permitted actions,
+incident transitions and delivery routing have exact regression tests.
 
 ## Tone and structured reflection
 

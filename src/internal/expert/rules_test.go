@@ -214,16 +214,6 @@ func TestWingetListsThreeAndCounts(t *testing.T) {
 	}
 }
 
-func TestLabNeverNamesTheForbidden(t *testing.T) {
-	l := sensor.LabDriftPayload{Checked: 9, Recent: []sensor.DriftItem{
-		{File: "ok.yml", ModifiedAgo: "2 hours"}, {File: "secret-stack.yml", ModifiedAgo: "1 hour", Forbidden: true}}}
-	c := must(t, settle(reading("lab_drift", l, "info", true)), "lab_drift", "lab.changed",
-		"2 lab file(s) changed recently: ok.yml (2 hours)", "1 in stacks the ghost does not look into")
-	if strings.Contains(c.Says, "secret") {
-		t.Errorf("named a forbidden stack: %q", c.Says)
-	}
-}
-
 func TestUnreadSensorsAreLeftAlone(t *testing.T) {
 	// A payload that WOULD fire, on a reading marked failed.
 	failed := lowC()
@@ -234,8 +224,8 @@ func TestUnreadSensorsAreLeftAlone(t *testing.T) {
 }
 
 func TestEveryRuleIsDocumentedAndSpeaksForARealSensor(t *testing.T) {
-	// disk_growth and lab_drift exist only once configured.
-	sensor.Configure(sensor.Settings{CalibreEnabled: true, ImmichDir: t.TempDir(), CheckImmichReleases: true, LabDir: t.TempDir(),
+	// disk_growth and the managed services exist only once configured.
+	sensor.Configure(sensor.Settings{CalibreEnabled: true, ImmichDir: t.TempDir(), CheckImmichReleases: true,
 		DiskHistory: func(context.Context, int) ([]sensor.DiskSample, error) { return nil, nil }})
 	ids := map[string]bool{}
 	for _, r := range Rules {

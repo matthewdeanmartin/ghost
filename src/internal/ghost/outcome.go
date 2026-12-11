@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/expert"
+	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
@@ -129,7 +130,7 @@ func (g *Ghost) checkOutcomes(ctx context.Context, runID string, began time.Time
 		t, have := read[chk.sensor]
 		switch {
 		case have && t.r.OK:
-			worked, ev := chk.judge(t.r)
+			worked, ev := serviceOutcome(p.Action, chk, t.r, read)
 			verdict, evidence = "failed", ev
 			if worked {
 				verdict = "worked"
@@ -147,6 +148,39 @@ func (g *Ghost) checkOutcomes(ctx context.Context, runID string, began time.Time
 		out = append(out, ruledReading{t: t, c: outcomeConclusion(p, at, chk.sensor, verdict, evidence)})
 	}
 	return out
+}
+
+// A service check can answer even while its inventory is short of replicas.
+func serviceOutcome(action string, chk outcomeCheck, reading sensor.Reading, readings map[string]taken) (bool, string) {
+	name := ""
+	switch action {
+	case "restart_immich":
+		name = "immich_inventory"
+	case "restart_calibre_web":
+		name = "calibre_inventory"
+	default:
+		return chk.judge(reading)
+	}
+	snap, ok := readings[name].r.Payload.(inventory.Snapshot)
+	if !ok {
+		return chk.judge(reading)
+	} // Historical samples predate service inventory.
+	worked, ev := chk.judge(reading)
+	if health, ok := reading.Payload.(sensor.ImmichPayload); ok {
+		worked = !health.DockerDown && health.Answering && health.Unhealthy() == ""
+		if worked {
+			ev = "Immich answers and its containers report no unhealthy checks"
+		} else {
+			ev = "Immich has not returned to healthy service"
+		}
+	}
+	if !snap.Known() {
+		return worked, ev + "; replica inventory unmeasured"
+	}
+	if missing := snap.MissingReplicas(); len(missing) > 0 {
+		return false, "still short of declared replicas: " + strings.Join(missing, ", ")
+	}
+	return worked, ev
 }
 
 func outcomeConclusion(p store.Proposal, at time.Time, sensorName, verdict, evidence string) expert.Conclusion {

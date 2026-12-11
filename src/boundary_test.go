@@ -55,6 +55,14 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 		"internal/sensor/docker.go": {
 			"exec.CommandContext(cctx, name, args...)",
 		},
+		// Resolve only the installed managed project. Arguments are fixed, and
+		// the collector retains only the project, service names and replica counts.
+		"internal/sensor/compose_inventory.go": {
+			`exec.CommandContext(ctx, "docker", "compose", "config", "--format", "json")`,
+			`exec.CommandContext(ctx, "docker", "compose", "--profile", "*", "config", "--services")`,
+			`exec.CommandContext(ctx, "docker", "compose", "-f", "compose.yaml", "config", "--format", "json")`,
+			`exec.CommandContext(ctx, "docker", "compose", "-f", "compose.yaml", "--profile", "*", "config", "--services")`,
+		},
 		// JUSTIFICATION: registering, querying and removing the ghost's own
 		// four tasks. t.name is one of four compile-time constants
 		// (sensor.TaskRun/TaskSite/TaskModel/TaskCanarySite, see buildTasks); the /XML file is

@@ -3,14 +3,16 @@ package ghost
 import (
 	"context"
 	"fmt"
-	"github.com/matthewdeanmartin/ghost/internal/runbook"
-	"github.com/matthewdeanmartin/ghost/internal/sensor"
-	"github.com/matthewdeanmartin/ghost/internal/store"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/inventory"
+	"github.com/matthewdeanmartin/ghost/internal/runbook"
+	"github.com/matthewdeanmartin/ghost/internal/sensor"
+	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
 const immichRationale = `Immich is down or unwell. Approved, Go runs "docker compose up -d" in its folder on the next wake-up, unless memory commit is then at 80% or more. Rejected, the ghost does not ask again for a week.`
@@ -42,11 +44,16 @@ func (g *Ghost) restartImmich(ctx context.Context, p store.Proposal, readings []
 	}
 	var stack *sensor.ImmichPayload
 	var memory *sensor.MemoryPayload
+	var desired inventory.Snapshot
 	for _, r := range readings {
 		if !r.OK {
 			continue
 		}
 		switch v := r.Payload.(type) {
+		case inventory.Snapshot:
+			if r.Sensor == "immich_inventory" && v.Project == inventory.Immich && v.Known() {
+				desired = v
+			}
 		case sensor.ImmichPayload:
 			if r.Sensor == "immich" {
 				stack = &v
@@ -63,7 +70,11 @@ func (g *Ghost) restartImmich(ctx context.Context, p store.Proposal, readings []
 	if stack.DockerDown {
 		return "refused: Docker isn't running"
 	}
-	if len(stack.Missing()) == 0 && stack.Answering && stack.Unhealthy() == "" {
+	missing := len(stack.Missing()) > 0
+	if desired.Known() {
+		missing = len(desired.MissingReplicas()) > 0
+	}
+	if !missing && stack.Answering && stack.Unhealthy() == "" {
 		return "not needed: Immich was already up"
 	}
 	if memory == nil {

@@ -19,6 +19,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/finding"
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/gpureview"
+	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/marker"
 	"github.com/matthewdeanmartin/ghost/internal/model"
@@ -281,6 +282,25 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	// Did what the ghost did before this run work? (S42)
 	ruled := g.checkOutcomes(ctx, out.RunID, began, perceived)
 	for _, t := range perceived {
+		if p, ok := t.r.Payload.(inventory.Snapshot); ok {
+			if !p.Known() {
+				// Saved as unmeasured. A missing observation neither
+				// resolves an issue nor counts toward the clean sensors.
+				continue
+			}
+			endpoint, repair := inventoryImpact(p, all)
+			state, err := g.Store.ObserveInventory(ctx, g.inventoryScope(), p, endpoint)
+			if err != nil {
+				return out, err
+			}
+			if state.Revision > 0 && !state.Reviewed {
+				t.r.Interesting = true
+				t.r.Payload = inventory.Review{Snapshot: p, State: state, Endpoint: endpoint, Repair: repair}
+				if state.Difference != "" {
+					t.r.Severity = "warning"
+				}
+			}
+		}
 		c, settled := verdicts[t.r.Sensor]
 		switch {
 		case settled && !c.Quiet:
@@ -329,6 +349,24 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		}
 	}()
 	var letterReadings []taken
+	type reviewedEvent struct {
+		project  string
+		revision int
+		decision string
+	}
+	var reviewedEvents []reviewedEvent
+	defer func() {
+		for _, e := range reviewedEvents {
+			// A kept assessment is in Wakings. A note is complete only
+			// once delivered, even when an unrelated diary write failed.
+			if e.decision != "keep" && out.Letters == 0 {
+				continue
+			}
+			if err := g.Store.ReviewedInventory(ctx, g.inventoryScope(), e.project, e.revision, e.decision); err != nil {
+				g.logf("inventory review: %v", err)
+			}
+		}
+	}()
 	for _, t := range readings {
 		// Step 2: what the rules left is judged with the whole picture.
 		res, usage, by, voided, err := g.judge(ctx, t.r, gap, expert.Context(seen, verdicts, t.r.Sensor))
@@ -342,6 +380,9 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		}
 		if p, ok := t.r.Payload.(sensor.ModelGPUPayload); ok && p.Window != nil {
 			reviewedGPU = p.Window.At
+		}
+		if v, ok := t.r.Payload.(inventory.Review); ok {
+			reviewedEvents = append(reviewedEvents, reviewedEvent{v.Snapshot.Project, v.State.Revision, res.Response})
 		}
 		if res.Quiet {
 			quietReviews++

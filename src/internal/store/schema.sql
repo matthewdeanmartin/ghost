@@ -415,3 +415,9 @@ CREATE TRIGGER IF NOT EXISTS reply_no_update BEFORE UPDATE ON reply
  BEGIN SELECT RAISE(ABORT,'reply is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS reply_no_delete BEFORE DELETE ON reply
  BEGIN SELECT RAISE(ABORT,'reply is append-only'); END;
+
+CREATE TABLE IF NOT EXISTS inventory_event (
+ scope TEXT NOT NULL, project TEXT NOT NULL, revision INTEGER NOT NULL,
+ state TEXT NOT NULL, observed_at TEXT NOT NULL,
+ PRIMARY KEY(scope, project, revision)
+);

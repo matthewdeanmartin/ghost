@@ -10,6 +10,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/finding"
 	"github.com/matthewdeanmartin/ghost/internal/flat"
 	"github.com/matthewdeanmartin/ghost/internal/gpureview"
+	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
@@ -41,6 +42,9 @@ func (g *Ghost) speaking() voice.Voice {
 
 // judge asks the model to interpret one reading.
 func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration, look string) (finding.Result, model.Usage, Byline, bool, error) {
+	if v, ok := r.Payload.(inventory.Review); ok {
+		return g.inventoryDecision(ctx, r, v)
+	}
 	if p, ok := r.Payload.(sensor.ModelGPUPayload); ok {
 		if _, review := p.Classify(); !review {
 			return finding.Result{Quiet: true}, model.Usage{}, Byline{}, false, nil
@@ -380,38 +384,6 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 			for _, d := range p.Drives {
 				fmt.Fprintf(&b, "  %s: %s\n", fence(d.Model), d.Assessment)
 			}
-		}
-
-	case sensor.LabDriftPayload:
-		// These two builders did not exist until 2026-12-09. Both sensors fell
-		// through to the JSON default below, which put two problems in front
-		// of the model and of the operator reading its conversations: a wall
-		// of braces nobody wants to read, and the payload's own Note field
-		// ("read-only: the ghost never downloads or installs an update"),
-		// which came straight back out in a finding as "the note confirms the
-		// ghost never downloads or installs anything". A disclaimer written
-		// for the human was handed to the model as if it were a measurement.
-		if !p.Available {
-			fmt.Fprintf(&b, "  the lab folder could not be read: %s\n", p.Note)
-			break
-		}
-		fmt.Fprintf(&b, "  %d compose files in the lab folder, %d edited in the last week\n",
-			p.Checked, len(p.Recent))
-		forbidden := 0
-		for _, it := range p.Recent {
-			if it.Forbidden {
-				// Counted, never named -- the same rule as docker_state. These
-				// are the deliberately-vulnerable stacks.
-				forbidden++
-				continue
-			}
-			fmt.Fprintf(&b, "  %s edited %s ago\n", fence(it.File), it.ModifiedAgo)
-		}
-		if forbidden > 0 {
-			fmt.Fprintf(&b, "  %d of the edited files belong to the isolated security lab\n", forbidden)
-		}
-		if len(p.Recent) > 0 {
-			b.WriteString("  a stack edited since it was started may not match what is running\n")
 		}
 
 	case sensor.UpdatesPayload:

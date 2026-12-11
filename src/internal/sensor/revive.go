@@ -1,6 +1,9 @@
 package sensor
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"github.com/matthewdeanmartin/ghost/internal/inventory"
+)
 
 // revivePayload decodes a recorded payload into its concrete type and re-runs
 // that type's Classify.
@@ -161,12 +164,13 @@ func revivePayload(name string, raw []byte, s Sensor) (Reading, error) {
 			return Reading{}, err
 		}
 		return ok(name, p, "info", p.Count > 0), nil
-	case LabDrift:
-		var p LabDriftPayload
-		if err := json.Unmarshal(raw, &p); err != nil {
-			return Reading{}, err
+	case ComposeInventory:
+		var p inventory.Snapshot
+		err := json.Unmarshal(raw, &p)
+		if p.Project != s.(ComposeInventory).Project {
+			p.Unknown = "recorded project does not match sensor"
 		}
-		return ok(name, p, "info", len(p.Recent) > 0), nil
+		return ok(name, p, "info", false), err
 	}
 	// Unknown type: replay the raw payload with no verdict.
 	var generic map[string]any

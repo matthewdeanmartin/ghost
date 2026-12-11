@@ -506,7 +506,6 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 		DiskWarnFreeGB: cfg.Thresholds.DiskWarnFreeGB,
 		DiskCritFreeGB: cfg.Thresholds.DiskCriticalFreeGB,
 		DiskFillDays:   cfg.Thresholds.DiskFillDays,
-		LabDir:         cfg.LabDir,
 	}
 	s.Home, _ = os.UserHomeDir()
 	if st != nil {

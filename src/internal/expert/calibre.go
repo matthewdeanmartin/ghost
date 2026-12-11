@@ -1,6 +1,9 @@
 package expert
 
-import "github.com/matthewdeanmartin/ghost/internal/sensor"
+import (
+	"github.com/matthewdeanmartin/ghost/internal/inventory"
+	"github.com/matthewdeanmartin/ghost/internal/sensor"
+)
 
 func calibreHealth(f Facts) (Conclusion, bool) {
 	p, ok := get[sensor.CalibrePayload](f, "calibre_web")
@@ -16,6 +19,9 @@ func calibreHealth(f Facts) (Conclusion, bool) {
 		c.Says = "The book library is published beyond loopback."
 		c.Because = []string{"calibre_web: a published port has a non-loopback binding"}
 	case !p.Running || !p.Answering:
+		if v, _ := get[inventory.Snapshot](f, "calibre_inventory"); v.Known() && v.Differences() != "" {
+			return Conclusion{Quiet: true, Because: []string{"calibre_inventory: the review includes endpoint availability"}}, true
+		}
 		c.Response = "restart_calibre_web"
 		c.Says = "Calibre-Web is not answering its local sign-in page."
 		if !p.Running {

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 )
@@ -22,11 +23,16 @@ func (g *Ghost) applyCalibre(ctx context.Context, readings []sensor.Reading, rep
 	}
 	var stack *sensor.CalibrePayload
 	var memory *sensor.MemoryPayload
+	var shortOfReplicas bool
 	for _, r := range readings {
 		if !r.OK {
 			continue
 		}
 		switch p := r.Payload.(type) {
+		case inventory.Snapshot:
+			if r.Sensor == "calibre_inventory" && p.Project == inventory.Books && p.Known() {
+				shortOfReplicas = p.Running["calibre-web"] < p.Expected["calibre-web"]
+			}
 		case sensor.CalibrePayload:
 			if r.Sensor == "calibre_web" {
 				stack = &p
@@ -50,7 +56,7 @@ func (g *Ghost) applyCalibre(ctx context.Context, readings []sensor.Reading, rep
 			continue // wait for this service's next sensor tier
 		case stack.DockerDown || stack.Exposed:
 			note = "refused: Docker unavailable or port exposed"
-		case stack.Answering && stack.Running:
+		case stack.Answering && stack.Running && !shortOfReplicas:
 			note = "not needed: Calibre-Web already answers"
 		case memory.CommitPct >= dockerMaxCommitPct:
 			note = "refused: memory commit is at or over 80%"

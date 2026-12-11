@@ -9,6 +9,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/matthewdeanmartin/ghost/internal/inventory"
+	"os"
+	"path/filepath"
 	"sort"
 	"sync"
 	"time"
@@ -165,12 +168,9 @@ type Settings struct {
 	ImmichDir, ImmichURL, RunDir string
 	CheckImmichReleases          bool
 	IgnoreVolumes                map[string]string
-	// LabDir is where the docker-compose stacks live. An operator trace (it
-	// contains a username), so it arrives from gitignored config.
-	LabDir         string
-	DiskWarnFreeGB float64
-	DiskCritFreeGB float64
-	DiskFillDays   float64
+	DiskWarnFreeGB               float64
+	DiskCritFreeGB               float64
+	DiskFillDays                 float64
 	// DiskHistory backs the derived disk_growth sensor. When nil, disk_growth
 	// is not registered at all -- better absent than present and always failing.
 	DiskHistory func(ctx context.Context, n int) ([]DiskSample, error)
@@ -205,18 +205,19 @@ func Configure(st Settings) {
 	reg["docker_cpu"] = DockerCPU{History: st.CPUHistory}
 	delete(reg, "immich")
 	delete(reg, "calibre_web")
+	delete(reg, "calibre_inventory")
+	delete(reg, "immich_inventory")
 	if st.CalibreEnabled {
 		reg["calibre_web"] = Calibre{RunDir: st.RunDir}
+		reg["calibre_inventory"] = ComposeInventory{inventory.Books, filepath.Join(os.Getenv("LOCALAPPDATA"), "Ghost", "CalibreWeb")}
 	}
 	delete(reg, "immich_release")
 	if st.ImmichDir != "" {
 		reg["immich"] = Immich{URL: st.ImmichURL}
+		reg["immich_inventory"] = ComposeInventory{inventory.Immich, st.ImmichDir}
 		if st.CheckImmichReleases {
 			reg["immich_release"] = ImmichRelease{RunDir: st.RunDir}
 		}
-	}
-	if st.LabDir != "" {
-		reg["lab_drift"] = LabDrift{LabDir: st.LabDir}
 	}
 	if st.DiskHistory != nil {
 		reg["disk_growth"] = DiskGrowth{History: st.DiskHistory, FillDays: st.DiskFillDays}
@@ -237,6 +238,10 @@ func Configure(st Settings) {
 // A sensor whose payload type is not listed here replays as a generic reading
 // with no severity, which is honest -- better than guessing a verdict.
 func Revive(name string, payload []byte) (Reading, error) {
+	// Older fixtures retain their raw observation without reviving the retired mtime rule.
+	if name == "lab_drift" && json.Valid(payload) {
+		return ok(name, json.RawMessage(payload), "info", false), nil
+	}
 	mu.RLock()
 	s, known := reg[name]
 	mu.RUnlock()

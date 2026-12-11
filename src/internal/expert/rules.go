@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 )
 
@@ -19,6 +20,9 @@ var Rules = []Rule{
 		return Conclusion{}, false
 	}),
 	immichRule("down", "All containers are stopped.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
+		if _, measured := get[inventory.Snapshot](f, "immich_inventory"); measured {
+			return Conclusion{}, false
+		}
 		up := false
 		for _, c := range p.Containers {
 			if c.Name != "immich_machine_learning" && c.State == "running" {
@@ -31,6 +35,9 @@ var Rules = []Rule{
 		return Conclusion{}, false
 	}),
 	immichRule("partial", "All three services must be running.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
+		if _, measured := get[inventory.Snapshot](f, "immich_inventory"); measured {
+			return Conclusion{}, false
+		}
 		if miss := p.Missing(); len(miss) > 0 {
 			names := strings.Join(miss, ", ")
 			return immichFinding("Immich is partly down: "+names+" not running", names+" not running"), true
@@ -44,8 +51,13 @@ var Rules = []Rule{
 		return Conclusion{}, false
 	}),
 	immichRule("not_answering", "A running server must answer its ping.", func(p sensor.ImmichPayload, f Facts) (Conclusion, bool) {
+		// While counts disagree the inventory reviewer owns this symptom.
+		// Once counts match, a failed endpoint is an independent health fault.
+		if v, _ := get[inventory.Snapshot](f, "immich_inventory"); v.Known() && v.Differences() != "" {
+			return Conclusion{}, false
+		}
 		if !p.Answering {
-			return immichFinding("Immich's containers are up but its server isn't answering at "+p.URL, "server ping failed"), true
+			return immichFinding("Immich's server isn't answering at "+p.URL, "server ping failed"), true
 		}
 		return Conclusion{}, false
 	}),
@@ -85,8 +97,6 @@ var Rules = []Rule{
 		Knows: "Queued Windows updates are worth one line, with their names."},
 	{ID: "winget.outdated", Speaks: "winget_outdated", Decide: wingetOutdated,
 		Knows: "Outdated programs are a list for the operator, not a judgement."},
-	{ID: "lab.changed", Speaks: "lab_drift", Decide: labChanged,
-		Knows: "Changed lab files are a list; the forbidden stacks are counted, never named."},
 	{ID: "docker.stopped", Speaks: "docker_state", Decide: dockerStopped,
 		Knows: "Docker not running is a fact with a remedy the operator can approve: start Docker Desktop."},
 	{ID: "docker_desktop.paused_hung", Speaks: "docker_desktop", Decide: desktopPauseHung,
@@ -489,32 +499,6 @@ func wingetOutdated(f Facts) (Conclusion, bool) {
 		Because:  []string{fmt.Sprintf("winget_outdated: %d upgradable", w.Count)},
 		Response: "list_upgrades",
 	}, true
-}
-
-// ---- the lab
-
-func labChanged(f Facts) (Conclusion, bool) {
-	l, _ := get[sensor.LabDriftPayload](f, "lab_drift")
-	if len(l.Recent) == 0 {
-		return Conclusion{}, false
-	}
-	var named []string
-	forbidden := 0
-	for _, it := range l.Recent {
-		if it.Forbidden {
-			forbidden++
-			continue
-		}
-		named = append(named, fmt.Sprintf("%s (%s)", it.File, it.ModifiedAgo))
-	}
-	says := fmt.Sprintf("%d lab file(s) changed recently", len(l.Recent))
-	if len(named) > 0 {
-		says += ": " + list(named, 4)
-	}
-	if forbidden > 0 {
-		says += fmt.Sprintf(" (%d in stacks the ghost does not look into)", forbidden)
-	}
-	return Conclusion{Says: says + ".", Because: []string{fmt.Sprintf("lab_drift: %d of %d files changed", len(l.Recent), l.Checked)}}, true
 }
 
 // programName drops what winget's table puts after the name: the package id

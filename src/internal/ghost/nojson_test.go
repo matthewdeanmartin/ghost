@@ -35,11 +35,6 @@ func TestNoPromptCarriesJSON(t *testing.T) {
 		}{"item", i})
 	}
 	payloads := map[string]any{
-		"lab_drift": sensor.LabDriftPayload{Available: true, Checked: 6, Recent: []sensor.DriftItem{
-			{File: "dev.yml", ModifiedAgo: "3 hours"},
-			{File: "security-lab.yml", ModifiedAgo: "1 days", Forbidden: true, Why: "deliberately vulnerable"},
-		}, Note: "a note written for humans"},
-		"lab_drift_missing": sensor.LabDriftPayload{Available: false, Note: "no lab_dir configured"},
 		"updates_pending": sensor.UpdatesPayload{Available: true, Count: 12,
 			Updates: []sensor.PendingUpdate{{Title: "a"}, {Title: "b"}, {Title: "c"}, {Title: "d"}},
 			Note:    "read-only: the ghost never downloads or installs an update"},

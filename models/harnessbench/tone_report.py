@@ -20,6 +20,8 @@ def key(row):
 
 def normalize(r):
     if "prompt_version" in r:
+        if "reference_choices" in r:
+            r["decision_pass"] = r["accepted"] and r["decision"] in r["reference_choices"]
         return r
     if "Requests" in r:  # Curation may make one independent call per file.
         reqs = r["Requests"]
@@ -95,6 +97,10 @@ def main():
         c = counts[group]
         c["trials"] += 1
         c["accepted"] += r["accepted"]
+        if "reference_choices" in r and r["accepted"]:
+            c["decisions-compared"] += 1
+            c["reference-agreement"] += r["decision_pass"]
+            c["chose-" + r["decision"]] += 1
         c["retried"] += r["attempts"] > 1
         unmeasured = any(a["reason"] == "transport" for a in r["attempt_log"])
         c["unmeasured"] += unmeasured

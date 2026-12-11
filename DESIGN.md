@@ -70,6 +70,29 @@ one earns full credit. An unfamiliar arrangement remains available for human
 review. For the read-only preview, a laptop user can supply a correction in the
 preference field of the next pile.
 
+### Managed Compose inventory
+
+Immich and Calibre-Web have an explicit expectation of continuous service.
+Go resolves each installed Compose project in its deployment directory and
+compares declared replicas with running containers carrying that project's
+service labels. A missing service and an extra service can cancel in the
+total count while still leaving the application broken. Disabled profiles,
+one-off runs and declared completion jobs are outside the running inventory.
+A manual scale override appears as a difference from the declaration.
+
+The first mismatch opens an issue. A change in membership or measured endpoint
+availability gives Ghost new evidence. A matching inventory closes the issue
+even if the application still fails its separate endpoint check. Losing access
+to Docker or the declaration leaves the last known issue open. Repeated
+observations of a reviewed issue use no model call. Recorded fixture runs
+keep their issue history separate from the laptop.
+
+Ghost can keep its assessment in Wakings, send it in the letter, or send it
+with a proposal for an applicable project repair. The proposal uses the
+existing approval and execution checks. An extra container alone offers no
+repair action. Go never offers removal of an unexpected service. The former
+`lab.changed` rule had only file timestamps and has been retired.
+
 Review a task in both directions. Hold file names and formats constant and change
 what the files are for. Does Ghost's proposal change? Hold the observations
 constant and trace two reasonable choices through the caller. Can the laptop user
