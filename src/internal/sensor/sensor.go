@@ -173,6 +173,8 @@ type Settings struct {
 	DiskWarnFreeGB               float64
 	DiskCritFreeGB               float64
 	DiskFillDays                 float64
+	DiskJumpGB                   float64
+	PeakFreeGB                   func(context.Context, time.Time, time.Time) (map[string]float64, error)
 	// DiskHistory backs the derived disk_growth sensor. When nil, disk_growth
 	// is not registered at all -- better absent than present and always failing.
 	DiskHistory func(ctx context.Context, n int) ([]DiskSample, error)
@@ -201,6 +203,8 @@ func Configure(st Settings) {
 		d.Skip = st.IgnoreVolumes
 		d.WarnFreeGB = st.DiskWarnFreeGB
 		d.Home = st.Home
+		d.JumpGB = st.DiskJumpGB
+		d.PeakFreeGB = st.PeakFreeGB
 		d.Last = st.DiskUsageLast
 		reg["disk_usage"] = d
 	}

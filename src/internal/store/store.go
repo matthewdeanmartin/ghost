@@ -226,24 +226,60 @@ func (s *Store) RecentLetters(ctx context.Context, limit int) ([]Letter, error) 
 
 // ---------------------------------------------------------------- health
 
+// PeakFreeGB returns the largest measured free space in the requested window.
+func (s *Store) PeakFreeGB(ctx context.Context, since, until time.Time) (map[string]float64, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT v.value->>'$.mount',MAX(v.value->>'$.free_gb')
+	FROM reading d JOIN run r USING(run_id), json_each(d.payload,'$.volumes') v
+	WHERE d.sensor='disk' AND d.ok=1 AND r.trigger<>'sim' AND d.taken_at BETWEEN ? AND ?
+	AND json_type(v.value,'$.free_gb') IN ('real','integer') GROUP BY v.value->>'$.mount'`, since.UTC().Format(timeFmt), until.UTC().Format(timeFmt))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]float64{}
+	for rows.Next() {
+		var mount string
+		var gb float64
+		if err := rows.Scan(&mount, &gb); err != nil {
+			return nil, err
+		}
+		out[mount] = gb
+	}
+	return out, rows.Err()
+}
+
 // Stats backs `ghost doctor` and the admin site's /api/health.
 type Stats struct {
 	Runs, Readings, Findings, Letters int
+	Today                             DailyCounts
 	LastRunAt                         time.Time
 	HaveLastRun                       bool
 }
 
+type DailyCounts struct {
+	Runs     int `json:"runs"`
+	Readings int `json:"readings"`
+	Findings int `json:"findings"`
+	Letters  int `json:"letters"`
+}
+
 func (s *Store) Stats(ctx context.Context) (Stats, error) {
 	var st Stats
+	now := time.Now()
+	midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	row := s.db.QueryRowContext(ctx, `
 	  SELECT (SELECT COUNT(*) FROM run),
 	         (SELECT COUNT(*) FROM reading),
 	         (SELECT COUNT(*) FROM finding),
 	         (SELECT COUNT(*) FROM letter),
 	         (SELECT started_at FROM run WHERE outcome IN ('ok','partial')
-	           ORDER BY started_at DESC LIMIT 1)`)
+	           ORDER BY started_at DESC LIMIT 1),
+	         (SELECT COUNT(*) FROM run WHERE started_at BETWEEN ?1 AND ?2),
+	         (SELECT COUNT(*) FROM reading WHERE taken_at BETWEEN ?1 AND ?2),
+	         (SELECT COUNT(*) FROM finding WHERE created_at BETWEEN ?1 AND ?2),
+	         (SELECT COUNT(*) FROM letter WHERE created_at BETWEEN ?1 AND ?2)`, midnight.UTC().Format(timeFmt), now.UTC().Format(timeFmt))
 	var last sql.NullString
-	if err := row.Scan(&st.Runs, &st.Readings, &st.Findings, &st.Letters, &last); err != nil {
+	if err := row.Scan(&st.Runs, &st.Readings, &st.Findings, &st.Letters, &last, &st.Today.Runs, &st.Today.Readings, &st.Today.Findings, &st.Today.Letters); err != nil {
 		return st, err
 	}
 	if last.Valid {
@@ -437,18 +473,17 @@ func (s *Store) LatestPayload(ctx context.Context, sensor string) ([]byte, error
 	return raw, err
 }
 
-// LatestPayloadHaving is LatestPayload restricted to payloads where the JSON
-// path (a compile-time constant from the caller, never input) is present: the
-// disk_usage sensor stores a reading every run, but only some contain a scan.
-// sql.ErrNoRows when there is none.
-func (s *Store) LatestPayloadHaving(ctx context.Context, sensor, path string) ([]byte, error) {
+// LatestSpaceScans keeps each drive's baseline across quiet wakings and scans of other drives.
+func (s *Store) LatestSpaceScans(ctx context.Context) ([]byte, error) {
 	var raw []byte
 	err := s.db.QueryRowContext(ctx, `
-	  SELECT d.payload FROM reading d
-	    JOIN run r ON r.run_id = d.run_id
-	   WHERE d.sensor = ? AND d.ok = 1 AND r.trigger <> 'sim'
-	     AND json_extract(d.payload, ?) IS NOT NULL
-	   ORDER BY d.taken_at DESC LIMIT 1`, sensor, path).Scan(&raw)
+	  WITH scans AS (
+	    SELECT v.value AS scan, v.value->>'$.mount' AS mount,
+	      row_number() OVER (PARTITION BY lower(v.value->>'$.mount') ORDER BY d.taken_at DESC,d.id DESC) AS recency
+	    FROM reading d JOIN run r USING(run_id), json_each(d.payload,'$.scans') v
+	    WHERE d.sensor='disk_usage' AND d.ok=1 AND r.trigger<>'sim'
+	  ) SELECT json_object('scans',json_group_array(json(scan))) FROM
+	    (SELECT scan FROM scans WHERE recency=1 ORDER BY mount)`).Scan(&raw)
 	return raw, err
 }
 

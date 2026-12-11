@@ -28,6 +28,7 @@ func (g *Ghost) backup(ctx context.Context, author string) string {
 	part, err := g.backupSelf(ctx, author)
 	if err != nil {
 		g.logf("backup: %v", err)
+		g.recordActivity(ctx, "backup", "backup incomplete")
 	}
 	return part
 }
@@ -125,6 +126,7 @@ func (g *Ghost) backupSelf(ctx context.Context, author string) (string, error) {
 		if _, err := g.backupGit(ctx, backupCommit, dir, msg, env); err != nil {
 			return "", err
 		}
+		g.recordActivity(ctx, "backup", "local backups")
 	}
 	if !g.Cfg.Backup.Push || !g.paced(last.Push, 24*time.Hour) {
 		return "", nil

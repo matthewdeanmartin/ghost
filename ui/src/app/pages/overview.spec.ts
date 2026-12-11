@@ -5,6 +5,7 @@ import { OverviewPage } from './overview';
 const noNote = { body: '', model: '', voice: '', writtenAt: '', runId: '' };
 const noDiary = { at: '', author: '', byline: '', body: '', html: '' };
 const empty: Overview = {
+  todayCounts: { runs: 1, readings: 5, findings: 0, letters: 0 }, activity: [],
   runs: 3, readings: 40, findingsTotal: 2, letters: 1, lastRunAgoH: 2.5, stale: false, everyHours: 6,
   recentRuns: [], pending: [], findings: [], failing: [],
   note: noNote, did: [], needsYou: [], news: [], diary: noDiary, canaryUrl: '',
@@ -21,18 +22,22 @@ describe('Overview', () => {
     const t = el.textContent ?? '';
     expect(t).toContain('No note yet. The ghost writes one when its reflection succeeds; on days it falls back to the Go record there is none.');
     expect(t).toContain('Nothing waits for you.');
-    expect(t).toContain('The ghost has not acted in the last two days.');
+    expect(t).toContain('No completed actions in the last 24 hours.');
     expect(t).toContain('The last wake-up found nothing to say.');
-    expect(t).toContain('The diary is the ghost writing to itself, so the next waking does its job better.');
+    expect(t).toContain('10 jobs with no recorded changes');
     expect(t).toContain('2.5 hours ago');
+    expect([...el.querySelectorAll('.metric-strip a')].map(a => a.getAttribute('href'))).toEqual(
+      ['/work/runs','/observe/sensors','/observe/findings','/ghost/mail']);
+    expect(el.querySelector('.metric-strip a small')?.textContent).toBe('+1');
     expect(el.querySelector('.canary-link')).toBeNull();
     expect([...el.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(
-      ['From the ghost', 'Needs you', 'Done by the ghost', 'News', "The ghost's own notes"]);
+      ['Diary', 'Work in the last 24 hours', 'From the ghost', 'Needs you', 'Done by the ghost', 'News']);
   });
 
   it('shows the note, what needs you, what it did, the news and the diary', async () => {
     const { el } = await render({
       ...empty,
+      activity: [{ job:'pictures', activity:'imported', count:4 }],
       note: { body: 'All calm; Downloads is tidier.', model: 'granite', voice: 'v3', writtenAt: '2026-12-09T15:20:36Z', runId: 'r' },
       needsYou: [{ id: 4, rationale: 'Docker is stopped', decision: '' } as Overview['needsYou'][0]],
       did: [
@@ -46,6 +51,7 @@ describe('Overview', () => {
     });
     expect(el.querySelector('.today-note')?.textContent).toContain('All calm; Downloads is tidier.');
     expect(el.querySelector('.today-note')?.textContent).toContain('granite · v3 ·');
+    expect(el.querySelector('.job-line')?.textContent).toContain('4 imported');
     expect(el.querySelector('.needs')?.textContent).toContain('Docker is stopped');
     expect(el.querySelector('.needs a')?.getAttribute('href')).toBe('/work/approvals');
     expect(el.querySelector('.did code')?.textContent).toBe('ghost tidy undo --run r --prod');

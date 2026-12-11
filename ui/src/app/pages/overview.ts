@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText, read } from '../api/api';
+import type { ActivityCount, DailyCounts } from '../api/types';
 import { Icon } from '../design/icon';
 import { Outcome } from '../shared/parts';
 import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
@@ -19,13 +20,38 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
     twice the schedule interval ({{ v.everyHours }} h). Is the scheduled task still registered?
     <code>ghost schedule status</code></div>}
 
-  <dl class="metrics">
-    <div><dt>Runs</dt><dd>{{ v.runs }}</dd></div>
-    <div><dt>Readings</dt><dd>{{ v.readings }}</dd></div>
-    <div><dt>Findings</dt><dd>{{ v.findingsTotal }}</dd></div>
-    <div><dt>Letters</dt><dd>{{ v.letters }}</dd></div>
-  </dl>
-
+  <div class="overview-lead">
+    <section class="section-panel diary-lead">
+      <h2><g-icon name="book" />Diary</h2>
+      @if (v.diary.body) {
+        <div class="day-h">{{ v.diary.at | shortTime }} · {{ v.diary.byline || v.diary.author }}</div>
+        <div class="md diary-preview" [innerHTML]="v.diary.html"></div>
+      } @else {<p class="empty">No diary entry yet.</p>}
+      <a routerLink="/ghost/diary">Read the diary →</a>
+    </section>
+    <section class="section-panel jobs">
+      <h2><g-icon name="work" />Work in the last 24 hours</h2>
+      @for (job of activeJobs(); track job.key) {
+        <div class="job-line"><a [routerLink]="job.link">{{ job.name }}</a>
+          <span>@for (item of job.activity; track item.activity) {
+            <span [class.problem]="item.activity.includes('incomplete') || item.activity.includes('failed') || item.activity === 'blocked'">{{ describe(item) }}</span>@if (!$last) { · }
+          }</span></div>
+      }
+      @if (quietJobs().length) {
+        <details class="other-jobs"><summary>{{ quietJobs().length }} {{ quietJobs().length === 1 ? 'job' : 'jobs' }} with no recorded changes</summary>
+          <div>@for (job of quietJobs(); track job.key) {<a [routerLink]="job.link">{{ job.name }}</a>
+            @for (item of job.activity; track item.activity) { ({{ describe(item) }}) }@if (!$last) { · }}</div>
+        </details>
+      }
+    </section>
+  </div>
+  <nav class="metric-strip" aria-label="Lifetime totals and new records today">
+    <span class="dim">Totals <small>+ today</small></span>
+    @for (m of metrics; track m.key) {
+      <a [routerLink]="m.link">{{ m.label }} <b>{{ m.key === 'findings' ? v.findingsTotal : v[m.key] }}</b>
+        <small [attr.aria-label]="v.todayCounts[m.key] + ' new today'">+{{ v.todayCounts[m.key] }}</small></a>
+    }
+  </nav>
   <div class="section-grid">
   <section class="section-panel reflection">
   <h2><g-icon name="ghost" />From the ghost</h2>
@@ -35,7 +61,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
   } @else {
     <p class="empty">No note yet. The ghost writes one when its reflection succeeds; on days it falls back to the Go record there is none.</p>
   }
-  <p class="sub"><a routerLink="/ghost/diary">the diary →</a> · <a routerLink="/ghost/mail">read the letters →</a></p>
+  <p class="sub">@if (v.note.runId) {<a [routerLink]="['/work/runs',v.note.runId]">This run’s evidence →</a> · }<a routerLink="/ghost/mail">Read the letters →</a></p>
   </section>
 
   <section class="section-panel">
@@ -60,7 +86,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
         @if (d.undo) {<div class="undo">undo: <code>{{ d.undo }}</code></div>}</li>
     }
     </ul>
-  } @else {<p class="empty">The ghost has not acted in the last two days.</p>}
+  } @else {<p class="empty">No completed actions in the last 24 hours.</p>}
   </section>
 
   <section class="section-panel wide">
@@ -78,17 +104,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
   <p class="sub"><a routerLink="/observe/findings">all findings →</a></p>
   </section>
 
-  <section class="section-panel wide">
-  <h2><g-icon name="book" />The ghost's own notes</h2>
-  <p class="sub">The diary is the ghost writing to itself, so the next waking does its job better.</p>
-  @if (v.diary.body) {
-    <div class="day" [class.by-ghost]="v.diary.author === 'ghost'" [class.by-go]="v.diary.author === 'go'">
-      <div class="day-h">{{ v.diary.at ? (v.diary.at | shortTime) : '(undated)' }}@if (v.diary.byline) { · {{ v.diary.byline }}}</div>
-      <div class="md day-words" [innerHTML]="v.diary.html"></div>
-    </div>
-  }
 
-  </section>
   </div>
   @if (v.canaryUrl) {
     <p class="sub canary-link">The canary ghost, a test avatar with no promises about stability, is at
@@ -98,5 +114,43 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
 })
 export class OverviewPage {
   protected o = read.overview();
+  private readonly singular: Record<string, string> = {
+    checks: 'check', 'checks failed': 'check failed', reviews: 'review', findings: 'finding', notes: 'note', letters: 'letter',
+    ideas: 'idea', suggestions: 'suggestion', 'volumes scanned': 'volume scanned',
+    'repair attempts': 'repair attempt', 'repairs verified': 'repair verified', 'repairs failed': 'repair failed',
+    'repairs unverified': 'repair unverified', 'groups proposed': 'group proposed',
+    'replies received': 'reply received', 'local backups': 'local backup',
+  };
+  protected describe(item: ActivityCount): string {
+    const label = item.count === 1 ? this.singular[item.activity] ?? item.activity : item.activity;
+    return `${item.count} ${label}`;
+  }
+  protected readonly metrics: { key: keyof DailyCounts; label: string; link: string }[] = [
+    { key: 'runs', label: 'Runs', link: '/work/runs' },
+    { key: 'readings', label: 'Readings', link: '/observe/sensors' },
+    { key: 'findings', label: 'Findings', link: '/observe/findings' },
+    { key: 'letters', label: 'Letters', link: '/ghost/mail' },
+  ];
+  private readonly jobs = computed(() => {
+    const activity = this.o.hasValue() ? this.o.value().activity : [];
+    return [
+      { key: 'health', name: 'Laptop health', link: '/observe/findings' },
+      { key: 'storage', name: 'Drive space', link: '/files/drives' },
+      { key: 'services', name: 'Local services', link: '/docker' },
+      { key: 'downloads', name: 'Downloads', link: '/files/downloads' },
+      { key: 'desktop', name: 'Desktop', link: '/files/desktop' },
+      { key: 'pictures', name: 'Pictures', link: '/harness/tasks' },
+      { key: 'books', name: 'Reading recommendations', link: '/ghost/mail' },
+      { key: 'ideas', name: 'Lab suggestions', link: '/work/suggestions' },
+      { key: 'correspondence', name: 'Diary and mail', link: '/ghost/diary' },
+      { key: 'backup', name: 'Continuity backup', link: '/ghost/memory' },
+    ].map(job => {
+      const recorded = activity.filter(row => row.job === job.key);
+      const changes = recorded.filter(row => row.activity !== 'checks' && row.activity !== 'reviews');
+      return { ...job, active: changes.length > 0, activity: changes.length ? changes : recorded };
+    });
+  });
+  protected readonly activeJobs = computed(() => this.jobs().filter(j => j.active));
+  protected readonly quietJobs = computed(() => this.jobs().filter(j => !j.active));
   protected err = () => errorText(this.o.error());
 }

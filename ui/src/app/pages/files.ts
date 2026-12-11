@@ -40,12 +40,10 @@ import { Spark } from '../shared/spark';
   }
   <h2>Where the space went</h2>
   @for (sc of p.space; track sc.mount) {
-    <p class="note">{{ sc.mount }}, scanned {{ sc.at | shortTime }}. Go's scan, no model; it runs only
-      when a volume is below the warning threshold, at most daily unless it keeps falling.</p>
+    <p class="note">{{ sc.mount }} · read-only scan · {{ sc.at | shortTime }}</p>
     <pre class="space">{{ sc.report }}</pre>
   } @empty {
-    <p class="note">No scan yet. A volume is scanned when it drops below the disk warning threshold;
-      <code>ghost space</code> scans on demand.</p>
+    <p class="note">No scan yet. Ghost checks which folders grew when a volume falls below {{ p.warnGb }} GB free or loses {{ p.jumpGb }} GB within 24 hours. <code>ghost space</code> scans on demand.</p>
   }
 }`,
 })

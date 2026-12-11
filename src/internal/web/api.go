@@ -20,9 +20,7 @@ package web
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -135,22 +133,24 @@ type Shell struct {
 // ---------------------------------------------------------------- pages
 
 type Overview struct {
-	Runs        int            `json:"runs"`
-	Readings    int            `json:"readings"`
-	FindingsN   int            `json:"findingsTotal"`
-	Letters     int            `json:"letters"`
-	LastRunAgoH float64        `json:"lastRunAgoH"` // -1: never
-	Stale       bool           `json:"stale"`
-	EveryHours  int            `json:"everyHours"`
-	RecentRuns  []Run          `json:"recentRuns"`
-	Pending     []Proposal     `json:"pending"`
-	Findings    []Finding      `json:"findings"`
-	Failing     []SensorHealth `json:"failing"`
+	TodayCounts store.DailyCounts     `json:"todayCounts"`
+	Activity    []store.ActivityCount `json:"activity"`
+	Runs        int                   `json:"runs"`
+	Readings    int                   `json:"readings"`
+	FindingsN   int                   `json:"findingsTotal"`
+	Letters     int                   `json:"letters"`
+	LastRunAgoH float64               `json:"lastRunAgoH"` // -1: never
+	Stale       bool                  `json:"stale"`
+	EveryHours  int                   `json:"everyHours"`
+	RecentRuns  []Run                 `json:"recentRuns"`
+	Pending     []Proposal            `json:"pending"`
+	Findings    []Finding             `json:"findings"`
+	Failing     []SensorHealth        `json:"failing"`
 
 	// Today (S37). Note is the ghost's newest note to the correspondent; Diary its
 	// newest note to itself. An empty body is "none yet": the API has no nulls.
 	Note     DayNote    `json:"note"`
-	Did      []DidItem  `json:"did"`      // what the ghost did in the last 48 hours
+	Did      []DidItem  `json:"did"`      // recent actions with their details and undo information
 	NeedsYou []Proposal `json:"needsYou"` // pending proposals
 	News     []Finding  `json:"news"`     // the newest run's findings, worst first
 	Diary    DiaryEntry `json:"diary"`
@@ -544,7 +544,7 @@ func (s *Server) v1Overview(r *http.Request) (any, error) {
 		return nil, err
 	}
 	o := Overview{Runs: st.Runs, Readings: st.Readings, FindingsN: st.Findings, Letters: st.Letters,
-		LastRunAgoH: -1, EveryHours: s.Cfg.Schedule.EveryHours}
+		TodayCounts: st.Today, LastRunAgoH: -1, EveryHours: s.Cfg.Schedule.EveryHours}
 	if st.HaveLastRun {
 		o.LastRunAgoH = time.Since(st.LastRunAt).Hours()
 		o.Stale = time.Since(st.LastRunAt) > 2*time.Duration(s.Cfg.Schedule.EveryHours)*time.Hour
@@ -581,7 +581,7 @@ func (s *Server) v1Overview(r *http.Request) (any, error) {
 }
 
 // didWindow is how far back "Done by the ghost" looks.
-const didWindow = 48 * time.Hour
+const didWindow = 24 * time.Hour
 
 // today fills the overview's S37 sections.
 func (s *Server) today(r *http.Request, o *Overview, runs []store.RunRow) error {
@@ -598,7 +598,13 @@ func (s *Server) today(r *http.Request, o *Overview, runs []store.RunRow) error 
 		o.Note = DayNote{Body: n.Body, Model: n.Model, Voice: n.Voice, WrittenAt: n.WrittenAt, RunID: n.RunID}
 	}
 	o.NeedsYou = o.Pending
-	did, err := s.did(r, time.Now().Add(-didWindow))
+	now := time.Now()
+	since := now.Add(-didWindow)
+	o.Activity, err = s.Store.JobActivity(ctx, since, now)
+	if err != nil {
+		return err
+	}
+	did, err := s.did(r, since)
 	if err != nil {
 		return err
 	}
@@ -772,19 +778,16 @@ func (s *Server) v1Sensors(r *http.Request) (any, error) {
 // spaceScans are the newest disk_usage scans, if any.
 func (s *Server) spaceScans(ctx context.Context) ([]SpaceScan, error) {
 	out := []SpaceScan{}
-	raw, err := s.Store.LatestPayloadHaving(ctx, "disk_usage", "$.scans[0]")
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-	case err != nil:
+	raw, err := s.Store.LatestSpaceScans(ctx)
+	if err != nil {
 		return nil, err
-	default:
-		var du sensor.DiskUsagePayload
-		if err := json.Unmarshal(raw, &du); err != nil {
-			return nil, err
-		}
-		for _, sc := range du.Scans {
-			out = append(out, SpaceScan{Mount: sc.Mount, At: stamp(sc.Result.At), Report: sc.Report})
-		}
+	}
+	var du sensor.DiskUsagePayload
+	if err := json.Unmarshal(raw, &du); err != nil {
+		return nil, err
+	}
+	for _, sc := range du.Scans {
+		out = append(out, SpaceScan{Mount: sc.Mount, At: stamp(sc.Result.At), Report: sc.Report})
 	}
 	return out, nil
 }

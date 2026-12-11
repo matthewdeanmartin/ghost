@@ -35,6 +35,13 @@ CREATE TABLE IF NOT EXISTS reading (
 );
 CREATE INDEX IF NOT EXISTS reading_run  ON reading(run_id);
 CREATE INDEX IF NOT EXISTS reading_time ON reading(sensor, taken_at);
+CREATE INDEX IF NOT EXISTS reading_taken_at ON reading(taken_at);
+
+CREATE TABLE IF NOT EXISTS job_activity (
+ id INTEGER PRIMARY KEY, job TEXT NOT NULL, activity TEXT NOT NULL,
+ quantity INTEGER NOT NULL CHECK(quantity > 0), at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS job_activity_at ON job_activity(at);
 
 -- One row per ghost wake-up. The audit trail.
 CREATE TABLE IF NOT EXISTS run (

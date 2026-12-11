@@ -2,8 +2,6 @@ package store
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -171,24 +169,24 @@ func TestCrashedRunIsVisible(t *testing.T) {
 }
 
 // disk_usage stores a reading every run, but only some contain a scan.
-func TestLatestPayloadHavingSkipsReadingsWithoutIt(t *testing.T) {
+func TestLatestSpaceScansRetainsEachDrivesBaseline(t *testing.T) {
 	s := open(t)
 	ctx := context.Background()
-	if _, err := s.LatestPayloadHaving(ctx, "disk_usage", "$.scans[0]"); !errors.Is(err, sql.ErrNoRows) {
-		t.Fatalf("empty store: %v", err)
+	if raw, err := s.LatestSpaceScans(ctx); err != nil || string(raw) != `{"scans":[]}` {
+		t.Fatalf("empty store: %s, %v", raw, err)
 	}
 	if err := s.StartRun(ctx, "r1", "schedule"); err != nil {
 		t.Fatal(err)
 	}
 	base := time.Now().UTC()
-	for i, p := range []string{`{"scans":[{"mount":"C:"}]}`, `{"notes":["nothing to scan"]}`} {
+	for i, p := range []string{`{"scans":[{"mount":"C:","report":"old"}]}`, `{"scans":[{"mount":"E:"}]}`, `{"scans":[{"mount":"C:","report":"new"}]}`, `{"notes":["nothing to scan"]}`} {
 		if _, err := s.InsertReading(ctx, Reading{RunID: "r1", Sensor: "disk_usage", OK: true,
 			TakenAt: base.Add(time.Duration(i) * time.Minute), Payload: p}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	raw, err := s.LatestPayloadHaving(ctx, "disk_usage", "$.scans[0]")
-	if err != nil || string(raw) != `{"scans":[{"mount":"C:"}]}` {
-		t.Errorf("got %s, %v; want the older reading, the one with a scan", raw, err)
+	raw, err := s.LatestSpaceScans(ctx)
+	if err != nil || string(raw) != `{"scans":[{"mount":"C:","report":"new"},{"mount":"E:"}]}` {
+		t.Errorf("got %s, %v; want the latest scan of each drive", raw, err)
 	}
 }

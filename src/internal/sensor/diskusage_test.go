@@ -25,6 +25,20 @@ func TestDiskUsageRescansOnlyWhenDue(t *testing.T) {
 	}
 }
 
+func TestSpaceScanNeedsLowHeadroomOrMeasuredLoss(t *testing.T) {
+	d := DiskUsage{WarnFreeGB: 20, JumpGB: 20}
+	for _, tc := range []struct {
+		free, peak float64
+		scan       bool
+	}{
+		{67.7, 68, false}, {67.7, 0, false}, {67.7, 90, true}, {19, 0, true}, {80, 60, false},
+	} {
+		if reason := d.scanReason(tc.free, tc.peak); (reason != "") != tc.scan {
+			t.Fatal(tc, reason)
+		}
+	}
+}
+
 // A volume above the threshold is never scanned: Read must be cheap on the
 // normal day. Threshold 0.001 GB free: no real volume is that full.
 func TestDiskUsageDoesNothingOnAHealthyVolume(t *testing.T) {

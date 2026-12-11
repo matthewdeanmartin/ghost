@@ -38,6 +38,16 @@ const completed = proposals[1];
 export const pages = {
   shell,
   overview: {
+    todayCounts: { runs: 3, readings: 3 * sensors.length, findings: 3, letters: 2 },
+    activity: [
+      { job: 'storage', activity: 'findings', count: 2 },
+      { job: 'services', activity: 'findings', count: 2 },
+      { job: 'services', activity: 'repairs verified', count: 1 },
+      { job: 'downloads', activity: 'filed', count: 1 },
+      { job: 'ideas', activity: 'suggestions', count: 1 },
+      { job: 'correspondence', activity: 'notes', count: 1 },
+      { job: 'correspondence', activity: 'letters', count: 2 },
+    ],
     runs: runs.length,
     readings: runs.length * sensors.length,
     findingsTotal: findings.length,

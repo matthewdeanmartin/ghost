@@ -13,6 +13,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/photos"
 	"github.com/matthewdeanmartin/ghost/internal/runlock"
+	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
 // The private .env sits beside the repo config. Read only the key this job needs.
@@ -35,7 +36,7 @@ func photosKey() string {
 	return ""
 }
 
-func cmdPhotos(ctx context.Context, cfg *config.Config) int {
+func cmdPhotos(ctx context.Context, cfg *config.Config) (code int) {
 	if len(os.Args) < 3 {
 		return exitConfig
 	}
@@ -49,6 +50,30 @@ func cmdPhotos(ctx context.Context, cfg *config.Config) int {
 	if !*prod || cfg.IsCanary() {
 		fmt.Fprintln(os.Stderr, "photos requires --prod for the real Pictures folder and Immich library")
 		return exitConfig
+	}
+	activity := map[string]int{}
+	op := os.Args[2]
+	switch op {
+	case "import", "caption", "curate", "undo":
+		defer func() {
+			if code != exitOK {
+				activity[op+" incomplete"]++
+			} else {
+				activity["checks"]++
+			}
+			st, err := store.Open(cfg.DBPath())
+			if err == nil {
+				defer st.Close()
+				for label, count := range activity {
+					if err = st.RecordActivity(context.WithoutCancel(ctx), "pictures", label, count); err != nil {
+						break
+					}
+				}
+			}
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "photo activity record:", err)
+			}
+		}()
 	}
 	root, err := picturesFolder()
 	if err != nil {
@@ -72,19 +97,25 @@ func cmdPhotos(ctx context.Context, cfg *config.Config) int {
 		err = lib.Status(ctx, os.Stdout)
 	case "import":
 		stats, e := lib.Import(ctx)
+		activity["imported"] = stats.Created
+		activity["tagged"] = stats.Tagged
 		err = e
 		fmt.Printf("Immich: %d created, %d already present, %d in trash, %d tagged\n", stats.Created, stats.Existing, stats.Trashed, stats.Tagged)
 	case "pending", "caption":
 		var n int
 		n, err = lib.Captions(ctx, *limit, os.Args[2] == "caption")
+		activity["captioned"] = n
 		fmt.Println(n)
 	case "preview", "curate":
 		var s photos.Curation
 		s, err = lib.Curate(ctx, *limit, os.Args[2] == "preview")
+		activity["filed"] = s.Moved
+		activity["blocked"] = s.Blocked
 		fmt.Printf("Batch %s: %d planned, %d moved, %d kept, %d collisions or refusals\n", s.Batch, s.Planned, s.Moved, s.Kept, s.Blocked)
 	case "undo":
 		var n int
 		n, err = lib.Undo(ctx, *batch)
+		activity["put back"] = n
 		fmt.Printf("%d returned\n", n)
 	default:
 		err = errors.New("unknown photos operation")

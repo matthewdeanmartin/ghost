@@ -19,6 +19,18 @@ the ghost's digest, its recent diary and today's facts, and writes the diary
 and the note at the top of the letter. A calm day sends no letter; a weekly
 heartbeat keeps the silence legible.
 
+Overview leads with the diary and a rolling day of work. Each high-level job
+has a place there. Receipts for actions and problems get a row. Routine checks
+and jobs with no recorded activity share one expandable line. The four lifetime
+totals link to their records and show additions since local midnight.
+
+For drive space, reflection gets the current free GB and the configured floor
+beside its memories. A low reading or a substantial measured loss within a day
+can trigger a bounded, read-only folder scan. Drives keeps the report and
+compares folders measured on successive scans. Ghost can use that evidence
+when it writes about where space went. A drive's percentage alone tells it
+little about whether anyone needs to act.
+
 <a id="go-computes-the-model-speaks"></a>
 
 ## What the ghost decides

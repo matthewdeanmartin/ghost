@@ -25,11 +25,13 @@ const finding: Finding = {
 };
 
 const overview: Overview = {
+  todayCounts: { runs: 2, readings: 36, findings: 1, letters: 0 },
+  activity: [{ job: 'downloads', activity: 'filed', count: 3 }],
   runs: 42, readings: 756, findingsTotal: 12, letters: 3, lastRunAgoH: 1.5, everyHours: 6,
   stale: false, recentRuns: runs, pending: [], findings: [finding], failing: [],
   note: { body: 'The laptop had a quiet morning. Disk space is steady, and the scheduled checks finished on time.',
     model: shell.loaded, voice: shell.voice, writtenAt: at, runId: runs[0].runId },
-  did: [{ when: at, what: 'Filed three items in Downloads', link: '/files/downloads', undo: '' }],
+  did: [{ when: at, what: 'Filed three items in Downloads', link: '/files/downloads', undo: '', outcome: '', evidence: '' }],
   needsYou: [], news: [finding], diary: { at, author: 'ghost', byline: shell.loaded,
     body: 'Check the disk trend again next week.', html: '<p>Check the disk trend again next week.</p>' }, canaryUrl: '',
 };

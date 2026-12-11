@@ -11,7 +11,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -506,10 +505,12 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 		DiskWarnFreeGB: cfg.Thresholds.DiskWarnFreeGB,
 		DiskCritFreeGB: cfg.Thresholds.DiskCriticalFreeGB,
 		DiskFillDays:   cfg.Thresholds.DiskFillDays,
+		DiskJumpGB:     cfg.Thresholds.DiskJumpGB,
 	}
 	s.Home, _ = os.UserHomeDir()
 	if st != nil {
 		s.DiskHistory = diskHistory(st)
+		s.PeakFreeGB = st.PeakFreeGB
 		s.CPUHistory = func(ctx context.Context) ([]sensor.DockerCPUPayload, error) {
 			rows, err := st.PayloadsSince(ctx, "docker_cpu", 15, 2000)
 			if err != nil {
@@ -526,10 +527,7 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 			return history, nil
 		}
 		s.DiskUsageLast = func(ctx context.Context) (*sensor.DiskUsagePayload, error) {
-			raw, err := st.LatestPayloadHaving(ctx, "disk_usage", "$.scans[0]")
-			if errors.Is(err, sql.ErrNoRows) {
-				return nil, nil
-			}
+			raw, err := st.LatestSpaceScans(ctx)
 			if err != nil {
 				return nil, err
 			}

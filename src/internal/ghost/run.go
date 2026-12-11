@@ -169,6 +169,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		// Finish operational mail first. A slow catalogue cannot delay an alert.
 		if g.Cfg.Books.Enabled && runErr == nil && ctx.Err() == nil && !g.IsSimulated() {
 			if _, sent, err := g.bookshelf(ctx); err != nil {
+				g.recordActivity(ctx, "books", "review incomplete")
 				g.logf("bookshelf: %v", err)
 			} else if sent {
 				out.Letters++
@@ -229,21 +230,13 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 			unread = append(unread, r)
 			continue
 		}
-		if trend, ok := r.Payload.(sensor.DiskGrowthPayload); ok {
-			for _, point := range trend.Points {
-				direction := "held steady"
-				switch {
-				case point.ToPct > point.FromPct:
-					direction = "rose"
-				case point.ToPct < point.FromPct:
-					direction = "fell"
-				}
-				observations = append(observations, fmt.Sprintf("%s disk use %s: %.1f%% to %.1f%% over %.1f hours", fence(point.Mount), direction, point.FromPct, point.ToPct, point.OverHours))
-			}
-		}
 		if du, ok := r.Payload.(sensor.DiskUsagePayload); ok {
 			for _, s := range du.Scans {
-				spaceParts = append(spaceParts, "disk_usage "+s.Mount+" (Go's scan, no model)\n"+indent(s.Report))
+				// Low space gets the existing letter attachment. An investigation
+				// with ample headroom leaves its report in Drives for reference.
+				if s.Reason == "" || float64(s.FreeBytes)/(1<<30) < g.Cfg.Thresholds.DiskWarnFreeGB {
+					spaceParts = append(spaceParts, "disk_usage "+s.Mount+" (Go's scan, no model)\n"+indent(s.Report))
+				}
 				observations = append(observations, spaceObservation(s))
 			}
 		}
@@ -261,6 +254,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	for _, t := range perceived {
 		all = append(all, t.r)
 	}
+	observations = append(diskObservations(all, g.Cfg.Thresholds.DiskWarnFreeGB), observations...)
 	// Failed readings go in too: the facts know what could not be read.
 	var tried []sensor.Reading
 	tried = append(tried, all...)
@@ -422,6 +416,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 			note, err := g.reviewFolder(ctx, out.RunID, area)
 			if err != nil {
 				g.logf("%s curation: %v", area, err)
+				g.recordActivity(ctx, strings.ToLower(area), "review incomplete")
 			}
 			if note != "" {
 				letterParts = append(letterParts, note)
@@ -534,6 +529,14 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		out.Note = diaryErr.Error()
 	}
 	return out, diaryErr
+}
+
+func (g *Ghost) recordActivity(ctx context.Context, job, activity string) {
+	if g.Store != nil {
+		if err := g.Store.RecordActivity(context.WithoutCancel(ctx), job, activity, 1); err != nil {
+			g.logf("record %s activity: %v", job, err)
+		}
+	}
 }
 
 // observationGap reports how long the ghost was not watching. A gap is itself a
@@ -758,12 +761,18 @@ func fallbackDiary(out Outcome, worst string) string {
 // are fenced, like every other name that came from outside the ghost.
 func spaceObservation(s sensor.DiskScan) string {
 	line := fmt.Sprintf("%s scanned for space: %s measured", fence(s.Mount), diskuse.Size(s.Result.Bytes))
+	if s.Reason != "" {
+		line += ". " + s.Reason
+	}
+	if s.Result.Stopped != "" {
+		line += " Scan was partial."
+	}
 	if len(s.Result.Top) > 0 {
 		d := s.Result.Top[0]
 		for len(d.Children) > 0 && d.Children[0].Bytes*2 > d.Bytes {
 			d = d.Children[0] // follow the folder holding most of its parent
 		}
-		line += fmt.Sprintf(", most of it under %s (%s)", fence(d.Path), diskuse.Size(d.Bytes))
+		line += fmt.Sprintf(" Large measured folder: %s (%s).", fence(d.Path), diskuse.Size(d.Bytes))
 	}
 	if len(s.Changes) > 0 {
 		c := s.Changes[0]

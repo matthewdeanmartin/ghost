@@ -24,6 +24,8 @@ export interface Shell {
 }
 
 export interface Overview {
+  todayCounts: DailyCounts;
+  activity: ActivityCount[];
   runs: number;
   readings: number;
   findingsTotal: number;
@@ -287,6 +289,19 @@ export interface LabelRequest {
   id: number;
   mattered: string;
   note: string;
+}
+
+export interface DailyCounts {
+  runs: number;
+  readings: number;
+  findings: number;
+  letters: number;
+}
+
+export interface ActivityCount {
+  job: string;
+  activity: string;
+  count: number;
 }
 
 export interface SensorHealth {

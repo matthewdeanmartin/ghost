@@ -2,6 +2,7 @@ package sensor
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -19,16 +20,15 @@ import (
 //
 // IT IS A PERCEPTION, NOT A JUDGEMENT. It is never Interesting, so the model
 // is never asked about it; Go's report goes into the letter as it is. A scan
-// costs a minute or two of disk listing, so it runs only on a low volume, and
-// at most once a day per volume unless free space keeps falling.
+// costs a minute or two of disk listing. Low space or a measured large loss
+// triggers a scan, at most once a day per volume unless free space keeps falling.
 type DiskUsage struct {
+	JumpGB     float64
+	PeakFreeGB func(context.Context, time.Time, time.Time) (map[string]float64, error)
 	WarnFreeGB float64           // a volume with less free than this is scanned (Configure)
 	Skip       map[string]string // volumes the operator declared known-dead
 	Home       string            // the one user profile that is scanned
-	// Last returns the most recent stored payload that has scans, nil if none.
-	// Nil Last: no comparison and no cooldown. (Only the latest is consulted:
-	// if C: and E: are low on different days, the older one's comparison is
-	// lost. Both low at once, the usual case, scan together.)
+	// Last supplies the most recent scan for each drive, across wakings.
 	Last func(ctx context.Context) (*DiskUsagePayload, error)
 	// Options override the scan budget; zero is diskuse's defaults with a
 	// three-minute ceiling.
@@ -37,6 +37,7 @@ type DiskUsage struct {
 
 // DiskScan is one volume's scan and how it compares with the one before.
 type DiskScan struct {
+	Reason    string           `json:"reason,omitempty"`
 	Mount     string           `json:"mount"`
 	FreeBytes int64            `json:"free_bytes"`
 	Result    diskuse.Result   `json:"result"`
@@ -84,18 +85,30 @@ func (d DiskUsage) Read(ctx context.Context) Reading {
 		}
 	}
 	p := DiskUsagePayload{}
+	now := time.Now()
+	var peak map[string]float64
+	if d.PeakFreeGB != nil {
+		peak, err = d.PeakFreeGB(ctx, now.Add(-24*time.Hour), now)
+		if err != nil {
+			p.Notes = append(p.Notes, "Recent free-space history unavailable.")
+		}
+	}
 	for _, root := range mounts {
 		letter := strings.TrimSuffix(root, `\`)
 		if _, skip := d.Skip[letter]; skip {
 			continue
 		}
 		free, total, err := diskFreeSpace(root)
-		if err != nil || total == 0 || float64(free)/(1<<30) >= d.warn() {
+		if err != nil || total == 0 {
+			continue
+		}
+		reason := d.scanReason(float64(free)/(1<<30), peak[letter])
+		if reason == "" {
 			continue
 		}
 		last := prev.scanOf(letter)
 		if why := notDue(last, int64(free), time.Now()); why != "" {
-			p.Notes = append(p.Notes, letter+" is low, but "+why)
+			p.Notes = append(p.Notes, letter+" "+why)
 			continue
 		}
 		o := d.Options
@@ -105,7 +118,7 @@ func (d DiskUsage) Read(ctx context.Context) Reading {
 		o.Skip = diskuse.Offlimits(root, d.Home)
 		r := diskuse.Scan(ctx, root, o)
 		r.VolumeUsed = int64(total - free)
-		s := DiskScan{Mount: letter, FreeBytes: int64(free), Result: r}
+		s := DiskScan{Mount: letter, Reason: reason, FreeBytes: int64(free), Result: r}
 		var before *diskuse.Result
 		if last != nil {
 			before = &last.Result
@@ -113,16 +126,26 @@ func (d DiskUsage) Read(ctx context.Context) Reading {
 			s.PrevAt = &at
 			s.Changes = diskuse.Grew(last.Result, r)
 		}
-		s.Report = diskuse.Report(r, before)
+		s.Report = reason + "\n" + diskuse.Report(r, before)
 		p.Scans = append(p.Scans, s)
 	}
 	if len(p.Scans) == 0 && len(p.Notes) == 0 {
-		p.Notes = []string{"no volume has under " + trimPct(d.warn()) + " GB free: nothing to scan"}
+		p.Notes = []string{"No volume met a space-scan condition."}
 	}
 	return ok(d.Name(), p, "info", false)
 }
 
-// notDue says why a low volume need not be rescanned yet, or "" if it is due.
+func (d DiskUsage) scanReason(free, peak float64) string {
+	if free < d.warn() {
+		return "Free space is below " + trimPct(d.warn()) + " GB."
+	}
+	if d.JumpGB > 0 && peak-free >= d.JumpGB {
+		return fmt.Sprintf("Free space fell from %.1f GB to %.1f GB within 24 hours.", peak, free)
+	}
+	return ""
+}
+
+// notDue says why a volume need not be rescanned yet, or "" if it is due.
 func notDue(last *DiskScan, free int64, now time.Time) string {
 	if last == nil || now.Sub(last.Result.At) >= rescanAfter || last.FreeBytes-free >= rescanDrop {
 		return ""

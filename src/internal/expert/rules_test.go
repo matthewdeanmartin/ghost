@@ -66,11 +66,11 @@ func TestDiskLowUsesEverythingKnown(t *testing.T) {
 		reading("docker_disk", sensor.DockerDiskPayload{TotalReclaimableGB: 12.3}, "info", false),
 	)
 	c := must(t, got, "disk", "disk.low", "C: has 18 GB free of 463 GB, under the 20 GB Windows needs", "median day of the last 12 it gains 2.0 GB", "full in about 9.2 days",
-		"follows below", "pagefile.sys alone is 40 GB", "Docker could give back 12 GB")
+		"follows below", "pagefile.sys alone is 40 GB", "Docker reports 12 GB reclaimable")
 	if strings.Contains(c.Says, "E:") || strings.Contains(c.Says, "%") {
 		t.Errorf("E: mentioned, or a percentage: %q", c.Says)
 	}
-	if c.Severity != "warning" || c.Response != "prune_docker" {
+	if c.Severity != "warning" || c.Response != "describe_only" {
 		t.Errorf("severity %s response %s", c.Severity, c.Response)
 	}
 	if want := []string{"disk", "disk_growth", "disk_usage", "docker_disk"}; strings.Join(c.Sources(), ",") != strings.Join(want, ",") {

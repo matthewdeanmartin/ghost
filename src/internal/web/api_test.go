@@ -232,7 +232,7 @@ func TestDrivesPageShowsTheLatestScan(t *testing.T) {
 }
 
 // S37: "Done by the ghost" merges carried-out actions and tidy runs from the
-// last 48 hours, newest first, and leaves out refusals and older ones.
+// last 24 hours, newest first, and leaves out refusals and older ones.
 func TestOverviewToday(t *testing.T) {
 	s, st := newTestServer(t)
 	ctx := context.Background()
@@ -265,6 +265,21 @@ func TestOverviewToday(t *testing.T) {
 	}
 	if len(o.Did) != 2 {
 		t.Fatalf("did: %+v", o.Did)
+	}
+	if o.TodayCounts.Runs != 2 {
+		t.Fatal(o.TodayCounts)
+	}
+	var filed, repairs int
+	for _, a := range o.Activity {
+		if a.Job == "downloads" && a.Activity == "filed" {
+			filed = a.Count
+		}
+		if a.Job == "services" && a.Activity == "repair attempts" {
+			repairs = a.Count
+		}
+	}
+	if filed != 2 || repairs != 1 {
+		t.Fatal(o.Activity)
 	}
 	var moved, restarted bool
 	for _, d := range o.Did {

@@ -59,6 +59,7 @@ func (g *Ghost) ManualBooks(ctx context.Context) (string, error) {
 	status := "ok"
 	if err != nil {
 		status = "failed"
+		g.recordActivity(ctx, "books", "review incomplete")
 		note = err.Error()
 	}
 	if sent {

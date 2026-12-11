@@ -259,10 +259,9 @@ func diskLow(f Facts) (Conclusion, bool) {
 		says = append(says, line)
 	}
 	if dd, ok := get[sensor.DockerDiskPayload](f, "docker_disk"); ok && dd.TotalReclaimableGB >= 1 {
-		says = append(says, fmt.Sprintf("Docker could give back %s (images %s, build cache %s) with a prune, which the operator can approve.",
+		says = append(says, fmt.Sprintf("Docker reports %s reclaimable in its own storage (images %s, build cache %s). The space this would return to the affected Windows drive is unmeasured.",
 			gb(dd.TotalReclaimableGB), gb(dd.Images.ReclaimableGB), gb(dd.BuildCache.ReclaimableGB)))
 		c.Because = append(c.Because, fmt.Sprintf("docker_disk: %.1f GB reclaimable", dd.TotalReclaimableGB))
-		c.Response = "prune_docker"
 	}
 	c.Says = strings.Join(says, " ")
 	return c, true

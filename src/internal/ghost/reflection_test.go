@@ -24,6 +24,22 @@ import (
 
 type trendReplay struct{ from, to float64 }
 
+func TestReflectionGetsCurrentHeadroomAlongsideHistoricalMemory(t *testing.T) {
+	readings := []sensor.Reading{
+		{OK: true, Payload: sensor.DiskGrowthPayload{Points: []sensor.GrowthPoint{{Mount: "Q:", FromPct: 81, ToPct: 86, OverHours: 24}}}},
+		{OK: true, Payload: sensor.DiskPayload{Volumes: []sensor.Volume{{Mount: "Q:", FreeGB: 64}, {Mount: "R:", FreeGB: 8}}}},
+	}
+	facts := strings.Join(diskObservations(readings, 17), "\n")
+	for _, want := range []string{"64.0 GB free, above the low-space threshold of 17.0 GB", "8.0 GB free, below the low-space threshold of 17.0 GB"} {
+		if !strings.Contains(facts, want) {
+			t.Errorf("missing %q in %q", want, facts)
+		}
+	}
+	if strings.Contains(facts, "86.0%") {
+		t.Errorf("stale percentage in current evidence: %q", facts)
+	}
+}
+
 func (r trendReplay) Sensors() []sensor.Sensor { return []sensor.Sensor{r} }
 func (r trendReplay) Name() string             { return "disk_growth" }
 func (r trendReplay) Tier() sensor.Tier        { return sensor.Tier0 }
