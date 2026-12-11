@@ -27,6 +27,7 @@ const args = {
   history: [() => 'disk'],
   drives: [],
   downloads: [],
+  desktop: [],
   docker: [],
   harnessModel: [],
   harnessStorage: [],

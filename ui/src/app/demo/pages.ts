@@ -221,6 +221,16 @@ export const pages = {
     jumpGb: 20,
     space: [{ mount: 'C:', at: now, report: 'Docker build cache: 6 GB reclaimable.' }],
   },
+  desktop: {
+    files: { enabled: true, dir: 'Desktop', loose: 5, folders: [], runs: [] },
+    mode: 'preview', previewsRemaining: 1, lastPreviewAt: now,
+    lastPreview: [{ from: 'Observatory.pdf', to: 'documents/Observatory.pdf', undone: false },
+      { from: 'Star chart.pdf', to: 'documents/Star chart.pdf', undone: false }],
+    preview: [
+      { from: 'Observatory.pdf', to: 'documents/Observatory.pdf', undone: false },
+      { from: 'Star chart.pdf', to: 'documents/Star chart.pdf', undone: false },
+    ],
+  },
   downloads: {
     enabled: true,
     dir: 'Downloads',

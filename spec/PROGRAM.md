@@ -98,7 +98,7 @@ code. The open-ended sprints stay with Claude.
 | S44 | **Policy change events**: a dated `policy.md`, written by whoever changes a rule, shown to the model so yesterday's alarm reads as yesterday's rule. Waits until policies settle | Claude | planned, waits ([spec](sprints/S44-policy-change-events.md)) |
 | S46 | **A post office**: Thunderbird cannot read a Maildir written by another program (tested), so `ghost serve` runs a loopback SMTP + POP3 server, same-user only, local delivery only, a mailbox for the owner and one for the ghost; Thunderbird configured to use it | Claude | built ([spec](sprints/S46-post-office.md)) |
 | S47 | **Containers that hog the CPU**: Go measures sustained departures from each container's own CPU history. The ghost decides whether to write home | Claude | built, live baseline pending ([record](sprints/S47-container-cpu.md)) |
-| S45 | **Desktop tidying**, the same way as S28, "if I like how it works in a few weeks" | — | after S28 has run a while ([spec](sprints/S45-desktop-tidying.md)) |
+| S45 | **Desktop tidying**. Two daily previews before optional automatic filing. Shortcuts, recent files and returned paths stay put. | — | built ([operation and undo](sprints/S45-desktop-tidying.md)) |
 | S51 | **Ghost on GitHub Pages**: tour the Angular admin site with a fictional laptop history and read-only actions. Preserve the published benchmarks. | — | implemented ([sprint](sprints/S51-pages-demo.md), [tour](https://matthewdeanmartin.github.io/ghost/)) |
 | S52 | **Calibre-Web and a free reading shelf**. Ghost checks the library, proposes repairs and curates weekly genre-based reading letters from two publishers. | — | built ([sprint and setup](sprints/S52-calibre-web.md)) |
 

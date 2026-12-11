@@ -217,6 +217,15 @@ export interface DownloadsPage {
   runs: TidyRun[];
 }
 
+export interface DesktopPage {
+  files: DownloadsPage;
+  mode: string;
+  preview: MoveRow[];
+  lastPreviewAt: string;
+  lastPreview: MoveRow[];
+  previewsRemaining: number;
+}
+
 export interface DockerPage {
   desktop: DesktopState;
   containers: ContainersState;
@@ -484,6 +493,12 @@ export interface TidyRun {
   moves: MoveRow[];
 }
 
+export interface MoveRow {
+  from: string;
+  to: string;
+  undone: boolean;
+}
+
 export interface DesktopState {
   takenAt: string;
   appRunning: boolean;
@@ -558,12 +573,6 @@ export interface ReadingRow {
 export interface SeriesPoint {
   at: string;
   value: number;
-}
-
-export interface MoveRow {
-  from: string;
-  to: string;
-  undone: boolean;
 }
 
 export interface DockerSig {

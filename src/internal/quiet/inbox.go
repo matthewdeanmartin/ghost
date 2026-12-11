@@ -44,6 +44,8 @@ type Inbox struct {
 	// person reads); S28's autonomous tidy, which nobody reviews move by
 	// move, passes its own daily limit instead.
 	MaxMoves int
+	// Include filters candidates before grouping and applying the proposal cap.
+	Include func(Move) bool
 }
 
 func (Inbox) Name() string { return "inbox_curation" }
@@ -182,12 +184,19 @@ func (i Inbox) Run(ctx context.Context) (Result, error) {
 	for _, d := range i.Dirs {
 		es, err := scan(d)
 		if err != nil {
+			if i.Include != nil {
+				return res, err
+			}
 			continue
 		}
 		for _, e := range es {
 			t, why := topic(e.name)
 			if t == "" {
 				unclassified++
+				continue
+			}
+			candidate := Move{From: e.path, To: filepath.Join(d, t, e.name), Reason: why}
+			if i.Include != nil && !i.Include(candidate) {
 				continue
 			}
 			byTopic[t] = append(byTopic[t], e)

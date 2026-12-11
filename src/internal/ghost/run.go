@@ -367,6 +367,11 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	}
 	// After the findings, so "C: is low" is read before where the space went.
 	letterParts = append(letterParts, spaceParts...)
+	if note, err := g.tidyDesktop(ctx, out.RunID, time.Now().UTC()); err != nil {
+		g.logf("desktop: %v", err)
+	} else if note != "" {
+		letterParts = append(letterParts, note)
+	}
 	if note := g.tidyDownloads(ctx, out.RunID); note != "" {
 		letterParts = append(letterParts, note)
 	}

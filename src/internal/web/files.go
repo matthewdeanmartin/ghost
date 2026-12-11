@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
+	"github.com/matthewdeanmartin/ghost/internal/tidy"
 )
 
 type DrivesPage struct {
@@ -53,6 +54,15 @@ type DownloadsPage struct {
 	Folders []FolderCount `json:"folders"`
 	Loose   int           `json:"loose"`
 	Runs    []TidyRun     `json:"runs"`
+}
+
+type DesktopPage struct {
+	Files             DownloadsPage `json:"files"`
+	Mode              string        `json:"mode"`
+	Preview           []MoveRow     `json:"preview"`
+	LastPreviewAt     string        `json:"lastPreviewAt"`
+	LastPreview       []MoveRow     `json:"lastPreview"`
+	PreviewsRemaining int           `json:"previewsRemaining"`
 }
 
 type FolderCount struct {
@@ -178,14 +188,54 @@ func (s *Server) freeGBByDay(ctx context.Context) (map[string][]SeriesPoint, err
 }
 
 func (s *Server) v1Downloads(r *http.Request) (any, error) {
-	ctx := r.Context()
 	dir := s.Cfg.Tidy.Dir
 	if dir == "" {
 		if home, err := os.UserHomeDir(); err == nil {
 			dir = filepath.Join(home, "Downloads")
 		}
 	}
-	p := DownloadsPage{Enabled: s.Cfg.Tidy.Enabled, Dir: profileRelative(dir), Folders: []FolderCount{}, Runs: []TidyRun{}}
+	return s.folderPage(r.Context(), dir, "Downloads", s.Cfg.Tidy.Enabled)
+}
+
+func (s *Server) v1Desktop(r *http.Request) (any, error) {
+	cfg := s.Cfg.Desktop
+	enabled := cfg.Mode == "auto" || cfg.Mode == "preview"
+	p := DesktopPage{Mode: cfg.Mode, Preview: []MoveRow{}, LastPreview: []MoveRow{}, PreviewsRemaining: tidy.DesktopPreviews}
+	if enabled && s.Cfg.IsCanary() {
+		p.Mode = "preview"
+	}
+	ctx := r.Context()
+	if enabled {
+		filed, err := s.Store.DesktopFiled(ctx, cfg.Dir)
+		if err != nil {
+			return nil, err
+		}
+		moves, err := tidy.DesktopPlan(ctx, cfg.Dir, time.Now(), filed)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range moves {
+			p.Preview = append(p.Preview, MoveRow{From: relTo(cfg.Dir, m.From), To: relTo(cfg.Dir, m.To)})
+		}
+		review, err := tidy.ReadDesktopReview(s.Cfg.RunDir(), cfg.Dir)
+		if err != nil {
+			return nil, err
+		}
+		if !review.PreviewAt.IsZero() {
+			p.LastPreviewAt = review.PreviewAt.UTC().Format(time.RFC3339)
+			for _, m := range review.Proposed {
+				p.LastPreview = append(p.LastPreview, MoveRow{From: relTo(cfg.Dir, m.From), To: relTo(cfg.Dir, m.To)})
+			}
+		}
+		p.PreviewsRemaining = tidy.DesktopPreviews - review.Previews
+	}
+	files, err := s.folderPage(ctx, cfg.Dir, "Desktop", enabled)
+	p.Files = files
+	return p, err
+}
+
+func (s *Server) folderPage(ctx context.Context, dir, area string, enabled bool) (DownloadsPage, error) {
+	p := DownloadsPage{Enabled: enabled, Dir: profileRelative(dir), Folders: []FolderCount{}, Runs: []TidyRun{}}
 	if ents, err := os.ReadDir(dir); err == nil {
 		for _, e := range ents {
 			if !e.IsDir() {
@@ -196,18 +246,18 @@ func (s *Server) v1Downloads(r *http.Request) (any, error) {
 		}
 	}
 	since := time.Now().AddDate(0, 0, -30).UTC().Format(time.RFC3339)
-	runs, err := s.Store.MovesByRun(ctx, since, 100)
+	runs, err := s.Store.AreaMovesByRun(ctx, since, 100, area)
 	if err != nil {
-		return nil, err
+		return p, err
 	}
 	for _, rm := range runs {
 		tr := TidyRun{RunID: rm.RunID, At: rm.Last, Moved: rm.Moved, Undone: rm.Undone, Folders: []string{}, Moves: []MoveRow{}}
 		if rm.Undone < rm.Moved {
-			tr.Undo = undoCommand(rm.RunID, s.Cfg.IsCanary())
+			tr.Undo = undoCommand(rm.RunID, s.Cfg.IsCanary(), area)
 		}
-		ms, err := s.Store.MovesOfRun(ctx, rm.RunID, movesShown)
+		ms, err := s.Store.MovesOfRun(ctx, rm.RunID, area, movesShown)
 		if err != nil {
-			return nil, err
+			return p, err
 		}
 		seen := map[string]bool{}
 		for _, m := range ms {

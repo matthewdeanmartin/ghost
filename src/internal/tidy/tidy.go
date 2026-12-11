@@ -40,7 +40,7 @@ func Apply(root string, moves []quiet.Move, now time.Time, minAge time.Duration,
 
 // Recorded keeps the directory handles pinned through both the move and its journal write.
 func Recorded(root string, moves []quiet.Move, now time.Time, minAge time.Duration, max int, move func(string, string) error, record func(string, string) error) []Outcome {
-	root, rootErr := resolve(root)
+	root, rootErr := resolve(root, "Downloads")
 	if move == nil {
 		move = moveFile
 	}
@@ -65,8 +65,8 @@ func Recorded(root string, moves []quiet.Move, now time.Time, minAge time.Durati
 	return results
 }
 
-func resolve(root string) (string, error) {
-	if !filepath.IsAbs(root) || !strings.EqualFold(filepath.Base(root), "Downloads") {
+func resolve(root, area string) (string, error) {
+	if !filepath.IsAbs(root) || !strings.EqualFold(filepath.Base(root), area) {
 		return "", errors.New(unresolved)
 	}
 	info, err := os.Lstat(root)
@@ -138,26 +138,39 @@ func folders(root string, parts []string, create bool) (func(), string) {
 }
 func absent(path string) bool { _, err := os.Lstat(path); return os.IsNotExist(err) }
 func applyOne(root string, m quiet.Move, now time.Time, minAge time.Duration, max int, move, record func(string, string) error) (string, bool) {
+	why, parts := checkMove(root, m, now, minAge, max)
+	if why != "" {
+		return why, false
+	}
+	from, to := filepath.Clean(m.From), filepath.Clean(m.To)
+	release, why := folders(root, parts, true)
+	if why != "" {
+		return why, false
+	}
+	defer release()
+	return journalMove(from, to, move, record)
+}
+func checkMove(root string, m quiet.Move, now time.Time, minAge time.Duration, max int) (string, []string) {
 	from, to := filepath.Clean(m.From), filepath.Clean(m.To)
 	if rel, err := filepath.Rel(root, filepath.Dir(from)); err != nil || rel != "." {
-		return indirect, false
+		return indirect, nil
 	}
 	if strings.Contains(filepath.Base(from), ":") {
-		return irregular, false
+		return irregular, nil
 	}
 	fi, err := os.Lstat(from)
 	if err != nil || !fi.Mode().IsRegular() {
-		return irregular, false
+		return irregular, nil
 	}
 	if reserved(fi.Name()) {
-		return "a partial download or a system file", false
+		return "a partial download or a system file", nil
 	}
 	if now.Sub(fi.ModTime()) < minAge {
-		return "changed too recently", false
+		return "changed too recently", nil
 	}
 	parts, why := destination(root, to)
 	if why != "" {
-		return why, false
+		return why, nil
 	}
 	// Check existing ancestors before spending any of the day's budget or creating a folder.
 	dir := root
@@ -168,21 +181,16 @@ func applyOne(root string, m quiet.Move, now time.Time, minAge time.Duration, ma
 			break
 		}
 		if err != nil || !fi.IsDir() || fi.Mode()&os.ModeSymlink != 0 {
-			return link, false
+			return link, nil
 		}
 	}
 	if !absent(to) {
-		return occupied, false
+		return occupied, nil
 	}
 	if max <= 0 {
-		return "today's limit reached", false
+		return "today's limit reached", nil
 	}
-	release, why := folders(root, parts, true)
-	if why != "" {
-		return why, false
-	}
-	defer release()
-	return journalMove(from, to, move, record)
+	return "", parts
 }
 func journalMove(from, to string, move, record func(string, string) error) (string, bool) {
 	if err := move(from, to); err != nil {
@@ -199,9 +207,16 @@ func journalMove(from, to string, move, record func(string, string) error) (stri
 	return "", false
 }
 func Undo(root, from, to string, record func(string, string) error) string {
-	root, err := resolve(root)
+	return UndoArea("Downloads", root, from, to, record)
+}
+
+func UndoArea(area, root, from, to string, record func(string, string) error) string {
+	if area != "Downloads" && area != "Desktop" {
+		return "unknown tidy area"
+	}
+	root, err := resolve(root, area)
 	if err != nil {
-		return "the move failed: " + unresolved
+		return "the move failed: the " + area + " folder could not be resolved"
 	}
 	return undoResolved(root, from, to, record)
 }

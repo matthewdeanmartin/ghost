@@ -466,7 +466,7 @@ type WriteResult struct {
 func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
-		HarnessModel{}, HarnessStorage{}, DrivesPage{}, DownloadsPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
+		HarnessModel{}, HarnessStorage{}, DrivesPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
 		Suggestion{}, DeclineRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}}
 }
 
@@ -654,12 +654,12 @@ func (s *Server) did(r *http.Request, since time.Time) ([]DidItem, error) {
 		return nil, err
 	}
 	for _, m := range ms {
-		d := DidItem{When: m.Last, What: fmt.Sprintf("moved %d file(s) in Downloads", m.Moved), Link: "/work/runs/" + m.RunID}
+		d := DidItem{When: m.Last, What: fmt.Sprintf("moved %d file(s) in %s", m.Moved, m.Area), Link: "/work/runs/" + m.RunID}
 		if m.Undone > 0 {
 			d.What += fmt.Sprintf(" (%d put back since)", m.Undone)
 		}
 		if m.Undone < m.Moved {
-			d.Undo = undoCommand(m.RunID, s.Cfg.IsCanary())
+			d.Undo = undoCommand(m.RunID, s.Cfg.IsCanary(), m.Area)
 		}
 		out = append(out, d)
 	}
@@ -694,7 +694,8 @@ func acted(note string) bool {
 }
 
 // undoCommand is the command that puts a tidy run back, in this site's realm.
-func undoCommand(run string, canary bool) string {
+func undoCommand(run string, canary bool, area string) string {
+	run += " --area " + area
 	if canary {
 		return "ghost tidy undo --run " + run
 	}

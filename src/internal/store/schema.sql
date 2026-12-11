@@ -369,6 +369,7 @@ CREATE TRIGGER IF NOT EXISTS suggestion_decline_no_delete BEFORE DELETE ON sugge
 CREATE TABLE IF NOT EXISTS file_move (
  id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES run(run_id),
  from_path TEXT NOT NULL, to_path TEXT NOT NULL, moved_at TEXT NOT NULL,
+ area TEXT NOT NULL DEFAULT 'Downloads',
  kind TEXT NOT NULL CHECK(kind IN ('move','undo')), undo_of INTEGER UNIQUE REFERENCES file_move(id)
 );
 CREATE TRIGGER IF NOT EXISTS file_move_no_update BEFORE UPDATE ON file_move

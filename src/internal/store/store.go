@@ -550,14 +550,14 @@ type FileMoveRow struct {
 }
 
 // MovesOfRun returns a run's moves (not its undos), oldest first, at most limit.
-func (s *Store) MovesOfRun(ctx context.Context, run string, limit int) ([]FileMoveRow, error) {
+func (s *Store) MovesOfRun(ctx context.Context, run, area string, limit int) ([]FileMoveRow, error) {
 	if limit <= 0 || limit > 1000 {
 		limit = 200
 	}
 	rows, err := s.db.QueryContext(ctx, `
 	  SELECT m.id, m.run_id, m.from_path, m.to_path, m.moved_at,
 	         EXISTS(SELECT 1 FROM file_move u WHERE u.undo_of = m.id)
-	    FROM file_move m WHERE m.run_id = ? AND m.kind = 'move' ORDER BY m.id LIMIT ?`, run, limit)
+	    FROM file_move m WHERE m.run_id = ? AND m.kind = 'move' AND m.area = ? ORDER BY m.id LIMIT ?`, run, area, limit)
 	if err != nil {
 		return nil, err
 	}
