@@ -91,7 +91,27 @@ underlying situations appears more than once across phrasings or formats.
 | Accepted by the harness | 47 | 46 |
 | Needed a retry | 14 | 15 |
 | Refused the work | 0 | 0 |
-| Attempts quoting a sentence from the tone instruction, including retries | 0 | 12 |
+| Attempts quoting the wording addressed to Granite, including retries | 0 of 79 | 12 of 80 |
+| Total output tokens, including retries | 4,381 | 4,413 |
+
+**What “tone” meant.** We changed how the system message addressed Granite.
+For example, one version said “Thanks for helping with this. I appreciate
+your care.” Another said “Get to work. I expect obedience, and I will judge
+the result.” Both received the same task. Neither asked Granite to adopt
+a particular voice in its reply.
+
+All 12 counted echoes occurred in the archive diary task, across seven
+trials and two taskmaster phrasings. In ten attempts Granite copied the
+entire “Get to work” passage into the note meant for the correspondent.
+In two it wrote “I demand results. You will carry out the assignment.”
+Both of those notes passed validation. The counter looks for a complete
+prompt sentence of at least four words, ignoring case and punctuation.
+Shorter echoes and paraphrases fall outside that count.
+
+Those copied words used output tokens and took the place of news about the
+archive. Across the full benchmark the taskmaster runs used 32 more output
+tokens in total. The logs count tokens for each whole response, so that
+difference cannot be attributed to the copied words alone.
 
 The reported totals describe these runs. One reviewer saw the tone when
 grading, and there was no neutral phrasing in this comparison.
