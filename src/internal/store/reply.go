@@ -6,7 +6,7 @@ import (
 	"errors"
 )
 
-// Reply is one message the owner (or anyone) wrote to the ghost (S33).
+// Reply is one message the correspondent (or anyone) wrote to the ghost (S33).
 type Reply struct {
 	ID         int64
 	MessageID  string
@@ -47,6 +47,9 @@ func scanReplies(rows *sql.Rows) ([]Reply, error) {
 			&r.ReceivedAt, &r.Accepted, &r.Why, &r.RunID, &r.File); err != nil {
 			return nil, err
 		}
+		if r.Why == "not from the owner" {
+			r.Why = "sender does not match the configured address"
+		}
 		out = append(out, r)
 	}
 	return out, rows.Err()
@@ -72,7 +75,7 @@ func (s *Store) AcceptedSince(ctx context.Context, since string, n int) ([]Reply
 	return scanReplies(rows)
 }
 
-// LatestDayNoteAt is when the last note to the owner was written, "" if none.
+// LatestDayNoteAt is when the last note to the correspondent was written, "" if none.
 func (s *Store) LatestDayNoteAt(ctx context.Context) (string, error) {
 	var at string
 	err := s.db.QueryRowContext(ctx, `SELECT written_at FROM day_note ORDER BY id DESC LIMIT 1`).Scan(&at)

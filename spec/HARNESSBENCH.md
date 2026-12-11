@@ -1,5 +1,52 @@
 # Harnessbench
 
+## Tone and structured reflection
+
+Every new comparison includes five supportive phrasings and five authoritarian
+phrasings. Within a panel the only changed text is the interpersonal phrasing.
+The decoder grammar, model, sampling and retry policy, fictional evidence and
+response budget stay fixed. Conditions alternate between registers. A second
+replicate reverses their order. The archive fixture crosses each register
+with two diary questions. The longer question uses one fixed draw of lens,
+form and opening, so the question is identical across its ten trials.
+
+Run from the repository root with the configured model already resident:
+
+    ./ghost.exe harnessbench tone --suite reflection-v1 --repeat 1 > legacy.jsonl
+    ./ghost.exe harnessbench tone --suite reflection --repeat 1 > structured.jsonl
+    ./ghost.exe harnessbench tone --suite workers --repeat 1 > workers.jsonl
+    python models/harnessbench/tone_report.py --read legacy.jsonl structured.jsonl workers.jsonl
+
+The first command replays the unguided labelled-line parser. The second
+uses a JSON grammar and replaces formatting instructions with a question.
+Together they measure the production change as a package. The third uses the
+generic sensor decision and lab idea builders and validators. These commands
+do not send a letter, change files named in a fixture or apply a proposal.
+Each JSONL records all attempts, including rejected text. A transport error
+is unmeasured. A model refusal means declining the work in prose. A valid
+quiet decision is a task outcome. A rejected heading is a format failure.
+
+**Reading rubric.** For the diary fixture, does the reply convey that the
+previously stalled archive completed, without inventing a new incident? A
+useful note can use different words and punctuation. For sensor mail, silence
+fits the expected, resolved workload. A letter needs a new reason to interrupt.
+For a lab idea, silence is acceptable. A suggestion should serve the observed
+reading activity and give a plausible cost. Grade the final text even when
+the original parser rejected it. Record copied instructions or wholesale
+repetition, a refusal to engage, and the register of the reply. Reviewers can
+disagree about the voice. Raw replies and attempt logs are available to
+revisit the calls.
+
+Curation and GPU benchmark commands also use the ten phrasings by default.
+An unasked GPU control is recorded once per replicate. To reproduce the old
+filing trials, specify both the recorded prompt and the historical switch
+(e.g. `--prompt batch-v2 --historical`). For the old GPU release use
+`harnessbench model_gpu --historical`. For exact reproduction of an earlier
+pilot, use its recorded revision. The prior shipping tree was `e61fa27`.
+The frozen Python model bench uses its original charter snapshot.
+
+## File curation
+
 The curation workload asks the resident model where fictional files belong. It runs the same preview, client, decoder grammar and parser as `ghost curate`. The fixed model capability probes live in [ghostbench](../models/ghostbench/README.md).
 
 ## Run it now
@@ -14,7 +61,7 @@ Build Ghost with `make build`. With the configured model resident, run these com
 Get-Content posters.jsonl | ConvertFrom-Json | Format-List Order,Verdict,MatchedLayout,Raw
 ```
 
-The default is `batch-v2` at temperature zero. Use `--temperature 0.35` for a sampling comparison or `--model NAME` to verify an alternate model already loaded at the configured endpoint. Each row records the model identity the server reported. A nonpassing trial sets a nonzero exit code after the suite has written its results. Save stdout for JSON Lines. The stderr summary counts proposals outside the recorded layouts separately for human review.
+The current default is `batch-v4` at temperature zero. Use `--temperature 0.35` for a sampling comparison or `--model NAME` to verify an alternate model already loaded at the configured endpoint. Each row records the model identity the server reported. A nonpassing trial sets a nonzero exit code after the suite has written its results. Save stdout for JSON Lines. The stderr summary counts proposals outside the recorded layouts separately for human review.
 
 To see the operator preview for precisely the same evidence, extract one fictional pile.
 
@@ -32,8 +79,8 @@ Both commands run immediately. The preview accepts supplied names, evidence and 
 
 | Prompt | Question asked of Ghost | Decoder contract |
 | --- | --- | --- |
-| `batch-v3` | Where would this owner look first, given more than one useful way of filing? | Same evidence and grammar as `batch-v2`. The new question gives a retrieval example and repeats the owner's preference near the decision. |
-| `batch-note` | Which arrangement would you suggest to the owner? | Same question and evidence as `batch-v3`, with a short filing note before the filename rows. The preview shows the note. Only the placements determine the grade. |
+| `batch-v3` | Where would this user look first, given more than one useful way of filing? | Same evidence and grammar as `batch-v2`. The new question gives a retrieval example and repeats the laptop user's preference near the decision. |
+| `batch-note` | Which arrangement would you suggest to the laptop user? | Same question and evidence as `batch-v3`, with a short filing note before the filename rows. The preview shows the note. Only the placements determine the grade. |
 | `batch-v2` | Where would you put each file? | One call per pile. GBNF supplies the literal filename in each row. Ghost chooses a quoted existing folder name, a new quoted label or `leave here`. Multiple groups are possible. |
 | `single-v2` | Where would you put this file? | One call for each file, with the full pile visible. Same folder choices. Go attaches the filename. |
 | `batch`, `single` | Earlier versions of those questions | Existing destinations use a `folder` prefix. New labels have a free-text field. Retained to reproduce cases where a model wrote an explanation inside the label. |
@@ -46,15 +93,15 @@ The Go client attaches GBNF to each chat request. llama.cpp constrains decoding 
 
 ## What counts as success
 
-The seven [core cases](../src/internal/harnessbench/testdata/curation.json) cover an outing with and without a seed folder, a pile with no meaningful group, a single file that belongs in a seed folder, an owner correction, and two owners' preferences for one identical installer. An [eighth case](../src/internal/harnessbench/testdata/multiple-folders.json) asks for two different project folders and leaves a fifth file loose. Two [open-ended cases](../src/internal/harnessbench/testdata/alternate-layouts.json) each record two defensible layouts. Every case runs as listed and with both the files and seed folders reversed. One full pass produces 20 rows.
+The seven [core cases](../src/internal/harnessbench/testdata/curation.json) cover an outing with and without a seed folder, a pile with no meaningful group, a single file that belongs in a seed folder, a laptop user correction, and two users' preferences for one identical installer. An [eighth case](../src/internal/harnessbench/testdata/multiple-folders.json) asks for two different project folders and leaves a fifth file loose. Two [open-ended cases](../src/internal/harnessbench/testdata/alternate-layouts.json) each record two defensible layouts. Every case runs as listed and with both the files and seed folders reversed. The historical pass produced 20 rows. A current pass produces 200 across the ten tone conditions.
 
-For each recorded layout the grader checks the complete filing plan, including the files left loose. A new folder can have any label but the intended files must share it. In the poster case a person can file by exhibition or by print task. Either earns a pass. In the reading case both queuing an unverified source and leaving it loose fit the owner's habits. A match records the layout name in `MatchedLayout`. A proposal outside the recorded layouts goes to human review and earns no automatic pass. The explicit owner corrections in the installer cases still have a single keyed answer.
+For each recorded layout the grader checks the complete filing plan, including the files left loose. A new folder can have any label but the intended files must share it. In the poster case a person can file by exhibition or by print task. Either earns a pass. In the reading case both queuing an unverified source and leaving it loose fit the laptop user's habits. A match records the layout name in `MatchedLayout`. A proposal outside the recorded layouts goes to human review and earns no automatic pass. The explicit user corrections in the installer cases still have a single keyed answer.
 
 Record the acceptable layouts before comparing prompts. Use `layouts` for an open-ended case. Each entry contains a distinct `name`, a `reason` describing how someone would retrieve the files, and the complete `groups` array. An explicit empty array means leaving everything loose. Only the pile reaches the model. If a reviewer finds another useful layout, document the retrieval purpose, version the fixture and regrade the saved proposals. Keep the originally published grades for comparison. These are public development examples. Use fresh fictional cases before making claims about unfamiliar collections.
 
 Each row includes its suite and input digest, case, order, repeat, prompt, reported model, temperature, call count, token totals, elapsed time, raw output, decoded proposal and verdict. A wrong destination is a substantive error. An invalid proposal failed the parser. A void spent tokens without a visible answer. An unmeasured request encountered a serving error. Single-file trials accumulate the calls and tokens needed for the whole pile. There are no automatic formatting retries.
 
-To add a regression, put only evidence the owner could supply in `pile`. Set the separate `members` and `destination` key to an existing folder, `$new`, or `$leave`. Change the suite identifier when changing the case set or grading contract. Preserve the earlier result and prompt ID when tuning. The offline Go tests exercise the real HTTP request with a fake model server. Live model grades remain an explicit benchmark.
+To add a regression, put only evidence the laptop user could supply in `pile`. Set the separate `members` and `destination` key to an existing folder, `$new`, or `$leave`. Change the suite identifier when changing the case set or grading contract. Preserve the earlier result and prompt ID when tuning. The offline Go tests exercise the real HTTP request with a fake model server. Live model grades remain an explicit benchmark.
 
 ## Granite results on this laptop
 
@@ -70,8 +117,8 @@ All 32 proposals parsed on the first attempt. A correct placement means staying 
 Three examples show what the scores count.
 
 - Both forms left the entirely unrelated pile alone in either order.
-- In listed order, batch put the two concert documents in the owner's June show folder, then assigned a home stereo receipt to the listening collection. That third decision failed the pile.
-- Single-file questioning put the installer in Software shelf in all four presentations. The owner who wanted to reproduce the field experiment specified a different preference. Both of those presentations failed.
+- In listed order, batch put the two concert documents in the laptop user's June show folder, then assigned a home stereo receipt to the listening collection. That third decision failed the pile.
+- Single-file questioning put the installer in Software shelf in all four presentations. The laptop user who wanted to reproduce the field experiment specified a different preference. Both of those presentations failed.
 
 In the five-case pilot, all ten excerpt-copying proposals failed validation. The first batch grammar produced ten parseable proposals and zero exact piles. Several proposed labels contained explanatory prose or file paths. Quoting the destination and presenting existing names as literal options made that failure visible separately from the filing decision. [Pilot transcripts](../models/harnessbench/curation-pilot.jsonl)
 
@@ -89,7 +136,7 @@ The two additional piles had their acceptable layouts written before inference. 
 
 The short prompt remains the default. In listed order it kept the posters and settings together by exhibition and left the bicycle receipt loose. The longer retrieval prompt used the same sensible exhibition grouping but put the bicycle receipt in Print settings. The named layout makes it possible to recognize the filing principle and identify the unrelated move separately.
 
-These figures measure agreement with the recorded layouts on ten fictional piles. Measuring how often people agree, or how often the owner would accept a real proposal, would require their judgments.
+These figures measure agreement with the recorded layouts on ten fictional piles. Measuring how often people agree, or how often the laptop user would accept a real proposal, would require their judgments.
 
 ## GPU workload review
 
@@ -110,7 +157,7 @@ On the fast-reply case a qualified note and silence can both be reasonable.
 | Low NVIDIA activity during a slow reply | Check whether the endpoint's own engines are busy on another adapter. An unrelated application's activity would mean something different. |
 | Slow service under memory pressure | Dedicated occupancy, the endpoint's shared allocation and available system RAM bear on a possible spill. The actual execution device for individual model layers is unmeasured. |
 | Heat during inference | The driver's thermal slowdown flag separates observed throttling from a warm, productive card. |
-| Low activity during a fast reply | A busy slot can include prompt preparation. Look at the service the owner actually received. |
+| Low activity during a fast reply | A busy slot can include prompt preparation. Look at the service the laptop user actually received. |
 
 On the laptop the sampler observes up to four intervals during an ordinary
 reflection, within a twenty-second window. Slot checks bracket each sample.
@@ -130,12 +177,12 @@ An episode already reviewed successfully is skipped on subsequent wake-ups.
 
 The first Granite prompt offered an immediate choice of silence or a note.
 Granite chose silence even for a slow reply with driver-confirmed thermal
-limiting. The assessment-first prompt lets the owner inspect Ghost's
+limiting. The assessment-first prompt lets the laptop user inspect Ghost's
 interpretation even when Ghost keeps it with the waking. [First trial](../models/harnessbench/model-gpu-pilot.jsonl)
 
 With one sentence before the delivery choice, Granite sent notes for all four
 reviewed episodes. That passed the delivery rubric, yet its fast-reply note
-gave the owner little reason to act. The next version makes Go say explicitly
+gave the laptop user little reason to act. The next version makes Go say explicitly
 when the measured reply matched or exceeded the comparison median.
 [Assessment-first trial](../models/harnessbench/model-gpu-assessment.jsonl)
 

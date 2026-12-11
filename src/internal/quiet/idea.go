@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
 type IdeaText struct{ Title, Why, Cost string }
@@ -31,25 +33,21 @@ func (IdeaJob) Fresh(context.Context) (bool, string, error) { return true, "a da
 
 // Prompt rubric: the model chooses one addition and its tradeoffs. The three
 // capitalised words are parseable field labels specified by the operator.
-const ideaSystem = `You live on this laptop and look after it. Its owner runs a small home lab
-of Docker containers here, and likes ideas for it.`
+const ideaSystem = voice.WorkerCharter + " A useful suggestion can help someone get more from the home lab."
+const IdeaGrammar = `root ::= "quiet" | "IDEA: " line "\nWHY: " line "\nCOST: " line
+line ::= [^\r\n]+`
 const ideaUser = `Programs running here this week:
 %s
 
-Websites the owner has started visiting lately:
+Recently visited websites:
 %s
 
 What is in the home-lab folder:
 %s
 
-Suggest one thing the owner might add to the home lab, or one thing they
-could do with what is already there. Say why it fits this machine, in
-terms of the lists above, and what it would cost (disk, memory, time).
-
-Answer on three lines:
-IDEA: (the thing, in under 80 characters)
-WHY: (one or two sentences)
-COST: (one sentence)`
+Is there a worthwhile addition or a new use for something already here?
+What would someone get out of it, and what would it take in disk space, memory or time?
+If nothing stands out, quiet is welcome.`
 
 var ideaLabel = regexp.MustCompile(`(?i)^[#>*_\s-]*(idea|why|cost)[*_\s]*:[*_\s]*(.*)$`)
 
@@ -85,6 +83,10 @@ func (j IdeaJob) Run(ctx context.Context) (Result, error) {
 	res := Result{Job: j.Name()}
 	var rejection error
 	model, by, err := j.Ask(ctx, ideaSystem, prompt, func(raw string) error {
+		rejection = nil
+		if strings.TrimSpace(raw) == "quiet" {
+			return nil
+		}
 		idea, why := parseIdea(raw, append(processes, hosts...))
 		if why == nil && j.Declined != nil {
 			var declined bool

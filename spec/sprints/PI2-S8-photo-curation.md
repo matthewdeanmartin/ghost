@@ -63,7 +63,7 @@ vision endpoint was closed.
 S49 runs daily at 12:30 local time. It resolves the signed-in user's Windows
 Pictures known folder, recursively reads the image and video formats the local
 Immich server advertises and checks SHA-1 with Immich. It streams missing
-assets into the owner's upload library. Source files stay in Pictures and a
+assets into the laptop user's upload library. Source files stay in Pictures and a
 rename does not create another Immich asset. A match in Immich's trash stays
 there. Other file types are left alone.
 

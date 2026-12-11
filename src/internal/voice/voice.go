@@ -219,12 +219,13 @@ because: a sentence about why`,
 }
 
 // Default is the voice used when config names none.
-const Default = "v3-household"
+const Default = "v4-ghost"
 
 var all = map[string]Voice{
 	V1Taskmaster.ID: V1Taskmaster,
 	V2Household.ID:  V2Household,
 	V3Household.ID:  V3Household,
+	V4.ID:           V4,
 }
 
 // Lookup returns the voice with this id. An empty id means Default.
@@ -244,4 +245,4 @@ func Lookup(id string) (Voice, error) {
 }
 
 // IDs lists every known voice, oldest first.
-func IDs() []string { return []string{V1Taskmaster.ID, V2Household.ID, V3Household.ID} }
+func IDs() []string { return []string{V1Taskmaster.ID, V2Household.ID, V3Household.ID, V4.ID} }

@@ -1,5 +1,5 @@
 // Package gpureview describes what happened during an actual model request and
-// gives Ghost the decision about whether the owner would benefit from a note.
+// gives Ghost the decision about whether the correspondent would benefit from a note.
 package gpureview
 
 import (
@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
 type Sample struct {
@@ -145,13 +146,21 @@ func (w Window) Evidence() string {
 	return b.String()
 }
 
-const Grammar = `root ::= "Assessment: " [^.!?\r\n]{1,200} [.!?] "\n" ("Send to owner" | "Keep with waking")`
+const GrammarV1 = `root ::= "Assessment: " [^.!?\r\n]{1,200} [.!?] "\n" ("Send to owner" | "Keep with waking")`
 
-func Messages(evidence string) []model.Message {
+func MessagesV1(evidence string) []model.Message {
 	return []model.Message{{Role: "system", Content: "You are Ghost. Your local model lives on the laptop's NVIDIA GPU. Your owner wants to hear about problems that affect replies or the hardware. Interpret the measurements in plain English. A working card can be busy or hold most of its memory. A busy slot can be preparing a prompt. Shared GPU memory can be ordinary. Missing measurements are marked ?. Go's observations are yours to challenge. Say when a cause is uncertain."}, {Role: "user", Content: evidence + "What happened to this request? Would interrupting me about it help? Give me one short sentence about what the evidence suggests. Then put your delivery choice on the next line. Send to owner delivers your sentence. Keep with waking saves it in the transcript."}}
 }
 
-func Parse(raw string) (string, error) {
+const Grammar = `root ::= "Assessment: " [^.!?\r\n]{1,200} [.!?] "\n" ("Send a note" | "Keep with waking")`
+
+func Messages(evidence string) []model.Message {
+	return []model.Message{{Role: "system", Content: voice.WorkerCharter + " Review a local model request. A busy card or high dedicated memory use can be ordinary. A busy slot may be preparing a prompt. A question mark means unmeasured."}, {Role: "user", Content: evidence + "Could this episode affect someone's work on the laptop? Give a short assessment. Send a note puts your sentence in the letter. Keep with waking leaves it in the transcript."}}
+}
+
+func ParseV1(raw string) (string, error) { return parse(raw, "Send to owner") }
+func Parse(raw string) (string, error)   { return parse(raw, "Send a note") }
+func parse(raw, send string) (string, error) {
 	line, choice, ok := strings.Cut(strings.TrimSpace(strings.ReplaceAll(raw, "\r\n", "\n")), "\n")
 	note, prefix := strings.CutPrefix(line, "Assessment: ")
 	if !ok || !prefix || strings.TrimSpace(note) == "" || len([]rune(note)) > 400 {
@@ -160,9 +169,9 @@ func Parse(raw string) (string, error) {
 	switch choice {
 	case "Keep with waking":
 		return "", nil
-	case "Send to owner":
+	case send:
 		return strings.TrimSpace(note), nil
 	default:
-		return "", errors.New("expected Send to owner or Keep with waking")
+		return "", fmt.Errorf("expected %s or Keep with waking", send)
 	}
 }

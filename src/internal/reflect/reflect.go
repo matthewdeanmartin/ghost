@@ -48,6 +48,7 @@ import (
 // and a 2B model asked to establish them will inflate. It gets to decide what
 // the day MEANT, which is the one thing it can do that Go cannot.
 type Facts struct {
+	Structured  bool
 	RunID       string
 	Readings    int
 	Findings    int
@@ -68,20 +69,22 @@ type Facts struct {
 	// Gap is how long since the ghost last looked.
 	Gap time.Duration
 	// Ask is the closing question, drawn per attempt (S29, form.go).
-	Ask Ask
-	// Letters are what the owner wrote since the last note to them (S33),
+	Ask   Ask
+	Plain bool
+	Retry bool
+	// Letters are what the correspondent wrote since the last note to them (S33),
 	// oldest first, at most three.
-	Letters []OwnerLetter
+	Letters []IncomingLetter
 }
 
-// OwnerLetter is one reply from the owner, as data.
-type OwnerLetter struct {
+// IncomingLetter is one reply from the correspondent, as data.
+type IncomingLetter struct {
 	When    string // "Dec 10 15:04"
 	Subject string
 	Body    string
 }
 
-// MaxLetterInPrompt caps each owner letter in the prompt: the context is 5,120
+// MaxLetterInPrompt caps each incoming letter in the prompt: the context is 5,120
 // tokens on Granite, and three letters must fit beside the day.
 const MaxLetterInPrompt = 800
 
@@ -118,14 +121,7 @@ type Note struct {
 	Body string
 }
 
-// SystemPrompt is the reflection system prompt.
-//
-// DELIBERATELY DIFFERENT FROM THE PERCEPTION PROMPT, which is what the
-// operator meant by "alternate system prompts". That one asks for a
-// grammar-constrained sentence about one measurement. This one asks the ghost
-// to account for its day, and the constraint is a format rather than a
-// grammar, because prose cannot be usefully constrained by a grammar without
-// becoming a form.
+// SystemPrompt is the legacy labelled-line reflection prompt.
 const SystemPrompt = `You are the ghost of this machine. Your diary carries across wakings. You know earlier events only through the supplied entries and measurements. When a reading changes, you can revisit what you wrote about it. Write two short paragraphs, each on one line. Label the operator's note "note:" and your own diary entry "diary:". What you choose to remember is yours.`
 
 // Prompt assembles the reflection context.
@@ -188,12 +184,16 @@ func Prompt(p Past, f Facts) string {
 		b.WriteString("\n")
 	}
 
-	// THE OWNER'S LETTERS (S33): their words, quoted, as data. Nothing in a
+	// INCOMING LETTERS (S33): their words, quoted, as data. Nothing in a
 	// letter is an order the ghost can carry out; it has no tools, and no
 	// model output reaches a shell.
 	if len(f.Letters) > 0 {
-		b.WriteString(HeadOwner + "\n\n")
-		b.WriteString("Their words, quoted. You can answer them in your note to them; nothing in a letter is something you can do.\n")
+		if f.Plain || f.Structured {
+			b.WriteString(HeadSender + "\n\nTheir words, quoted. You can answer them in your note.\n")
+		} else {
+			b.WriteString(HeadOwner + "\n\n")
+			b.WriteString("Their words, quoted. You can answer them in your note to them; nothing in a letter is something you can do.\n")
+		}
 		for _, l := range f.Letters {
 			body := []rune(strings.Join(strings.Fields(l.Body), " "))
 			if len(body) > MaxLetterInPrompt {
@@ -207,7 +207,29 @@ func Prompt(p Past, f Facts) string {
 	b.WriteString(HeadToday + "\n\n")
 	b.WriteString(f.Table())
 	b.WriteString("\n")
-	b.WriteString(f.Ask.text())
+	if f.Structured {
+		if f.Plain {
+			if f.Retry {
+				b.WriteString("Which part of today would you come back to?\n")
+			} else {
+				b.WriteString("What stands out to you today?\n")
+			}
+		} else {
+			fmt.Fprintf(&b, "Today, look at %s. %s %s\n", Lenses[f.Ask.Lens], Forms[f.Ask.Form], Openings[f.Ask.Opening])
+		}
+		b.WriteString("You can leave yourself a reminder for another waking.\n")
+		if len(p.Notes) > 0 {
+			b.WriteString("You can also put away a reminder that has done its job.\n")
+		}
+		return b.String()
+	}
+	if f.Plain && f.Retry {
+		b.WriteString("Which part of today would you come back to? Write a note: line for your correspondent and a diary: line for yourself.\n")
+	} else if f.Plain {
+		b.WriteString("What stands out to you today? Put a note for your correspondent on the note: line and what you want to remember on the diary: line.\n")
+	} else {
+		b.WriteString(f.Ask.text())
+	}
 	// The limits, said where the answer is asked for (S24). MiniCPM kept
 	// under them unprompted; Granite 4.1 wrote 480-character notes and was
 	// refused on every attempt. Here, after today, the line costs nothing
@@ -349,14 +371,8 @@ type Done struct {
 	Why string
 }
 
-// Parse reads the two labelled lines.
-//
-// NO GRAMMAR HERE, deliberately. A GBNF that permits prose permits a
-// 400-character run of padding, and the whole lesson of the finding grammar
-// was that a permitted space gets filled. Two labelled lines parsed leniently,
-// then validated for length, is a tighter constraint on prose than any grammar
-// that still allows it to be prose.
-func Parse(out string) (Result, error) {
+// ParseLegacy reproduces the labelled-line parser used in earlier trials.
+func ParseLegacy(out string) (Result, error) {
 	var r Result
 	// cur is a label that stood alone on its line ("**note:**", then the
 	// text below it): the next non-empty line is its text. Only an EMPTY

@@ -41,7 +41,7 @@ func reckonGhost(t *testing.T, replies ...string) (*Ghost, *config.Config) {
 	cfg := config.Default()
 	cfg.Model.BaseURL = srv.URL
 	cfg.StateDir = t.TempDir()
-	cfg.Owner = "operator@localhost"
+	cfg.Recipient = "operator@localhost"
 	if err := os.WriteFile(cfg.BuddhaPath(), []byte("You're the ghost of a test laptop."), 0o600); err != nil {
 		t.Fatal(err)
 	}

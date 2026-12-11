@@ -248,7 +248,7 @@ is fine).
 Message requirements:
 
 - `From:` a fixed local identity, e.g. `ghost@localhost`.
-- `To:` `$GHOST_OWNER`, read from gitignored `config.local.json`. **Never commit
+- `To:` `$GHOST_RECIPIENT`, read from gitignored `config.local.json`. **Never commit
   it and never log it.**
 - `Subject:` `[ghost] <severity> — <sensor>`, e.g. `[ghost] warning — disk`.
 - `Message-ID:` `<ULID@ghost.localhost>`, stored in `letter.message_id` so a
@@ -277,7 +277,7 @@ ghost run                   one wake-up, trigger='schedule'  (S2 calls this)
 ghost probe disk            run one sensor, print the Reading JSON, store nothing
 ghost doctor                check llama-server reachable, thinking-off smoke test,
                             SQLite writable, Maildir present, config.local.json
-                            found, GHOST_OWNER set
+                            found, GHOST_RECIPIENT set
 ghost letters --last 5      list recent letters from the store
 ```
 

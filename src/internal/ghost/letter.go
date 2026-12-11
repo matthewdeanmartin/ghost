@@ -52,8 +52,8 @@ func writeByline(b *strings.Builder, by Byline) {
 func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string,
 	readings []taken, quiet []string, gap time.Duration) (string, error) {
 
-	if g.Cfg.Owner == "" {
-		return "", fmt.Errorf("no owner address: set GHOST_OWNER or `owner` in config.local.json")
+	if g.Cfg.Recipient == "" {
+		return "", fmt.Errorf("no recipient address: set GHOST_RECIPIENT or `recipient` in config.local.json")
 	}
 	sensors := []string{}
 	for _, t := range readings {
@@ -118,7 +118,7 @@ func (g *Ghost) post(ctx context.Context, runID, subject, body string) (string, 
 	path, err := g.Mail.Deliver(mail.Letter{
 		MessageID: msgID,
 		From:      "ghost@localhost",
-		To:        g.Cfg.Owner,
+		To:        g.Cfg.Recipient,
 		Subject:   subject,
 		Date:      time.Now(),
 		Body:      body,

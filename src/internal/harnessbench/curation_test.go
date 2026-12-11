@@ -55,7 +55,7 @@ func TestCurationWorkloadThroughChatEndpoint(t *testing.T) {
 	begin := func(context.Context) (string, func(), error) {
 		return "fictional-model", func() { releases++ }, nil
 	}
-	counts, err := RunCuration(context.Background(), client, begin, "batch", "no-connection", 2, &log)
+	counts, err := RunCuration(context.Background(), client, begin, "batch", "no-connection", 2, &log, true)
 	if err != nil || counts != (Counts{Passed: 4, Total: 4}) || calls != 4 || releases != 4 {
 		t.Fatalf("%+v calls=%d err=%v\n%s", counts, calls, err, &log)
 	}
@@ -225,7 +225,7 @@ func TestBenchRecordsAlternativeAndFlagsUnlistedMove(t *testing.T) {
 	client := model.New(s.URL, "fixture", 256, 0, time.Second)
 	begin := func(context.Context) (string, func(), error) { return "fixture", func() {}, nil }
 	var log bytes.Buffer
-	counts, err := RunCuration(context.Background(), client, begin, "batch-v3", "posters-two-ways", 1, &log)
+	counts, err := RunCuration(context.Background(), client, begin, "batch-v3", "posters-two-ways", 1, &log, true)
 	if err != nil || counts != (Counts{Passed: 1, OutsideLayouts: 1, Total: 2}) {
 		t.Fatal(counts, err, log.String())
 	}

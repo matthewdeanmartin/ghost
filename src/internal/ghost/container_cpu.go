@@ -38,7 +38,7 @@ func (g *Ghost) reviewContainerCPU(ctx context.Context, p sensor.DockerCPUPayloa
 	}
 	b.WriteString(look)
 	user := b.String()
-	msgs := []model.Message{{Role: "system", Content: voice.ContainerCPUv1}, {Role: "user", Content: user}}
+	msgs := []model.Message{{Role: "system", Content: voice.ContainerCPUv2}, {Role: "user", Content: user}}
 	var decision finding.Result
 	accept := func(raw string) error {
 		out := strings.TrimSpace(strings.ReplaceAll(raw, "\r\n", "\n"))
@@ -52,7 +52,7 @@ func (g *Ghost) reviewContainerCPU(ctx context.Context, p sensor.DockerCPUPayloa
 		if !ok || row != fmt.Sprintf("write %d", n) || err != nil || n < 1 || n > len(candidates) || note == "" || len(note) > 600 || strings.ContainsAny(note, "\r\n") {
 			return errors.New("expected quiet or a note for an offered container")
 		}
-		if _, bad := echoesPrompt(note, voice.ContainerCPUv1, user); bad {
+		if _, bad := echoesPrompt(note, voice.ContainerCPUv2, user); bad {
 			return errors.New("prompt echo")
 		}
 		if _, bad := repeatsItself(note); bad {

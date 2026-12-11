@@ -96,13 +96,14 @@ code. The open-ended sprints stay with Claude.
 | S42 | **Checking the result after acting**: the wake-up after an action reads the sensor it was meant to change and records worked / didn't / can't tell; a Docker Desktop restart that didn't work is not repeated | Claude | built ([spec](sprints/S42-verify-after-acting.md)) |
 | S43 | **History and graphs**: free space per drive, memory commit, GPU memory and battery charge, with thresholds and measurement tables | Claude | built ([record](sprints/S43-history-and-graphs.md)) |
 | S44 | **Policy change events**: a dated `policy.md`, written by whoever changes a rule, shown to the model so yesterday's alarm reads as yesterday's rule. Waits until policies settle | Claude | planned, waits ([spec](sprints/S44-policy-change-events.md)) |
-| S46 | **A post office**: Thunderbird cannot read a Maildir written by another program (tested), so `ghost serve` runs a loopback SMTP + POP3 server, same-user only, local delivery only, a mailbox for the owner and one for the ghost; Thunderbird configured to use it | Claude | built ([spec](sprints/S46-post-office.md)) |
+| S46 | **A post office**: Thunderbird cannot read a Maildir written by another program (tested), so `ghost serve` runs a loopback SMTP + POP3 server, same-user only, local delivery only, a mailbox for the laptop user and one for the ghost; Thunderbird configured to use it | Claude | built ([spec](sprints/S46-post-office.md)) |
 | S47 | **Containers that hog the CPU**: Go measures sustained departures from each container's own CPU history. The ghost decides whether to write home | Claude | built, live baseline pending ([record](sprints/S47-container-cpu.md)) |
 | S45 | Desktop extension sorter | — | retired; historical moves remain undoable |
 | S51 | **Ghost on GitHub Pages**: tour the Angular admin site with a fictional laptop history and read-only actions. Preserve the published benchmarks. | — | implemented ([sprint](sprints/S51-pages-demo.md), [tour](https://matthewdeanmartin.github.io/ghost/)) |
 | S52 | **Calibre-Web and a free reading shelf**. Ghost checks the library, proposes repairs and curates weekly genre-based reading letters from two publishers. | — | built ([sprint and setup](sprints/S52-calibre-web.md)) |
-| S53 | **Ghost curates by purpose**. Daily Downloads and Desktop reviews use file evidence, existing folders and the measured short prompt. The owner approves each group. Richer evidence and learning from corrections remain open. | — | [shipped workflow and follow-ups](sprints/S53-file-curation-proposal.md) |
+| S53 | **Ghost curates by purpose**. Daily Downloads and Desktop reviews use file evidence, existing folders and the measured short prompt. The laptop user approves each group. Richer evidence and learning from corrections remain open. | — | [shipped workflow and follow-ups](sprints/S53-file-curation-proposal.md) |
 | S54 | **Ghost interprets GPU workload episodes**. Timed observations during real requests, comparable reply history and a fictional [harness benchmark](HARNESSBENCH.md#gpu-workload-review). | — | implemented |
+| S55 | **Charter, worker decisions and prompt tone**. Independent identity, structured reflection, optional sensor mail and lab ideas, reviewed model actions, and five matched phrasings per register. | — | [effect audit](AGENCY-REVIEW.md) · [benchmark](HARNESSBENCH.md) |
 
 ### Backlog (PI2, not yet a sprint)
 
@@ -114,6 +115,6 @@ Anything that needs a second, specialist model on a 4 GB card.
 
 | Sprint | What |
 |---|---|
-| S49 | **Daily Pictures import**: the Windows Pictures folder and its subfolders copy into the owner's Immich account. Go compares content checksums before uploading. [Implementation and operation](sprints/PI2-S8-photo-curation.md#running-the-jobs) |
+| S49 | **Daily Pictures import**: the Windows Pictures folder and its subfolders copy into the laptop user's Immich account. Go compares content checksums before uploading. [Implementation and operation](sprints/PI2-S8-photo-curation.md#running-the-jobs) |
 | S50 | **Weekly Pictures curation** (formerly S8): SmolVLM captions loose pictures, Granite chooses a folder and subject tags, Go makes reversible moves and publishes the tags to Immich. Existing folders keep their arrangement. [Implementation and operation](sprints/PI2-S8-photo-curation.md#running-the-jobs) |
 | — | Home-folder curation beyond Downloads and Desktop |

@@ -52,6 +52,7 @@ func usage() {
 
   ghost curate --pile cards.json           read-only filing proposal from supplied evidence
   ghost harnessbench curation [--prompt NAME] [--case NAME] [--repeat N] [--model NAME] [--temperature T]
+  ghost harnessbench tone [--suite reflection|reflection-v1|workers] [--repeat N]
   ghost harnessbench model_gpu [--case NAME] [--repeat N]
   ghost tidy undo --run RUN_ID [--area Desktop|Downloads] [--prod]
   ghost photos <import|pending|caption|preview|curate|status|undo> --prod  manage Pictures and its Immich copies
@@ -73,7 +74,7 @@ func usage() {
   ghost signal label ID yes|no   label a finding as worth sending, or noise
 
 Config: config.json (committed) + config.local.json (gitignored).
-Env:    GHOST_OWNER, GHOST_STATE, GHOST_MODEL_URL
+Env:    GHOST_RECIPIENT, GHOST_DISPLAY_NAME, GHOST_STATE, GHOST_MODEL_URL
 `)
 }
 
@@ -111,6 +112,13 @@ func run() int {
 		args := os.Args[2:]
 		bench := os.Args[1] == "harnessbench"
 		if bench {
+			if len(args) > 0 && args[0] == "tone" {
+				if err := cmdTone(ctx, cfg, args[1:]); err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					return exitFailed
+				}
+				return exitOK
+			}
 			if len(args) > 0 && args[0] == "model_gpu" {
 				if err := cmdGPUBench(ctx, cfg, args[1:]); err != nil {
 					fmt.Fprintln(os.Stderr, err)
@@ -131,7 +139,7 @@ func run() int {
 		return exitOK
 	case "books":
 		fs := flag.NewFlagSet("books", flag.ContinueOnError)
-		prod := fs.Bool("prod", false, "deliver to the owner's Ghost mailbox")
+		prod := fs.Bool("prod", false, "deliver to the recipient's Ghost mailbox")
 		if err := fs.Parse(os.Args[2:]); err != nil || fs.NArg() != 0 {
 			return exitConfig
 		}

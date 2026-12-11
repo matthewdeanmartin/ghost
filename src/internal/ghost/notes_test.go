@@ -46,7 +46,7 @@ func noteGhost(t *testing.T, reply string, asked *[]string) (Ghost, *store.Store
 	cfg := config.Default()
 	cfg.Model.BaseURL = server.URL
 	cfg.StateDir = t.TempDir()
-	cfg.Owner = "operator@localhost"
+	cfg.Recipient = "operator@localhost"
 	if err := os.WriteFile(cfg.BuddhaPath(), []byte("# Who I am\nA test ghost.\n"), 0600); err != nil {
 		t.Fatal(err)
 	}

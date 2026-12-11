@@ -1,6 +1,7 @@
 package reflect
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -43,6 +44,10 @@ func (w Week) Table() string {
 // ReckoningPrompt builds the user turn. Same order rule as Prompt: stable text
 // first (the charter, the previous digest), the week last.
 func ReckoningPrompt(self, digest string, entries []string, w Week) string {
+	return WeekPrompt(self, digest, entries, w, false)
+}
+
+func WeekPrompt(self, digest string, entries []string, w Week, structured bool) string {
 	var b strings.Builder
 	if s := strings.TrimSpace(self); s != "" {
 		b.WriteString(HeadSelf + "\n\n")
@@ -67,7 +72,11 @@ func ReckoningPrompt(self, digest string, entries []string, w Week) string {
 	b.WriteString("\n" + HeadWeekRecord + "\n\n")
 	b.WriteString(w.Table())
 	b.WriteString("\nWhat do you want to keep of this week?\n")
-	b.WriteString(`If the week taught you something that belongs in your charter, you may add one line "charter:" with a sentence to add to it. The operator decides.` + "\n")
+	if structured {
+		b.WriteString("If you have a sentence to add to your charter, it can go to review.\n")
+	} else {
+		b.WriteString(`If the week taught you something that belongs in your charter, you may add one line "charter:" with a sentence to add to it. The operator decides.` + "\n")
+	}
 	return b.String()
 }
 
@@ -95,6 +104,15 @@ var reckonLabel = regexp.MustCompile(`(?im)^[#>*_ \t-]*(note|digest|charter)[*_ 
 // which may run over several lines: the digest is the ghost's to shape).
 func ParseReckoning(raw string) (Reckoning, error) {
 	var r Reckoning
+	if strings.HasPrefix(strings.TrimSpace(raw), "{") {
+		if err := json.Unmarshal([]byte(raw), &r); err != nil {
+			return r, err
+		}
+		if strings.TrimSpace(r.Note) == "" || strings.TrimSpace(r.Digest) == "" {
+			return r, fmt.Errorf("reckoning has an empty note or digest")
+		}
+		return r, nil
+	}
 	// Markdown labels ("**note:**", "### Digest:") are made plain first (S24:
 	// Granite writes them bold), so the rest reads one spelling.
 	raw = reckonLabel.ReplaceAllString(raw, "$1: ")

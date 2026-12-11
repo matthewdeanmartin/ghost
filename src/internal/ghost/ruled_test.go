@@ -57,11 +57,8 @@ func TestRulesSettleBeforeTheModelIsAsked(t *testing.T) {
 			last := req.Messages[len(req.Messages)-1].Content
 			asked = append(asked, last)
 			reply := "note: A quiet day.\ndiary: Nothing pressed."
-			if strings.Contains(last, "smart") {
-				reply = `because: the drive reports a failure
-severity: critical
-sensor: smart
-finding: The drive says it is failing.`
+			if strings.HasPrefix(last, "sensor: smart") {
+				reply = "write The drive says it is failing."
 			}
 			json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": reply}}}})
 		default:
@@ -73,7 +70,7 @@ finding: The drive says it is failing.`
 	cfg := config.Default()
 	cfg.Model.BaseURL = server.URL
 	cfg.StateDir = t.TempDir()
-	cfg.Owner = "operator@localhost"
+	cfg.Recipient = "operator@localhost"
 	if err := os.WriteFile(cfg.BuddhaPath(), []byte("# Who I am\nA test ghost.\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +114,7 @@ finding: The drive says it is failing.`
 	// S21, the hive: the reflection is told which of its parts saw what.
 	var day string
 	for _, a := range asked {
-		if strings.Contains(a, "Say what you make of it") {
+		if strings.Contains(a, "What stands out to you today?") {
 			day = a
 		}
 	}
@@ -154,6 +151,30 @@ finding: The drive says it is failing.`
 }
 
 type countingJob struct{ ran *int }
+
+func TestDiscretionarySensorControlsItsLetter(t *testing.T) {
+	for _, reply := range []string{"quiet", "write The drive reports a failure."} {
+		t.Run(reply, func(t *testing.T) {
+			ctx := context.Background()
+			var asked []string
+			g, st := noteGhost(t, reply, &asked)
+			if err := st.StartRun(ctx, "previous", "manual"); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := st.InsertLetter(ctx, store.Letter{RunID: "previous", MessageID: "recent", Path: "recent"}); err != nil {
+				t.Fatal(err)
+			}
+			g.Cfg.DisplayName = "Alex"
+			g.Diary = nil
+			g.Source = fixedSource{fixed{"smart", sensor.Reading{Interesting: true, Severity: "warning", Payload: sensor.SmartPayload{Available: true, Drives: []sensor.SmartDrive{{Model: "fictional", Assessment: "Pred Fail"}}}}}}
+			out, err := g.Run(ctx, "manual")
+			want := reply != "quiet"
+			if err != nil || (out.Letters == 1) != want || (out.Findings == 1) != want || len(asked) != 1 || !strings.Contains(asked[0], "help Alex") {
+				t.Fatalf("reply %q: %+v %v", reply, out, err)
+			}
+		})
+	}
+}
 
 func (j countingJob) Name() string  { return "counting" }
 func (j countingJob) Wakes() string { return "always" }

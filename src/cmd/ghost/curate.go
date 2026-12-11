@@ -42,12 +42,14 @@ func readPile(path string) (curate.Pile, error) {
 
 func cmdCuration(ctx context.Context, cfg *config.Config, bench bool, args []string) error {
 	fs := flag.NewFlagSet("curation", flag.ContinueOnError)
-	version := fs.String("prompt", curate.ShippingPrompt, "curation prompt (batch-note, batch-v3, batch-v2, single-v2, batch, single, v3, v2 or v1)")
+	version := fs.String("prompt", curate.ShippingPrompt, "curation prompt (batch-v4, batch-note, batch-v3, batch-v2, single-v2, batch, single, v3, v2 or v1)")
 	var path, filter string
 	var repeat int
+	var historical bool
 	expectedModel := cfg.Model.Name
 	temperature := 0.0
 	if bench {
+		fs.BoolVar(&historical, "historical", false, "replay the specified archived prompt without tone variants")
 		fs.StringVar(&filter, "case", "", "run only this fictional case")
 		fs.IntVar(&repeat, "repeat", 1, "runs in each order")
 		fs.StringVar(&expectedModel, "model", cfg.Model.Name, "expected resident model at the configured endpoint")
@@ -67,7 +69,7 @@ func cmdCuration(ctx context.Context, cfg *config.Config, bench bool, args []str
 	client := model.New(cfg.Model.BaseURL, expectedModel, 256, temperature, 120*time.Second)
 	begin := residentBench(cfg, client, expectedModel)
 	if bench {
-		counts, err := harnessbench.RunCuration(ctx, client, begin, *version, filter, repeat, os.Stdout)
+		counts, err := harnessbench.RunCuration(ctx, client, waitForBench(begin), *version, filter, repeat, os.Stdout, historical)
 		if err != nil {
 			return err
 		}
@@ -113,7 +115,31 @@ func cmdCuration(ctx context.Context, cfg *config.Config, bench bool, args []str
 	return nil
 }
 
-func residentBench(cfg *config.Config, client *model.Client, expectedModel string) func(context.Context) (string, func(), error) {
+var errResidentBusy = errors.New("resident model busy")
+
+type benchWindow = func(context.Context) (string, func(), error)
+
+// A scheduled waking can take the shared slot between two trials. Give it
+// time to finish without losing the rest of a matched panel.
+func waitForBench(begin benchWindow) benchWindow {
+	return func(ctx context.Context) (string, func(), error) {
+		window, cancel := context.WithTimeout(ctx, 3*time.Minute)
+		defer cancel()
+		for {
+			name, release, err := begin(window)
+			if !errors.Is(err, runlock.ErrHeld) && !errors.Is(err, errResidentBusy) {
+				return name, release, err
+			}
+			select {
+			case <-window.Done():
+				return "", nil, fmt.Errorf("waiting for an idle model slot: %w", window.Err())
+			case <-time.After(time.Second):
+			}
+		}
+	}
+}
+
+func residentBench(cfg *config.Config, client *model.Client, expectedModel string) benchWindow {
 	return func(ctx context.Context) (string, func(), error) {
 		lock, err := runlock.Acquire(cfg.LockDir())
 		if err != nil {
@@ -127,7 +153,7 @@ func residentBench(cfg *config.Config, client *model.Client, expectedModel strin
 			var busy bool
 			busy, err = client.SlotBusy(ctx)
 			if err == nil && busy {
-				err = errors.New("resident model busy")
+				err = errResidentBusy
 			}
 		}
 		if err != nil {

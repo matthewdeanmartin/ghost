@@ -21,7 +21,7 @@ type popMsg struct {
 	size int64
 }
 
-// pop3 serves one POP3 session (RFC 1939) on the owner's mailbox. It never
+// pop3 serves one POP3 session (RFC 1939) on the correspondent's mailbox. It never
 // deletes: DELE is answered and the file stays, because the mailbox is the
 // record the admin site shows. Thunderbird is set to leave mail on the server.
 func (o *Office) pop3(c net.Conn) {
@@ -54,18 +54,18 @@ func (o *Office) pop3(c net.Conn) {
 				}
 				tp.PrintfLine(".")
 			case "USER":
-				if len(f) == 2 && o.isOwner(f[1]) {
+				if len(f) == 2 && o.isReader(f[1]) {
 					user = f[1]
 					ok("send any password: this post office knows you by your Windows user")
 				} else {
-					bad("only the owner has a mailbox here")
+					bad("use the configured correspondence account")
 				}
 			case "PASS":
 				if user == "" {
 					bad("USER first")
 					continue
 				}
-				msgs, err = listBox(o.OwnerBox)
+				msgs, err = listBox(o.RecipientBox)
 				if err != nil {
 					o.logf("post office: %v", err)
 					bad("mailbox unreadable")
@@ -147,8 +147,8 @@ func (o *Office) pop3(c net.Conn) {
 	}
 }
 
-func (o *Office) isOwner(u string) bool {
-	return strings.EqualFold(u, "owner") || strings.EqualFold(u, o.Owner)
+func (o *Office) isReader(u string) bool {
+	return strings.EqualFold(u, "reader") || strings.EqualFold(u, "owner") || (u != "" && strings.EqualFold(u, o.Recipient))
 }
 
 // msgArg reads a 1-based message number from f[1].

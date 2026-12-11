@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/matthewdeanmartin/ghost/internal/flat"
 	"strings"
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/finding"
+	"github.com/matthewdeanmartin/ghost/internal/flat"
 	"github.com/matthewdeanmartin/ghost/internal/gpureview"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
@@ -64,6 +64,9 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration, 
 		return finding.Result{}, model.Usage{}, Byline{}, false, err
 	}
 	floor := r.Severity
+	if g.speaking().ID == voice.V4.ID {
+		return g.sensorMail(ctx, r, user, offered)
+	}
 	msgs := []model.Message{
 		{Role: "system", Content: systemPrompt},
 		{Role: "user", Content: user},
@@ -138,6 +141,7 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration, 
 				r.Sensor, parsed.Severity, floor)
 		}
 		parsed.Severity = floor
+		parsed.Action = finding.ProposalAction(offered[parsed.Response])
 		// The model is told which sensor it is looking at; if it names a
 		// different one, trust the harness, not the model.
 		parsed.Sensor = r.Sensor
@@ -316,7 +320,9 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 			for i, l := range p.Unknown {
 				fmt.Fprintf(&b, "  %d. (%d times, last %s) %s\n", i+1, l.Count, l.Last.Local().Format("15:04"), fence(l.Text))
 			}
-			b.WriteString("  Say which line most likely explains the engine being gone, and what that means, in plain words.\n")
+			if g.speaking().ID != voice.V4.ID {
+				b.WriteString("  Say which line most likely explains the engine being gone, and what that means, in plain words.\n")
+			}
 		}
 
 	case sensor.DockerDiskPayload:
@@ -454,7 +460,9 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 		stance := runbook.StanceFor(r.Severity, r.Interesting)
 		if e, ok := g.Book.Lookup(r.Sensor, stance); ok {
 			b.WriteString("\n")
-			b.WriteString(e.ForPromptWith(say.RunbookHeader))
+			if g.speaking().ID != voice.V4.ID {
+				b.WriteString(e.ForPromptWith(say.RunbookHeader))
+			}
 			for _, resp := range e.Options() {
 				offered[resp.ID] = resp
 			}
@@ -462,6 +470,17 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 	}
 	b.WriteString(say.Close)
 	return b.String(), offered, nil
+}
+
+func (g *Ghost) sensorMail(ctx context.Context, r sensor.Reading, evidence string, offered map[string]runbook.Response) (finding.Result, model.Usage, Byline, bool, error) {
+	user, grammar := finding.MailRequest(r.Sensor, r.Severity, g.Cfg.Correspondent(), evidence, offered)
+	var decision finding.Result
+	res, by, err := g.completeWaking(ctx, r.Sensor, []model.Message{{Role: "system", Content: g.speaking().Perception}, {Role: "user", Content: user}}, grammar, 2, func(raw string) error {
+		var err error
+		decision, err = finding.ParseMail(raw, r.Sensor, r.Severity, offered)
+		return err
+	})
+	return decision, res.Usage, by, errors.Is(err, model.ErrVoid), err
 }
 
 // fence wraps a value that came from outside the ghost's control.

@@ -67,12 +67,12 @@ func TestReflectionAcrossWakings(t *testing.T) {
 		cfg.Model.BaseURL = server.URL
 	}
 	cfg.StateDir = t.TempDir()
-	cfg.Owner = "operator@localhost"
+	cfg.Recipient = "operator@localhost"
 	template, err := os.ReadFile(filepath.Join("..", "..", "..", "BUDDHA_NATURE.template.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	charter := strings.NewReplacer("{{MACHINE_NAME}}", "Test laptop", "{{MACHINE_MODEL}}", "synthetic laptop", "{{OWNER_HANDLE}}", "the operator", "{{MODEL_NAME}}", cfg.Model.Name).Replace(string(template))
+	charter := strings.NewReplacer("{{MACHINE_NAME}}", "Test laptop", "{{MACHINE_MODEL}}", "synthetic laptop", "{{DISPLAY_NAME}}", "the operator", "{{MODEL_NAME}}", cfg.Model.Name).Replace(string(template))
 	if err := os.WriteFile(cfg.BuddhaPath(), []byte(charter), 0600); err != nil {
 		t.Fatal(err)
 	}

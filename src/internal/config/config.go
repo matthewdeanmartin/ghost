@@ -162,9 +162,10 @@ type Config struct {
 		CostOfFalseAlarm    float64 `json:"cost_of_false_alarm"`
 	} `json:"signal"`
 
-	Owner    string `json:"owner"`     // mail address; $GHOST_OWNER
-	LabDir   string `json:"lab_dir"`   // where the compose stacks live
-	StateDir string `json:"state_dir"` // $GHOST_STATE
+	Recipient   string `json:"recipient"` // local correspondence address
+	DisplayName string `json:"display_name"`
+	LabDir      string `json:"lab_dir"`   // where the compose stacks live
+	StateDir    string `json:"state_dir"` // $GHOST_STATE
 
 	// Realm is "prod" or "canary". Not configurable from JSON: it is chosen
 	// per invocation (see UseCanary), so no config file can quietly make
@@ -259,12 +260,33 @@ func Load(dir string) (*Config, error) {
 			return nil, fmt.Errorf("config: %s: %w", name, err)
 		}
 		// Unmarshal onto the existing struct so absent keys keep their value.
+		// Apply each layer independently so old local files still override
+		// site defaults. An explicit recipient (including "") wins in a layer.
+		var addresses struct {
+			Legacy    *string `json:"owner"`
+			Recipient *string `json:"recipient"`
+		}
+		if err := json.Unmarshal(b, &addresses); err != nil {
+			return nil, err
+		}
+		if addresses.Recipient == nil && addresses.Legacy != nil {
+			c.Recipient = *addresses.Legacy
+		}
 		if err := json.Unmarshal(b, c); err != nil {
 			return nil, fmt.Errorf("config: %s: %w", name, err)
 		}
 	}
 	if v := os.Getenv("GHOST_OWNER"); v != "" {
-		c.Owner = v
+		c.Recipient = v
+	}
+	if v, ok := os.LookupEnv("GHOST_RECIPIENT"); ok {
+		c.Recipient = v
+	}
+	if v, ok := os.LookupEnv("GHOST_DISPLAY_NAME"); ok {
+		c.DisplayName = v
+	}
+	if strings.ContainsAny(c.DisplayName, "\r\n") || len([]rune(c.DisplayName)) > 80 {
+		return nil, fmt.Errorf("config: display_name must fit on one short line")
 	}
 	if v := os.Getenv("GHOST_STATE"); v != "" {
 		c.StateDir = v
@@ -361,9 +383,20 @@ func (c *Config) VolumeIgnored(mount string) (string, bool) {
 func (c *Config) DBPath() string      { return filepath.Join(c.StateDir, "ghost.db") }
 func (c *Config) MaildirPath() string { return filepath.Join(c.StateDir, "mail") }
 
-// InboxPath is the ghost's own Maildir: what the owner writes to it (S46, S33).
+// InboxPath is the ghost's own Maildir: what the correspondent writes to it (S46, S33).
 func (c *Config) InboxPath() string { return filepath.Join(c.StateDir, "inbox") }
 func (c *Config) RunDir() string    { return filepath.Join(c.StateDir, "run") }
+
+func (c *Config) RenderCharter(raw string) string {
+	return strings.ReplaceAll(raw, "{{DISPLAY_NAME}}", c.Correspondent())
+}
+
+func (c *Config) Correspondent() string {
+	if name := strings.TrimSpace(c.DisplayName); name != "" {
+		return name
+	}
+	return "the person using this laptop"
+}
 
 // CataloguePath locates the home-lab candidate catalogue.
 //

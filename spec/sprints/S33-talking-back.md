@@ -4,8 +4,8 @@ PI2. Claude. Planned and built 2026-12-10, on S46's post office.
 
 ## Why
 
-The ghost writes to its owner, and the owner had no way to answer.
-GHOST.md §12 designed the inbound side: accept only the owner, cap the
+The ghost writes to its user, and the laptop user had no way to answer.
+GHOST.md §12 designed the inbound side: accept only the laptop user, cap the
 body, ignore attachments, and treat the body as data.
 
 ## What
@@ -13,23 +13,23 @@ body, ignore attachments, and treat the body as data.
 - **Read at each wake-up.** The run reads `$GHOST_STATE/inbox/new` (S46
   delivers there), stores each message, then moves it to `cur/`. The ghost's
   inbox has one reader, so this is the standard Maildir move.
-- **Only the owner.** A message is accepted when its `From` address equals
-  `$GHOST_OWNER` exactly (case-insensitive). Anything else is stored as
+- **Only the laptop user.** A message is accepted when its `From` address equals
+  `$GHOST_RECIPIENT` exactly (case-insensitive). Anything else is stored as
   rejected, with sender and subject, and never answered. GHOST.md §12 says
   this is a convenience filter, not authentication. The real gate is S46's
   peer check: only this Windows user can deliver at all.
 - **What is kept:** the `text/plain` part, or HTML stripped to text when
   there is no plain part. Attachments are never parsed. Quoted lines (`>`)
   and the "On … wrote:" line before them are dropped, so only what the
-  owner wrote is kept. That text is capped at 4,000 characters.
+  user wrote is kept. That text is capped at 4,000 characters.
   `In-Reply-To` links the reply to the letter it answers.
 - **Table `reply`,** append-only: message id (unique), in-reply-to, from,
   subject, body, received, accepted, why rejected, and run.
 - **How the ghost uses it:** data, never instructions. No model output
   reaches a shell anyway, and the ghost has no tools.
-  - The reflection is shown the owner's letters since its last reflection,
-    fenced as data (`flat.Fence`) and headed "Your owner wrote to you". The
-    note to the owner (S37) can answer them.
+  - The reflection is shown the laptop user's letters since its last reflection,
+    fenced as data (`flat.Fence`) and headed "Letters to you". The
+    note to the laptop user (S37) can answer them.
   - The next letter starts with one line written by Go: `I read your letter
     of {date}, "{subject}".`
 - **The site:** the mail page gains "From you", the accepted replies newest
@@ -37,7 +37,7 @@ body, ignore attachments, and treat the body as data.
 
 ## Tests
 
-- A reply from the owner is stored, moved to cur/, and shown to the next
+- A reply from the laptop user is stored, moved to cur/, and shown to the next
   reflection inside the fence. A reply from anyone else is stored as
   rejected and appears nowhere else.
 - Quoting is stripped, HTML is reduced to text, an attachment is not read,
@@ -55,11 +55,11 @@ body, ignore attachments, and treat the body as data.
   - A refused message keeps sender, subject and why, never its body.
   - A message with no Message-ID gets `file:<name>`.
 - `internal/ghost/inbox.go`: `readInbox` (at most 20 per run, oldest
-  first, filed to cur/ after it is stored) and `ownerLetters`.
-  `ownerLetters` returns the accepted replies since the last day note, at
+  first, filed to cur/ after it is stored) and `incomingLetters`.
+  `incomingLetters` returns the accepted replies since the last day note, at
   most 3, each cut to 800 characters in the prompt
   (`reflect.MaxLetterInPrompt`).
-- The prompt section is `reflect.HeadOwner`, "# Your owner wrote to you",
+- The prompt section is `reflect.HeadSender`, "# Letters to you",
   between the notes and Today. The conversation map labels it.
 - The letter: an acknowledgement goes first, then the note, then the rest.
   A reply makes a letter even on a calm day. A run that ends with "no

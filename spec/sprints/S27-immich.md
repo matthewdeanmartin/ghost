@@ -125,7 +125,7 @@ In `internal/sensor/immich.go`. Registered only when `Dir` is set **and**
   "tag": "v3.1.0"}`; inside 24 hours, read the file instead of the network.
 - Request: `GET` the releases URL above, header `User-Agent: ghost`, header
   `Accept: application/vnd.github+json`, 10 s timeout. **No other headers,
-  no token, nothing about this machine or its owner** in the request.
+  no token, nothing about this machine or its user** in the request.
 - Payload: `ImmichReleasePayload{Latest string, CheckedAt string}`.
 - A failed request is a **successful reading with `Latest ""`**, not a
   failure: the internet being away is not the ghost's problem to report.

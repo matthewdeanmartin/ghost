@@ -20,8 +20,7 @@ import (
 // First built on approval; the same day the operator made it the ghost's
 // call: "Heck a script that runs at 3pm could do it, so if we remove the
 // script and let ghost decide a docker reboot is needed, then we get fewer
-// reboots and at worst, the bot always reboots." So when a rule (or a worker
-// bee) finds the app up and its engine gone, the ghost restarts it in the
+// reboots and at worst, the bot always reboots." So when a rule finds the app up and its engine gone, the ghost restarts it in the
 // same wake-up, at most once every 12 hours, and says so in the letter. Each
 // restart is recorded as a proposal approved by the ghost and done, so the
 // approvals page shows it. Proposals approved before this change are still
@@ -40,6 +39,23 @@ const restartDockerDesktopRationale = "Docker Desktop was running but its engine
 // restartDockerDesktopEvery paces the restart: a VM that hangs again within
 // hours is a problem for a person, not a loop for the ghost.
 const restartDockerDesktopEvery = 12 * time.Hour
+
+func (g *Ghost) proposeFromModel(ctx context.Context, run string, fid int64, action string) string {
+	if action != restartDockerDesktopAction {
+		return g.proposeFor(ctx, run, fid, action)
+	}
+	if g.IsSimulated() || g.Cfg.IsCanary() {
+		return ""
+	}
+	created, err := g.proposeService(ctx, run, fid, action, "Restart Docker Desktop and its VM if the engine is still unavailable. Running containers will stop during the restart.")
+	if err != nil {
+		g.logf("restart proposal: %v", err)
+	}
+	if created {
+		return ". A Docker Desktop restart is waiting in Approvals."
+	}
+	return ""
+}
 
 // restartDockerDesktop is the real restart. Every argument is a literal.
 // taskkill's exit status is ignored: a process that is already gone is the
@@ -92,8 +108,8 @@ func (g *Ghost) restartDockerDesktopOne(expiresAt string, readings []sensor.Read
 	}
 	known := false
 	for _, r := range readings {
-		if pl, ok := r.Payload.(sensor.DockerDesktopPayload); ok && r.Sensor == "docker_desktop" {
-			known = true
+		if pl, ok := r.Payload.(sensor.DockerDesktopPayload); ok && r.OK && r.Sensor == "docker_desktop" {
+			known = pl.Engine == sensor.EngineUnreachable || pl.Engine == sensor.EngineDown
 			if pl.Engine == sensor.EngineOK {
 				return "not needed: Docker's engine was answering again"
 			}
@@ -115,9 +131,8 @@ func (g *Ghost) restartDockerDesktopOne(expiresAt string, readings []sensor.Read
 	return "restarted Docker Desktop and its VM"
 }
 
-// proposeFor files the proposal a finding's response names, for a rule's
-// finding or a perception's alike, and returns what the letter adds once it
-// is stored ("" when nothing was filed).
+// proposeFor dispatches compiled recovery actions. Model-originated decisions
+// enter through proposeFromModel so a forced restart waits for approval.
 func (g *Ghost) proposeFor(ctx context.Context, runID string, fid int64, response string) string {
 	if g.IsSimulated() {
 		return ""

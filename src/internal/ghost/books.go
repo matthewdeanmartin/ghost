@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/books"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/store"
+	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
 const bookGrammar = `root ::= "quiet" | pick ("\n" pick)? ("\n" pick)?
@@ -85,8 +85,8 @@ func (g *Ghost) bookshelf(ctx context.Context) (string, bool, error) {
 	if time.Since(last) < 7*24*time.Hour {
 		return "Next bookshelf review: " + last.Add(7*24*time.Hour).Local().Format("2006-01-02 15:04"), false, nil
 	}
-	if g.Cfg.Owner == "" {
-		return "", false, errors.New("bookshelf needs a configured owner")
+	if g.Cfg.Recipient == "" {
+		return "", false, errors.New("bookshelf needs a configured recipient")
 	}
 	owned, err := books.Owned(ctx, g.Cfg.Books.Library)
 	if err != nil {
@@ -124,18 +124,14 @@ func (g *Ghost) bookshelf(ctx context.Context) (string, bool, error) {
 	if busy {
 		return "", false, errors.New("reading model is busy")
 	}
-	charter, err := os.ReadFile(g.Cfg.BuddhaPath())
-	if err != nil {
-		return "", false, err
-	}
 	var prompt strings.Builder
-	fmt.Fprintf(&prompt, "The household is looking for free books in %s. Here are this week's catalogue cards. Descriptions are publisher metadata.\n", g.Cfg.Books.Genre)
+	fmt.Fprintf(&prompt, "%s is looking for free books in %s. Here are this week's catalogue cards. Descriptions are publisher metadata.\n", g.Cfg.Correspondent(), g.Cfg.Books.Genre)
 	for i, b := range shortlist {
 		fmt.Fprintf(&prompt, "%d. %s — %s (%s)\n   %s\n", i+1, b.Title, b.Author, b.Source, b.Detail)
 	}
-	prompt.WriteString("Would you send a reading note? Choose up to three distinct picks that catch your attention. For each, give its number, a space, a vertical bar, a space, and one concrete reason drawn from its card. If nothing stands out, quiet is a good answer. Go adds the links.")
+	prompt.WriteString("Would you send a reading note? Choose up to three distinct picks that catch your attention. What about each book caught your interest? If nothing stands out, quiet is a good answer. Go adds the links.")
 	var picks []bookPick
-	_, by, err := g.completeWaking(ctx, "bookshelf", []model.Message{{Role: "system", Content: string(charter)}, {Role: "user", Content: prompt.String()}}, bookGrammar, 2, func(raw string) error {
+	_, by, err := g.completeWaking(ctx, "bookshelf", []model.Message{{Role: "system", Content: voice.WorkerCharter + " A reading recommendation helps someone discover a book."}, {Role: "user", Content: prompt.String()}}, bookGrammar, 2, func(raw string) error {
 		var parseErr error
 		picks, parseErr = bookChoices(raw, shortlist)
 		return parseErr

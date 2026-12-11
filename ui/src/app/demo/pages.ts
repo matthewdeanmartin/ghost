@@ -110,22 +110,22 @@ export const pages = {
     replies: [
       {
         received: completed.decidedAt,
-        from: 'owner@example.invalid',
+        from: 'reader@example.invalid',
         subject: 'Re: The photo library needs a restart',
         body: completed.note,
         accepted: true,
-        why: 'From the owner',
+        why: 'From the laptop user',
       },
     ],
   },
   memory: {
     memories: [
-      { when: completed.decidedAt, kind: 'decision', what: 'Approved the Immich restart.', who: 'owner' },
+      { when: completed.decidedAt, kind: 'decision', what: 'Approved the Immich restart.', who: 'correspondent' },
       {
         when: proposals[2].decidedAt,
         kind: 'decision',
         what: 'Deferred the cache cleanup during import.',
-        who: 'owner',
+        who: 'correspondent',
       },
     ],
     counts: { decisions: 2 },

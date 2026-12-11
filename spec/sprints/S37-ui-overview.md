@@ -10,7 +10,7 @@ UI side quest ([index](UI-SIDE-QUEST.md)). **For Astra.** Needs S36.
 > diary entry, we need a 'Daily Status' which is a message to me. Diary is a
 > message for the bot to the bot so the bot can do its job better, right?"
 
-Right, and the reflection already writes both: `note:` is for the owner,
+Right, and the reflection already writes both: `note:` is for the laptop user,
 `diary:` is for itself (`src/internal/reflect/reflect.go`, `Result.Note`
 and `Result.Diary`). The note goes into the letter and **is not stored
 anywhere the site can read it**. This sprint stores it and builds the
@@ -18,7 +18,7 @@ overview around it.
 
 ## What to build
 
-### 1. Store the note to the owner
+### 1. Store the note to the laptop user
 
 - Migration (the pattern in `src/internal/store/schema.sql` and
   `store.go`'s migrations): table `day_note(id INTEGER PRIMARY KEY,

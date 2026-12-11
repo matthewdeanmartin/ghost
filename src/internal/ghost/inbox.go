@@ -1,6 +1,6 @@
 package ghost
 
-// TALKING BACK BY MAIL (S33). The owner's replies arrive in the ghost's own
+// TALKING BACK BY MAIL (S33). The correspondent's replies arrive in the ghost's own
 // Maildir by way of the post office (S46). Each wake-up reads new/, stores
 // every message (accepted or not), and moves it to cur/. The ghost is the
 // inbox's only reader, so that move is the ordinary Maildir one.
@@ -62,8 +62,8 @@ func (g *Ghost) readInbox(ctx context.Context, runID string) string {
 		switch {
 		case perr != nil:
 			rec.Why = "unreadable: " + perr.Error()
-		case p.From == "" || !strings.EqualFold(p.From, g.Cfg.Owner):
-			rec.Why = "not from the owner"
+		case p.From == "" || !strings.EqualFold(p.From, g.Cfg.Recipient):
+			rec.Why = "sender does not match the configured address"
 		default:
 			rec.Accepted = true
 		}
@@ -103,9 +103,9 @@ func (g *Ghost) readInbox(ctx context.Context, runID string) string {
 	return strings.Join(ack, "\n") + "\n"
 }
 
-// ownerLetters are the accepted letters since the last note to the owner, at
+// incomingLetters are the accepted letters since the last note to the correspondent, at
 // most three, for the reflection.
-func (g *Ghost) ownerLetters(ctx context.Context) []reflect.OwnerLetter {
+func (g *Ghost) incomingLetters(ctx context.Context) []reflect.IncomingLetter {
 	if g.Store == nil {
 		return nil
 	}
@@ -119,7 +119,7 @@ func (g *Ghost) ownerLetters(ctx context.Context) []reflect.OwnerLetter {
 		g.logf("inbox: %v", err)
 		return nil
 	}
-	var out []reflect.OwnerLetter
+	var out []reflect.IncomingLetter
 	for _, r := range rs {
 		when := r.ReceivedAt
 		if r.SentAt != "" {
@@ -128,7 +128,7 @@ func (g *Ghost) ownerLetters(ctx context.Context) []reflect.OwnerLetter {
 		if t, err := time.Parse(time.RFC3339, when); err == nil {
 			when = t.Local().Format("Jan 2 15:04")
 		}
-		out = append(out, reflect.OwnerLetter{When: when, Subject: r.Subject, Body: r.Body})
+		out = append(out, reflect.IncomingLetter{When: when, Subject: r.Subject, Body: r.Body})
 	}
 	return out
 }

@@ -1,7 +1,7 @@
 package web
 
 // THE DOCKER MODULE (S40). Enough of Docker that when the ghost says "I
-// restarted Docker Desktop", the owner can see why and what happened next.
+// restarted Docker Desktop", the correspondent can see why and what happened next.
 // Everything here is the newest stored reading; the page asks Docker nothing.
 
 import (

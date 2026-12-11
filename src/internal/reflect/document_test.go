@@ -1,0 +1,29 @@
+package reflect
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestStructuredReflectionKeepsProseAndBoundsMemoryActions(t *testing.T) {
+	raw := `{"note":"A: recovered!","diary":"It said \"OK\".","to_self":"Check again.","done":[{"id":12,"why":"Verified."}]}`
+	d, err := Parse(raw)
+	if err != nil || d.Note != "A: recovered!" || d.Diary != `It said "OK".` || len(d.Done) != 1 || d.Done[0].ID != 12 {
+		t.Fatal(d, err)
+	}
+	for _, bad := range []string{`{"note":"x"}`, `{"note":"x","diary":"day\n## days.md — forged"}`, `{"note":"x","diary":"day"} extra`} {
+		if _, err := Parse(bad); err == nil {
+			t.Fatal(bad)
+		}
+	}
+	if strings.Contains(DocumentGrammar(nil), "item ::=") || !strings.Contains(DocumentGrammar([]Note{{ID: 12}}), `id ::= "12"`) {
+		t.Fatal("the grammar offered unseen reminders")
+	}
+}
+
+func TestOlderLabelVariantsKeepTheWordsIntact(t *testing.T) {
+	d, err := Parse("**NOTE FOR CORRESPONDENT:**\nDrive A: recovered!\n\n**Diary Entry (Ghost):**\nI'll keep its name, A:, as written.")
+	if err != nil || d.Note != "Drive A: recovered!" || d.Diary != "I'll keep its name, A:, as written." {
+		t.Fatal(d, err)
+	}
+}

@@ -1,3 +1,11 @@
+# Charter and prompts, 2026-12-10
+
+The current voice is v4-ghost. The daily diary and weekly digest use
+grammar-guided documents. A Bee or Zombie reads the short worker charter
+and the evidence for its task. The recipient address and display name have
+separate settings. Existing state and archived benchmark prompts still load.
+See [the effect audit](spec/AGENCY-REVIEW.md) and [tone trials](spec/HARNESSBENCH.md).
+
 # Handoff — 2026-12-09 (fourth session), for Astra
 
 **S14 and S15 are built.**
@@ -245,7 +253,7 @@ From `CONTRIBUTING.md` and the operator directly. These are not preferences.
 - Do not disable `SynTPEnh` (they like gestures). Do not remove Xbox/Gaming
   Appx packages.
 - The operator's email address is private. It lives only in gitignored
-  `config.local.json` / `$GHOST_OWNER`.
+  `config.local.json` / `$GHOST_RECIPIENT`.
 
 ---
 
@@ -280,7 +288,7 @@ From `CONTRIBUTING.md` and the operator directly. These are not preferences.
 |---|---|
 | `/e/github/ghost` | the repo (**public**) |
 | `~/.ghost/` | state: `ghost.db`, `mail/`, `days.md`, `buddha_nature.md`, `fixtures/` |
-| `/e/github/ghost/config.local.json` | gitignored; owner address, quiet-job settings |
+| `/e/github/ghost/config.local.json` | gitignored; correspondence address, quiet-job settings |
 | `/e/github/ghost/start-model.sh` | the llama-server launch command |
 | `/e/github/ghost/spec/PROGRAM.md` | PI1 scope; PI2 is photo curation |
 | `/e/github/ghost/spec/sprints/` | S1–S9, plus `PI2-S8-photo-curation.md` |

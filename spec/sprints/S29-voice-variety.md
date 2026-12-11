@@ -46,7 +46,7 @@ makes of the day**, not a list of figures.
 - `internal/reflect/form.go`: the closing ask is drawn from three sets:
   9 **lenses** (what to look at: the reading that changed most, what
   worries it, what went well, what it is unsure of, a comparison with an
-  earlier day, which of its parts saw what, what it would tell the owner,
+  earlier day, which of its parts saw what, what it would tell the laptop user,
   a habit of the machine, what the next waking will find); 6 **forms** (one
   observation and one opinion, end on a question for a later waking, plain
   words for a friend, two sentences, now against earlier, what it would

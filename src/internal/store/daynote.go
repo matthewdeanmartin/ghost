@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// DayNote is the reflection's note to the owner. See schema.sql.
+// DayNote is the reflection's note to the correspondent. See schema.sql.
 type DayNote struct {
 	ID        int64
 	RunID     string

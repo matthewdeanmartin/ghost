@@ -4,6 +4,24 @@ The rules for changing this repo, for people and agents alike. The reasoning
 behind the design is in [DESIGN.md](DESIGN.md); orientation for agents is in
 [AGENTS.md](AGENTS.md).
 
+## Windows Go builds
+
+Before building or testing on this laptop, create the Go work directory and
+set the persistent Go environment from PowerShell.
+
+```powershell
+New-Item -ItemType Directory -Force 'E:\github\.gotmp' | Out-Null
+go env -w GOTMPDIR=E:\github\.gotmp
+go env GOTMPDIR
+```
+
+The last command should print `E:\github\.gotmp`. Add that exact folder to
+Microsoft Defender Antivirus's folder exclusions in Windows Security under
+**Virus & threat protection → Manage settings → Exclusions**. Administrator
+access is required. Go creates many short-lived compiler and linker files
+there, and real-time scanning of those files can saturate this laptop during
+the build.
+
 ## Commits
 
 **Never add co-authorship or attribution trailers.** No `Co-Authored-By`, no
@@ -166,3 +184,12 @@ another. These rules keep every page working in all six:
 - **Storybook is a dev dependency**, recorded in `ui/package.json`
   `allowScripts` like every other dependency. It is never built into
   `ghost.exe`.
+
+## Changing a prompt
+
+Identify the choice Ghost or the worker makes, the fields Go has already
+settled, and the consumer of each reply field. New prompt comparisons use
+the complete ten-phrasing tone panel on identical evidence and response
+constraints. Keep older prompt versions available for replay. Record task
+quality and envelope failures separately. See the [prompt
+rubric](spec/PROMPT-RUBRIC.md) and [benchmark](spec/HARNESSBENCH.md).

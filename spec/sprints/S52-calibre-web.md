@@ -1,6 +1,6 @@
 # S52 · A free science-fiction shelf
 
-Ghost looks after a local Calibre-Web library and occasionally writes its owner a reading letter. The owner chooses which books to add. Genre is the only taste preference the chore needs.
+Ghost looks after a local Calibre-Web library and occasionally writes its user a reading letter. The laptop user chooses which books to add. Genre is the only taste preference the chore needs.
 
 ## Install Calibre-Web
 
@@ -30,7 +30,7 @@ Open the local site, sign in with the image's initial credentials, change the ad
 
 ## Enable the Ghost chores
 
-Add the following property to the ignored `config.local.json`, using the actual absolute value of `$library` for `library`. The existing owner and model settings apply to reading letters.
+Add the following property to the ignored `config.local.json`, using the actual absolute value of `$library` for `library`. The existing user and model settings apply to reading letters.
 
 ```json
 "books": {
@@ -40,12 +40,12 @@ Add the following property to the ignored `config.local.json`, using the actual 
 }
 ```
 
-- **Service care.** The Docker page shows container state, whether the sign-in form answers on loopback, the installed image version and the latest LinuxServer release. Ghost can propose recreating a stopped or unresponsive container. Approval, a fresh service reading and memory commit below 80% are required. The repair uses the installed image digest and persistent mounts. A later wake records the result. A port exposed beyond loopback goes to the owner for attention.
+- **Service care.** The Docker page shows container state, whether the sign-in form answers on loopback, the installed image version and the latest LinuxServer release. Ghost can propose recreating a stopped or unresponsive container. Approval, a fresh service reading and memory commit below 80% are required. The repair uses the installed image digest and persistent mounts. A later wake records the result. A port exposed beyond loopback goes to the laptop user for attention.
 - **Discovery.** Once a week Go reads English-language entries in the Project Gutenberg catalog and the Standard Ebooks new-release feed. It matches genre against catalog subjects and shelves. Gutenberg supplies subject headings and a publisher book ID. Standard Ebooks supplies tags, a US public-domain statement and an EPUB enclosure. Reading links go to the publisher's book page. One accessible source can supply the shelf if the other is down. [Gutenberg catalog](https://www.gutenberg.org/ebooks/offline_catalogs.html) · [Standard Ebooks feed](https://standardebooks.org/feeds/atom/new-releases)
 - **Variety.** Go reads owned titles from Calibre's database in read-only mode, skips those and previously mailed titles, rotates candidates each week, alternates sources and admits each author credit once per shortlist. A mailed author credit takes four weeks off. Changing the configured genre changes the next search.
 - **Judgment.** Granite sees up to eight numbered cards and may choose silence or up to three picks with a reason for each. Go resolves the selected numbers to publisher links and delivers one letter through Ghost's local post office. A quiet decision counts as a review. Failed fetches with no usable candidates, a busy model and failed deliveries remain eligible for retry.
 
-Check the service with `ghost probe calibre_web`. Run `ghost books` to try the reading chore with the canary mailbox or `ghost books --prod` for the owner's mailbox. Both respect their instance's weekly history. Ordinary scheduled wakes run the chore after operational mail. To keep a pick, follow the publisher link, download the EPUB and use Calibre-Web's Upload button.
+Check the service with `ghost probe calibre_web`. Run `ghost books` to try the reading chore with the canary mailbox or `ghost books --prod` for the reader's mailbox. Both respect their instance's weekly history. Ordinary scheduled wakes run the chore after operational mail. To keep a pick, follow the publisher link, download the EPUB and use Calibre-Web's Upload button.
 
 ## Acceptance
 

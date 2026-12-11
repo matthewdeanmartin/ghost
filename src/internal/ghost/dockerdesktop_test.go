@@ -47,6 +47,27 @@ func TestRestartDockerDesktopFailureIsSaid(t *testing.T) {
 	}
 }
 
+func TestModelRestartWaitsForApprovalAndFreshFault(t *testing.T) {
+	ctx := context.Background()
+	g, _ := dockerGhost(t)
+	g.Cfg.StateDir = t.TempDir()
+	restarts := 0
+	g.RestartDockerDesktop = func() error { restarts++; return nil }
+	adds := g.proposeFromModel(ctx, "r1", 0, restartDockerDesktopAction)
+	if !strings.Contains(adds, "Approvals") {
+		t.Fatal(adds)
+	}
+	g.applyRestartDockerDesktop(ctx, desktopReadings(sensor.EngineUnreachable, true))
+	if restarts != 0 {
+		t.Fatal("a suggestion restarted Docker")
+	}
+	decide(t, g, "approved")
+	g.applyRestartDockerDesktop(ctx, desktopReadings(sensor.EngineUnreachable, true))
+	if restarts != 1 {
+		t.Fatalf("got %d approved restarts", restarts)
+	}
+}
+
 func TestRestartDockerDesktopRefusals(t *testing.T) {
 	ctx := context.Background()
 	for _, c := range []struct {
@@ -57,6 +78,7 @@ func TestRestartDockerDesktopRefusals(t *testing.T) {
 		{"engine back", desktopReadings(sensor.EngineOK, true), "not needed: Docker's engine was answering again"},
 		{"app not running", desktopReadings(sensor.EngineDown, false), "not needed: Docker Desktop is not running"},
 		{"unread", nil, "refused: Docker Desktop could not be read this run"},
+		{"unknown engine error", desktopReadings(sensor.EngineError, true), "refused: Docker Desktop could not be read this run"},
 	} {
 		g, _ := dockerGhost(t)
 		restarts := 0
@@ -105,7 +127,7 @@ func TestWorkerBeeSeesTheUnknownLines(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"engine does not answer: <Internal Server Error>", "1. (4 times", "<engine: cannot find advertised service>",
-		"2. (9 times", "Say which line most likely explains"} {
+		"2. (9 times"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("prompt lacks %q:\n%s", want, got)
 		}

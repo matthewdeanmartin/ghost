@@ -377,7 +377,7 @@ CREATE TRIGGER IF NOT EXISTS file_move_no_update BEFORE UPDATE ON file_move
 CREATE TRIGGER IF NOT EXISTS file_move_no_delete BEFORE DELETE ON file_move
  BEGIN SELECT RAISE(ABORT,'file_move is append-only'); END;
 
--- day_note: the reflection's note to the OWNER (S37, 2026-12-10). The diary is
+-- day_note: the reflection's note to the correspondent (S37, 2026-12-10). The diary is
 -- the ghost writing to itself; this is the ghost writing to the operator. It
 -- went into the letter and nowhere else until the overview needed it.
 CREATE TABLE IF NOT EXISTS day_note (
@@ -402,7 +402,7 @@ CREATE TRIGGER IF NOT EXISTS action_check_no_update BEFORE UPDATE ON action_chec
 CREATE TRIGGER IF NOT EXISTS action_check_no_delete BEFORE DELETE ON action_check
  BEGIN SELECT RAISE(ABORT,'action_check is append-only'); END;
 
--- reply: what the owner wrote to the ghost (S33), one row per message,
+-- reply: what the correspondent wrote to the ghost (S33), one row per message,
 -- accepted or not. Append-only: a letter received is a fact.
 CREATE TABLE IF NOT EXISTS reply (
  id INTEGER PRIMARY KEY, message_id TEXT NOT NULL UNIQUE, in_reply_to TEXT NOT NULL,

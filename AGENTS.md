@@ -10,7 +10,7 @@ another agent, read [HANDOFF.md](HANDOFF.md) too.
 
 **The ghost** is an SRE that lives inside one underpowered laptop and is that
 laptop. It reads sensors, has a small local model judge what it sees, keeps a
-diary, and writes mail to its owner when something needs a human.
+diary, and writes mail to its user when something needs a human.
 
 It is an agent harness, and the point of the harness is a **persistent
 identity**: the self is in files (`buddha_nature.md`, `days.md`), not in the

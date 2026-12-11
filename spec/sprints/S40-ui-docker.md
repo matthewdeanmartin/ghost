@@ -6,7 +6,7 @@ UI side quest ([index](UI-SIDE-QUEST.md)). **For Astra.** Needs S36.
 
 The ghost restarts Docker Desktop on its own (S35), watches Immich (S27),
 and reads Docker's log for causes. When it says "I restarted Docker
-Desktop", the owner should be able to see why and what happened next. Not a
+Desktop", the laptop user should be able to see why and what happened next. Not a
 competitor to Docker Desktop.
 
 ## What to build

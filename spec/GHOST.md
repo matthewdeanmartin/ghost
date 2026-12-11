@@ -726,7 +726,7 @@ All are read-only, all work unelevated, and most already exist in
 | browser history, documents, email other than its own mailbox | same |
 
 That last pair is a privacy boundary, not a technical one. The ghost is a
-machine introspecting itself, not a surveillance tool pointed at its owner.
+machine introspecting itself, not a surveillance tool pointed at its user.
 
 ---
 
@@ -884,7 +884,7 @@ envelope makes it feel deliberate.
 
 ```
 poll     IMAP, every 15 min, dedicated mailbox (ghost@<house domain>)
-accept   ONLY From: matching $GHOST_OWNER exactly
+accept   ONLY From: matching $GHOST_RECIPIENT exactly
 reject   everything else -> log subject + sender, delete, never reply
 ```
 
@@ -918,7 +918,7 @@ and severity so filters work:
 
 ### 10.4 Privacy
 
-`$GHOST_OWNER` and the mail host live in `ghost/config.local.json`, which is
+`$GHOST_RECIPIENT` and the mail host live in `ghost/config.local.json`, which is
 **gitignored and never committed**. The operator's address does not appear in
 this spec, in `GHOST.md`, or in any snapshot. Diary entries must not quote
 inbound email bodies verbatim into `GHOST.md`.
@@ -988,7 +988,7 @@ Target, for calibration:
 %USERPROFILE%\ghost\
   GHOST.md                   the diary. append-only. the artifact.
   config.json                thresholds, schedules, model routing
-  config.local.json          GITIGNORED: $GHOST_OWNER, mail host, creds
+  config.local.json          GITIGNORED: $GHOST_RECIPIENT, mail host, creds
   ghost.psm1                 harness: sensors -> prompt -> grammar -> mail
   grammars\findings.gbnf     the security boundary
   prompts\

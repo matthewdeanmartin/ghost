@@ -67,7 +67,7 @@ var allowlist = map[string]ActionSpec{
 	// --- the ghost's own files, on approval (S19)
 	"amend_charter": {
 		Summary:     "add one sentence the operator approved to buddha_nature.md",
-		Reversible:  true, // the old text is kept in the proposal, and it is the operator's file
+		Reversible:  true, // the old text is kept in the proposal, and application checks the charter revision
 		Elevated:    false,
 		Implemented: true,
 		Note: "Proposed by the weekly reckoning, applied by Go on the next wake-up " +
@@ -81,7 +81,7 @@ var allowlist = map[string]ActionSpec{
 		Reversible:  true,
 		Elevated:    false,
 		Implemented: true,
-		Note: "Autonomous by the operator's decision (2026-12-10): 'let ghost decide a docker " +
+		Note: "An expert-rule recovery is autonomous by the operator's decision (2026-12-10): 'let ghost decide a docker " +
 			"reboot is needed ... at worst, the bot always reboots'. Done in the wake-up that finds " +
 			"Docker Desktop running and its engine gone, at most every 12 hours: taskkill on its " +
 			"own processes, wsl --terminate docker-desktop (no other distro), then start it.",
@@ -92,7 +92,7 @@ var allowlist = map[string]ActionSpec{
 	},
 	"restart_calibre_web": {
 		Summary: "recreate the local Calibre-Web service using its installed image", Reversible: true, Implemented: true,
-		Note: "Requires owner approval, a fresh service reading and available memory. The library and configuration are mounted independently.",
+		Note: "Requires approval, a fresh service reading and available memory. The library and configuration are mounted independently.",
 	},
 	"start_docker": {
 		Summary:     "start Docker Desktop",
@@ -206,7 +206,7 @@ func MayBeAutonomous(id string) (bool, string) {
 	}
 	s := allowlist[id]
 	if s.ApprovalOnly {
-		return false, "the owner reviews each proposed group"
+		return false, "each proposed group needs approval"
 	}
 	if !s.Reversible {
 		return false, "action " + id + " is not reversible, so it may never be autonomous"

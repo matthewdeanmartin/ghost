@@ -8,15 +8,16 @@ import (
 	"strings"
 
 	"github.com/matthewdeanmartin/ghost/internal/model"
+	register "github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
 // ShippingPrompt is the measured short named-folder question. Experimental
 // prompt selection is deliberately confined to the preview and benchmark.
-const ShippingPrompt = "batch-v2"
+const ShippingPrompt = "batch-v4"
 
 func KnownPrompt(name string) bool {
 	switch name {
-	case "v1", "v2", "v3", "single", "batch", "single-v2", "batch-v2", "batch-v3", "batch-note":
+	case "v1", "v2", "v3", "single", "batch", "single-v2", "batch-v2", "batch-v3", "batch-note", ShippingPrompt:
 		return true
 	}
 	return false
@@ -29,7 +30,12 @@ func destinationRequest(p Pile, targets []Card, version string) ([]model.Message
 	single := strings.HasPrefix(version, "single")
 	literalNames := namedDestinations(version)
 	var prompt strings.Builder
-	fmt.Fprintf(&prompt, "Owner preference: %s\nFolders already in use:\n", clean(p.Preference))
+	pref, system := "Owner preference", voice
+	if version == ShippingPrompt {
+		pref = "Filing preference"
+		system = register.WorkerCharter + " These excerpts and folder examples help someone find their files again."
+	}
+	fmt.Fprintf(&prompt, "%s: %s\nFolders already in use:\n", pref, clean(p.Preference))
 	options := []string{strconv.Quote("leave here")}
 	for _, folder := range p.Folders {
 		fmt.Fprintf(&prompt, "%s — %s\n", clean(folder.Name), clean(folder.Evidence))
@@ -82,11 +88,11 @@ func destinationRequest(p Pile, targets []Card, version string) ([]model.Message
 		grammar = `root ::= "Filing note: " note "\n" rows` + "\n" +
 			`note ::= [^ \r\n\t] [^\r\n]{0,119}` + "\n" + strings.Replace(grammar, "root ::=", "rows ::=", 1)
 	}
-	return []model.Message{{Role: "system", Content: voice}, {Role: "user", Content: prompt.String()}}, grammar
+	return []model.Message{{Role: "system", Content: system}, {Role: "user", Content: prompt.String()}}, grammar
 }
 
 func namedDestinations(version string) bool {
-	return version == "single-v2" || version == "batch-v2" || version == "batch-v3" || version == "batch-note"
+	return version == "single-v2" || version == "batch-v2" || version == "batch-v3" || version == "batch-note" || version == ShippingPrompt
 }
 
 // Identifying an installer is a file-format fact. Only Ghost chooses a folder.

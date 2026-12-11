@@ -3,7 +3,7 @@
 PI1. This laptop is the app's final installation site. The ghost stops being
 something an agent starts by hand. It runs from logon, watches its own
 service, keeps tests out of the real record, and serves its site over HTTPS
-to its owner only.
+to its user only.
 
 ## Asked for (2026-12-09)
 

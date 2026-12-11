@@ -20,7 +20,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/quiet"
 )
 
-// A manifest binds the owner's approval to one root, one folder and the
+// A manifest binds the correspondent's approval to one root, one folder and the
 // contents of each selected file. Names remain individual path components.
 type Filing struct {
 	Area, Root, Folder string

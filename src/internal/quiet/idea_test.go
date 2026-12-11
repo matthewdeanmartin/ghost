@@ -37,6 +37,16 @@ func TestIdeaResponses(t *testing.T) {
 		})
 	}
 }
+func TestIdeaMayStayQuiet(t *testing.T) {
+	j := IdeaJob{Ask: func(_ context.Context, _, _ string, accept func(string) error) (string, string, error) {
+		return "test", "test", accept("quiet")
+	}}
+	out, err := j.Run(context.Background())
+	if err != nil || out.Idea != nil {
+		t.Fatal(out, err)
+	}
+}
+
 func TestCatalogueCooldownAndDecline(t *testing.T) {
 	s := Suggest{Enabled: true, Catalogue: []Candidate{{ID: "a"}, {ID: "b"}}, Cooldown: 30 * 24 * time.Hour, AlreadySuggested: map[string]time.Time{}, Declined: map[string]bool{}}
 	check := func(want string) {

@@ -78,19 +78,19 @@ decision); declines are still honoured by text match (below).
 - Prompt, verbatim (`{...}` filled by Go, one item per line):
 
 ```
-You live on this laptop and look after it. Its owner runs a small home lab
+You live on this laptop and look after it. Its user runs a small home lab
 of Docker containers here, and likes ideas for it.
 
 Programs running here this week:
 {processes}
 
-Websites the owner has started visiting lately:
+Websites the laptop user has started visiting lately:
 {hosts}
 
 What is in the home-lab folder:
 {lab}
 
-Suggest one thing the owner might add to the home lab, or one thing they
+Suggest one thing the laptop user might add to the home lab, or one thing they
 could do with what is already there. Say why it fits this machine, in
 terms of the lists above, and what it would cost (disk, memory, time).
 

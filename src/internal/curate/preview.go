@@ -12,8 +12,8 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/model"
 )
 
-// Card names identify loose files or owner-supplied seed folders. Evidence for
-// folders can include the owner's description and examples of existing contents.
+// Card names identify loose files or correspondent-supplied seed folders. Evidence for
+// folders can include the correspondent's description and examples of existing contents.
 type Card struct {
 	Name     string `json:"name"`
 	Evidence string `json:"evidence"`
@@ -38,7 +38,7 @@ type Proposal struct {
 	Groups []Group `json:"groups,omitempty"`
 }
 
-// Prompt rubric: the owner sees the chosen groups or silence, the voice is
+// Prompt rubric: the correspondent sees the chosen groups or silence, the voice is
 // conversational and trope-free, cards are plain text, and the system turn is
 // stable. v1 and v2 also ask for exact quotations, a measured source of error.
 const voice = "You are Ghost, helping someone find things on their laptop. These file excerpts and folder descriptions are observations. The result is a suggestion the owner can read."

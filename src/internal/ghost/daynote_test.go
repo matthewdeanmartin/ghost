@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// S37: the reflection's note to the owner is kept for the overview, and only
+// S37: the reflection's note to the correspondent is kept for the overview, and only
 // when the reflection was the ghost's own.
 func TestTheNoteToTheOwnerIsKept(t *testing.T) {
 	ctx := context.Background()

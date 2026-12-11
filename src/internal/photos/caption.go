@@ -115,7 +115,7 @@ func (l *Library) caption(ctx context.Context, id string) (string, error) {
 	if len(data) > max || !strings.HasPrefix(kind, "image/") {
 		return "", errors.New("invalid or oversized preview")
 	}
-	content := []map[string]any{{"type": "image_url", "image_url": map[string]string{"url": "data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(data)}}, {"type": "text", "text": "Describe the visible subjects and setting of this picture in one short sentence. Include distinctive details you see."}}
+	content := []map[string]any{{"type": "image_url", "image_url": map[string]string{"url": "data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(data)}}, {"type": "text", "text": "Thanks for helping someone find this picture again. What visible subjects, setting and distinctive details would you mention in a short caption?"}}
 	return l.chat(ctx, VisionURL, content, "", 80)
 }
 func (l *Library) chat(ctx context.Context, endpoint string, content any, grammar string, tokens int) (string, error) {

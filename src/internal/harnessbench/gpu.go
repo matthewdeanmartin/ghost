@@ -46,48 +46,59 @@ func gpuCases() []gpuCase {
 	}
 }
 
-func RunGPU(ctx context.Context, client *model.Client, begin func(context.Context) (string, func(), error), filter string, repeat int, out io.Writer) error {
+func RunGPU(ctx context.Context, client *model.Client, begin func(context.Context) (string, func(), error), filter string, repeat int, out io.Writer, historical bool) error {
+	messages, grammar, parse := gpureview.Messages, gpureview.Grammar, gpureview.Parse
+	if historical {
+		messages, grammar, parse = gpureview.MessagesV1, gpureview.GrammarV1, gpureview.ParseV1
+	}
 	total, failed := 0, 0
 	for _, c := range gpuCases() {
 		if filter != "" && c.name != filter {
 			continue
 		}
 		for i := 1; i <= repeat; i++ {
-			total++
 			_, review := c.payload.Classify()
-			decision, raw, loaded, evidence := "unasked", "", "", ""
-			var usage model.Usage
-			var err error
-			if review {
-				var release func()
-				loaded, release, err = begin(ctx)
-				if err != nil {
-					return err
-				}
-				evidence = c.payload.Window.Evidence()
-				var result model.Result
-				result, err = client.Complete(ctx, gpureview.Messages(evidence), gpureview.Grammar)
-				release()
-				raw, usage = result.Content, result.Usage
-				if err == nil {
-					var note string
-					note, err = gpureview.Parse(raw)
-					decision = "quiet"
-					if note != "" {
-						decision = "write"
+			for _, tone := range ToneConditions(historical || !review, i) {
+				total++
+				decision, raw, loaded, evidence := "unasked", "", "", ""
+				var usage model.Usage
+				var err error
+				if review {
+					var release func()
+					loaded, release, err = begin(ctx)
+					if err != nil {
+						return err
+					}
+					evidence = c.payload.Window.Evidence()
+					var result model.Result
+					result, err = client.Complete(ctx, tone.messages(messages(evidence)), grammar)
+					release()
+					raw, usage = result.Content, result.Usage
+					if err == nil {
+						var note string
+						note, err = parse(raw)
+						decision = "quiet"
+						if note != "" {
+							decision = "write"
+						}
 					}
 				}
-			}
-			pass := review == c.review && slices.Contains(c.outcomes, decision) && err == nil
-			record := map[string]any{"case": c.name, "trial": i, "decision": decision, "review": review, "accepted_decisions": c.outcomes, "decision_pass": pass, "read_note_against": c.rubric, "reply": raw, "evidence": evidence, "model": loaded, "usage": usage}
-			if err != nil {
-				record["error"] = err.Error()
-			}
-			if err := json.NewEncoder(out).Encode(record); err != nil {
-				return err
-			}
-			if !pass {
-				failed++
+				pass := review == c.review && slices.Contains(c.outcomes, decision) && err == nil
+				record := map[string]any{"case": c.name, "trial": i, "decision": decision, "review": review, "accepted_decisions": c.outcomes, "decision_pass": pass, "read_note_against": c.rubric, "reply": raw, "evidence": evidence, "model": loaded, "usage": usage}
+				if tone.ID != "" {
+					record["tone"] = tone
+					record["messages"] = tone.messages(messages(evidence))
+					record["grammar"], record["max_tokens"], record["temperature"] = grammar, client.MaxTokens, client.Temp
+				}
+				if err != nil {
+					record["error"] = err.Error()
+				}
+				if err := json.NewEncoder(out).Encode(record); err != nil {
+					return err
+				}
+				if !pass {
+					failed++
+				}
 			}
 		}
 	}

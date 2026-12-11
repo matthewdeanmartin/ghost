@@ -16,7 +16,7 @@ import (
 func office(t *testing.T) (*Office, string, string) {
 	t.Helper()
 	d := t.TempDir()
-	o := &Office{Owner: "You@example.invalid", OwnerBox: filepath.Join(d, "mail"), GhostBox: filepath.Join(d, "inbox")}
+	o := &Office{Recipient: "You@example.invalid", RecipientBox: filepath.Join(d, "mail"), GhostBox: filepath.Join(d, "inbox")}
 	return o, serve(t, o, o.smtp), serve(t, o, o.pop3)
 }
 
@@ -27,7 +27,7 @@ func serve(t *testing.T, o *Office, f func(net.Conn)) string {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { ln.Close() })
-	for _, b := range []string{o.OwnerBox, o.GhostBox} {
+	for _, b := range []string{o.RecipientBox, o.GhostBox} {
 		ensure(b)
 	}
 	go o.accept(ln, f)
@@ -58,7 +58,7 @@ func TestSMTPDeliversOnlyOnThisMachine(t *testing.T) {
 	if err := smtp.SendMail(sa, nil, "you@example.invalid", []string{"you@example.invalid"}, []byte(msg)); err != nil {
 		t.Fatal(err)
 	}
-	if len(files(t, o.OwnerBox)) != 1 {
+	if len(files(t, o.RecipientBox)) != 1 {
 		t.Error("the owner's copy is missing")
 	}
 	err := smtp.SendMail(sa, nil, "you@example.invalid", []string{"someone@example.invalid"}, []byte(msg))
@@ -105,7 +105,7 @@ func cmd(t *testing.T, c *textproto.Conn, line string) string {
 func TestPOP3ServesTheOwnersLettersAndKeepsThem(t *testing.T) {
 	o, _, pa := office(t)
 	letter := "From: ghost@localhost\r\nSubject: hello\r\n\r\nfirst\r\n.dot line\r\nlast\r\n"
-	p, _ := deliver(o.OwnerBox, []byte(letter))
+	p, _ := deliver(o.RecipientBox, []byte(letter))
 	c := pop(t, pa)
 	if r := cmd(t, c, "USER stranger"); !strings.HasPrefix(r, "-ERR") {
 		t.Errorf("stranger: %s", r)
@@ -174,3 +174,20 @@ func TestStartServesOnLoopback(t *testing.T) {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+func TestReaderLoginAndMailboxCompatibility(t *testing.T) {
+	o := Office{Recipient: "alex@example.invalid", RecipientBox: "out", GhostBox: "in"}
+	for _, alias := range []string{"reader", "owner", "ALEX@example.invalid"} {
+		if !o.isReader(alias) {
+			t.Fatal(alias)
+		}
+	}
+	for _, addr := range []string{"reader@localhost", "owner@localhost", "ALEX@example.invalid"} {
+		if dir, ok := o.mailbox(addr); !ok || dir != "out" {
+			t.Fatal(addr)
+		}
+	}
+	if o.isReader("someone") || o.isReader("") {
+		t.Fatal("unknown mailbox")
+	}
+}

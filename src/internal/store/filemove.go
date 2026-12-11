@@ -90,7 +90,7 @@ func (s *Store) AreaMovesByRun(ctx context.Context, since string, limit int, are
 	return out, rows.Err()
 }
 
-// A previously filed path appearing loose again is an owner's decision,
+// A previously filed path appearing loose again is a correspondent's decision,
 // including a return made in Explorer. Keep it beyond the UI history window.
 func (s *Store) DesktopFiled(ctx context.Context, root string) (map[string]bool, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT DISTINCT from_path FROM file_move WHERE area='Desktop' AND kind='move'")

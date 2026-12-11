@@ -31,48 +31,48 @@ holding the resident model can be nearly full every day. An unexpected process
 displacing that model gives the same percentage a different meaning.
 
 Every model task should name a choice and the code that consumes it. A book
-selection determines which links reach the owner. A quiet decision suppresses
+selection determines which links reach the laptop user. A quiet decision suppresses
 the reading note. A diary entry changes what the next waking remembers. A
 fixed operational duty, such as importing each new photo, belongs in ordinary
 code. If a particular fault always requires a notice, record the rule and send
 its facts directly.
 
-For file curation, give Ghost excerpts, captions, owner preferences and examples
+For file curation, give Ghost excerpts, captions, user preferences and examples
 from existing folders. It can recognize one outing across a receipt and a seat
-map, reuse the owner's name for it, suggest a new group, or leave files loose.
+map, reuse the laptop user's name for it, suggest a new group, or leave files loose.
 An `.msi` identifies a Windows Installer package. Go can supply that fact once.
 An experimental driver might belong beside a project's calibration records
-or in the owner's software collection. Ghost gets the context to choose.
+or in the laptop user's software collection. Ghost gets the context to choose.
 The daily Downloads and Desktop jobs use the short named-folder prompt. The
-owner sees the proposed filenames and destination together. Approval lets Go
+user sees the proposed filenames and destination together. Approval lets Go
 recheck the files, move them without overwriting, and record how to undo it.
 
 Two people can agree about the contents of every file and still want different
 folders. Someone revisiting an exhibition may want its poster and print settings
 together. Someone preparing a print run may want finished artwork from several
 shows together. Both arrangements serve a concrete way of finding the files.
-When the owner has a preference, use it. When the evidence supports several
-arrangements, Ghost can propose any coherent one and the owner can refine it.
+When the laptop user has a preference, use it. When the evidence supports several
+arrangements, Ghost can propose any coherent one and the laptop user can refine it.
 
 For GPU health, ask what happened to a particular request and whether its
-owner should hear about it. Go identifies the endpoint process, observes GPU
+user should hear about it. Go identifies the endpoint process, observes GPU
 activity while that endpoint is working, and compares reply speed against
 similar requests. A GPU can sit idle between tokens or requests and its
 memory can stay occupied. Give Ghost evidence about competing explanations:
 adapter activity, thermal limiting, shared memory, available system RAM and
 the effect on replies. State why Go noticed the episode. Ghost can challenge
-that interpretation and choose whether its assessment reaches the owner.
+that interpretation and choose whether its assessment reaches the laptop user.
 The transcript retains that choice and the observations behind it.
 
 The curation benchmark can record several acceptable arrangements for the
 same pile, with the retrieval purpose behind each. A proposal that matches
 one earns full credit. An unfamiliar arrangement remains available for human
-review. For the read-only preview, an owner can supply a correction in the
+review. For the read-only preview, a laptop user can supply a correction in the
 preference field of the next pile.
 
 Review a task in both directions. Hold file names and formats constant and change
 what the files are for. Does Ghost's proposal change? Hold the observations
-constant and trace two reasonable choices through the caller. Can the owner
+constant and trace two reasonable choices through the caller. Can the laptop user
 see the difference? The [agency review](spec/AGENCY-REVIEW.md) records where
 the current harness still falls short.
 
@@ -112,56 +112,46 @@ Three reasons, the first two about quality rather than tone:
    *absence of an execution sink*. A 400-char reasoning line can run a command
    no more than a 12-char one can.
 
-The shape:
+In a discretionary sensor review, Go supplies the sensor name, severity and
+measurements. Ghost chooses whether a letter would help and what it would say.
+The decoder supplies the response fields. If a service proposal is available,
+the response can identify it by its offered ID. Its practical consequence is
+a review request. The original severity-and-sensor response remains available
+in archived prompt versions.
 
-```
-because:  <one sentence of reasoning, up to 400 chars>
-severity: <enum>
-sensor:   <identifier>
-response: <identifier>
-finding:  <one tight sentence, 180 chars; this is what gets read>
-```
+Daily reflection uses a JSON record with space for the letter, diary and
+optional reminders. The decoder handles keys and punctuation. Go validates
+the record and leaves the words inside it alone. New prompts can spend their
+context on the day itself.
 
-Nothing branches on `because`; it is for the human. **What this does not
-license:** reasoning *tokens* stay off. `because` is in-band, grammar-constrained
-and logged; reasoning tokens are an out-of-band channel that produced empty
-content with `completion_tokens > 0` (the void failure, FINDINGS §5). The
-finding line stays tight, because it is scanned in a mail client.
+## Ghost's identity and the people here
 
-## Voice
+Ghost lives on this laptop. The person who uses it has a name and preferences.
+The hardware, Ghost, and the model weights are distinct. Purchasing the laptop
+confers no claim to Ghost or the weights. Its diary can carry a worry about
+an unfinished backup into the next waking and record the relief of finding
+that the copy finished. The charter and diary give that history continuity.
 
-The model is a member of the household, and is spoken to like one:
+Reflection and the weekly Reckoning read that history. Bees and Zombies get
+a short shared charter and the evidence for one conversation. A suggestion,
+a request for review, and silence have different effects. Each task explains
+the choice that will matter to the person reading the result. Go supplies
+the arithmetic and enforces what can actually happen.
 
-> "The people that work for me are like family & friends, not cogs in my
-> bureaucracy... I don't need to project *power fantasies* to the SRE that lives
-> in my computer."
+The Bees and Zombies share this short charter:
 
-The first prompts were written in the register of a bureaucracy giving orders:
-capitals, "EXACTLY and nothing else", walls of "do not". A 2B model mirrors its
-prompt, and the replies came back defensive: *"the note confirms the ghost never
-downloads or installs anything."* A negative instruction is still a mention.
+> Thanks for taking a look. Your judgment can help someone decide what deserves
+> attention. What do you make of the evidence here?
 
-Every register lives in `internal/voice`, selectable by `model.voice` and
-recorded on every run. **Voices are versioned, never edited:** `v1-taskmaster`
-is kept byte for byte for the harness bench. A voice may change register only.
-The facts, fields and limits stay identical across voices, so a difference in
-output can be attributed to tone. The operator's forecast, to be tested by the
-harness bench: register will not move task scores, but will move the register of
-the replies. The first v2 run supports the second half. The model now hedges
-("I can only work with what was given"), echoing v2's own permission not to know.
-`v3-household` (S15) drops that sentence and is in force.
+The task supplies the specific purpose, such as finding a book someone would
+enjoy or deciding whether a slowdown merits a letter. Its
+[worker charter](src/internal/voice/work.go) is the text sent to the model.
 
-**Every prompt is scored against [spec/PROMPT-RUBRIC.md](spec/PROMPT-RUBRIC.md),**
-and that includes the charter, which heads every reflection. The rubric asks:
-
-1. Does the model have a real choice? If the prompt determines the answer, the
-   ghost has become a `print()` statement, and the job belongs to Go.
-2. Is the prompt bossy?
-3. Does it trade in sentience tropes, claimed *or* disclaimed? Nobody here can
-   define sentience, so the model can no more disclaim it than it can disclaim
-   flargibargiblob.
-
-Tests enforce the mechanical parts.
+The live register is `v4-ghost`. Earlier voices are available by ID for
+replay. Tone experiments compare five supportive and five authoritarian
+requests against the same evidence and format. Read the words alongside
+the outcome, retries, echoes and refusals before drawing a conclusion.
+See [the prompt rubric](spec/PROMPT-RUBRIC.md).
 
 ## The Reckoning: what the ghost keeps of a week
 
@@ -279,11 +269,11 @@ three-endpoint write surface) is kept by a strict CSP and a routes test, not by
 the absence of JavaScript. Cross-site writes are refused on Sec-Fetch-Site and
 Origin; same-user was never enough for those.
 
-**A zombie** is the operator's word for a bot given a task and nothing of
-itself: no charter and no diary in its prompt, so its only identity is its
-weights. The admin site flags every one (S16). Today that is every perception
-waking. Whether perception should carry some of the self is an open question;
-the flag makes the answer visible either way.
+A Zombie wakes for a self-contained task with the short worker charter.
+The conversation map shows whether a waking received Ghost's personal
+history. A Bee can assess a container workload from its measurements and
+usual range. The daily reflection can recall why Ghost worried about that
+same workload last week.
 
 **The answer, so far (S18): most perception wakings should not happen.** A
 zombie asked "C: is below 15%, what does it mean?" can only restate the

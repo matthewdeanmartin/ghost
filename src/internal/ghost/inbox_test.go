@@ -25,10 +25,10 @@ func newestLetter(t *testing.T, root string) string {
 	return letterText(t, filepath.Join(root, "new", ents[len(ents)-1].Name()))
 }
 
-// S33: the owner's reply is stored, filed, shown to the reflection as quoted
+// S33: the correspondent's reply is stored, filed, shown to the reflection as quoted
 // data and acknowledged in the letter; a stranger's is stored as refused and
 // shown nowhere.
-func TestTheOwnersReplyReachesTheReflection(t *testing.T) {
+func TestTheCorrespondentsReplyReachesTheReflection(t *testing.T) {
 	ctx := context.Background()
 	var asked []string
 	g, st := noteGhost(t, "note: Thank you for the letter.\ndiary: d", &asked)
@@ -40,7 +40,7 @@ func TestTheOwnersReplyReachesTheReflection(t *testing.T) {
 		t.Fatal(err)
 	}
 	reflection := asked[len(asked)-1]
-	if !strings.Contains(reflection, "# Your owner wrote to you") ||
+	if !strings.Contains(reflection, "# Letters to you") ||
 		!strings.Contains(reflection, `"Re: [ghost] hi": "Watch the GPU, please."`) {
 		t.Errorf("the reflection did not see the letter:\n%s", reflection)
 	}
@@ -50,7 +50,7 @@ func TestTheOwnersReplyReachesTheReflection(t *testing.T) {
 		}
 	}
 	rs, _ := st.Replies(ctx, 10)
-	if len(rs) != 2 || !rs[1].Accepted || rs[0].Accepted || rs[0].Why != "not from the owner" || rs[0].Body != "" {
+	if len(rs) != 2 || !rs[1].Accepted || rs[0].Accepted || rs[0].Why != "sender does not match the configured address" || rs[0].Body != "" {
 		t.Errorf("stored: %+v", rs)
 	}
 	if left, _ := os.ReadDir(filepath.Join(inbox, "new")); len(left) != 0 {
@@ -68,7 +68,7 @@ func TestTheOwnersReplyReachesTheReflection(t *testing.T) {
 	asked = nil
 	g.Run(ctx, "manual")
 	for _, p := range asked {
-		if strings.Contains(p, "# Your owner wrote to you") {
+		if strings.Contains(p, "# Letters to you") {
 			t.Error("shown again after it was answered")
 		}
 	}

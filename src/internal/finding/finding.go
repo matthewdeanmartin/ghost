@@ -57,6 +57,8 @@ type Result struct {
 	// were actually offered -- a model naming an option that does not exist is
 	// a different and more interesting failure than naming the wrong one.
 	Response string
+	// Action is set by Go from the offered runbook entry, never from prose.
+	Action string
 	// Refusal fields.
 	Reason string
 }

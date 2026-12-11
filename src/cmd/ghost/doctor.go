@@ -42,14 +42,14 @@ func cmdDoctor(ctx context.Context, cfg *config.Config, cfgDir string) int {
 	}
 
 	add("config dir", true, cfgDir)
-	if cfg.Owner == "" {
-		add("owner address", false,
-			"not set -- put `owner` in config.local.json or set GHOST_OWNER. "+
+	if cfg.Recipient == "" {
+		add("recipient address", false,
+			"not set -- put `recipient` in config.local.json or set GHOST_RECIPIENT. "+
 				"Never commit it: this repo is public.")
 	} else {
 		// Deliberately NOT printed. The address is private (CONTRIBUTING.md) and
 		// doctor output gets pasted into bug reports.
-		add("owner address", true, "set")
+		add("recipient address", true, "set")
 	}
 	add("state dir", true, cfg.StateDir)
 

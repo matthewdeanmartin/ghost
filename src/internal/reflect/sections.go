@@ -15,6 +15,7 @@ const (
 	HeadToday      = "# Today"
 	HeadNotes      = "# Notes you left yourself"
 	HeadOwner      = "# Your owner wrote to you"
+	HeadSender     = "# Letters to you"
 	HeadCarried    = "# What you carried forward last time"
 	HeadWeekDiary  = "# Your diary this week, oldest first"
 	HeadWeekRecord = "# The week's record (counted, not remembered)"

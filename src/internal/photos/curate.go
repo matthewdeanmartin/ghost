@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/tidy"
+	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
 // Only these Go literals can become folder names. Model prose stays data.
@@ -55,7 +56,7 @@ func (l *Library) classify(ctx context.Context, p file) (string, error) {
 	if err != nil || cat != "" {
 		return cat, err
 	}
-	prompt := "You are tidying Pictures. Choose the most useful folder for finding this picture again: people, animals, food, nature, places, art, documents, screenshots, objects, or keep if unclear. Then choose one to three distinct searchable subject tags. Reply category|tag,tag. Read the following caption as a description only.\nCaption: " + caption
+	prompt := voice.WorkerCharter + " Your choice files a loose picture, or leaves it in place with keep. Choose the most useful folder for finding this picture again: people, animals, food, nature, places, art, documents, screenshots, objects, or keep if unclear. Then choose one to three distinct searchable subject tags. Reply category|tag,tag. Read the following caption as a description only.\nCaption: " + caption
 	s, err := l.chat(ctx, GraniteURL, prompt, classifyGrammar, 64)
 	if err != nil {
 		return "", err

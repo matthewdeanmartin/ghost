@@ -1,10 +1,10 @@
 # S51 — A public, read-only Ghost on GitHub Pages
 
-The [public tour](https://matthewdeanmartin.github.io/ghost/) lets someone with a browser follow a day in the life of a fictional Lenovo. A visitor can answer “Why did Ghost write that letter?” by following the same links the owner uses at home.
+The [public tour](https://matthewdeanmartin.github.io/ghost/) lets someone with a browser follow a day in the life of a fictional Lenovo. A visitor can answer “Why did Ghost write that letter?” by following the same links the laptop user uses at home.
 
 ## The tour
 
-Open Today on a fixed sample day. Immich has been importing pictures and one container has used more CPU than usual for several samples. Follow the finding to its history, then to the waking where Ghost weighed the other readings and decided to write. Read the resulting letter and diary entry. In a separate example, an earlier approved restart has a recorded outcome, while a new proposal still awaits its owner. A visitor can inspect the evidence for both.
+Open Today on a fixed sample day. Immich has been importing pictures and one container has used more CPU than usual for several samples. Follow the finding to its history, then to the waking where Ghost weighed the other readings and decided to write. Read the resulting letter and diary entry. In a separate example, an earlier approved restart has a recorded outcome, while a new proposal still awaits its user. A visitor can inspect the evidence for both.
 
 Put **“Demo · simulated data”** in the common frame. Next to decision controls show **“Decisions are read-only in this demo.”** Navigation, filtering, history tables and graphs, themes, and the raw-text view should work. Display approve, reject, defer, undo decision, feedback, and decline in their normal context as disabled controls. Preserve the original sample on every visit.
 

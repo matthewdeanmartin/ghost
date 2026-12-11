@@ -88,7 +88,7 @@ func (g *Ghost) amendOne(p store.Proposal) string {
 		return "refused: " + err.Error()
 	}
 	if charter.Hash(string(cur)) != a.BaseSHA256 {
-		return "refused: the charter changed since this was proposed; the operator's text wins"
+		return "refused: the charter changed since this was proposed"
 	}
 	next, err := charter.Amend(string(cur), a.Add)
 	if err != nil {

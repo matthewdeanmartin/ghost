@@ -6,8 +6,8 @@
 // mailboxes on this machine and holds no code that dials out: the ghost still
 // cannot send mail off the machine.
 //
-// Every mailbox is a Maildir. The owner's is the one the ghost has always
-// written letters into; the ghost's own is where the owner's replies land
+// Every mailbox is a Maildir. The correspondent's is the one the ghost has always
+// written letters into; the ghost's own is where the correspondent's replies land
 // (S33).
 package postoffice
 
@@ -34,9 +34,9 @@ const GhostAddress = "ghost@localhost"
 
 // Office is one post office: production's or the canary's.
 type Office struct {
-	Owner    string // the owner's address ($GHOST_OWNER)
-	OwnerBox string // Maildir root: the letters the owner reads
-	GhostBox string // Maildir root: what the owner writes to the ghost
+	Recipient    string // the recipient's address ($GHOST_RECIPIENT)
+	RecipientBox string // Maildir root: letters sent to the recipient
+	GhostBox     string // Maildir root: incoming letters to Ghost
 	// Check vets each connection before the greeting; nil admits everyone
 	// (tests only). In production it is the same-user peer check.
 	Check func(local, remote net.Addr) error
@@ -55,8 +55,8 @@ func (o *Office) mailbox(addr string) (string, bool) {
 	switch {
 	case a == "":
 		return "", false
-	case a == strings.ToLower(o.Owner), a == "owner@localhost":
-		return o.OwnerBox, true
+	case a == strings.ToLower(o.Recipient), a == "reader@localhost", a == "owner@localhost":
+		return o.RecipientBox, true
 	case a == GhostAddress:
 		return o.GhostBox, true
 	}
@@ -67,7 +67,7 @@ func (o *Office) mailbox(addr string) (string, bool) {
 // until ctx is done. A port that cannot be bound is returned at once; the
 // caller decides whether that is fatal.
 func (o *Office) Start(ctx context.Context, smtpPort, popPort int) error {
-	for _, box := range []string{o.OwnerBox, o.GhostBox} {
+	for _, box := range []string{o.RecipientBox, o.GhostBox} {
 		if err := ensure(box); err != nil {
 			return err
 		}

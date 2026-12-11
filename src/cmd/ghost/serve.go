@@ -122,7 +122,7 @@ func startPostOffice(ctx context.Context, cfg *config.Config, sameUser bool) str
 	if cfg.IsCanary() {
 		sp, pp = portCanarySMTP, portCanaryPOP3
 	}
-	o := &postoffice.Office{Owner: cfg.Owner, OwnerBox: cfg.MaildirPath(), GhostBox: cfg.InboxPath(),
+	o := &postoffice.Office{Recipient: cfg.Recipient, RecipientBox: cfg.MaildirPath(), GhostBox: cfg.InboxPath(),
 		Logf: func(f string, a ...any) { fmt.Printf(f+"\n", a...) }}
 	if sameUser {
 		chk, err := web.SameUserCheck()

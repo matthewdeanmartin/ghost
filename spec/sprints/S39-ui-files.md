@@ -6,7 +6,7 @@ UI side quest ([index](UI-SIDE-QUEST.md)). **For Astra.** Needs S36.
 
 The ghost now speaks about drive space in GB with a 30-day median rate
 (S34), and moves files in Downloads on its own (S28). When it says "I
-tidied Downloads" or "C: has 18 GB free", the owner should be able to see
+tidied Downloads" or "C: has 18 GB free", the laptop user should be able to see
 what it means. Not a file manager.
 
 ## What to build

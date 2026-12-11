@@ -21,7 +21,7 @@ func TestGPUDecisionReachesLetter(t *testing.T) {
 		choice         string
 		letter, failed bool
 	}{
-		{"Keep with waking", false, false}, {"Send to owner", true, false}, {"bad envelope", false, true},
+		{"Keep with waking", false, false}, {"Send a note", true, false}, {"bad envelope", false, true},
 	} {
 		t.Run(tc.choice, func(t *testing.T) {
 			ctx := context.Background()

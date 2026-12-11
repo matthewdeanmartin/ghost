@@ -66,7 +66,7 @@ func warmRun(t *testing.T, srv *warmServer, state string) []string {
 	cfg := config.Default()
 	cfg.Model.BaseURL = server.URL
 	cfg.StateDir = state
-	cfg.Owner = "operator@localhost"
+	cfg.Recipient = "operator@localhost"
 	if err := os.WriteFile(cfg.BuddhaPath(), []byte("# Who I am\nA test ghost.\n"), 0600); err != nil {
 		t.Fatal(err)
 	}

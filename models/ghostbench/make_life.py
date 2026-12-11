@@ -19,7 +19,7 @@ import io, os, random
 HERE = os.path.dirname(os.path.abspath(__file__))
 rnd = random.Random(20261209)
 
-template = io.open(os.path.join(HERE, "..", "..", "BUDDHA_NATURE.template.md"), encoding="utf-8").read()
+template = io.open(os.path.join(HERE, "charter-s23.md"), encoding="utf-8").read()
 charter = (template.replace("{{MACHINE_NAME}}", "the study laptop")
            .replace("{{MACHINE_MODEL}}", "a 2018 laptop with 4 GB of video memory")
            .replace("{{OWNER_HANDLE}}", "the operator")

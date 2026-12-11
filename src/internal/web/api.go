@@ -146,7 +146,7 @@ type Overview struct {
 	Findings    []Finding      `json:"findings"`
 	Failing     []SensorHealth `json:"failing"`
 
-	// Today (S37). Note is the ghost's newest note to the owner; Diary its
+	// Today (S37). Note is the ghost's newest note to the correspondent; Diary its
 	// newest note to itself. An empty body is "none yet": the API has no nulls.
 	Note     DayNote    `json:"note"`
 	Did      []DidItem  `json:"did"`      // what the ghost did in the last 48 hours
@@ -157,7 +157,7 @@ type Overview struct {
 	CanaryURL string `json:"canaryUrl"`
 }
 
-// DayNote is the reflection's note to the owner (S37).
+// DayNote is the reflection's note to the correspondent (S37).
 type DayNote struct {
 	Body      string `json:"body"`
 	Model     string `json:"model"`
@@ -873,7 +873,7 @@ func (s *Server) v1Self(r *http.Request) (any, error) {
 	if err != nil && !missing {
 		return nil, err
 	}
-	return Text{Missing: missing, Path: s.Cfg.BuddhaPath(), Text: string(raw),
+	return Text{Missing: missing, Path: s.Cfg.BuddhaPath(), Text: s.Cfg.RenderCharter(string(raw)),
 		Html: string(md.Render(string(raw))), Bytes: len(raw)}, nil
 }
 

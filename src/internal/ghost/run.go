@@ -373,7 +373,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		// A worker bee that chose a remedy from the runbook gets the same
 		// approval flow as a rule (2026-12-10).
 		if !res.IsRefusal {
-			res.Body += g.proposeFor(ctx, out.RunID, fid, res.Response)
+			res.Body += g.proposeFromModel(ctx, out.RunID, fid, res.Action)
 		}
 		out.Findings++
 		asked++
@@ -424,13 +424,13 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		}
 	}
 
-	// What the owner wrote (S33), read before the reflection sees the day.
+	// What the correspondent wrote (S33), read before the reflection sees the day.
 	ack := g.readInbox(ctx, out.RunID)
 	facts := reflect.Facts{
 		Readings: out.Readings, Findings: out.Findings, Quiet: out.Quiet,
 		Voids: out.Voids, SensorFail: out.SensorFail, Suggestions: out.QuietNotes,
 		Worst: worst, Gap: gap, Lines: observations,
-		Ruled: out.Ruled, Asked: asked, Letters: g.ownerLetters(ctx),
+		Ruled: out.Ruled, Asked: asked, Letters: g.incomingLetters(ctx),
 	}
 	note, noteBy, diaryErr := g.recordDay(ctx, out, facts)
 	if diaryErr == nil && g.Diary != nil {
@@ -439,7 +439,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		}
 	}
 	if ack != "" {
-		// A letter from the owner is answered with one, even on a calm day.
+		// A letter from the correspondent is answered with one, even on a calm day.
 		letterParts = append([]string{ack}, letterParts...)
 	}
 	if diaryErr != nil {

@@ -2,17 +2,18 @@ package ghost
 
 import (
 	"context"
-	"github.com/matthewdeanmartin/ghost/internal/marker"
-	"github.com/matthewdeanmartin/ghost/internal/model"
-	"github.com/matthewdeanmartin/ghost/internal/quiet"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/marker"
+	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/quiet"
 )
 
 func (g *Ghost) AskIdea(ctx context.Context, system, user string, accept func(string) error) (string, string, error) {
-	_, by, err := g.completeWaking(ctx, "lab_idea", []model.Message{{Role: "system", Content: system}, {Role: "user", Content: user}}, "", 1, accept)
+	_, by, err := g.completeWaking(ctx, "lab_idea", []model.Message{{Role: "system", Content: system}, {Role: "user", Content: user}}, quiet.IdeaGrammar, 1, accept)
 	return by.Model, by.Short(), err
 }
 func (g *Ghost) runQuiet(ctx context.Context, out *Outcome, parts *[]string) {

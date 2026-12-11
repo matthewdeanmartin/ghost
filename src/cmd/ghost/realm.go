@@ -61,7 +61,6 @@ func ensureCanary(cfg *config.Config) error {
 	self := strings.NewReplacer(
 		"{{MACHINE_NAME}}", "the canary",
 		"{{MACHINE_MODEL}}", "test avatar of this laptop's ghost",
-		"{{OWNER_HANDLE}}", "the operator",
 		"{{MODEL_NAME}}", cfg.Model.Name,
 	).Replace(string(tpl))
 	self = "<!-- CANARY. Seeded by ghost from the repository template. This avatar's\n" +

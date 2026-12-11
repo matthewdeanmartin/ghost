@@ -208,7 +208,7 @@ export const wakings: WakingDetail[] = [
     102,
     'docker_cpu',
     whyCPU + ' The import finished two hours ago; Immich answers its ping.',
-    'Would you write to the owner about the worker?',
+    'Would you write to the laptop user about the worker?',
     cpuText,
     'Included in the letter',
   ),
@@ -295,7 +295,7 @@ const map = `<svg xmlns="http://www.w3.org/2000/svg" class="convmap" viewBox="0 
   <path class="edge" d="M149 30h38"/>
   <a href="#/work/wakings/102"><rect class="n-ok" x="188" y="10" width="185" height="40" rx="5"/><text x="198" y="35">Waking 102 · judgment</text></a>
   <path class="edge" d="M373 30h38"/>
-  <a href="#/ghost/mail"><rect class="n-out" x="412" y="10" width="170" height="40" rx="5"/><text x="422" y="35">Letter to the owner</text></a>
+  <a href="#/ghost/mail"><rect class="n-out" x="412" y="10" width="170" height="40" rx="5"/><text x="422" y="35">Letter to the laptop user</text></a>
 </svg>`;
 export function detail(r: Run): RunDetail {
   const letters = r.letters ? [r === latest ? letterTitle : 'The photo library needs a restart'] : [];

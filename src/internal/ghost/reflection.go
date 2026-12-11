@@ -12,6 +12,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
 	"github.com/matthewdeanmartin/ghost/internal/store"
+	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
 // A single append happens before the mail gate. Simulations keep their own
@@ -51,12 +52,12 @@ func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts)
 			note, by = answer.Note, ab
 			if !g.IsSimulated() {
 				g.keepNotes(ctx, out.RunID, ab, shown, answer)
-				// The note to the owner, kept for the overview (S37). A day
+				// The note to the correspondent, kept for the overview (S37). A day
 				// that fell back to the Go record has none.
 				if strings.TrimSpace(answer.Note) != "" && g.Store != nil {
 					if err := g.Store.AddDayNote(ctx, store.DayNote{RunID: out.RunID, Body: answer.Note,
 						Model: ab.Model, Voice: ab.Voice}); err != nil {
-						g.logf("note to the owner not kept: %v", err)
+						g.logf("note to the correspondent not kept: %v", err)
 					}
 				}
 			}
@@ -78,7 +79,7 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 	if strings.TrimSpace(string(self)) == "" {
 		return answer, by, fmt.Errorf("empty charter")
 	}
-	past := reflect.Past{Self: string(self), Notes: asPromptNotes(notes)}
+	past := reflect.Past{Self: g.Cfg.RenderCharter(string(self)), Notes: asPromptNotes(notes)}
 	if !g.IsSimulated() {
 		digest, err := os.ReadFile(filepath.Join(g.Cfg.StateDir, "digest.md"))
 		if err != nil && !os.IsNotExist(err) {
@@ -118,11 +119,19 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 	}
 	limit := min(g.Cfg.Reflection.PromptTokens, size-g.Model.MaxTokens)
 	system := g.speaking().Reflection
+	facts.Plain = g.speaking().ID == voice.V4.ID
+	facts.Structured = facts.Plain
+	grammar := ""
+	if facts.Structured {
+		grammar = reflect.DocumentGrammar(past.Notes)
+		system += " Your correspondent is " + g.Cfg.Correspondent() + "."
+	}
 	// Two attempts since S15, and since S29 each attempt is ASKED
 	// DIFFERENTLY: a fresh draw of lens, form and opening (reflect/form.go).
 	// The same prompt again, only hotter, mostly got the same echo again.
 	// Each attempt is its own waking record, so its prompt is on file.
 	for attempt := 1; attempt <= 2; attempt++ {
+		facts.Retry = attempt > 1
 		facts.Ask = reflect.Draw(g.currentRun, attempt)
 		msgs := []model.Message{{Role: "system", Content: system}, {Role: "user"}}
 		prompt, ferr := reflect.Fit(past, facts, limit, func(user string) (int, error) {
@@ -133,8 +142,12 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 			return answer, by, ferr
 		}
 		msgs[1].Content = prompt
-		g.logf("reflection: attempt %d asks %s", attempt, facts.Ask.ID())
-		_, by, err = g.completeWaking(ctx, "reflection", msgs, "", 1, func(raw string) error {
+		if facts.Plain {
+			g.logf("reflection: attempt %d asks for a plain reflection", attempt)
+		} else {
+			g.logf("reflection: attempt %d asks %s", attempt, facts.Ask.ID())
+		}
+		_, by, err = g.completeWaking(ctx, "reflection", msgs, grammar, 1, func(raw string) error {
 			var parseErr error
 			answer, parseErr = reflect.Parse(raw)
 			if parseErr != nil {

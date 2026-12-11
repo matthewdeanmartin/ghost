@@ -29,9 +29,9 @@ import { Err } from '../shared/parts';
   <tr><td>outgoing: SMTP, server 127.0.0.1, port</td><td class="mono">2525</td><td class="mono">2526</td></tr>
 </table>
 <ul>
-  <li>Your address: the owner address in the ghost's config. Replies from any other address are
+  <li>Your address: the correspondence address in the ghost's config. Replies from any other address are
     refused.</li>
-  <li>Incoming: user name <code>owner</code>, connection security none, normal password. Any password
+  <li>Incoming: user name <code>reader</code>, connection security none, normal password. Any password
     works; the post office knows you by your Windows user. Tick "remember".</li>
   <li>Incoming: leave messages on the server. The post office never deletes; the letters are the
     record this site shows.</li>

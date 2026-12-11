@@ -41,7 +41,7 @@ a Python one:
 | POP3 (Thunderbird fetches) | 127.0.0.1:1110 | 127.0.0.1:1111 |
 
 **Mailboxes,** each a Maildir:
-- **The operator** (`$GHOST_OWNER`, or user name `owner`) is
+- **The operator** (`$GHOST_RECIPIENT`, or user name `reader`) is
   `$GHOST_STATE/mail`, the Maildir the ghost already writes letters into.
 - **The ghost** (`ghost@localhost`, the From of every letter) is
   `$GHOST_STATE/inbox`, read by S33.
@@ -56,15 +56,15 @@ a Python one:
 **POP3:**
 - Commands: CAPA, USER, PASS, STAT, LIST, UIDL, RETR, TOP, DELE, RSET, NOOP,
   QUIT.
-- It serves the owner's new/ and cur/. The UIDL is the file name.
+- It serves the laptop user's new/ and cur/. The UIDL is the file name.
 - **Never deletes:** DELE is answered `+OK` and the file stays, because the
   mail is the record the site shows. Thunderbird is set to leave messages on
   the server.
 
 **Thunderbird,** the operator's real profile, edited while it is closed:
 - A backup of `prefs.js` is taken first.
-- One POP3 account (127.0.0.1:1110, user `owner`, checked every minute,
-  messages left on the server), its identity (the owner address), and an
+- One POP3 account (127.0.0.1:1110, user `reader`, checked every minute,
+  messages left on the server), its identity (the correspondence address), and an
   SMTP server (127.0.0.1:2525).
 - The first fetch asks for a password: any will do. Tick "remember".
 - The existing accounts are left alone.
@@ -74,7 +74,7 @@ end to end. The tasks/harness page shows whether both ports answer.
 
 ## Tests
 
-- SMTP: delivery to the ghost and to the owner; a foreign recipient is
+- SMTP: delivery to the ghost and to the laptop user; a foreign recipient is
   refused; the size cap holds; a dot-stuffed body comes out intact.
 - POP3: LIST/UIDL/RETR return what the ghost wrote, byte for byte; DELE
   leaves the file in place.
@@ -95,8 +95,8 @@ end to end. The tasks/harness page shows whether both ports answer.
   public-repo address guard allows only that.
 - **Thunderbird, the operator's real profile:**
   - `prefs.js` was backed up to `prefs.js.before-ghost-<stamp>`, then
-    `account3`/`server3` (POP3, user `owner`, leave on server, check every
-    minute), `id3` (the owner address, plain text) and `smtp1`
+    `account3`/`server3` (POP3, user `reader`, leave on server, check every
+    minute), `id3` (the correspondence address, plain text) and `smtp1`
     (127.0.0.1:2525, no auth) were appended. `account3` is the default.
   - The POP password ("ghost"; any works) is stored in its login manager,
     so it never asks.

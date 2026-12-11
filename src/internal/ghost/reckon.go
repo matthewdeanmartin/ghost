@@ -12,6 +12,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
+	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
 // ReckonEvery is how often the ghost compacts its week (spec/GHOST.md 8.4).
@@ -131,7 +132,7 @@ func (g *Ghost) reckonWithModel(ctx context.Context, entries []string, week refl
 	if err != nil {
 		return reflect.Reckoning{}, "", Byline{}, fmt.Errorf("no charter: %w", err)
 	}
-	res, by, err := g.reckonPrompted(ctx, string(raw), entries, week)
+	res, by, err := g.reckonPrompted(ctx, g.Cfg.RenderCharter(string(raw)), entries, week)
 	return res, string(raw), by, err
 }
 
@@ -148,12 +149,17 @@ func (g *Ghost) reckonPrompted(ctx context.Context, self string, entries []strin
 	}
 	limit := min(g.Cfg.Reflection.PromptTokens, size-g.Model.MaxTokens)
 	system := g.speaking().ReckoningPrompt()
+	grammar := ""
+	structured := g.speaking().ID == voice.V4.ID
+	if structured {
+		grammar = reflect.WeeklyGrammar
+	}
 	msgs := []model.Message{{Role: "system", Content: system}, {Role: "user"}}
 	// Fit: drop the OLDEST entries first. What survives is the most recent
 	// part of the week, and the prompt says how many were left out.
 	kept := entries
 	for {
-		msgs[1].Content = reflect.ReckoningPrompt(self, string(prev), kept, week)
+		msgs[1].Content = reflect.WeekPrompt(self, string(prev), kept, week, structured)
 		if dropped := len(entries) - len(kept); dropped > 0 {
 			msgs[1].Content += fmt.Sprintf("\n(%d earlier entries from this week didn't fit and are left out.)\n", dropped)
 		}
@@ -169,7 +175,7 @@ func (g *Ghost) reckonPrompted(ctx context.Context, self string, entries []strin
 		}
 		kept = kept[1:]
 	}
-	_, by, err = g.completeWaking(ctx, "reckoning", msgs, "", 2, func(raw string) error {
+	_, by, err = g.completeWaking(ctx, "reckoning", msgs, grammar, 2, func(raw string) error {
 		var perr error
 		res, perr = reflect.ParseReckoning(raw)
 		if perr != nil {
