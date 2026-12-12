@@ -82,6 +82,26 @@ one earns full credit. An unfamiliar arrangement remains available for human
 review. For the read-only preview, a laptop user can supply a correction in the
 preference field of the next pile.
 
+### Sensor readings and service repairs
+
+A queued Windows update and a pending restart stay in Sensors. Uptime tells
+us when the laptop last booted. It cannot tell us how long an update has
+waited or whether the person can afford an interruption today.
+
+Workflows → Runbooks shows each service repair's problem, prerequisite
+readings, reasons to stop, action and follow-up check. The catalogue describes
+the existing Go executors. Those executors own the checks and the action.
+The operator can open a request from the site. A worker can choose an offered
+request, and a recognized fault can trigger its existing Go recovery rule.
+An approval records permission. A later service reading records whether the
+repair actually worked.
+
+During sensor review, give the worker evidence relevant to this problem.
+For Immich, that includes Docker and memory. An existing request tells Ghost
+that someone is already handling the repair. A previous verification tells
+it how the last attempt turned out. The worker can leave the reading quiet.
+See the [service workflows](src/internal/runbook/workflows.json).
+
 ### Managed Compose inventory
 
 A Compose file describes how to start a project. On this laptop, an idle book

@@ -9,7 +9,7 @@ import { Observable } from 'rxjs';
 import {
   RecordedPage, ChatTurn, ChatIndex, ChatDetail, ChatRequest, ChatNotice, BooksPage, PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
   Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
-  FeatureRequest, Flag, HistorySeries, WRITE_HEADER, WriteResult,
+  FeatureRequest, Flag, HistorySeries, WRITE_HEADER, WriteResult, RunbookRequest, ServiceWorkflow,
 } from './types';
 
 export const v1 = '/api/v1';
@@ -41,6 +41,7 @@ export const read = {
   memory: () => httpResource<MemoryPage>(() => `${v1}/memory`),
   tasks: () => httpResource<TasksPage>(() => `${v1}/tasks`),
   settings: () => httpResource<Flag[]>(() => `${v1}/settings`),
+  runbooks: () => httpResource<ServiceWorkflow[]>(() => v1 + '/runbooks'),
   sensor: (name: () => string) => httpResource<SensorDetail>(() => `${v1}/sensors/${encodeURIComponent(name())}`),
   history: (name: () => string) => httpResource<HistorySeries[]>(() => `${v1}/sensors/${encodeURIComponent(name())}/series?days=30`),
   drives: () => httpResource<DrivesPage>(() => `${v1}/files/drives`),
@@ -84,6 +85,9 @@ export class Writes {
   }
   setFeature(req: FeatureRequest): Observable<WriteResult> {
     return this.post(`${v1}/settings/set`, req);
+  }
+  requestRunbook(req: RunbookRequest): Observable<WriteResult> {
+    return this.post(v1 + '/runbooks/request', req);
   }
 
   decide(req: DecideRequest): Observable<WriteResult> {

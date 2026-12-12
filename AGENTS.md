@@ -35,9 +35,8 @@ is spoken to as a member of the household, not as a cog in a bureaucracy
 
 ## The stack
 
-- **Go**, stdlib first, no cgo: everything under `src/`. Build: `make build`
-  (UI, then Go). Check: `make check` (gofmt, vet, Go tests, TS types current,
-  UI tests).
+- **Go**, stdlib first, no cgo: everything under `src/`. `make build` builds
+  the UI and executable and restarts the sites. For verification, select a gate below.
 - **Angular 22** in `ui/` (S16), on Node 26: the admin site's UI, built into
   `src/internal/web/webui/dist` and embedded in `ghost.exe`. Go serves a typed
   JSON API (`/api/v1/`, `internal/web/api.go`). The TypeScript types are
@@ -57,6 +56,46 @@ is spoken to as a member of the household, not as a cog in a bureaucracy
 - npm 12 blocks dependency install scripts; `ui/package.json` `allowScripts` records
   each decision. Install from the lock file only (`npm ci`, which `make ui` runs).
 
+## Choosing quality gates
+
+**Between sprints, use light gates for the code you changed. After an epic,
+select heavy gates for the areas it crossed.** For a Go-only edit, pick the
+affected package and any callers whose behaviour changed. For a UI fix, pick
+the relevant Angular spec. For a Go API change consumed by Angular, test both
+ends and check the generated types. For a prose-only edit, check the diff,
+links and applicable privacy rules. Report which gates ran and what they covered.
+
+Run these from Git Bash at the repo root. Timings are local wall-clock
+observations on 2026-12-12 with dependencies installed and build caches warm.
+The fresh Go tests disable test-result reuse. Package choice, a cold install
+and GitHub runner setup can change these times substantially.
+
+| Gate | Measured time | When it earns its cost |
+| --- | ---: | --- |
+| `make light-go PKG=./internal/finding` | 3.1 s | **Light, high value.** Vet and run fresh tests for the selected package. Quote a space-separated list to include callers. |
+| `make light-ui SPEC=src/app/pages/help.spec.ts` | 9.1 s | **Light, high value.** Exercise one UI feature. For shared navigation, transport or theme behaviour, omit `SPEC` for all UI unit tests (16.8 s measured). |
+| `make types-check` | 2.3 s | **Cheap, high value.** Detect drift between the Go API and generated TypeScript after changing either side. |
+| `cd src && go test -count=1 .` | 2.5 s | **Cheap, high value.** Repository-wide guards for commands, privacy, prompts and UI writes. Select when touching these boundaries. |
+| `make ui-guards` / `make ui-colours` | 1.6 s / 0.6 s | **Cheap, targeted.** Check UI request and sanitization boundaries, or theme token use, respectively. |
+| `make fmt` | 0.7 s | **Low behavioural value.** Reports Go formatting differences. Apply `gofmt -w` to the Go files you edited; leave unrelated files alone. |
+| `make heavy-go` | 52 s | **Heavy, high value.** Full vet, generated contract, fresh tests across packages and a build. Full vet alone took 3.5 s and the fresh tests took 42.1 s. |
+| `make heavy-ui` | 41.1 s | **Heavy, high value.** All UI tests, source and colour guards, production Pages build and browser smoke. The build alone took 8.8 s and the browser pass took 6.9 s. |
+
+An elapsed-time estimate is separate from value. A two-second command-boundary
+test can matter more than an entire UI suite for a change to command dispatch.
+Live model benchmarks belong to an explicitly requested model experiment on
+this laptop. Both light and heavy Go gates use offline tests. The filing
+benchmark remains on hold.
+
+**GitHub Actions** runs the applicable Go and Angular jobs on pull requests
+and pushes to main. Go runs vet, the contract check, the changed packages,
+their consumers and the root guard tests. Angular runs unit tests and UI guards.
+Changes to generated types or shared workflow data select both areas. A release
+of the Pages site builds and browser-tests its artifact before deployment.
+After an epic, choose **Actions → Heavy quality gates → Run workflow** and
+select **go**, **angular** or **both**. For the same two suites locally, run
+`make check GATES="heavy-go heavy-ui"`. Bare `make check` asks for a selection.
+
 ## Windows gotchas that have cost real time
 
 - You have Git Bash and PowerShell. **Python on Windows writes CRLF** in text
@@ -67,7 +106,7 @@ is spoken to as a member of the household, not as a cog in a bureaucracy
 - `ghost.exe` can't be rebuilt while it runs. Stop the site with
   `schtasks /End /TN "Ghost admin site"` (not `taskkill /IM ghost.exe`, which
   also kills a production run in flight), rebuild, then `schtasks /Run` it.
-- **`go build` misses what `go vet` catches.** Always vet.
+- **`go build` misses what `go vet` catches.** Both Go gates include vet.
 - The PowerShell tool fails with "cannot find the path specified" from an odd
   working directory. `cd` somewhere real first.
 

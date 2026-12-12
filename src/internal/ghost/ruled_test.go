@@ -18,6 +18,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/quiet"
+	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
@@ -151,6 +152,44 @@ func TestRulesSettleBeforeTheModelIsAsked(t *testing.T) {
 }
 
 type countingJob struct{ ran *int }
+
+func TestPendingRepairIsContextInsteadOfAnotherModelOption(t *testing.T) {
+	ctx := context.Background()
+	var asked []string
+	g, st := noteGhost(t, "quiet", &asked)
+	if _, err := st.RequestService(ctx, "", 0, "restart_immich", "Restore the photo library", true); err != nil {
+		t.Fatal(err)
+	}
+	offered := map[string]runbook.Response{"restore": {Kind: runbook.KindPropose, Action: "restart_immich"}}
+	res, _, _, _, err := g.sensorMail(ctx, sensor.Reading{Sensor: "immich", Severity: "warning"}, "Photo service did not answer.", offered)
+	if err != nil || !res.Quiet || len(asked) != 1 || !strings.Contains(asked[0], "Already waiting for approval") || strings.Contains(asked[0], "Optional proposal") {
+		t.Fatalf("pending request: %+v %q %v", res, asked, err)
+	}
+}
+
+func TestPendingMaintenanceStaysOutOfMailAcrossWakings(t *testing.T) {
+	ctx := context.Background()
+	var asked []string
+	g, st := noteGhost(t, "quiet", &asked)
+	g.Diary = nil
+	// A heartbeat has its own schedule. A recent letter isolates the update decision.
+	if err := st.StartRun(ctx, "previous", "manual"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertLetter(ctx, store.Letter{RunID: "previous", MessageID: "recent", Path: "recent"}); err != nil {
+		t.Fatal(err)
+	}
+	g.Source = fixedSource{
+		fixed{"uptime", sensor.Reading{Interesting: true, Severity: "warning", Payload: sensor.UptimePayload{PendingReboot: true, UptimeHours: 900}}},
+		fixed{"updates_pending", sensor.Reading{Interesting: true, Severity: "info", Payload: sensor.UpdatesPayload{Available: true, Count: 4}}},
+	}
+	for range 2 {
+		out, err := g.Run(ctx, "manual")
+		if err != nil || out.Readings != 2 || out.Findings != 0 || out.Letters != 0 || len(asked) != 0 {
+			t.Fatalf("routine maintenance: %+v, calls %d, err %v", out, len(asked), err)
+		}
+	}
+}
 
 func TestDiscretionarySensorControlsItsLetter(t *testing.T) {
 	for _, reply := range []string{"quiet", "write The drive reports a failure."} {

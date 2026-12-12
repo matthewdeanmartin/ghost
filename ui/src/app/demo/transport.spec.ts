@@ -24,6 +24,7 @@ const args = {
   memory: [],
   tasks: [],
   settings: [],
+  runbooks: [],
   sensor: [() => 'disk'],
   history: [() => 'disk'],
   drives: [],
@@ -65,6 +66,7 @@ describe('public demo transport', () => {
       w.label({ id: 3, mattered: 'yes', note: '' }),
       w.decline({ kind: 'model', ref: 'photo-queue' }),
       w.setFeature({id: 'desktop', state: 'off'}),
+      w.requestRunbook({action: 'restart_immich'}),
     ])
       await expect(firstValueFrom(op)).rejects.toMatchObject({ status: 405 });
     const http = TestBed.inject(HttpClient);

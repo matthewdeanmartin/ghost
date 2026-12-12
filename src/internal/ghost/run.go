@@ -343,7 +343,20 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	var letterReadings []taken
 	for _, t := range readings {
 		// Step 2: what the rules left is judged with the whole picture.
-		res, usage, by, voided, err := g.judge(ctx, t.r, gap, expert.Context(seen, verdicts, t.r.Sensor))
+		var look string
+		if g.speaking().ID == voice.V4.ID {
+			related := supportingReadings[t.r.Sensor]
+			for _, w := range runbook.Workflows {
+				if w.Sensor == t.r.Sensor {
+					related = w.Related
+					break
+				}
+			}
+			look = expert.FocusedContext(seen, verdicts, t.r.Sensor, related)
+		} else {
+			look = expert.Context(seen, verdicts, t.r.Sensor)
+		}
+		res, usage, by, voided, err := g.judge(ctx, t.r, gap, look)
 		if err != nil {
 			g.logf("judge %s: %v", t.r.Sensor, err)
 			if voided {

@@ -40,6 +40,9 @@ func MailRequest(sensor, severity, person, evidence string, offered map[string]r
 		for _, id := range options {
 			ids = append(ids, strconv.Quote(id))
 			fmt.Fprintf(&b, "Optional proposal %s: %s (queued for review).\n", id, offered[id].Describe)
+			if w, ok := runbook.WorkflowFor(offered[id].Action); ok {
+				fmt.Fprintf(&b, "Problem: %s If already healthy: %s Stop there. Before repair: %s After approval: %s Success check: %s\n", w.Problem, w.Healthy, w.Guard, w.Repair, w.Verify)
+			}
 		}
 		grammar += "\nchoice ::= " + strings.Join(ids, " | ")
 		grammar = strings.Replace(grammar, `"write " note`, `"write " note ("\npropose " choice)?`, 1)

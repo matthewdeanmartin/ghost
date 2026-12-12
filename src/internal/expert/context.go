@@ -13,6 +13,24 @@ import (
 // The admin site's conversation map splits on it.
 const PromptHead = "the rest of this look:"
 
+// FocusedContext includes only observations bearing on this particular problem.
+// A missing prerequisite is evidence too, especially before a proposed repair.
+func FocusedContext(f Facts, verdicts map[string]Conclusion, about string, names []string) string {
+	subset := Facts{readings: map[string]sensor.Reading{}}
+	ruled := map[string]Conclusion{}
+	for _, name := range names {
+		if reading, ok := f.readings[name]; ok {
+			subset.readings[name] = reading
+			if c, ok := verdicts[name]; ok {
+				ruled[name] = c
+			}
+		} else {
+			subset.failed = append(subset.failed, name)
+		}
+	}
+	return Context(subset, ruled, about)
+}
+
 // Context is what a model judging one sensor is told about everything else
 // the run saw: the rules' verdicts and a line per other perception.
 //

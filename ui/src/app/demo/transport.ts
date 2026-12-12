@@ -8,6 +8,7 @@ const staticPages: Record<string, keyof typeof pages> = {
   shell: 'shell', chat:'chat', 'chat/notice':'chatNotice',
   overview: 'overview',
   settings: 'settings',
+  runbooks: 'runbooks',
   suggestions: 'suggestions',
   sensors: 'sensors',
   wakings: 'wakings',

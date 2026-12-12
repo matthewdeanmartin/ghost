@@ -117,7 +117,8 @@
       "stance": "act",
       "means": "a container reports itself unhealthy. its own health check is failing.",
       "responses": [
-        {"id": "describe_only", "kind": "say", "describe": "name the unhealthy containers", "reversible": true}
+        {"id": "describe_only", "kind": "say", "describe": "name the unhealthy containers", "reversible": true},
+        {"id": "start_docker", "kind": "propose", "action": "start_docker", "describe": "start Docker Desktop if the engine is stopped", "reversible": true}
       ]
     },
 
@@ -136,6 +137,14 @@
       "responses": [
         {"id": "describe_only", "kind": "say", "describe": "name the disabled profile", "reversible": true},
         {"id": "operator_fix", "kind": "operator_only", "action": "modify_firewall_rule", "describe": "re-enable the profile, which only the operator can do", "reversible": true}
+      ]
+    },
+    {
+      "sensor": "immich",
+      "stance": "act",
+      "means": "the local photo service may be unavailable",
+      "responses": [
+        {"id": "restart_immich", "kind": "propose", "action": "restart_immich", "describe": "bring up the existing photo service after approval", "reversible": true}
       ]
     },
     {

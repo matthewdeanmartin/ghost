@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { COMPONENTS, routes } from './app.routes';
+import { routes } from './app.routes';
 import { MODULES, OLD_PATHS } from './modules';
 
 @Component({ selector: 'g-stub', template: '' })
@@ -12,8 +12,7 @@ describe('Modules and routes', () => {
     for (const m of MODULES) {
       const paths = m.pages.length ? m.pages.map((p) => p.path) : [m.path];
       for (const p of paths) {
-        expect(COMPONENTS[p], p).toBeDefined();
-        expect(routes.find((r) => r.path === p && r.component), p).toBeDefined();
+        expect(routes.find((r) => r.path === p && (r.component || r.loadComponent)), p).toBeDefined();
       }
     }
   });

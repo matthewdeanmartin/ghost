@@ -96,7 +96,9 @@ model server** (DESIGN.md, "One model, resident").
 
 ## Tests
 
-- `go vet ./... && go test ./...` from `src/` before every commit.
+- Select gates by changed area and risk. Run light checks between sprints
+  and heavy checks after epics. Commands, timings and hosted checks are in
+  [Choosing quality gates](AGENTS.md#choosing-quality-gates).
 - **Verify a guard test in both directions.** Plant the violation, see it
   caught, remove the plant. Three tests in this repo once passed on their first
   run while catching nothing.
@@ -155,7 +157,7 @@ another. These rules keep every page working in all six:
   `-bg` and `-edge` variants; and `--model` and `--tools`. **No hex, rgb()
   or hsl() outside `ui/src/app/design/`.** That covers inline SVG
   `fill`/`stroke` and `style=""` attributes. `make ui-colours` enforces it
-  and is part of `make check`. Spec files may use literal colours as test
+  and is part of `make heavy-ui`. Spec files may use literal colours as test
   data.
 - **Go-drawn markup carries classes, not colours.** The run map
   (`convmap.go`) marks its nodes and edges with classes, and

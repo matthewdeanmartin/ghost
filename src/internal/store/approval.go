@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -87,6 +88,56 @@ func (s *Store) InsertProposal(ctx context.Context, p Proposal) (int64, error) {
 		return 0, err
 	}
 	return res.LastInsertId()
+}
+
+// Shared with the atomic insert so the model and operator see the same queue.
+const blockingServiceRequest = ` FROM proposal p LEFT JOIN approval a ON a.id = (
+		  SELECT id FROM approval WHERE proposal_id=p.id ORDER BY decided_at DESC,id DESC LIMIT 1)
+		 WHERE p.action=? AND (
+		  (COALESCE(a.decision,'') IN ('','deferred') AND COALESCE(julianday(p.expires_at),1e9)>=julianday(?))
+		  OR (a.decision='approved' AND p.done_at IS NULL)
+		  OR (?=0 AND a.decision='rejected' AND julianday(a.decided_at)>julianday(?)))`
+
+func (s *Store) ServiceRequestState(ctx context.Context, action string, human bool) (string, error) {
+	now := time.Now().UTC()
+	var state string
+	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(a.decision,'pending')`+blockingServiceRequest+` ORDER BY p.id DESC LIMIT 1`,
+		action, now.Format(time.RFC3339), boolInt(human), now.Add(-7*24*time.Hour).Format(time.RFC3339)).Scan(&state)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	switch state {
+	case "approved":
+		return "Approved and waiting for a waking to recheck the repair.", nil
+	case "rejected":
+		return "Recently rejected. Background requests pause for a week.", nil
+	case "deferred":
+		return "The operator deferred this request.", nil
+	default:
+		return "Already waiting for approval.", nil
+	}
+}
+
+// RequestService uses one SQLite write so concurrent requests from the site
+// and a waking share a single pending approval. An explicit human request
+// may revisit a recent rejection; background suggestions respect it for a week.
+func (s *Store) RequestService(ctx context.Context, run string, finding int64, action, rationale string, human bool) (bool, error) {
+	now := time.Now().UTC()
+	result, err := s.db.ExecContext(ctx, `INSERT INTO proposal
+		(run_id,finding_id,kind,action,params,rationale,created_at,expires_at)
+		SELECT ?,NULLIF(?,0),'ghost_action',?,'{}',?,?,?
+		WHERE NOT EXISTS (
+		 SELECT 1`+blockingServiceRequest+`
+		)`, run, finding, action, rationale, now.Format(time.RFC3339), now.Add(48*time.Hour).Format(time.RFC3339),
+		action, now.Format(time.RFC3339), boolInt(human), now.Add(-7*24*time.Hour).Format(time.RFC3339))
+	if err != nil {
+		return false, err
+	}
+	n, err := result.RowsAffected()
+	return n == 1, err
 }
 
 // Proposals lists proposals, optionally only those awaiting a decision.

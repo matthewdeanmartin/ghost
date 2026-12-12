@@ -1,0 +1,48 @@
+:host { display: block; max-width: 1020px; container-type: inline-size; }
+.intro { max-width: 68ch; font-size: 1.08em; line-height: 1.55; }
+.map { margin: 1.6rem 0 2rem; padding: clamp(1rem, 3%, 2rem); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+figcaption, h2 { font-size: 1.35rem; font-weight: 650; margin: 0 0 1rem; }
+.branch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; position: relative; }
+.branch > div { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+.branch b, .branch small { display: block; }
+.branch b { margin: .5rem 0 .3rem; }
+.branch small, .core p, .track p, .return p { font-size: .94rem; line-height: 1.5; margin: 0; }
+.map g-icon, .return g-icon { width: 1em; height: 1em; }
+.branch g-icon, .return g-icon { color: var(--info); font-size: 1.35rem; }
+.branch .model g-icon { color: var(--model); }
+.trunk { margin: auto; width: 2px; height: 2rem; background: var(--dim); }
+.branch::after, .branch > div::after { content: ''; position: absolute; background: var(--dim); }
+.branch::after { height: 1px; left: calc((100% - 2rem) / 6); right: calc((100% - 2rem) / 6); }
+.branch > div::after { width: 1px; height: 1rem; left: 50%; }
+.inputs::after { bottom: -1rem; }
+.inputs > div::after { top: 100%; }
+.outputs::after { top: -1rem; }
+.outputs > div::after { bottom: 100%; }
+.core { display: flex; align-items: center; gap: 1.2rem; max-width: 32rem; margin: auto; padding: 1rem 1.4rem; background: var(--nav-bg); color: var(--nav-ink); border-radius: var(--radius); }
+.core strong { font-size: 1.5rem; }
+.core g-icon { font-size: 2.4rem; flex: none; }
+.choices { display: flex; flex-wrap: wrap; gap: .5rem; }
+.choices button { color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 2rem; padding: .5rem .85rem; cursor: pointer; }
+.choices button[aria-pressed=true] { color: var(--nav-ink); background: var(--nav-bg); border-color: var(--nav-bg); }
+.track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; list-style: none; padding: 0; margin: 1.25rem 0 0; }
+.track li { --role: var(--info); position: relative; padding: .8rem; border-top: 3px solid var(--role); background: var(--panel); }
+.track li.model { --role: var(--model); }
+.track li.person { --role: var(--good); }
+.track li + li::before { content: '→'; position: absolute; right: 100%; width: 1.25rem; text-align: center; color: var(--dim); }
+.actor { color: var(--role); font-family: var(--mono); font-weight: bold; }
+.track h3 { margin: .45rem 0; font-size: 1.05rem; }
+.return { display: flex; align-items: center; gap: .65rem; padding: .85rem 0; }
+.terms { margin-top: 2rem; }
+@container (max-width: 680px) {
+  .track { grid-template-columns: 1fr; gap: 1.15rem; }
+  .track li + li::before { content: '↓'; left: .7rem; top: -1.35rem; }
+}
+@container (max-width: 520px) {
+  .branch { display: block; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .branch > div { display: grid; grid-template-columns: 1.4rem 1fr; column-gap: .7rem; border: 0; padding: .75rem; }
+  .branch > div + div { border-top: 1px solid var(--line); }
+  .branch b { margin: 0; }
+  .branch small { grid-column: 2; }
+  .branch::after, .branch > div::after { display: none; }
+  .trunk { height: 1rem; }
+}

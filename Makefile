@@ -11,15 +11,19 @@ CANARY_SITE := "Ghost canary site"
 RUN   := "Ghost"
 CANARY_DIR := $$HOME/.ghost-canary
 
-.PHONY: help build check vet test fmt ui ui-deps ui-test ui-dev types types-check site-start site-stop site-restart \
+.PHONY: help build check light-go light-ui heavy-go heavy-ui ui-guards ui-colours vet test fmt ui ui-deps ui-test ui-dev types types-check site-start site-stop site-restart \
 	model-start tasks-install tasks-status tasks-remove tasks-xml tls doctor \
 	open run-canary run-prod canary-site canary-reset
 
 help:
 	@echo "build          stop the site, rebuild ghost.exe, start the site"
-	@echo "check          gofmt + go vet + go test + TS types current (before every commit)"
+	@echo "light-go       vet and test selected Go packages: make light-go PKG=./internal/store"
+	@echo "light-ui       run Angular unit tests; SPEC=src/app/pages/help.spec.ts selects one spec"
+	@echo "heavy-go       vet, fresh full Go tests, build and generated API contract"
+	@echo "heavy-ui       Angular tests, colour check, Pages build and browser smoke"
+	@echo "check          choose gates explicitly, e.g. make check GATES='heavy-go heavy-ui'"
 	@echo "ui             build the Angular UI (make build does this first)"
-	@echo "ui-test        the Angular unit tests (part of make check)"
+	@echo "ui-test        the Angular unit tests"
 	@echo "ui-dev         live-reloading UI on http://127.0.0.1:4200/ against the running site"
 	@echo "types          regenerate ui/src/app/api/types.ts from the Go API structs"
 	@echo "site-restart   restart the admin site task (https://ghost.local/)"
@@ -43,7 +47,36 @@ build: ui site-stop
 	schtasks /Run /TN $(SITE)
 	-schtasks /Run /TN $(CANARY_SITE)
 
-check: fmt vet test types-check ui-colours ui-test
+ifeq ($(strip $(GATES)),)
+check:
+	@echo "Select light-go, light-ui, heavy-go or heavy-ui. See AGENTS.md or make help."
+	@exit 2
+else
+ifneq ($(filter-out light-go light-ui heavy-go heavy-ui fmt vet test types-check ui-colours ui-guards ui-test,$(GATES)),)
+$(error Unknown quality gate in GATES="$(GATES)"; see make help)
+endif
+check: $(GATES)
+endif
+
+light-go heavy-go test: export GHOST_TEST_RESIDENT = 0
+light-go heavy-go test: export GHOST_TEST_FILING = 0
+light-go heavy-go test: export GHOST_TEST_GPU_CAPTURE = 0
+
+light-go:
+	@test -n "$(strip $(PKG))" || { echo "Set PKG to the affected Go package(s), relative to src/."; exit 2; }
+	cd src && go vet $(PKG) && go test -count=1 $(PKG)
+
+light-ui: ui-deps
+	cd ui && npx ng test --watch=false $(if $(SPEC),--include="$(SPEC)")
+
+heavy-go: vet types-check
+	cd src && go test -count=1 ./... && go build ./...
+
+ui-guards:
+	cd src && go test -count=1 ui_rules_test.go
+
+heavy-ui: ui-test ui-colours ui-guards
+	cd ui && npm run build:pages && node scripts/test-pages.mjs
 
 # ---- the Angular UI (S16). Built into src/internal/web/webui/dist, which
 # ghost.exe embeds. node_modules is installed from the lock file only.

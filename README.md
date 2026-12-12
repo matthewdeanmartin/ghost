@@ -45,7 +45,7 @@ Go collects measurements, evaluates rules, and executes a fixed set of actions. 
 
 ## Development
 
-Run `make check` from Git Bash for Go formatting, vet, tests, generated API types, and UI checks. The [contributing guide](CONTRIBUTING.md) explains the code and privacy rules. The [model benchmark](models/ghostbench/) includes the probes and grader used above.
+Choose a light Go or Angular gate between sprints and a heavy gate for the affected areas after an epic. [Gate commands and measured times](AGENTS.md#choosing-quality-gates) · [Contributing and privacy rules](CONTRIBUTING.md) · [Model benchmark and grader](models/ghostbench/)
 
 To build the public demo locally, run `npm ci` and `npm run build:pages` in `ui/`. Run `node scripts/test-pages.mjs` there to serve the artifact temporarily and exercise the tour in a browser. Page and navigation changes belong in the shared Angular app. When adding an API read, supply its fictional response in [the demo data provider](ui/src/app/demo/) and cover it in the transport test.
 

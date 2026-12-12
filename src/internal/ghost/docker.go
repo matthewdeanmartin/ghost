@@ -27,9 +27,7 @@ const (
 	// dockerProposalLife: starting Docker is a now-ish act; an approval found
 	// days later is for a machine that has moved on.
 	dockerProposalLife = 48 * time.Hour
-	// dockerDeclineQuiet: after a rejection, Docker being stopped is taken as
-	// meant, and not proposed again for a week.
-	dockerDeclineQuiet = 7 * 24 * time.Hour
+
 	// dockerMaxCommitPct: at or over this, the executor refuses.
 	dockerMaxCommitPct = 80.0
 )
@@ -93,35 +91,7 @@ func (g *Ghost) proposeStartDocker(ctx context.Context, runID string, findingID 
 		fmt.Sprintf("unless memory commit is then at %.0f%% or more. ", dockerMaxCommitPct)+"Quit it from the tray to undo. Rejected, the ghost takes Docker being stopped as meant and does not ask again for a week.")
 }
 func (g *Ghost) proposeService(ctx context.Context, runID string, findingID int64, action, rationale string) (bool, error) {
-	ps, err := g.Store.ServiceProposals(ctx, action)
-	if err != nil {
-		return false, err
-	}
-	now := time.Now()
-	for _, p := range ps {
-		if p.Action != action {
-			continue
-		}
-		switch p.Decision {
-		case "", "deferred":
-			if !expired(p, now) {
-				return false, nil
-			}
-		case "approved":
-			if p.DoneAt == "" {
-				return false, nil
-			}
-		case "rejected":
-			if t, err := time.Parse(time.RFC3339, p.DecidedAt); err == nil && now.Sub(t) < dockerDeclineQuiet {
-				return false, nil
-			}
-		}
-	}
-	_, err = g.Store.InsertProposal(ctx, store.Proposal{
-		RunID: runID, FindingID: findingID, Kind: "ghost_action", Action: action, Params: "{}", Rationale: rationale,
-		ExpiresAt: now.UTC().Add(dockerProposalLife).Format(time.RFC3339),
-	})
-	return err == nil, err
+	return g.Store.RequestService(ctx, runID, findingID, action, rationale, false)
 }
 
 func expired(p store.Proposal, now time.Time) bool {

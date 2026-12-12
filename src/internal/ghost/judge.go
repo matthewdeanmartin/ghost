@@ -40,6 +40,24 @@ func (g *Ghost) speaking() voice.Voice {
 	return v
 }
 
+// For reviews outside a service repair, select context by the question being
+// investigated. A sensor without a dependency speaks from its own evidence.
+var supportingReadings = map[string][]string{
+	"smart": {"disk"}, "disk": {"disk_growth", "disk_usage"}, "disk_growth": {"disk", "disk_usage"},
+	"docker_disk": {"disk"}, "docker_cpu": {"cpu_load", "thermal", "memory"},
+	"cpu_load": {"thermal", "battery"}, "thermal": {"cpu_load", "battery"}, "memory": {"docker_state"},
+}
+
+var reviewConcerns = map[string]string{
+	"smart":       "Could a drive failure put files at risk before they can be copied?",
+	"memory":      "Is memory pressure preventing the laptop from doing its work?",
+	"cpu_load":    "Is sustained CPU demand slowing work that matters?",
+	"thermal":     "Is the processor slowing under load while mains power is available?",
+	"battery":     "Could a loss of power interrupt work before the next charge?",
+	"harness":     "Which failed check affects Ghost's ability to observe, remember or deliver mail?",
+	"docker_disk": "Would reclaimable Docker storage make a material difference to a volume running out of space?",
+}
+
 // judge asks the model to interpret one reading.
 func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration, look string) (finding.Result, model.Usage, Byline, bool, error) {
 	if p, ok := r.Payload.(sensor.ModelGPUPayload); ok {
@@ -431,8 +449,15 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 			b.WriteString("\n")
 			if g.speaking().ID != voice.V4.ID {
 				b.WriteString(e.ForPromptWith(say.RunbookHeader))
+			} else if e.Sensor == r.Sensor {
+				fmt.Fprintf(&b, "Concern for this reading: %s\n", e.Means)
+			} else if concern := reviewConcerns[r.Sensor]; concern != "" {
+				fmt.Fprintf(&b, "Concern for this reading: %s\n", concern)
 			}
 			for _, resp := range e.Options() {
+				if state, ok := r.Payload.(sensor.DockerStatePayload); ok && resp.Action == startDockerAction && !state.DaemonDown {
+					continue
+				}
 				offered[resp.ID] = resp
 			}
 		}
@@ -442,6 +467,27 @@ func (g *Ghost) prompt(r sensor.Reading, gap time.Duration, look string) (string
 }
 
 func (g *Ghost) sensorMail(ctx context.Context, r sensor.Reading, evidence string, offered map[string]runbook.Response) (finding.Result, model.Usage, Byline, bool, error) {
+	for id, option := range offered {
+		action := finding.ProposalAction(option)
+		if action == "" || g.Store == nil {
+			continue
+		}
+		state, err := g.Store.ServiceRequestState(ctx, action, false)
+		if err != nil {
+			return finding.Result{}, model.Usage{}, Byline{}, false, err
+		}
+		if state != "" {
+			evidence += "\n" + action + ": " + state
+			delete(offered, id)
+		}
+		check, ok, err := g.Store.LatestCheckOf(ctx, action)
+		if err != nil {
+			return finding.Result{}, model.Usage{}, Byline{}, false, err
+		}
+		if ok {
+			evidence += "\nLast verified outcome for " + action + " at " + check.CheckedAt + ": " + check.Verdict
+		}
+	}
 	user, grammar := finding.MailRequest(r.Sensor, r.Severity, g.Cfg.Correspondent(), evidence, offered)
 	var decision finding.Result
 	res, by, err := g.reviewBeforeMail(ctx, g.Model, r.Sensor, []model.Message{{Role: "system", Content: g.speaking().Perception}, {Role: "user", Content: user}}, grammar, 2, func(raw string) error {

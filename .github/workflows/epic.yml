@@ -1,0 +1,27 @@
+name: Heavy quality gates
+on:
+  workflow_dispatch:
+    inputs:
+      area:
+        description: Area changed in this epic
+        required: true
+        type: choice
+        options:
+          - go
+          - angular
+          - both
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    if: inputs.area == 'go' || inputs.area == 'both'
+    uses: $/.github/workflows/go.yml
+    with:
+      full: true
+  angular:
+    if: inputs.area == 'angular' || inputs.area == 'both'
+    uses: $/.github/workflows/angular.yml
+    with:
+      browser: true

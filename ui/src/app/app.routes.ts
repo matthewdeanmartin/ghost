@@ -28,7 +28,7 @@ import { WakingsPage } from './pages/wakings';
  * not in the sub-nav. A path in MODULES without a component here fails the
  * routes spec.
  */
-export const COMPONENTS: Record<string, Route['component']> = {
+const COMPONENTS: Record<string, Route['component']> = {
   '': OverviewPage,
   'ghost/diary': DiaryPage,
   'ghost/self': SelfPage,
@@ -63,6 +63,11 @@ const DETAILS: Routes = [
   { path: 'observe/sensors/:name', component: SensorPage, title: 'ghost - observability - sensor' },
 ];
 
+const lazyPages: Record<string, Route['loadComponent']> = {
+  'help/system-map': () => import('./pages/system-map').then(module => module.SystemMapPage),
+  'work/runbooks': () => import('./pages/runbooks').then(module => module.RunbooksPage),
+};
+
 function build(): Routes {
   const out: Routes = [];
   for (const m of MODULES) {
@@ -72,7 +77,8 @@ function build(): Routes {
     }
     out.push({ path: m.path, redirectTo: m.pages[0].path, pathMatch: 'full' });
     for (const p of m.pages) {
-      out.push({ path: p.path, component: COMPONENTS[p.path], title: titleOf(m, p.label) });
+      const page = lazyPages[p.path] ? { loadComponent: lazyPages[p.path] } : { component: COMPONENTS[p.path] };
+      out.push({ path: p.path, ...page, title: titleOf(m, p.label) });
     }
   }
   out.push(...DETAILS);

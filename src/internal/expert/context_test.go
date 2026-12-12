@@ -33,9 +33,7 @@ func TestContextIsNumbersOnly(t *testing.T) {
 	if strings.Contains(got, "\n  smart") {
 		t.Errorf("the judged sensor is repeated as context:\n%s", got)
 	}
-	// updates_pending is settled Quiet? No restart is pending here, so it is
-	// ruled with something to say, and listed.
-	if !strings.Contains(got, "updates_pending is info (rule updates.waiting)") {
-		t.Errorf("ruled sensor missing:\n%s", got)
+	if strings.Contains(got, "rule updates.waiting") {
+		t.Fatal("routine updates presented as a finding")
 	}
 }

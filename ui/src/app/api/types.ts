@@ -355,6 +355,15 @@ export interface FeatureRequest {
   state: string;
 }
 
+export interface ServiceWorkflow {
+  workflow: Workflow;
+  unavailable: string;
+}
+
+export interface RunbookRequest {
+  action: string;
+}
+
 export interface DailyCounts {
   runs: number;
   readings: number;
@@ -714,6 +723,19 @@ export interface ReadingRow {
 export interface SeriesPoint {
   at: string;
   value: number;
+}
+
+export interface Workflow {
+  action: string;
+  title: string;
+  sensor: string;
+  related: string[];
+  problem: string;
+  healthy: string;
+  guard: string;
+  repair: string;
+  verify: string;
+  rule: string;
 }
 
 export interface DockerSig {

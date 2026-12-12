@@ -1,0 +1,38 @@
+<h1>How Ghost works</h1>
+<p class="intro">Ghost lives on one Windows laptop. It measures what happens, thinks with a local model, and writes to you when something deserves your attention.</p>
+
+<figure class="map">
+  <figcaption>Inside the laptop</figcaption>
+  <div class="branch inputs">
+    <div><g-icon name="activity" /><b>Windows Task Scheduler</b><small>Starts scheduled jobs</small></div>
+    <div><g-icon name="observe" /><b>Sensors</b><small>Supply readings from the machine</small></div>
+    <div><g-icon name="files" /><b>Files and local services</b><small>Supply content and service status</small></div>
+  </div>
+  <div class="trunk" aria-hidden="true"></div>
+  <div class="core"><g-icon name="ghost" /><div><strong>Ghost</strong><p>The Go program runs each job, asks the model for judgment and carries out allowed actions.</p></div></div>
+  <div class="trunk" aria-hidden="true"></div>
+  <div class="branch outputs">
+    <div class="model"><g-icon name="system-info" /><b>llama.cpp</b><small>Ghost sends a prompt to the local model server and gets a reply.</small></div>
+    <div><g-icon name="book" /><b>Memory and records</b><small>Ghost reads its charter and diary from files. SQLite keeps readings, conversations and decisions.</small></div>
+    <div><g-icon name="chat" /><b>Your side of the conversation</b><small>The Angular site shows the record and takes approvals. The local post office exchanges letters with Thunderbird.</small></div>
+  </div>
+</figure>
+
+<section class="flows">
+  <h2>Follow a loop</h2>
+  <div class="choices" role="group" aria-label="Choose a workflow">
+    @for (flow of flows; track flow.name) {
+      <button type="button" [attr.aria-pressed]="selected() === flow" (click)="selected.set(flow)">{{ flow.name }}</button>
+    }
+  </div>
+  <ol class="track" [attr.aria-label]="selected().name">
+    @for (step of selected().steps; track step.title) {
+      <li [class.model]="step.actor === 'Model'" [class.person]="step.actor === 'You'">
+        <div class="actor">{{ step.actor }}</div><h3>{{ step.title }}</h3><p>{{ step.detail }}</p>
+      </li>
+    }
+  </ol>
+  <div class="return"><g-icon name="activity" /><p>{{ selected().next }}</p></div>
+  <a [routerLink]="selected().path">{{ selected().link }} →</a>
+</section>
+<p class="terms"><a routerLink="/help/glossary">Look up a term in the glossary →</a></p>

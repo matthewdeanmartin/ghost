@@ -1,0 +1,61 @@
+[
+  {
+    "action": "start_docker",
+    "title": "Start Docker Desktop",
+    "sensor": "docker_state",
+    "related": [
+      "docker_desktop",
+      "memory"
+    ],
+    "problem": "The Docker engine is stopped and local services need it.",
+    "healthy": "Docker Desktop is already running or the engine answers.",
+    "guard": "The engine must be observed down and memory commit must be below 80%.",
+    "repair": "Launch Docker Desktop.",
+    "verify": "Docker answers a container listing.",
+    "rule": "A measured stopped-engine rule can start Docker directly."
+  },
+  {
+    "action": "restart_docker_desktop",
+    "title": "Recover a hung Docker engine",
+    "sensor": "docker_desktop",
+    "related": [
+      "docker_state"
+    ],
+    "problem": "Docker Desktop is running but its engine cannot serve containers.",
+    "healthy": "The engine answers again.",
+    "guard": "Confirm the app is running and the engine is down or unreachable.",
+    "repair": "Restart Docker Desktop and its Linux VM. Running containers are interrupted.",
+    "verify": "The engine answers again.",
+    "rule": "A recognized engine hang can trigger an automatic restart, paced to once per 12 hours."
+  },
+  {
+    "action": "restart_immich",
+    "title": "Restore the photo library",
+    "sensor": "immich",
+    "related": [
+      "docker_state",
+      "memory"
+    ],
+    "problem": "The local photo endpoint is down or a container is unhealthy.",
+    "healthy": "The photo endpoint answers and no container reports an unhealthy check.",
+    "guard": "Docker must be available, memory commit below 80%, and the configured Immich project valid.",
+    "repair": "Bring up the existing Immich Compose project.",
+    "verify": "Immich answers its local ping and its containers pass their health checks.",
+    "rule": "A service fault rule can request approval."
+  },
+  {
+    "action": "restart_calibre_web",
+    "title": "Restore the book library",
+    "sensor": "calibre_web",
+    "related": [
+      "docker_state",
+      "memory"
+    ],
+    "problem": "The local book service is unavailable.",
+    "healthy": "The sign-in page already answers locally.",
+    "guard": "Check Docker, local-only exposure and memory commit below 80%. Missing service or memory readings wait for another waking.",
+    "repair": "Recreate Calibre-Web from its installed image with its existing mounts.",
+    "verify": "The local-only sign-in page answers.",
+    "rule": "A library health rule can request approval."
+  }
+]

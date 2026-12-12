@@ -1,10 +1,23 @@
-name: Pages demo
+name: Quality gates and Pages
 on:
   push:
     branches: [main]
-    paths: ['ui/**', 'src/**', 'docs/**', '.github/workflows/**']
+    paths: &quality_paths
+      - 'ui/**'
+      - '!ui/**/*.md'
+      - 'src/**'
+      - 'BUDDHA_NATURE.template.md'
+      - 'spec/catalogue.json'
+      - 'scripts/quality-gates.py'
+      - '.github/workflows/go.yml'
+      - 'docs/index.html'
+      - 'docs/frontier.html'
+      - 'docs/report.html'
+      - 'Makefile'
+      - '.github/workflows/angular.yml'
+      - '.github/workflows/pages.yml'
   pull_request:
-    paths: ['ui/**', 'src/**', 'docs/**', '.github/workflows/**']
+    paths: *quality_paths
   workflow_dispatch:
 
 permissions:
@@ -15,52 +28,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  contract:
-    runs-on: windows-latest
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.scope.outputs.go }}
+      ui: ${{ steps.scope.outputs.ui }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v7.1.0
-        with:
-          go-version-file: src/go.mod
-          cache: false
-      - run: go run ./cmd/tsgen -check
-        working-directory: src
+          fetch-depth: 0
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/quality-gates.py areas >> "$GITHUB_OUTPUT"
+
+  go:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    uses: $/.github/workflows/go.yml
 
   build:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ui
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: '26.15.0'
-          package-manager-cache: false
-      - name: Install the verified npm release used by the UI lockfile
-        run: |
-          curl -fsSL https://registry.npmjs.org/npm/-/npm-12.0.1.tgz -o "$RUNNER_TEMP/npm.tgz"
-          echo 'L5T9i/YAQWQWqTS/xZxJkei/9zcu99hCeE4qi41IyBVV7mRQad3qc2JfuOktwmH+qwGI/V2rbCL+/UYxb1+RQA==' | base64 -d > "$RUNNER_TEMP/npm.sha512"
-          openssl dgst -sha512 -binary "$RUNNER_TEMP/npm.tgz" | cmp - "$RUNNER_TEMP/npm.sha512"
-          tar xzf "$RUNNER_TEMP/npm.tgz" -C "$RUNNER_TEMP"
-          mkdir "$RUNNER_TEMP/npm-bin"
-          ln -s "$RUNNER_TEMP/package/bin/npm-cli.js" "$RUNNER_TEMP/npm-bin/npm"
-          echo "$RUNNER_TEMP/npm-bin" >> "$GITHUB_PATH"
-      - run: npm ci --no-audit --no-fund
-      - run: npm test -- --watch=false
-      - run: npm run build:pages
-      - run: node scripts/test-pages.mjs
-      - uses: actions/upload-pages-artifact@v5.0.0
-        with:
-          path: ui/dist/pages
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
+    uses: $/.github/workflows/angular.yml
+    with:
+      browser: ${{ github.event_name != 'pull_request' }}
+      upload: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
 
   deploy:
-    needs: [contract, build]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [go, build]
+    if: >-
+      always() && !cancelled() && needs.build.result == 'success' &&
+      (needs.go.result == 'success' || needs.go.result == 'skipped') &&
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write

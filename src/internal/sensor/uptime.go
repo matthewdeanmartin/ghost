@@ -76,14 +76,8 @@ func pendingRebootReasons() []string {
 	return out
 }
 
-// Classify: uptime alone is not a problem. A pending reboot that has been
-// pending a long time is, because it means updates are not finishing.
+// The last boot doesn't date the pending restart. Keep both as observations
+// for the operator's next maintenance window.
 func (p UptimePayload) Classify() (string, bool) {
-	if p.PendingReboot && p.UptimeHours > 72 {
-		return "warning", true
-	}
-	if p.PendingReboot {
-		return "info", true
-	}
 	return "info", false
 }

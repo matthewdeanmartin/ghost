@@ -21,6 +21,7 @@ export const MODULES: ModuleDef[] = [
   {
     path: 'work', label: 'workflows', pages: [
       { path: 'work/approvals', label: 'approvals' },
+      { path: 'work/runbooks', label: 'runbooks' },
       { path: 'work/suggestions', label: 'suggestions' },
       { path: 'work/runs', label: 'runs' },
       { path: 'work/wakings', label: 'wakings' },
@@ -54,6 +55,7 @@ export const MODULES: ModuleDef[] = [
   { path: 'chat', label: 'Chat', pages: [] },
   {
     path: 'help', label: 'help', pages: [
+      { path: 'help/system-map', label: 'system map' },
       { path: 'help/thunderbird', label: 'thunderbird' },
       { path: 'help/glossary', label: 'glossary' },
     ],

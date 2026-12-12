@@ -59,11 +59,11 @@ var Rules = []Rule{
 	{ID: "thermal.throttled", Speaks: "thermal", Decide: throttled,
 		Knows: "A slow clock means nothing on an idle machine and a great deal on a busy one, unless it is on battery."},
 	{ID: "uptime.reboot", Speaks: "uptime", Decide: rebootPending,
-		Knows: "A pending restart is the step that lets queued Windows updates finish."},
+		Knows: "Pending restarts wait for the operator’s next convenient reboot."},
 	{ID: "updates.with_reboot", Speaks: "updates_pending", Decide: updatesWithReboot,
 		Knows: "Updates waiting on a pending restart are the same news as the restart."},
 	{ID: "updates.waiting", Speaks: "updates_pending", Decide: updatesWaiting,
-		Knows: "Queued Windows updates are worth one line, with their names."},
+		Knows: "Queued updates remain in Sensors for the next convenient maintenance window."},
 	{ID: "winget.outdated", Speaks: "winget_outdated", Decide: wingetOutdated,
 		Knows: "Outdated programs are a list for the operator, not a judgement."},
 	{ID: "docker.stopped", Speaks: "docker_state", Decide: dockerStopped,
@@ -411,19 +411,7 @@ func rebootPending(f Facts) (Conclusion, bool) {
 	if !u.PendingReboot {
 		return Conclusion{}, false
 	}
-	c := Conclusion{Response: "mention_reboot", Because: []string{
-		fmt.Sprintf("uptime: up %.0f hours, restart pending (%s)", u.UptimeHours, strings.Join(u.RebootReasons, ", ")),
-	}}
-	why := ""
-	if len(u.RebootReasons) > 0 {
-		why = " (" + strings.Join(u.RebootReasons, ", ") + ")"
-	}
-	c.Says = fmt.Sprintf("A restart is waiting%s; the machine has been up %s.", why, days(u.UptimeHours))
-	if up, ok := get[sensor.UpdatesPayload](f, "updates_pending"); ok && up.Count > 0 {
-		c.Says += fmt.Sprintf(" %d Windows update(s) are queued; the restart lets them finish.", up.Count)
-		c.Because = append(c.Because, fmt.Sprintf("updates_pending: %d queued", up.Count))
-	}
-	return c, true
+	return Conclusion{Quiet: true, Because: []string{"uptime: pending restart recorded for the operator's next convenient reboot"}}, true
 }
 
 func updatesWithReboot(f Facts) (Conclusion, bool) {
@@ -433,7 +421,7 @@ func updatesWithReboot(f Facts) (Conclusion, bool) {
 		return Conclusion{}, false
 	}
 	return Conclusion{Quiet: true, Because: []string{
-		fmt.Sprintf("updates_pending: %d queued", up.Count), "uptime: restart pending, said there",
+		fmt.Sprintf("updates_pending: %d queued", up.Count), "uptime: restart pending, recorded in Sensors",
 	}}, true
 }
 
@@ -442,15 +430,7 @@ func updatesWaiting(f Facts) (Conclusion, bool) {
 	if up.Count == 0 {
 		return Conclusion{}, false
 	}
-	var titles []string
-	for _, u := range up.Updates {
-		titles = append(titles, u.Title)
-	}
-	says := fmt.Sprintf("%d Windows update(s) are waiting to install", up.Count)
-	if len(titles) > 0 {
-		says += ": " + list(titles, 3)
-	}
-	return Conclusion{Says: says + ".", Because: []string{fmt.Sprintf("updates_pending: %d queued", up.Count)}}, true
+	return Conclusion{Quiet: true, Because: []string{fmt.Sprintf("updates_pending: %d queued for routine maintenance", up.Count)}}, true
 }
 
 func wingetOutdated(f Facts) (Conclusion, bool) {

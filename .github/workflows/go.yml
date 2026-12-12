@@ -1,0 +1,41 @@
+name: Go quality
+on:
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    env:
+      GHOST_TEST_RESIDENT: '0'
+      GHOST_TEST_FILING: '0'
+      GHOST_TEST_GPU_CAPTURE: '0'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+      - name: Vet and check generated TypeScript
+        working-directory: src
+        shell: bash
+        run: go vet ./... && go run ./cmd/tsgen -check
+      - name: Test changed packages, their consumers and repository guards
+        if: ${{ !inputs.full }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python scripts/quality-gates.py go-tests
+      - name: Epic verification
+        if: inputs.full
+        working-directory: src
+        shell: bash
+        run: go test -count=1 ./... && go build ./...

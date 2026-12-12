@@ -1,0 +1,57 @@
+name: Angular quality
+on:
+  workflow_call:
+    inputs:
+      browser:
+        type: boolean
+        default: false
+      upload:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: src/go.mod
+          cache: false
+      - name: Check UI safety boundaries
+        working-directory: src
+        run: go test -count=1 ui_rules_test.go
+      - name: Check theme colours
+        working-directory: .
+        run: make ui-colours
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26.15.0'
+          package-manager-cache: false
+      - name: Install the verified npm release used by the UI lockfile
+        run: |
+          curl -fsSL https://registry.npmjs.org/npm/-/npm-12.0.1.tgz -o "$RUNNER_TEMP/npm.tgz"
+          echo 'L5T9i/YAQWQWqTS/xZxJkei/9zcu99hCeE4qi41IyBVV7mRQad3qc2JfuOktwmH+qwGI/V2rbCL+/UYxb1+RQA==' | base64 -d > "$RUNNER_TEMP/npm.sha512"
+          openssl dgst -sha512 -binary "$RUNNER_TEMP/npm.tgz" | cmp - "$RUNNER_TEMP/npm.sha512"
+          tar xzf "$RUNNER_TEMP/npm.tgz" -C "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/npm-bin"
+          ln -s "$RUNNER_TEMP/package/bin/npm-cli.js" "$RUNNER_TEMP/npm-bin/npm"
+          echo "$RUNNER_TEMP/npm-bin" >> "$GITHUB_PATH"
+      - run: npm ci --no-audit --no-fund
+      - run: npm test -- --watch=false
+      - if: inputs.browser
+        run: npm run build:pages
+      - if: inputs.browser
+        run: node scripts/test-pages.mjs
+      - if: inputs.upload
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: ui/dist/pages

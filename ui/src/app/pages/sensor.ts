@@ -16,6 +16,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
 @if (r.hasValue()) {
   @let d = r.value();
   <h2>How the ghost reads it</h2>
+  <p><a routerLink="/work/runbooks" [queryParams]="{sensor: name()}">Find runbooks for this sensor →</a></p>
   <p>tier {{ d.tier }}</p>
   @if (d.rules.length) {
     <ul class="rules">@for (ru of d.rules; track ru.id) {<li><code>{{ ru.id }}</code>: {{ ru.knows }}</li>}</ul>

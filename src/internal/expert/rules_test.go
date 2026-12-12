@@ -190,16 +190,20 @@ func TestRebootFoldsInTheUpdates(t *testing.T) {
 	up := reading("uptime", sensor.UptimePayload{UptimeHours: 100, PendingReboot: true, RebootReasons: []string{"windows update"}}, "warning", true)
 	upd := reading("updates_pending", sensor.UpdatesPayload{Count: 2, Updates: []sensor.PendingUpdate{{Title: "A"}, {Title: "B"}}}, "info", true)
 	got := settle(up, upd)
-	must(t, got, "uptime", "uptime.reboot", "(windows update)", "up 4.2 days", "2 Windows update(s) are queued")
+	if c := got["uptime"]; !c.Quiet || c.Rule != "uptime.reboot" {
+		t.Fatalf("routine reboot would interrupt the operator: %+v", c)
+	}
 	if c := got["updates_pending"]; !c.Quiet || c.Rule != "updates.with_reboot" {
 		t.Errorf("updates not folded into the restart: %+v", c)
 	}
-	// No restart pending: the updates speak for themselves.
+	// The queue alone is routine maintenance too.
 	got = settle(reading("uptime", sensor.UptimePayload{UptimeHours: 5}, "info", false), upd)
 	if _, ok := got["uptime"]; ok {
 		t.Error("no restart pending, but uptime spoke")
 	}
-	must(t, got, "updates_pending", "updates.waiting", "2 Windows update(s) are waiting to install: A, B.")
+	if c := got["updates_pending"]; !c.Quiet || c.Rule != "updates.waiting" {
+		t.Fatalf("routine updates would send mail: %+v", c)
+	}
 }
 
 func TestWingetListsThreeAndCounts(t *testing.T) {
