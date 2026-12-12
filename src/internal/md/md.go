@@ -24,6 +24,7 @@
 package md
 
 import (
+	"fmt"
 	"html"
 	"html/template"
 	"regexp"
@@ -100,7 +101,7 @@ func fields(src string) ([][2]string, bool) {
 var (
 	reHeading = regexp.MustCompile(`^(#{1,6})\s+(.*)$`)
 	reBullet  = regexp.MustCompile(`^[-*+]\s+(.*)$`)
-	reOrdered = regexp.MustCompile(`^\d{1,4}[.)]\s+(.*)$`)
+	reOrdered = regexp.MustCompile(`^(\d{1,4})[.)]\s+(.*)$`)
 	reRule    = regexp.MustCompile(`^(-{3,}|\*{3,}|_{3,}|={3,})\s*$`)
 	reColumns = regexp.MustCompile(`\S {3,}\S`)
 )
@@ -114,6 +115,7 @@ func render(src string) string {
 	// Paragraph and quote lines are collected and marked up TOGETHER, so
 	// **bold** that wraps onto the next line still pairs up. The line
 	// breaks are kept, as <br>.
+	var nextOrdinal int
 	var para []string
 	flushPara := func() {
 		if len(para) > 0 {
@@ -133,7 +135,7 @@ func render(src string) string {
 		case "ul":
 			b.WriteString("</ul>")
 		case "ol":
-			b.WriteString("</ol>")
+			b.WriteString("</li></ol>")
 		case "pre", "fence":
 			b.WriteString("</pre>")
 		}
@@ -168,6 +170,8 @@ func render(src string) string {
 			state = "fence"
 		case trimmed == "":
 			closeBlock()
+		case state == "ol" && (strings.HasPrefix(line, "  ") || strings.HasPrefix(line, "\t")):
+			b.WriteString("<br>" + inline(trimmed))
 		case strings.HasPrefix(line, "  ") || strings.HasPrefix(line, "\t") || reColumns.MatchString(line):
 			open("pre", "<pre>")
 			b.WriteString(html.EscapeString(line))
@@ -184,8 +188,25 @@ func render(src string) string {
 			open("ul", "<ul>")
 			b.WriteString("<li>" + inline(reBullet.FindStringSubmatch(trimmed)[1]) + "</li>")
 		case reOrdered.MatchString(trimmed):
-			open("ol", "<ol>")
-			b.WriteString("<li>" + inline(reOrdered.FindStringSubmatch(trimmed)[1]) + "</li>")
+			m := reOrdered.FindStringSubmatch(trimmed)
+			ordinal, _ := strconv.Atoi(m[1])
+			if state == "ol" {
+				// Markdown authors often use 1. for each consecutive item.
+				if ordinal == 1 {
+					ordinal = nextOrdinal
+				}
+				b.WriteString("</li>")
+			} else {
+				open("ol", "<ol>")
+				nextOrdinal = 1
+			}
+			if ordinal == nextOrdinal {
+				b.WriteString("<li>")
+			} else {
+				fmt.Fprintf(&b, "<li value=\"%d\">", ordinal)
+			}
+			b.WriteString(inline(m[2]))
+			nextOrdinal = ordinal + 1
 		case strings.HasPrefix(trimmed, ">"):
 			open("quote", "<blockquote><p>")
 			para = append(para, strings.TrimSpace(strings.TrimLeft(trimmed, ">")))

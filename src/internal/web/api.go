@@ -32,6 +32,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/books"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/md"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
@@ -308,11 +309,12 @@ type WakingDetail struct {
 	Parts      []PromptPart `json:"parts"` // the same prompt, split; adds back up to Prompt
 	// Zombie: the bot was given a task and nothing of itself, no charter and
 	// no memory, so its only identity was its weights.
-	Zombie     bool        `json:"zombie"`
-	Grammar    string      `json:"grammar"`
-	Severity   string      `json:"severity"`
-	Utterances []Utterance `json:"utterances"`
-	Outcome    []string    `json:"outcome"` // what came of it, in Go's words
+	Zombie          bool        `json:"zombie"`
+	Grammar         string      `json:"grammar"`
+	Severity        string      `json:"severity"`
+	Utterances      []Utterance `json:"utterances"`
+	ReadingLetterID int64       `json:"readingLetterId"`
+	Outcome         []string    `json:"outcome"` // what came of it, in Go's words
 }
 
 type Text struct {
@@ -864,6 +866,9 @@ func (s *Server) v1Waking(r *http.Request) (any, error) {
 	for _, u := range us {
 		accepted = accepted || u.Accepted
 		label := "rejected: " + u.Reason
+		if why := books.ChoiceError(u.Reason).Error(); why != "" {
+			label = "rejected: " + why
+		}
 		switch {
 		case u.Accepted:
 			label = "accepted"
@@ -875,7 +880,16 @@ func (s *Server) v1Waking(r *http.Request) (any, error) {
 			CacheTok: u.CacheTok, FreshTok: u.FreshTok,
 			Raw: u.Raw, RawHtml: string(md.Pretty(u.Raw))})
 	}
-	d.Outcome = outcomeOf(w.Sensor, accepted, sev).lines
+	if w.Sensor == "bookshelf" {
+		d.Outcome, d.ReadingLetterID, err = s.bookshelfOutcome(r.Context(), w, us)
+		if err != nil {
+			return nil, err
+		}
+	} else if sev == "" && w.Sensor != "reflection" && w.Sensor != "reckoning" {
+		d.Outcome = workerOutcome(w, us)
+	} else {
+		d.Outcome = outcomeOf(w.Sensor, accepted, sev).lines
+	}
 	return d, nil
 }
 

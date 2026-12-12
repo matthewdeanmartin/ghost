@@ -132,10 +132,6 @@ func outcomeOf(sensor string, accepted bool, severity string) mnode {
 		n.lines = []string{"weekly letter", "Go's count only"}
 	case severity != "":
 		n.lines = []string{"finding", "severity " + severity, "(Go's floor applied)"}
-	case accepted:
-		n.lines = []string{"no finding kept"}
-	default:
-		n.lines = []string{"dropped", "no attempt accepted"}
 	}
 	return n
 }

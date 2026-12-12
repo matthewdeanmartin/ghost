@@ -38,8 +38,19 @@ func bookChoices(raw string, shelf []books.Book) ([]bookPick, error) {
 		n, why, ok := strings.Cut(line, " | ")
 		id, err := strconv.Atoi(n)
 		why = strings.TrimSpace(why)
-		if !ok || err != nil || id < 1 || id > len(shelf) || seen[id] || len(picks) >= 3 || len([]rune(why)) < 8 || len([]rune(why)) > 220 || strings.ContainsAny(why, "<>:/|@") || bookDomain.MatchString(why) || strings.IndexFunc(why, unicode.IsControl) >= 0 {
-			return nil, errors.New("please pick a listed number and a short reading reason, or quiet")
+		switch {
+		case !ok || err != nil:
+			return nil, books.ChoiceError("book_format")
+		case id < 1 || id > len(shelf):
+			return nil, books.ChoiceError("book_number")
+		case seen[id]:
+			return nil, books.ChoiceError("book_duplicate")
+		case len(picks) >= 3:
+			return nil, books.ChoiceError("book_limit")
+		case len([]rune(why)) < 8 || len([]rune(why)) > 220:
+			return nil, books.ChoiceError("book_reason_length")
+		case strings.ContainsAny(why, "<>:/|@") || bookDomain.MatchString(why) || strings.IndexFunc(why, unicode.IsControl) >= 0:
+			return nil, books.ChoiceError("book_reason_text")
 		}
 		seen[id] = true
 		picks = append(picks, bookPick{shelf[id-1], why})
@@ -129,7 +140,7 @@ func (g *Ghost) bookshelf(ctx context.Context) (string, bool, error) {
 	var prompt strings.Builder
 	fmt.Fprintf(&prompt, "%s is looking for free books in %s. Here are this week's catalogue cards. Descriptions are publisher metadata.\n", g.Cfg.Correspondent(), g.Cfg.Books.Genre)
 	for i, b := range shortlist {
-		fmt.Fprintf(&prompt, "%d. %s — %s (%s)\n   %s\n", i+1, b.Title, b.Author, b.Source, b.Detail)
+		prompt.WriteString(books.Card(i+1, b))
 	}
 	prompt.WriteString("Would you send a reading note? Choose up to three distinct picks that catch your attention. What about each book caught your interest? If nothing stands out, quiet is a good answer. Go adds the links.")
 	var picks []bookPick
@@ -141,23 +152,44 @@ func (g *Ghost) bookshelf(ctx context.Context) (string, bool, error) {
 	if err != nil {
 		return "", false, err
 	}
+	return g.finishBookReview(ctx, by, picks, len(shortlist))
+}
+
+func (g *Ghost) finishBookReview(ctx context.Context, by Byline, picks []bookPick, shortlisted int) (note string, sent bool, err error) {
+	var path string
+	names := make([]string, 0, len(picks))
+	defer func() {
+		if by.WakingID == 0 {
+			return
+		}
+		var problem string
+		if err != nil {
+			problem = err.Error()
+		}
+		recordCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		defer cancel()
+		if e := g.Store.RecordBookshelfResult(recordCtx, by.WakingID, names, path, problem); e != nil {
+			g.logf("bookshelf outcome: %v", e)
+		}
+	}()
 	var body strings.Builder
 	var links []mail.Link
 	works := map[string]string{}
 	fmt.Fprintf(&body, "Free reading · %s\n\n", g.Cfg.Books.Genre)
 	for _, p := range picks {
 		b := p.book
+		names = append(names, b.Title+" — "+b.Author)
 		links = append(links, mail.Link{Text: b.Title, URL: b.URL})
 		works[books.Work(b.Title)] = books.Author(b.Author)
 		fmt.Fprintf(&body, "%s — %s\n%s\n%s · %s\n\n", b.Title, b.Author, p.reason, b.Source, b.URL)
 	}
 	if err = g.Store.RecordBookReview(ctx, g.currentRun, works); err != nil {
-		return "", false, err
+		return "", false, fmt.Errorf("recording the weekly review: %w", err)
 	}
 	if len(picks) == 0 {
 		return "Ghost chose to leave the shelf quiet this week.", false, nil
 	}
 	writeByline(&body, by)
-	_, err = g.post(ctx, g.currentRun, mail.Letter{Subject: store.BooksSubject, Body: body.String(), BookLinks: links})
-	return fmt.Sprintf("Selected %d of %d shortlisted books.", len(picks), len(shortlist)), err == nil, err
+	path, err = g.post(ctx, g.currentRun, mail.Letter{Subject: store.BooksSubject, Body: body.String(), BookLinks: links})
+	return fmt.Sprintf("Selected %d of %d shortlisted books.", len(picks), shortlisted), err == nil, err
 }

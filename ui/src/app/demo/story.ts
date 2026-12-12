@@ -49,7 +49,7 @@ export const runs: Run[] = Array.from({ length: 29 }, (_, index) => ({
   endedAt: time(index * 6, 150),
   readings: sensors.length,
   findings: index === 0 ? 2 : Number(index === 2 || index === 4),
-  letters: Number(index === 0 || index === 2),
+  letters: index === 0 ? 2 : Number(index === 2),
   voids: 0,
   model,
   voice,
@@ -203,6 +203,7 @@ export const diary: DiaryEntry = {
 export const cache: CacheRow[] = [
   { kind: 'reflection', attempts: 1, cached: 768, fresh: 256, sharePct: 75, savedS: 5 },
 ];
+export const readingLetterId = 35;
 export const wakings: WakingDetail[] = [
   conversation(
     101, 'docker_cpu', whyCPU, 'Would an earlier import help explain this worker?',
@@ -224,6 +225,16 @@ export const wakings: WakingDetail[] = [
     journal,
     'Written to the diary',
   ),
+  {
+    ...conversation(
+      104, 'bookshelf', 'Book 1 · The Time Machine — H. G. Wells (Project Gutenberg)',
+      'Which book would you recommend for someone who enjoys science fiction?',
+      '1 | A traveller sees how the divisions of his own century might shape a distant future.',
+      'Recommended The Time Machine — H. G. Wells.',
+    ),
+    outcome: ['Recommended The Time Machine — H. G. Wells.', 'Reading letter delivered to the demo mailbox.'],
+    readingLetterId,
+  },
 ];
 function conversation(
   id: number,
@@ -258,6 +269,7 @@ function conversation(
     zombie: false,
     grammar: '',
     severity: sensor === 'docker_cpu' ? 'warning' : 'info',
+    readingLetterId: 0,
     outcome: [result],
     utterances: [
       {
@@ -302,7 +314,7 @@ const map = `<svg xmlns="http://www.w3.org/2000/svg" class="convmap" viewBox="0 
   <a href="#/ghost/mail"><rect class="n-out" x="412" y="10" width="170" height="40" rx="5"/><text x="422" y="35">Letter to the laptop user</text></a>
 </svg>`;
 export function detail(r: Run): RunDetail {
-  const letters = r.letters ? [r === latest ? letterTitle : 'The photo library needs a restart'] : [];
+  const letters = r.letters ? (r === latest ? [letterTitle, 'From the bookshelf'] : ['The photo library needs a restart']) : [];
   return {
     run: r,
     readings: r.readings,

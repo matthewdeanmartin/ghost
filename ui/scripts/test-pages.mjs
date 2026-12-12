@@ -106,6 +106,10 @@ try {
   await page.reload();
   await page.getByText('the whole prompt, raw', { exact: true }).click();
   await page.locator('details.raw[open] .rawbox pre').first().waitFor();
+  await goto('work/wakings/104');
+  await page.getByRole('link', { name: 'Read this letter' }).click();
+  await page.getByRole('heading', { name: 'Reading letter from this run' }).waitFor();
+  await page.locator('.letter').getByText('The Time Machine — H. G. Wells', { exact: false }).waitFor();
   await goto('work/runs/wakeup-29');
   await page.locator('.mapwrap a[href="#/ghost/mail"]').click();
   await page.getByText('The import is in. One worker is still busy.', { exact: true }).waitFor();

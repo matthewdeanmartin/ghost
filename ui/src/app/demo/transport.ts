@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/com
 import { of, throwError } from 'rxjs';
 import { v1 } from '../api/api';
 import { pages } from './pages';
-import { detail, findings, proposals, runs, sensorDetail, sensors, series, wakings } from './story';
+import { detail, findings, proposals, readingLetterId, runs, sensorDetail, sensors, series, wakings } from './story';
 
 const staticPages: Record<string, keyof typeof pages> = {
   shell: 'shell', chat:'chat', 'chat/notice':'chatNotice',
@@ -24,6 +24,7 @@ const staticPages: Record<string, keyof typeof pages> = {
   'harness/storage': 'harnessStorage',
 };
 function lookup(path: string, query: URLSearchParams): unknown {
+  if (path === 'books' && query.has('letter') && query.get('letter') !== String(readingLetterId)) return undefined;
   if (Object.hasOwn(staticPages, path)) return pages[staticPages[path]];
   switch (path) {
     case 'chat/recorded':

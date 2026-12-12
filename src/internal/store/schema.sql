@@ -286,6 +286,10 @@ CREATE TABLE IF NOT EXISTS waking (
   model        TEXT,
   attempts     INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS bookshelf_result (
+  waking_id INTEGER PRIMARY KEY REFERENCES waking(id),
+  picks TEXT NOT NULL, problem TEXT NOT NULL, letter_id INTEGER REFERENCES letter(id)
+);
 CREATE INDEX IF NOT EXISTS waking_run ON waking(run_id, started_at);
 
 -- ---------------------------------------------------------------------------

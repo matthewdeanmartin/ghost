@@ -34,6 +34,7 @@ const charter =
   'I live in this laptop. I keep watch while you are away. When I write, I tell you what I saw and what I still wonder about.';
 const body = note + ' ' + findings[0].body;
 const completed = proposals[1];
+const readingText = 'The Time Machine — H. G. Wells\nA traveller sees how the divisions of his own century might shape a distant future.\nProject Gutenberg · https://www.gutenberg.org/ebooks/35';
 
 export const pages = {
   shell,
@@ -45,7 +46,7 @@ export const pages = {
   },
   chatNotice:{unread:0},
   overview: {
-    todayCounts: { runs: 3, readings: 3 * sensors.length, findings: 3, letters: 2 },
+    todayCounts: { runs: 3, readings: 3 * sensors.length, findings: 3, letters: 3 },
     activity: [
       { job: 'storage', activity: 'findings', count: 2 },
       { job: 'services', activity: 'findings', count: 2 },
@@ -53,12 +54,12 @@ export const pages = {
       { job: 'downloads', activity: 'filed', count: 1 },
       { job: 'ideas', activity: 'suggestions', count: 1 },
       { job: 'correspondence', activity: 'notes', count: 1 },
-      { job: 'correspondence', activity: 'letters', count: 2 },
+      { job: 'correspondence', activity: 'letters', count: 3 },
     ],
     runs: runs.length,
     readings: runs.length * sensors.length,
     findingsTotal: findings.length,
-    letters: 2,
+    letters: 3,
     lastRunAgoH: 0.1,
     stale: false,
     everyHours: 6,
@@ -107,6 +108,10 @@ export const pages = {
   mail: {
     dir: 'mail',
     letters: [
+      {
+        file: 'letter-03', folder: 'cur', subject: 'From the bookshelf',
+        date: latest.endedAt, body: readingText, html: '<p>' + readingText + '</p>',
+      },
       {
         file: 'letter-02',
         folder: 'cur',
@@ -269,7 +274,7 @@ export const pages = {
     enabled: true, genre: 'Science fiction', library: 'D:\\Documents\\Books',
     database: 'D:\\Documents\\Books\\metadata.db', libraryStatus: 'ready', count: 3,
     letterAt: latest.endedAt, letterRun: latest.runId,
-    letterText: 'The Time Machine — H. G. Wells\nA traveller sees how the divisions of his own century might shape a distant future.\nProject Gutenberg · https://www.gutenberg.org/ebooks/35',
+    letterText: readingText,
   },
   docker: {
     desktop: {

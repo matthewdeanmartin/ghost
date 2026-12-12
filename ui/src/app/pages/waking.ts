@@ -115,7 +115,8 @@ const KIND: Record<string, string> = {
   }
 
   <h2 id="outcome">what came of it</h2>
-  <p>{{ w.outcome.join(' · ') }}</p>
+  @for (line of w.outcome; track $index) {<p>{{ line }}</p>}
+  @if (w.readingLetterId) {<p><a routerLink="/books" [queryParams]="{letter:w.readingLetterId}">Read this letter</a></p>}
   <p class="note">The whole run, every conversation in it, is on
     <a [routerLink]="['/work/runs', w.runId]">run {{ w.runId }}</a>.</p>
 

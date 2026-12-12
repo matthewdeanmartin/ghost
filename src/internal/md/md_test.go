@@ -8,9 +8,11 @@ import (
 
 func TestRenderBasics(t *testing.T) {
 	cases := map[string]string{
-		"# Who you are":                      "<h3>Who you are</h3>",
-		"- one\n- two":                       "<ul><li>one</li><li>two</li></ul>",
-		"1. one\n2. two":                     "<ol><li>one</li><li>two</li></ol>",
+		"# Who you are":  "<h3>Who you are</h3>",
+		"- one\n- two":   "<ul><li>one</li><li>two</li></ul>",
+		"1. one\n2. two": "<ol><li>one</li><li>two</li></ol>",
+		"2. two\n   description\n4. four\n   <other>": `<ol><li value="2">two<br>description</li><li value="4">four<br>&lt;other&gt;</li></ol>`,
+		"1. one\n1. two":                     "<ol><li>one</li><li>two</li></ol>",
 		"line one\nline two":                 "<p>line one<br>line two</p>",
 		"**bold** and *em* and `x<y`":        "<p><strong>bold</strong> and <em>em</em> and <code>x&lt;y</code></p>",
 		"looked          3.2 hours":          "<pre>looked          3.2 hours</pre>",
@@ -59,7 +61,7 @@ func TestOversizeFallsBackToRaw(t *testing.T) {
 
 var (
 	reTag   = regexp.MustCompile(`<[^>]*>`)
-	allowed = regexp.MustCompile(`^</?(p|br|h[3-6]|ul|ol|li|pre|code|strong|em|blockquote|hr|table|tr|th|td)>$|^<pre class="code">$|^<table class="kv">$|^<a href="/[^"<>]*">$|^</a>$`)
+	allowed = regexp.MustCompile(`^</?(p|br|h[3-6]|ul|ol|li|pre|code|strong|em|blockquote|hr|table|tr|th|td)>$|^<li value="[0-9]{1,4}">$|^<pre class="code">$|^<table class="kv">$|^<a href="/[^"<>]*">$|^</a>$`)
 )
 
 // checkSafe is the property: only this package's tags, and no stray '<' or

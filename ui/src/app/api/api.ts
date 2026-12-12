@@ -48,7 +48,7 @@ export const read = {
   chat: () => httpResource<ChatIndex>(() => v1 + '/chat'),
   chatThread: (id: () => string) => httpResource<ChatDetail>(() => id() ? {url: v1 + '/chat/thread', params: {id: id()}} : undefined),
   chatNotice: () => httpResource<ChatNotice>(() => v1 + '/chat/notice'),
-  books: () => httpResource<BooksPage>(() => `${v1}/books`),
+  books: (letter: () => string = () => '') => httpResource<BooksPage>(() => v1+'/books'+(letter() ? '?letter='+encodeURIComponent(letter()) : '')),
   docker: () => httpResource<DockerPage>(() => `${v1}/docker`),
   harnessModel: () => httpResource<HarnessModel>(() => `${v1}/harness/model`),
   harnessStorage: () => httpResource<HarnessStorage>(() => `${v1}/harness/storage`),

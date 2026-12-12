@@ -138,6 +138,7 @@ export interface WakingDetail {
   grammar: string;
   severity: string;
   utterances: Utterance[];
+  readingLetterId: number;
   outcome: string[];
 }
 

@@ -59,7 +59,7 @@ func TestWakingPartsAndMarkdown(t *testing.T) {
 	if len(d.Utterances) != 2 || !strings.Contains(d.Utterances[1].RawHtml, `<table class="kv">`) {
 		t.Errorf("accepted answer not rendered as a table: %+v", d.Utterances)
 	}
-	if strings.Join(d.Outcome, " ") != "no finding kept" {
+	if strings.Join(d.Outcome, " ") != "Reply accepted. No downstream result is linked to this waking." {
 		t.Errorf("outcome: %q", d.Outcome)
 	}
 }

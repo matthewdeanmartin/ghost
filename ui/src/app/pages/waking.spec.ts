@@ -24,6 +24,7 @@ const w: WakingDetail = {
       raw: 'finding: hi <script>alert(1)</script>',
       rawHtml: '<table class="kv"><tr><td>hi</td></tr></table><img src=x onerror="alert(1)"><script>alert(1)</script>' },
   ],
+  readingLetterId: 0,
   outcome: ['diary entry', "in the ghost's words"],
 };
 

@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { read } from '../api/api';
 import { READ_ONLY } from '../api/read-only';
 import { Err } from '../shared/parts';
@@ -47,7 +48,7 @@ import { ShortTimePipe } from '../shared/pipes';
     @if (p.enabled) {<p>Ghost reviews free books in <strong>{{ p.genre }}</strong> weekly and sends a letter when it finds a pick.</p>}
     @else {<p>Weekly reading recommendations are turned off.</p>}
     @if (p.letterAt) {
-      <h3>Latest reading letter</h3>
+      <h3>{{ letter() ? 'Reading letter from this run' : 'Latest reading letter' }}</h3>
       <p><a [routerLink]="['/work/runs',p.letterRun]">{{ p.letterAt | shortTime }} · Source run</a></p>
       @if (p.letterText) {
         <div class="letter">@for (part of letterParts(); track $index) {@if (part.link) {<a [href]="part.text">{{ part.text }}</a>} @else {<span>{{ part.text }}</span>}}</div>
@@ -57,9 +58,11 @@ import { ShortTimePipe } from '../shared/pipes';
 }`,
 })
 export class BooksPage {
-  protected r = read.books();
+  private params = toSignal(inject(ActivatedRoute).queryParamMap);
+  protected letter = computed(() => this.params()?.get('letter') ?? '');
+  protected r = read.books(this.letter);
   protected demo = inject(READ_ONLY);
-  protected letterParts = computed(() => (this.r.value()?.letterText ?? '')
+  protected letterParts = computed(() => (this.r.hasValue() ? this.r.value().letterText : '')
     .split(/(https:\/\/(?:www\.gutenberg\.org|standardebooks\.org)\/ebooks\/[^\s<>"']+)/g)
     .map((text, i) => ({text, link: i % 2 === 1})));
 }

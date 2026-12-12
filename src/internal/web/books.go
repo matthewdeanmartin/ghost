@@ -5,9 +5,11 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"github.com/matthewdeanmartin/ghost/internal/books"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
+	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
 type BooksPage struct {
@@ -43,7 +45,20 @@ func (s *Server) v1Books(r *http.Request) (any, error) {
 			}
 		}
 	}
-	letters, err := s.Store.RecentBookLetters(ctx, 1)
+	var letters []store.Letter
+	var err error
+	if r.URL.Query().Has("letter") {
+		id, e := strconv.ParseInt(r.URL.Query().Get("letter"), 10, 64)
+		if e != nil || id <= 0 {
+			return nil, errNotFound{"Unknown reading letter."}
+		}
+		letters, err = s.Store.BookLetter(ctx, id)
+		if err == nil && len(letters) == 0 {
+			return nil, errNotFound{"Reading letter not found in this mailbox."}
+		}
+	} else {
+		letters, err = s.Store.RecentBookLetters(ctx, 1)
+	}
 	if err != nil {
 		return nil, err
 	}
