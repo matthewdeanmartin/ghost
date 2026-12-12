@@ -65,6 +65,10 @@ func TestImportCopiesAndSurvivesRename(t *testing.T) {
 			}
 			uploads++
 			fmt.Fprint(w, `{"id":"id","status":"created"}`)
+		case "/api/tags":
+			fmt.Fprint(w, `[{"id":"tag-id"}]`)
+		case "/api/tags/assets":
+			w.WriteHeader(http.StatusNoContent)
 		default:
 			t.Errorf("unexpected API %s", r.URL.Path)
 		}
@@ -82,7 +86,10 @@ func TestImportCopiesAndSurvivesRename(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(root, "notes.pdf"), []byte("leave alone"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if s, err := l.Import(context.Background()); err != nil || s.Created != 1 {
+	if _, err := l.DB.Exec("INSERT INTO photo(hash,category,tags) VALUES(?,?,?)", fmt.Sprintf("%x", sum), "nature", `["river"]`); err != nil {
+		t.Fatal(err)
+	}
+	if s, err := l.Import(context.Background(), false); err != nil || s.Created != 1 || s.Tagged != 0 {
 		t.Fatal(s, err)
 	}
 	dst := filepath.Join(root, "old", "renamed.jpg")
@@ -92,7 +99,7 @@ func TestImportCopiesAndSurvivesRename(t *testing.T) {
 	if err = os.Rename(file, dst); err != nil {
 		t.Fatal(err)
 	}
-	if s, err := l.Import(context.Background()); err != nil || s.Existing != 1 || uploads != 1 {
+	if s, err := l.Import(context.Background(), true); err != nil || s.Existing != 1 || uploads != 1 || s.Tagged != 1 {
 		t.Fatal(s, err, uploads)
 	}
 	if b, err := os.ReadFile(dst); err != nil || string(b) != string(data) {

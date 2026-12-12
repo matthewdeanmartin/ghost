@@ -55,6 +55,7 @@ func usage() {
   ghost harnessbench model_gpu [--case NAME] [--repeat N]
   ghost tidy undo --run RUN_ID [--area Desktop|Downloads] [--prod]
   ghost photos <import|pending|caption|preview|curate|status|undo> --prod  manage Pictures and its Immich copies
+  ghost photos curation-enabled --prod    print whether photo curation is on
   ghost books [--prod]        review the free reading shelf if due (default: canary mailbox)
   ghost run [--once] [--prod] [--early]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
                              --early: do not wait for the day (tidy, quiet jobs, backup push, reckoning).

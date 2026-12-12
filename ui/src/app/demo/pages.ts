@@ -37,6 +37,11 @@ const completed = proposals[1];
 const readingText = 'The Time Machine — H. G. Wells\nA traveller sees how the divisions of his own century might shape a distant future.\nProject Gutenberg · https://www.gutenberg.org/ebooks/35';
 
 export const pages = {
+  settings: [
+    { id: 'desktop', enabled: true, unavailable: '' },
+    { id: 'downloads', enabled: true, unavailable: '' },
+    { id: 'photos', enabled: true, unavailable: '' },
+  ],
   shell,
   chat: {
     resident: 'granite-4.1', profiles: [

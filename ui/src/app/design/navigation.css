@@ -55,6 +55,12 @@ g-icon svg { width: 100%; height: 100%; }
   border-radius: var(--radius); padding-left: 9px;
 }
 .appearance select { max-width: 12em; cursor: pointer; color: var(--ink); background: var(--surface); border: 0; border-radius: inherit; padding: 7px 4px; font: 600 13px var(--font); }
+.toolbar-actions { display: flex; align-items: center; gap: 8px; }
+.settings-link {
+  display: grid; place-items: center; width: 36px; height: 36px;
+  color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.settings-link:hover, .settings-link.on { background: var(--panel); border-color: var(--ink); }
 .shell { color: var(--dim); background: var(--panel); font-size: 12px; border-bottom: 1px solid var(--line); }
 .shell summary, .shell-info { padding: 7px clamp(14px, 3vw, 44px); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .shell summary { list-style: none; cursor: pointer; }

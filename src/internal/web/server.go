@@ -212,6 +212,7 @@ func (s *Server) routes() {
 	m.HandleFunc("/api/v1/chat/send", s.postOnly(s.sendChat, ChatRequest{}))
 	m.HandleFunc("/api/v1/chat/read", s.postOnly(s.markChatRead, ChatRead{}))
 	m.HandleFunc("/api/v1/memory/pin", s.postOnly(s.apiPin, PinRequest{}))
+	m.HandleFunc("/api/v1/settings/set", s.postOnly(s.apiSetFeature, FeatureRequest{}))
 	m.HandleFunc("/api/label", s.postOnly(s.apiLabel, LabelRequest{}))
 
 	// ---- the read API (S16): typed, versioned, GET only, every one.
@@ -231,6 +232,7 @@ func (s *Server) routes() {
 		"/api/v1/mail":        s.v1Mail,
 		"/api/v1/memory":      s.v1Memory,
 		"/api/v1/tasks":       s.v1Tasks,
+		"/api/v1/settings":    s.v1Settings,
 
 		"/api/v1/sensors/":        s.v1Sensor,
 		"/api/v1/files/drives":    s.v1Drives,

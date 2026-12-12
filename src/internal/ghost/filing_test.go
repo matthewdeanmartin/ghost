@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
+	"github.com/matthewdeanmartin/ghost/internal/features"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/runlock"
 	"github.com/matthewdeanmartin/ghost/internal/store"
@@ -55,6 +56,11 @@ func TestResidentFolderReview(t *testing.T) {
 			}
 		}
 		g.Cfg.Tidy.Enabled, g.Cfg.Tidy.Dir, g.Cfg.Desktop.Mode, g.Cfg.Desktop.Dir = true, root, "review", root
+		if area == "Desktop" {
+			if err := features.Set(ctx, st, g.Cfg, features.Desktop, true); err != nil {
+				t.Fatal(err)
+			}
+		}
 		note, err := g.reviewFolder(ctx, g.currentRun, area)
 		if err != nil {
 			t.Fatal(err)
@@ -97,6 +103,15 @@ func TestFolderReviewAndApproval(t *testing.T) {
 			if err := st.StartRun(ctx, g.currentRun, "manual"); err != nil {
 				t.Fatal(err)
 			}
+			feature := strings.ToLower(area)
+			if area == "Desktop" {
+				if note, err := g.reviewFolder(ctx, g.currentRun, area); note != "" || err != nil || len(asked) != 0 {
+					t.Fatalf("Desktop should start off: review %q, prompts %d, error %v", note, len(asked), err)
+				}
+				if err := features.Set(ctx, st, g.Cfg, feature, true); err != nil {
+					t.Fatal(err)
+				}
+			}
 			note, err := g.reviewFolder(ctx, g.currentRun, area)
 			if err != nil || !strings.Contains(note, "Field notebook") || len(asked) != 1 || !strings.Contains(asked[0], "Heron census") || !strings.Contains(asked[0], "Tern nesting survey") {
 				t.Fatalf("review %q, prompts %q, error %v", note, asked, err)
@@ -112,6 +127,16 @@ func TestFolderReviewAndApproval(t *testing.T) {
 			}
 			p := ps[0]
 			if err := st.Decide(ctx, p.ID, "approved", "", store.RationaleHash(p.Action, p.Params, p.Rationale)); err != nil {
+				t.Fatal(err)
+			}
+			if err := features.Set(ctx, st, g.Cfg, feature, false); err != nil {
+				t.Fatal(err)
+			}
+			g.applyFilings(ctx, g.currentRun)
+			if _, err := os.Stat(src); err != nil {
+				t.Fatal("paused approval moved a file:", err)
+			}
+			if err := features.Set(ctx, st, g.Cfg, feature, true); err != nil {
 				t.Fatal(err)
 			}
 			g.applyFilings(ctx, g.currentRun)

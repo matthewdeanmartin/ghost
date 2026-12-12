@@ -34,6 +34,7 @@ import (
 
 	"github.com/matthewdeanmartin/ghost/internal/books"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/features"
 	"github.com/matthewdeanmartin/ghost/internal/md"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
@@ -478,7 +479,7 @@ func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
 		HarnessModel{}, HarnessStorage{}, DrivesPage{}, RecordedPage{}, ChatIndex{}, ChatDetail{}, ChatRequest{}, ChatRead{}, ChatNotice{}, BooksPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
-		Suggestion{}, DeclineRequest{}, PinRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}}
+		Suggestion{}, DeclineRequest{}, PinRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}, features.Flag{}, FeatureRequest{}}
 }
 
 // ---------------------------------------------------------------- mapping

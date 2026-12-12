@@ -23,6 +23,7 @@ const args = {
   mail: [],
   memory: [],
   tasks: [],
+  settings: [],
   sensor: [() => 'disk'],
   history: [() => 'disk'],
   drives: [],
@@ -63,6 +64,7 @@ describe('public demo transport', () => {
       w.undecide({ id: 1 }),
       w.label({ id: 3, mattered: 'yes', note: '' }),
       w.decline({ kind: 'model', ref: 'photo-queue' }),
+      w.setFeature({id: 'desktop', state: 'off'}),
     ])
       await expect(firstValueFrom(op)).rejects.toMatchObject({ status: 405 });
     const http = TestBed.inject(HttpClient);

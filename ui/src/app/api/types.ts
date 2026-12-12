@@ -344,6 +344,17 @@ export interface LabelRequest {
   note: string;
 }
 
+export interface Flag {
+  id: string;
+  enabled: boolean;
+  unavailable: string;
+}
+
+export interface FeatureRequest {
+  id: string;
+  state: string;
+}
+
 export interface DailyCounts {
   runs: number;
   readings: number;

@@ -6,6 +6,8 @@
 export interface PageDef { path: string; label: string; }
 export interface ModuleDef { path: string; label: string; pages: PageDef[]; }
 
+export const SETTINGS: ModuleDef = { path: 'settings', label: 'Settings', pages: [] };
+
 export const MODULES: ModuleDef[] = [
   { path: '', label: 'overview', pages: [] },
   {
@@ -53,6 +55,7 @@ export const MODULES: ModuleDef[] = [
   {
     path: 'help', label: 'help', pages: [
       { path: 'help/thunderbird', label: 'thunderbird' },
+      { path: 'help/glossary', label: 'glossary' },
     ],
   },
 ];
@@ -77,6 +80,7 @@ export const OLD_PATHS: Record<string, string> = {
 /** The module a URL belongs to: the first path segment, '' for the overview. */
 export function moduleFor(url: string): ModuleDef {
   const seg = url.replace(/^\//, '').split(/[/?#]/)[0];
+  if (seg === SETTINGS.path) return SETTINGS;
   return MODULES.find((m) => m.path !== '' && m.path === seg) ?? MODULES[0];
 }
 

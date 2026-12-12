@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/curate"
+	"github.com/matthewdeanmartin/ghost/internal/features"
 	"github.com/matthewdeanmartin/ghost/internal/marker"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
@@ -22,7 +23,7 @@ const filingAction = "file_curated_group"
 
 type filingArea struct {
 	root, preference string
-	enabled, preview bool
+	preview          bool
 	age              time.Duration
 	limit            int
 }
@@ -31,10 +32,10 @@ func (g *Ghost) filingArea(area string) filingArea {
 	switch area {
 	case "Downloads":
 		c := g.Cfg.Tidy
-		return filingArea{c.Dir, c.Preference, c.Enabled, g.Cfg.IsCanary(), time.Duration(c.MinAgeHours) * time.Hour, c.MaxMoves}
+		return filingArea{c.Dir, c.Preference, g.Cfg.IsCanary(), time.Duration(c.MinAgeHours) * time.Hour, c.MaxMoves}
 	case "Desktop":
 		c := g.Cfg.Desktop
-		return filingArea{c.Dir, c.Preference, c.Mode != "" && c.Mode != "off", g.Cfg.IsCanary() || c.Mode == "preview", 14 * 24 * time.Hour, 5}
+		return filingArea{c.Dir, c.Preference, g.Cfg.IsCanary() || c.Mode == "preview", 14 * 24 * time.Hour, 5}
 	}
 	return filingArea{}
 }
@@ -58,10 +59,15 @@ func (w filingWaking) Complete(ctx context.Context, msgs []model.Message, gramma
 }
 
 func (g *Ghost) reviewFolder(ctx context.Context, run, area string) (string, error) {
-	a := g.filingArea(area)
-	if !a.enabled || g.IsSimulated() || g.Model == nil {
+	if g.IsSimulated() || g.Model == nil {
 		return "", nil
 	}
+	feature := strings.ToLower(area)
+	flag, err := features.Read(ctx, g.Store, g.Cfg, feature)
+	if err != nil || !flag.Enabled {
+		return "", err
+	}
+	a := g.filingArea(area)
 	path := filepath.Join(g.Cfg.RunDir(), "curation-"+strings.ToLower(area)+".json")
 	var last folderReview
 	if err := marker.Read(path, &last); err != nil && !os.IsNotExist(err) {
@@ -134,6 +140,10 @@ func (g *Ghost) reviewFolder(ctx context.Context, run, area string) (string, err
 	if err != nil {
 		return "", err
 	}
+	flag, err = features.Read(ctx, g.Store, g.Cfg, feature)
+	if err != nil || !flag.Enabled {
+		return "", err
+	}
 	var notes []string
 	for _, group := range proposal.Groups {
 		var files []string
@@ -179,34 +189,46 @@ func (g *Ghost) applyFilings(ctx context.Context, run string) {
 		return
 	}
 	for _, p := range proposals {
-		note := g.applyFiling(ctx, run, p)
+		note, err := g.applyFiling(ctx, run, p)
+		if err != nil {
+			g.logf("curation approval %d: %v", p.ID, err)
+			continue
+		}
+		if note == "" {
+			continue
+		}
 		if err := g.Store.MarkProposalDone(ctx, p.ID, note); err != nil {
 			g.logf("curation completion: %v", err)
 		}
 	}
 }
 
-func (g *Ghost) applyFiling(ctx context.Context, run string, p store.Proposal) string {
+// An empty note leaves a paused approval pending until its usual expiry.
+func (g *Ghost) applyFiling(ctx context.Context, run string, p store.Proposal) (string, error) {
 	if ok, why := runbook.MayGhostPerform(filingAction); !ok {
-		return why
+		return why, nil
 	}
 	exp, err := time.Parse(time.RFC3339, p.ExpiresAt)
 	if err != nil || !time.Now().Before(exp) {
-		return "Refused expired approval"
+		return "Refused expired approval", nil
 	}
 	var m tidy.Filing
 	if err := json.Unmarshal([]byte(p.Params), &m); err != nil {
-		return "Refused unreadable approval"
+		return "Refused unreadable approval", nil
 	}
 	a := g.filingArea(m.Area)
-	if !a.enabled || a.preview {
-		return "Refused because filing is disabled or preview-only"
+	if a.root == "" || a.preview {
+		return "Refused because filing is unavailable or preview-only", nil
+	}
+	flag, err := features.Read(ctx, g.Store, g.Cfg, strings.ToLower(m.Area))
+	if err != nil || !flag.Enabled {
+		return "", err
 	}
 	var filed map[string]bool
 	if m.Area == "Desktop" {
 		filed, err = g.Store.DesktopFiled(ctx, a.root)
 		if err != nil {
-			return err.Error()
+			return err.Error(), nil
 		}
 	}
 	results, err := tidy.FileApproved(ctx, a.root, m.Area, m, a.age, a.limit, filed, func(from, to string) error { return g.Store.RecordAreaMove(ctx, m.Area, run, from, to, 0) })
@@ -223,7 +245,7 @@ func (g *Ghost) applyFiling(ctx context.Context, run string, p store.Proposal) s
 		}
 	}
 	if n == len(m.Files) && len(failures) == 0 {
-		return fmt.Sprintf("Filed all %d in run %s", n, run)
+		return fmt.Sprintf("Filed all %d in run %s", n, run), nil
 	}
-	return fmt.Sprintf("Filed %d of %d in run %s. %s", n, len(m.Files), run, strings.Join(failures, ". "))
+	return fmt.Sprintf("Filed %d of %d in run %s. %s", n, len(m.Files), run, strings.Join(failures, ". ")), nil
 }

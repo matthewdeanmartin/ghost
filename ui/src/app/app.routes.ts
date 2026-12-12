@@ -1,10 +1,11 @@
 import { Route, Routes } from '@angular/router';
-import { MODULES, OLD_PATHS, titleOf } from './modules';
+import { MODULES, OLD_PATHS, SETTINGS, titleOf } from './modules';
 import { NotFound } from './notfound';
 import { ApprovalsPage } from './pages/approvals';
 import { FindingsPage } from './pages/findings';
 import { HarnessModelPage, HarnessStoragePage } from './pages/harness';
 import { HelpThunderbirdPage } from './pages/help';
+import { GlossaryPage } from './pages/glossary';
 import { SystemInfoPage } from './pages/system-info';
 import { OverviewPage } from './pages/overview';
 import { ChatPage } from './pages/chat';
@@ -16,6 +17,7 @@ import { RunPage } from './pages/run';
 import { RunsPage } from './pages/runs';
 import { DiaryPage, MailPage, MemoryPage, SelfPage } from './pages/self';
 import { SensorsPage } from './pages/sensors';
+import { SettingsPage } from './pages/settings';
 import { SuggestionsPage } from './pages/suggestions';
 import { TasksPage } from './pages/tasks';
 import { WakingPage } from './pages/waking';
@@ -33,6 +35,7 @@ export const COMPONENTS: Record<string, Route['component']> = {
   'ghost/memory': MemoryPage,
   'ghost/mail': MailPage,
   'help/thunderbird': HelpThunderbirdPage,
+  'help/glossary': GlossaryPage,
   'system-info': SystemInfoPage,
   'work/approvals': ApprovalsPage,
   'work/suggestions': SuggestionsPage,
@@ -53,6 +56,7 @@ export const COMPONENTS: Record<string, Route['component']> = {
 
 /** Detail pages: reached by a link, not in the sub-nav. */
 const DETAILS: Routes = [
+  { path: SETTINGS.path, component: SettingsPage, title: titleOf(SETTINGS) },
   // The Go-drawn run map (convmap.go) links here: a contract.
   { path: 'work/wakings/:id', component: WakingPage, title: 'ghost - workflows - waking' },
   { path: 'work/runs/:id', component: RunPage, title: 'ghost - workflows - run' },

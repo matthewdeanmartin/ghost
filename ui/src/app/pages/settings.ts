@@ -1,0 +1,73 @@
+import { Component, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { errorText, read, Writes } from '../api/api';
+import { READ_ONLY } from '../api/read-only';
+import { Flag } from '../api/types';
+import { Err } from '../shared/parts';
+
+@Component({
+  selector: 'g-settings',
+  imports: [Err],
+  styles: `
+    .features { max-width: 720px; }
+    .feature { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding-block: 14px; border-bottom: 1px solid var(--line); }
+    h2, p { margin: 0; }
+    .feature p { margin-top: 4px; }
+    .feature button { min-width: 60px; }
+  `,
+  template: `
+<h1>Settings</h1>
+@if (readOnly) {<p class="note">Feature switches are read-only in this demo.</p>}
+<g-err [error]="flags.error()" what="feature settings" />
+@if (error()) {<p class="err" role="alert">{{ error() }}</p>}
+@if (flags.hasValue()) {
+  <div class="features">
+    @for (flag of flags.value(); track flag.id) {
+      @if (features[flag.id]; as feature) {
+        <section class="feature">
+          <div>
+            <h2 [id]="flag.id + '-name'">{{ feature.name }}</h2>
+            <p class="dim" [id]="flag.id + '-description'">{{ feature.description }}</p>
+            @if (flag.unavailable) {<p class="note">{{ flag.unavailable }}</p>}
+          </div>
+          <button type="button" role="switch" [attr.aria-checked]="flag.enabled"
+            [attr.aria-labelledby]="flag.id + '-name'" [attr.aria-describedby]="flag.id + '-description'"
+            [disabled]="readOnly || !!flag.unavailable" [attr.aria-disabled]="busy() || flags.isLoading() ? 'true' : null"
+            (click)="toggle(flag)">{{ flag.enabled ? 'On' : 'Off' }}</button>
+        </section>
+      }
+    }
+  </div>
+} @else if (flags.isLoading()) {
+  <p role="status">Loading feature settings…</p>
+}
+`,
+})
+export class SettingsPage {
+  protected readonly readOnly = inject(READ_ONLY);
+  protected readonly flags = read.settings();
+  protected readonly busy = signal(false);
+  protected readonly error = signal('');
+  private readonly writes = inject(Writes);
+
+  protected readonly features: Record<string, { name: string; description: string }> = {
+    desktop: { name: 'Desktop curation', description: 'Review loose Desktop files and file groups you approve.' },
+    downloads: { name: 'Downloads curation', description: 'Review loose downloads and file groups you approve.' },
+    photos: { name: 'Photo curation', description: 'Caption and organize Pictures, and publish Ghost’s tags to Immich. New photos and videos still import when this is off.' },
+  };
+
+  protected async toggle(flag: Flag) {
+    if (this.readOnly || flag.unavailable || this.busy() || this.flags.isLoading()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await firstValueFrom(this.writes.setFeature({ id: flag.id, state: flag.enabled ? 'off' : 'on' }));
+      this.flags.reload();
+    } catch (error) {
+      this.error.set(errorText(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

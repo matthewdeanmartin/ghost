@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
+	"github.com/matthewdeanmartin/ghost/internal/features"
 	"github.com/matthewdeanmartin/ghost/internal/photos"
 	"github.com/matthewdeanmartin/ghost/internal/runlock"
 	"github.com/matthewdeanmartin/ghost/internal/store"
@@ -54,6 +55,26 @@ func cmdPhotos(ctx context.Context, cfg *config.Config) (code int) {
 	activity := map[string]int{}
 	op := os.Args[2]
 	switch op {
+	case "curation-enabled", "caption", "preview", "curate":
+		enabled, err := photoCurationEnabled(ctx, cfg)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return exitFailed
+		}
+		if op == "curation-enabled" {
+			fmt.Println(enabled)
+			return exitOK
+		}
+		if !enabled {
+			if op == "caption" {
+				fmt.Println(0)
+			} else {
+				fmt.Println("Photo curation is off in Ghost Settings")
+			}
+			return exitOK
+		}
+	}
+	switch op {
 	case "import", "caption", "curate", "undo":
 		defer func() {
 			if code != exitOK {
@@ -96,7 +117,11 @@ func cmdPhotos(ctx context.Context, cfg *config.Config) (code int) {
 	case "status":
 		err = lib.Status(ctx, os.Stdout)
 	case "import":
-		stats, e := lib.Import(ctx)
+		publishTags, flagErr := photoCurationEnabled(ctx, cfg)
+		if flagErr != nil {
+			fmt.Fprintln(os.Stderr, "Skipping photo tags:", flagErr)
+		}
+		stats, e := lib.Import(ctx, publishTags && flagErr == nil)
 		activity["imported"] = stats.Created
 		activity["tagged"] = stats.Tagged
 		err = e
@@ -125,4 +150,14 @@ func cmdPhotos(ctx context.Context, cfg *config.Config) (code int) {
 		return exitFailed
 	}
 	return exitOK
+}
+
+func photoCurationEnabled(ctx context.Context, cfg *config.Config) (bool, error) {
+	st, err := store.Open(cfg.DBPath())
+	if err != nil {
+		return false, err
+	}
+	defer st.Close()
+	flag, err := features.Read(ctx, st, cfg, features.Photos)
+	return flag.Enabled, err
 }

@@ -7,6 +7,7 @@ import { detail, findings, proposals, readingLetterId, runs, sensorDetail, senso
 const staticPages: Record<string, keyof typeof pages> = {
   shell: 'shell', chat:'chat', 'chat/notice':'chatNotice',
   overview: 'overview',
+  settings: 'settings',
   suggestions: 'suggestions',
   sensors: 'sensors',
   wakings: 'wakings',

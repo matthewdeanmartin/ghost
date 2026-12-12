@@ -59,7 +59,7 @@ func (l *Library) json(ctx context.Context, method, path string, body, out any) 
 
 type ImportStats struct{ Created, Existing, Trashed, Tagged int }
 
-func (l *Library) Import(ctx context.Context) (ImportStats, error) {
+func (l *Library) Import(ctx context.Context, publishTags bool) (ImportStats, error) {
 	var stats ImportStats
 	if l.Key == "" {
 		return stats, errors.New("set IMMICH_API_KEY in the private .env or environment")
@@ -97,6 +97,9 @@ func (l *Library) Import(ctx context.Context) (ImportStats, error) {
 			}
 		} else {
 			stats.Existing++
+		}
+		if !publishTags {
+			return nil
 		}
 		var raw string
 		err = l.DB.QueryRowContext(ctx, "SELECT tags FROM photo WHERE hash=? AND category<>''", p.Hash).Scan(&raw)

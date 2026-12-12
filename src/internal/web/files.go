@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/features"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 )
 
@@ -188,24 +189,32 @@ func (s *Server) freeGBByDay(ctx context.Context) (map[string][]SeriesPoint, err
 }
 
 func (s *Server) v1Downloads(r *http.Request) (any, error) {
+	flag, err := features.Read(r.Context(), s.Store, s.Cfg, features.Downloads)
+	if err != nil {
+		return nil, err
+	}
 	dir := s.Cfg.Tidy.Dir
 	if dir == "" {
 		if home, err := os.UserHomeDir(); err == nil {
 			dir = filepath.Join(home, "Downloads")
 		}
 	}
-	return s.folderPage(r.Context(), dir, "Downloads", s.Cfg.Tidy.Enabled)
+	return s.folderPage(r.Context(), dir, "Downloads", flag.Enabled)
 }
 
 func (s *Server) v1Desktop(r *http.Request) (any, error) {
-	mode := s.Cfg.Desktop.Mode
-	if mode == "auto" {
+	flag, err := features.Read(r.Context(), s.Store, s.Cfg, features.Desktop)
+	if err != nil {
+		return nil, err
+	}
+	mode := "off"
+	if flag.Enabled {
 		mode = "review"
+		if s.Cfg.IsCanary() || s.Cfg.Desktop.Mode == "preview" {
+			mode = "preview"
+		}
 	}
-	if mode == "review" && s.Cfg.IsCanary() {
-		mode = "preview"
-	}
-	files, err := s.folderPage(r.Context(), s.Cfg.Desktop.Dir, "Desktop", mode != "" && mode != "off")
+	files, err := s.folderPage(r.Context(), s.Cfg.Desktop.Dir, "Desktop", flag.Enabled)
 	return DesktopPage{Files: files, Mode: mode, Preview: []MoveRow{}, LastPreview: []MoveRow{}}, err
 }
 

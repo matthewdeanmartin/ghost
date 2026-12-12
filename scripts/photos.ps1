@@ -80,6 +80,8 @@ function Invoke-CaptionWindow {
         $env:GGML_VK_VISIBLE_DEVICES='1'
         $devices=(& $ServerExe --list-devices 2>&1 | Out-String)
         if ($devices -notmatch 'Vulkan0:\s+NVIDIA GeForce GTX 1050 Ti'){throw 'Vision device did not resolve to this laptop NVIDIA card'}
+        # Device discovery can take time. Honour a pause before unloading Granite.
+        if ((Invoke-Photos curation-enabled) -eq 'false') {return}
         Stop-Process -Id $owner.ProcessId
         $restore=$true
         Wait-Process -Id $owner.ProcessId -Timeout 12 -ErrorAction SilentlyContinue
@@ -105,15 +107,27 @@ function Invoke-CaptionWindow {
     }
 }
 
-try {
-    if ($Job -eq 'Import') {Write-Result (Invoke-Photos import);return}
+function Invoke-Curation {
+    if ((Invoke-Photos curation-enabled) -eq 'false') {
+        Write-Result 'Photo curation is off in Ghost Settings'
+        return
+    }
     $lock=[IO.File]::Open((Join-Path $run 'ghost.lock'),'OpenOrCreate','ReadWrite','None')
     try {
-        if ([int](Invoke-Photos pending) -gt 0) {Invoke-CaptionWindow}
+        if ([int](Invoke-Photos pending) -gt 0 -and (Invoke-Photos curation-enabled) -eq 'true') {
+            Invoke-CaptionWindow
+        }
         $step=if ($Job -eq 'Preview') {'preview'} else {'curate'}
         Write-Result (Invoke-Photos $step)
     } finally {$lock.Dispose()}
-    if ($Job -eq 'Weekly') {Write-Result (Invoke-Photos import)}
+}
+
+try {
+    if ($Job -eq 'Import') {Write-Result (Invoke-Photos import);return}
+    try {Invoke-Curation}
+    finally {
+        if ($Job -eq 'Weekly') {Write-Result (Invoke-Photos import)}
+    }
 } catch {
     Add-Content -LiteralPath $log -Value ("{0:o} {1}" -f [DateTime]::Now,$_.Exception.Message)
     throw

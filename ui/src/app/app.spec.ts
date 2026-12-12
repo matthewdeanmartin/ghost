@@ -57,6 +57,13 @@ describe('App shell', () => {
     expect(el.querySelector('.module-link.on')?.textContent?.trim()).toBe('workflows');
   });
 
+  it('shows a Settings gear and marks it active on the Settings page', async () => {
+    const el = await render(shell, '/settings');
+    const gear = el.querySelector('header a[aria-label="Settings"]');
+    expect(gear?.getAttribute('href')).toBe('/settings');
+    expect(gear?.getAttribute('aria-current')).toBe('page');
+  });
+
   it('switches every appearance in place and preserves a deep route and its active parent', async () => {
     localStorage.setItem('ghost.appearance', 'retired-theme');
     const el = await render(shell, '/work/runs/sample-42');

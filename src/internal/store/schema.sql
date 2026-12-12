@@ -441,3 +441,7 @@ CREATE TABLE IF NOT EXISTS chat_turn (
 );
 CREATE INDEX IF NOT EXISTS chat_thread ON chat_turn(thread);
 CREATE INDEX IF NOT EXISTS chat_unread ON chat_turn(unread);
+
+CREATE TABLE IF NOT EXISTS feature_flag (
+ key TEXT PRIMARY KEY, enabled INTEGER NOT NULL CHECK(enabled IN (0,1))
+);

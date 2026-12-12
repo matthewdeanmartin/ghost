@@ -47,11 +47,15 @@
     <div class="location"><g-icon [name]="current().path" />{{ current().label }}
       @if (page(); as p) {<g-icon name="chevron" /><b>{{ p.label }}</b>}
     </div>
-    <label class="appearance"><span>Theme</span>
-      <select #choice (change)="select(choice.value)">
-        @for (t of themes; track t.id) {<option [value]="t.id" [selected]="t.id === theme()">{{ t.name }}</option>}
-      </select>
-    </label>
+    <div class="toolbar-actions">
+      <label class="appearance"><span>Theme</span>
+        <select #choice (change)="select(choice.value)">
+          @for (t of themes; track t.id) {<option [value]="t.id" [selected]="t.id === theme()">{{ t.name }}</option>}
+        </select>
+      </label>
+      <a class="settings-link" routerLink="/settings" routerLinkActive="on" ariaCurrentWhenActive="page"
+        aria-label="Settings" title="Settings"><g-icon name="settings" /></a>
+    </div>
   </header>
   @if (readOnly) {
     <div class="demo-notice"><b>{{ current().path === 'system-info' ? 'Demo · actual laptop hardware' : 'Demo · simulated data' }}</b> <a href="bench/">Model benchmarks ↗</a></div>
