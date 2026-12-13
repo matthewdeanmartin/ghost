@@ -35,6 +35,7 @@ func OriginFor(canary bool) Origin {
 type Link struct{ Text, URL string }
 
 type Letter struct {
+	Avatar                             string
 	MessageID, From, To, Subject, Body string
 	Date                               time.Time
 	Origin                             Origin
@@ -90,7 +91,7 @@ var htmlLetter = template.Must(template.New("letter").Parse(`<!doctype html>
 <body style="margin:0;background:#f5f3f6;color:#211b25;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:16px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;background:#ffffff;border:1px solid #ded9df">
-<tr><td style="background:#38293b;color:#ffffff;padding:14px 20px;font-size:16px"><strong>From Ghost</strong> &nbsp; [{{.Origin}}]</td></tr>
+<tr><td style="background:#38293b;color:#ffffff;padding:14px 20px;font-size:16px"><strong>From {{if .Avatar}}{{.Avatar}}{{else}}Ghost{{end}}</strong> &nbsp; [{{.Origin}}]</td></tr>
 <tr><td style="padding:20px;font-size:15px;line-height:1.5"><div style="white-space:pre-wrap;overflow-wrap:anywhere">{{range $i,$line := .Lines}}{{if $i}}<br>{{end}}{{$line.Text}}{{if $line.Book.URL}}<a style="color:#53366c" href="{{$line.Book.URL}}">{{$line.Book.Text}}</a>{{end}}{{end}}</div>
 {{if .RunURL}}<p><a style="color:#53366c" href="{{.RunURL}}">Read this run on the admin site</a></p>{{end}}</td></tr>
 <tr><td style="border-top:1px solid #ded9df;padding:16px 20px;font-size:15px;line-height:1.5"><strong>How to respond</strong><br>{{.Response}}

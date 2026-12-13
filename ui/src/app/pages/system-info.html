@@ -1,4 +1,12 @@
 <h1>System Info</h1>
+@if (!local) {
+  <label>Hardware snapshot
+    <select #machine (change)="mini = machine.value === 'hp'">
+      <option value="lenovo">Lenovo Ghost</option>
+      <option value="hp">B-G9 · HP Mini</option>
+    </select>
+  </label>
+}
 <p class="sub">{{ provenance }} · Hardware captured <time [attr.datetime]="hw.captured">{{ hw.captured }}</time></p>
 
 <section class="section-panel machine">

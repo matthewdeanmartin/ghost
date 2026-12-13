@@ -25,12 +25,18 @@ def areas(paths):
     shared = {"Makefile", ".github/workflows/pages.yml", "scripts/quality-gates.py"}
     go_inputs = {"BUDDHA_NATURE.template.md", "spec/catalogue.json",
                  "ui/src/app/api/types.ts", ".github/workflows/go.yml"}
-    ui_inputs = {"src/ui_rules_test.go", "src/internal/runbook/workflows.json",
+    ui_inputs = {"models/hp-mini/hardware.json", "models/beebench/scaling-browser.json", "src/ui_rules_test.go", "src/internal/runbook/workflows.json",
                  "docs/index.html", "docs/frontier.html", "docs/report.html",
                  ".github/workflows/angular.yml"}
-    go = any(p.parts[0] == "src" for p in paths) or bool(names & (shared | go_inputs))
-    ui = any(p.parts[0] == "ui" and p.suffix != ".md" for p in paths) or bool(names & (shared | ui_inputs))
+    go = any(p.parts[0] == "src" or is_bee_result(p) for p in paths) or bool(names & (shared | go_inputs))
+    ui = any((p.parts[0] == "ui" and p.suffix != ".md") or
+             p.match("models/beebench/results/v2/*.json") or
+             p.match("models/ghostbench/results/*.free.json") for p in paths) or bool(names & (shared | ui_inputs))
     return go, ui
+
+
+def is_bee_result(path):
+    return path.is_relative_to("models/beebench/results") and path.suffix == ".json"
 
 
 def packages_for(paths):
@@ -56,7 +62,9 @@ def packages_for(paths):
     changed = set()
     for path in paths:
         if path.parts[0] != "src":
-            if str(path) in {"BUDDHA_NATURE.template.md", "spec/catalogue.json"}:
+            if is_bee_result(path):
+                selected.add(module + "/cmd/beebench")
+            elif str(path) in {"BUDDHA_NATURE.template.md", "spec/catalogue.json"}:
                 selected.add(module + ("/internal/ghost" if path.suffix == ".md" else "/internal/quiet"))
             elif str(path) in {"Makefile", "scripts/quality-gates.py", ".github/workflows/go.yml"}:
                 return ["./..."]

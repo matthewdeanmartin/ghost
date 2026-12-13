@@ -3,10 +3,8 @@ import { MODULES, OLD_PATHS, SETTINGS, titleOf } from './modules';
 import { NotFound } from './notfound';
 import { ApprovalsPage } from './pages/approvals';
 import { FindingsPage } from './pages/findings';
-import { HarnessModelPage, HarnessStoragePage } from './pages/harness';
 import { HelpThunderbirdPage } from './pages/help';
 import { GlossaryPage } from './pages/glossary';
-import { SystemInfoPage } from './pages/system-info';
 import { OverviewPage } from './pages/overview';
 import { ChatPage } from './pages/chat';
 import { BooksPage } from './pages/books';
@@ -36,7 +34,6 @@ const COMPONENTS: Record<string, Route['component']> = {
   'ghost/mail': MailPage,
   'help/thunderbird': HelpThunderbirdPage,
   'help/glossary': GlossaryPage,
-  'system-info': SystemInfoPage,
   'work/approvals': ApprovalsPage,
   'work/suggestions': SuggestionsPage,
   'work/runs': RunsPage,
@@ -49,9 +46,7 @@ const COMPONENTS: Record<string, Route['component']> = {
   books: BooksPage,
   chat: ChatPage,
   docker: DockerPage,
-  'harness/model': HarnessModelPage,
   'harness/tasks': TasksPage,
-  'harness/storage': HarnessStoragePage,
 };
 
 /** Detail pages: reached by a link, not in the sub-nav. */
@@ -64,21 +59,27 @@ const DETAILS: Routes = [
 ];
 
 const lazyPages: Record<string, Route['loadComponent']> = {
+  'system-info': () => import('./pages/system-info').then(module => module.SystemInfoPage),
+  'harness/model': () => import('./pages/harness').then(module => module.HarnessModelPage),
+  'harness/storage': () => import('./pages/harness').then(module => module.HarnessStoragePage),
   'help/system-map': () => import('./pages/system-map').then(module => module.SystemMapPage),
   'work/runbooks': () => import('./pages/runbooks').then(module => module.RunbooksPage),
 };
+
+function pageFor(path: string) {
+  return lazyPages[path] ? { loadComponent: lazyPages[path] } : { component: COMPONENTS[path] };
+}
 
 function build(): Routes {
   const out: Routes = [];
   for (const m of MODULES) {
     if (m.pages.length === 0) {
-      out.push({ path: m.path, component: COMPONENTS[m.path], title: titleOf(m), pathMatch: 'full' });
+      out.push({ path: m.path, ...pageFor(m.path), title: titleOf(m), pathMatch: 'full' });
       continue;
     }
     out.push({ path: m.path, redirectTo: m.pages[0].path, pathMatch: 'full' });
     for (const p of m.pages) {
-      const page = lazyPages[p.path] ? { loadComponent: lazyPages[p.path] } : { component: COMPONENTS[p.path] };
-      out.push({ path: p.path, ...page, title: titleOf(m, p.label) });
+      out.push({ path: p.path, ...pageFor(p.path), title: titleOf(m, p.label) });
     }
   }
   out.push(...DETAILS);

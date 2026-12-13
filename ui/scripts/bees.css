@@ -1,0 +1,126 @@
+@import url('tokens.css');
+:root {
+  color: var(--ink);
+  background: var(--panel);
+  font: 16px/1.55 var(--font);
+}
+body {
+  margin: auto;
+  max-width: 72rem;
+}
+main {
+  padding: 0 1rem 4rem;
+}
+header {
+  padding: 2rem 0 1rem;
+  border-top: 3px solid var(--accent);
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  line-height: 1.2;
+  margin: 0 0 0.7rem;
+}
+h1 {
+  font-size: clamp(2rem, 4.2vw, 3.8rem);
+  letter-spacing: -0.045em;
+}
+small {
+  display: block;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  margin-bottom: 0.8rem;
+}
+a,
+small {
+  color: var(--accent);
+}
+a {
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+.warn {
+  color: var(--warn);
+}
+section,
+article {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 0.6rem;
+  margin-bottom: 2rem;
+  scroll-margin-top: 1rem;
+}
+.chart {
+  margin-block: 1.5rem;
+}
+svg {
+  display: block;
+  min-width: 45rem;
+  width: 100%;
+  fill: currentColor;
+  font:
+    15px system-ui,
+    sans-serif;
+}
+svg a:focus circle,
+svg a:hover circle {
+  stroke: currentColor;
+  stroke-width: 3px;
+}
+aside {
+  margin-block: 1.5rem;
+  border-left: 3px solid var(--accent);
+  padding-left: 1rem;
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: right;
+  white-space: nowrap;
+  padding: 0.7rem 0.6rem;
+  font-size: 0.9rem;
+}
+th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+tr,
+details {
+  border-bottom: 1px solid var(--line);
+}
+summary {
+  padding: 0.6rem 0;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+article {
+  overflow-wrap: anywhere;
+}
+article:target {
+  border-color: var(--accent);
+}
+blockquote,
+.prompt {
+  white-space: pre-wrap;
+}
+blockquote {
+  margin: 1rem 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--accent);
+}
+.prompt {
+  font:
+    0.9rem/1.55 ui-monospace,
+    monospace;
+}

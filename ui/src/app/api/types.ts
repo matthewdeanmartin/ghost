@@ -5,6 +5,9 @@
 export const WRITE_HEADER = "X-Ghost-Write";
 
 export interface Shell {
+  avatar: string;
+  shortName: string;
+  machineModel: string;
   probeError: string;
   up: boolean;
   loaded: string;
@@ -196,6 +199,7 @@ export interface TasksPage {
 }
 
 export interface HarnessModel {
+  runtime: RuntimeView;
   shell: Shell;
   gpu: GPUState;
   slot: SlotState;
@@ -546,6 +550,29 @@ export interface FileSize {
   mb: number;
 }
 
+export interface RuntimeView {
+  profile: string;
+  record: RuntimeRecord;
+  recordAt: string;
+  recordError: boolean;
+  checked: string;
+  lastOk: string;
+  lastBuild: string;
+  build: string;
+  sampled: string;
+  total: number;
+  available: number;
+  resident: number;
+  peak: number;
+  budget: number;
+  launchAt: string;
+  backend: string;
+  threads: number;
+  cacheType: string;
+  requested: string;
+  offloaded: string;
+}
+
 export interface GPUState {
   placement: string;
   read: boolean;
@@ -560,6 +587,7 @@ export interface SlotState {
   up: boolean;
   tokens: number;
   busy: boolean;
+  unknown: boolean;
 }
 
 export interface WarmState {
@@ -744,6 +772,18 @@ export interface Workflow {
   repair: string;
   verify: string;
   rule: string;
+}
+
+export interface RuntimeRecord {
+  installed: string;
+  configured: string;
+  benchmark: string;
+  release: string;
+  releaseBuild: string;
+  published: string;
+  prerelease: boolean;
+  graphics: string;
+  budgetPercent: number;
 }
 
 export interface DockerSig {

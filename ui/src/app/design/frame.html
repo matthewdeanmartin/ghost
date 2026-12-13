@@ -1,7 +1,7 @@
 <a class="skip" href="#page-content" (click)="$event.preventDefault(); content.focus()">Skip to content</a>
 <aside class="navigation" [class.open]="menuOpen()" [class.compact]="compact()">
   <div class="brand-row">
-    <a class="wordmark" routerLink="/" aria-label="Ghost overview"><g-icon name="ghost" />ghost</a>
+    <a class="wordmark" routerLink="/" [attr.aria-label]="(shell()?.avatar || 'Ghost') + ' overview'"><g-icon name="ghost" />{{ shell()?.shortName || 'Ghost' }}</a>
     @if (theme() === 'postbox') {
       <button class="drawer-toggle" type="button" [attr.aria-expanded]="!compact()"
         [attr.aria-label]="compact() ? 'Expand navigation' : 'Compact navigation'"
@@ -58,7 +58,7 @@
     </div>
   </header>
   @if (readOnly) {
-    <div class="demo-notice"><b>{{ current().path === 'system-info' ? 'Demo · actual laptop hardware' : 'Demo · simulated data' }}</b> <a href="bench/">Model benchmarks ↗</a></div>
+    <div class="demo-notice"><b>{{ current().path === 'system-info' ? 'Demo · hardware snapshots' : 'Demo · simulated data' }}</b> <a href="bench/">Model benchmarks ↗</a></div>
   }
   @if (shell(); as s) {
     @if (s.canary) {
@@ -77,6 +77,7 @@
         <span class="disclosure" aria-hidden="true">⌄</span>
       </summary>
       <div class="shell-info">
+        <div><b>{{ s.avatar }}</b> · {{ s.machineModel }}</div>
         @if (!s.up) {<a routerLink="/harness/model">Diagnose and recover the model server</a>}
         @if (s.ctx) {<span>context <b>{{ s.ctx }}</b></span>}
         @if (s.mismatch) {<span class="bad">config expects {{ s.configured }}: findings are labelled with what is actually loaded</span>}

@@ -123,7 +123,8 @@ func (g *Ghost) post(ctx context.Context, runID string, letter mail.Letter) (str
 	letter.Origin = mail.OriginFor(g.Cfg.IsCanary())
 	letter.Replay = g.IsSimulated()
 	letter.MessageID, letter.Date = msgID, time.Now()
-	letter.From, letter.To = "Ghost <ghost@localhost>", g.Cfg.Recipient
+	letter.From, letter.To = g.Cfg.AvatarSender(), g.Cfg.Recipient
+	letter.Avatar = g.Cfg.Avatar()
 	if g.AdminURL != "" && letter.Origin != mail.UnitTest {
 		letter.RunURL = g.AdminURL + "work/runs/" + url.PathEscape(runID)
 		if letter.ReviewPending && !letter.Replay {

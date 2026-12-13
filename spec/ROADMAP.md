@@ -65,6 +65,9 @@ so nothing can wake anyone at 3 a.m. while it is still wrong.
 
 ## M4 — Benches: make the electrons do double duty
 
+- [x] [S61](sprints/S61-llama-admin.md) · Explain which llama.cpp build and hardware served a request.
+- [ ] [S62](sprints/S62-larger-models.md) · Compare five larger models against small workers on a shared PC.
+
 Two distinct benches. Neither score is ever shown to the ghost
 (CONTINUITY §6: outcome metrics yes, activity metrics never).
 
@@ -160,13 +163,40 @@ model at a desk. Not automated on this machine.
 
 The seams exist from M1; this is where they get tested.
 
-- [ ] minipc profile (no GPU — seance tier only, all day).
-- [ ] `internal/sensors/linux`.
+- [x] Record [hardware and per-machine tuning](../models/MACHINES.md).
+- [ ] Complete the [three-way comparison](../models/THREE-WAY.md) using existing Lenovo and Ser Horse evidence.
+- [x] Define [B-G9 promotion](HP-ROLLOUT.md) by quality gates and machine isolation.
+- [ ] [Ser Horse on AlmaLinux](ser/EPIC.md) · follow the [Linux delivery plan](ser/PLAN.md) for portable sensors, scheduling and site ownership.
 - [ ] Settle whether a second host is a **sibling ghost** with its own self
       documents, or one ghost with two bodies. CONTINUITY §6 argues sibling:
       one self, one named machine.
 - [ ] `internal/infer/openrouter` for the ESP32 ghost — weights in the cloud,
       the ESP32 as homelab SRE. Forces the Engine seam to be honest.
+
+## M8 — Bees on another PC
+
+See the [household epic](household/EPIC.md) and [pairing plan](household/PLAN.md)
+for device verification, availability and consent before any live exchange.
+
+Can the laptop ask an idle household PC for a second opinion without
+unloading Ghost's resident model? Start with the [Bee Bench](../models/beebench/README.md)
+on one machine. Compare the quality and total wait for a local call, a
+model switch including restoration, and a round trip to a warm worker.
+Measure cold starts separately. A second computer may be asleep all day.
+
+- [ ] Pick one job whose paired decisions and prose survive review. Define the
+      smallest fictional evidence packet that gives the Bee enough context.
+- [ ] Replay packets offline between two scratch installations. Include a
+      job ID, evidence time, expiry, prompt version and expected response type.
+      Return the actual model, answer, timing and job ID. Test late, duplicate,
+      conflicting and missing replies. Silence is a decision only after parsing.
+- [ ] Review consent, redaction, peer identity and transport before any live
+      exchange. Keep the local model and admin endpoints loopback-only. No
+      automatic sharing of diaries, correspondence, credentials or private files.
+- [ ] Gate a small opt-in trial on measured benefit including energy, latency
+      and interference with interactive use. The originating machine owns
+      verification, memory, mail and approvals. A Bee can offer advice only.
+      On timeout the local planner can defer or fall back to local review.
 
 ## TODO — deferred, with the reason
 

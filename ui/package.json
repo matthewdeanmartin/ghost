@@ -4,7 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "node scripts/build-ui.mjs local",
+    "build": "node scripts/build-ui.mjs local && node scripts/stage-bench.mjs local",
     "build:pages": "node scripts/build-ui.mjs pages && node scripts/stage-bench.mjs",
     "hardware:refresh": "node scripts/build-ui.mjs refresh",
     "watch": "node scripts/build-ui.mjs local --watch --configuration development",

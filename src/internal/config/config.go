@@ -21,8 +21,11 @@ import (
 
 type Config struct {
 	Machine struct {
-		Profile string `json:"profile"`
-		Docker  *bool  `json:"docker"`
+		Profile   string `json:"profile"`
+		Avatar    string `json:"avatar"`
+		ShortName string `json:"short_name"`
+		Model     string `json:"model"`
+		Docker    *bool  `json:"docker"`
 	} `json:"machine"`
 
 	Books struct {
@@ -151,7 +154,8 @@ type Config struct {
 		// On this laptop D: is dead space left by a Linux repartition that
 		// did not work out: it has no recognized filesystem and never will.
 		// That is not a fault to report, it is the shape of the disk.
-		IgnoreVolumes map[string]string `json:"ignore_volumes"`
+		IgnoreVolumes       map[string]string `json:"ignore_volumes"`
+		LenovoIgnoreVolumes map[string]string `json:"lenovo_ignore_volumes"`
 	} `json:"known"`
 
 	// Local settings. Never commit values for these.
@@ -314,6 +318,13 @@ func Load(dir string) (*Config, error) {
 	if p := os.Getenv("GHOST_PROFILE"); p != "" {
 		c.Machine.Profile = p
 	}
+	if c.ManagedModel() && c.Known.IgnoreVolumes != nil {
+		for k, reason := range c.Known.LenovoIgnoreVolumes {
+			if _, override := c.Known.IgnoreVolumes[k]; !override {
+				c.Known.IgnoreVolumes[k] = reason
+			}
+		}
+	}
 	return c, c.validate()
 }
 
@@ -341,6 +352,9 @@ func (c *Config) UsesSensor(name string) bool {
 	return true
 }
 func (c *Config) validate() error {
+	if err := c.validateAvatar(); err != nil {
+		return err
+	}
 	switch c.Profile() {
 	case "lenovo", "local", "go-only":
 	default:
@@ -425,12 +439,17 @@ func (c *Config) RunDir() string    { return filepath.Join(c.StateDir, "run") }
 
 func (c *Config) RenderCharter(raw string) string {
 	name := c.Correspondent()
-	return strings.NewReplacer("{{DISPLAY_NAME}}", name, "{{OWNER_HANDLE}}", name).Replace(raw)
+	return strings.NewReplacer("{{DISPLAY_NAME}}", name, "{{OWNER_HANDLE}}", name,
+		"{{AVATAR}}", c.Avatar(), "{{SHORT_NAME}}", c.ShortName(), "{{MACHINE_NAME}}", c.Avatar(),
+		"{{MACHINE_MODEL}}", c.HardwareName(), "{{MODEL_NAME}}", c.Model.Name).Replace(raw)
 }
 
 func (c *Config) Correspondent() string {
 	if name := strings.TrimSpace(c.DisplayName); name != "" {
 		return name
+	}
+	if !c.ManagedModel() {
+		return "the person using this computer"
 	}
 	return "the person using this laptop"
 }

@@ -12,6 +12,7 @@ import { DEFAULT_THEME, THEMES } from './design/themes';
 class Stub {}
 
 const shell: Shell = {
+  avatar: 'Lenovo Ghost', shortName: 'Ghost', machineModel: 'ThinkPad X1 Extreme',
   up: true, loaded: 'MiniCPM5-2B', ctx: 8192, configured: 'MiniCPM5-2B', mismatch: false,
   voice: 'v3-household', probeError: '', voiceOk: true, ladder: '0.00 -> 0.35 -> 0.80', maxTokens: 400,
   reflection: true, lastRunModel: 'MiniCPM5-2B', lastRunVoice: 'v3-household', realm: 'prod', canary: false,
@@ -41,6 +42,11 @@ const labels = (el: HTMLElement, sel: string) =>
 
 describe('App shell', () => {
   afterEach(() => localStorage.removeItem('ghost.appearance'));
+  it('identifies the local avatar even when the model is offline', async () => {
+    const el = await render({ ...shell, up: false, avatar: 'B-G9', shortName: 'B-G9', machineModel: 'HP Pro Mini' });
+    expect(el.querySelector('.wordmark')?.textContent).toContain('B-G9');
+    expect(el.querySelector('.shell-info')?.textContent).toContain('HP Pro Mini');
+  });
   it('shows what is in the shell and the navigation modules', async () => {
     const el = await render(shell);
     expect(el.querySelector('.shell')?.textContent).toContain('MiniCPM5-2B');

@@ -1,0 +1,85 @@
+{
+  "captured": "2026-12-13",
+  "manufacturer": "HP",
+  "family": "103C_53307F HP ProDesk",
+  "model": "HP Pro Mini 400 G9 Desktop PC",
+  "os": "Microsoft Windows 11 Pro (64-bit, build 26300)",
+  "bios": "HP U23 Ver. 02.23.00",
+  "biosDate": "2026-07-27",
+  "processors": [
+    {
+      "name": "12th Gen Intel(R) Core(TM) i7-12700T",
+      "cores": 12,
+      "threads": 20
+    }
+  ],
+  "memory": [
+    {
+      "bytes": 34359738368,
+      "type": "DDR4",
+      "speed": 3200
+    },
+    {
+      "bytes": 34359738368,
+      "type": "DDR4",
+      "speed": 3200
+    }
+  ],
+  "graphics": [
+    {
+      "name": "Intel(R) UHD Graphics 770",
+      "vendor": "Intel Corporation",
+      "driver": "32.0.101.7092",
+      "driverModel": "WDDM 3.2",
+      "boardMemory": "",
+      "dedicated": "128 MB",
+      "shared": "48821 MB",
+      "featureLevel": "12_1"
+    }
+  ],
+  "displays": [
+    {
+      "adapter": "Intel(R) UHD Graphics 770",
+      "mode": "1920 x 1080 (32 bit) (60Hz)"
+    }
+  ],
+  "disks": [
+    {
+      "number": 0,
+      "model": "INTEL M.2 NVME 2TB",
+      "bus": "NVMe",
+      "layout": "GPT",
+      "bytes": 2000398934016,
+      "partitions": [
+        {
+          "number": 1,
+          "type": "System",
+          "letter": "",
+          "filesystem": "",
+          "bytes": 104857600
+        },
+        {
+          "number": 2,
+          "type": "Reserved",
+          "letter": "",
+          "filesystem": "",
+          "bytes": 16777216
+        },
+        {
+          "number": 3,
+          "type": "Basic",
+          "letter": "C:",
+          "filesystem": "NTFS",
+          "bytes": 1999271624704
+        },
+        {
+          "number": 4,
+          "type": "Recovery",
+          "letter": "",
+          "filesystem": "NTFS",
+          "bytes": 1003487232
+        }
+      ]
+    }
+  ]
+}

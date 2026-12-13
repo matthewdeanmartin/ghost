@@ -1,0 +1,1534 @@
+{
+  "Version": "bee-summary-v1",
+  "Model": "SmolLM2-360M-Instruct-Q4_K_M.gguf",
+  "Budget": 96,
+  "Rounds": [
+    {
+      "Trials": [
+        {
+          "Baseline": "The backup stopped because the disk filled up. Three folders have no backup.",
+          "Cost": {
+            "Cycles": 3360845853,
+            "PeakWorkingSetBytes": 361074688
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-backup-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The backup stopped because the disk filled up.\nContext: Three folders have no backup.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up because the backup is failing, and the three folders have no backup.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 21,
+          "WallMS": 617,
+          "Decode": {
+            "predicted_n": 21,
+            "predicted_ms": 269.341,
+            "predicted_per_second": 74.25531203938502
+          }
+        },
+        {
+          "Baseline": "The backup stopped because the disk filled up. All folders still have yesterday's backup.",
+          "Cost": {
+            "Cycles": 4059465616,
+            "PeakWorkingSetBytes": 361758720
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-backup-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The backup stopped because the disk filled up.\nContext: All folders still have yesterday's backup.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the backup is full and the disk is nearing its capacity limit, causing the backup to stop.",
+          "Finish": "stop",
+          "PromptTokens": 101,
+          "OutputTokens": 27,
+          "WallMS": 740,
+          "Decode": {
+            "predicted_n": 27,
+            "predicted_ms": 346.31,
+            "predicted_per_second": 75.07724293263261
+          }
+        },
+        {
+          "Baseline": "The mail server is offline. Seven messages are waiting to be sent.",
+          "Cost": {
+            "Cycles": 3489874766,
+            "PeakWorkingSetBytes": 367161344
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-mail-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The mail server is offline.\nContext: Seven messages are waiting to be sent.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the mail server is offline, and seven messages are waiting to be sent.",
+          "Finish": "stop",
+          "PromptTokens": 98,
+          "OutputTokens": 23,
+          "WallMS": 636,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 269.128,
+            "predicted_per_second": 81.74548913528136
+          }
+        },
+        {
+          "Baseline": "The mail server is offline. No messages are waiting to be sent.",
+          "Cost": {
+            "Cycles": 3143263643,
+            "PeakWorkingSetBytes": 367169536
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-mail-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The mail server is offline.\nContext: No messages are waiting to be sent.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the mail server is offline, and no messages are waiting to be sent.",
+          "Finish": "stop",
+          "PromptTokens": 98,
+          "OutputTokens": 23,
+          "WallMS": 570,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 253.925,
+            "predicted_per_second": 86.63975583341538
+          }
+        },
+        {
+          "Baseline": "The printer ran out of ink. The invoice is still waiting to print.",
+          "Cost": {
+            "Cycles": 3478530608,
+            "PeakWorkingSetBytes": 372109312
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-printer-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The printer ran out of ink.\nContext: The invoice is still waiting to print.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the printer is running out of ink, and the invoice is still waiting to print.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 25,
+          "WallMS": 633,
+          "Decode": {
+            "predicted_n": 25,
+            "predicted_ms": 290.487,
+            "predicted_per_second": 82.61987627673527
+          }
+        },
+        {
+          "Baseline": "The printer ran out of ink. The invoice finished printing before that.",
+          "Cost": {
+            "Cycles": 3468391997,
+            "PeakWorkingSetBytes": 372109312
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-printer-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The printer ran out of ink.\nContext: The invoice finished printing before that.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the printer ran out of ink, which is why the invoice finished printing before the scheduled deadline.",
+          "Finish": "stop",
+          "PromptTokens": 98,
+          "OutputTokens": 27,
+          "WallMS": 631,
+          "Decode": {
+            "predicted_n": 27,
+            "predicted_ms": 317.814,
+            "predicted_per_second": 81.80885675269182
+          }
+        },
+        {
+          "Baseline": "The charger came unplugged. The battery has 8 percent left.",
+          "Cost": {
+            "Cycles": 3146680689,
+            "PeakWorkingSetBytes": 377204736
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-battery-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The charger came unplugged.\nContext: The battery has 8 percent left.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the battery is low and needs to be replaced.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 18,
+          "WallMS": 572,
+          "Decode": {
+            "predicted_n": 18,
+            "predicted_ms": 202.299,
+            "predicted_per_second": 84.03402883850141
+          }
+        },
+        {
+          "Baseline": "The charger came unplugged. The battery has 80 percent left.",
+          "Cost": {
+            "Cycles": 3513064045,
+            "PeakWorkingSetBytes": 377204736
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-battery-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The charger came unplugged.\nContext: The battery has 80 percent left.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the charger is unplugged, as the battery has 80 percent left.",
+          "Finish": "stop",
+          "PromptTokens": 100,
+          "OutputTokens": 25,
+          "WallMS": 638,
+          "Decode": {
+            "predicted_n": 25,
+            "predicted_ms": 280.318,
+            "predicted_per_second": 85.61704920839904
+          }
+        },
+        {
+          "Baseline": "Photo sync paused on the train. Four pictures are only on the phone.",
+          "Cost": {
+            "Cycles": 3218832073,
+            "PeakWorkingSetBytes": 382287872
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-photos-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: Photo sync paused on the train.\nContext: Four pictures are only on the phone.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the photos on the phone are not synchronized with the video on the train.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 23,
+          "WallMS": 585,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 257.576,
+            "predicted_per_second": 85.41168431841474
+          }
+        },
+        {
+          "Baseline": "Photo sync paused on the train. Forty pictures are only on the phone.",
+          "Cost": {
+            "Cycles": 3285666750,
+            "PeakWorkingSetBytes": 382287872
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-photos-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: Photo sync paused on the train.\nContext: Forty pictures are only on the phone.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the photo sync on the phone is paused, and it's not working properly.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 24,
+          "WallMS": 598,
+          "Decode": {
+            "predicted_n": 24,
+            "predicted_ms": 270.21,
+            "predicted_per_second": 85.11898153288185
+          }
+        },
+        {
+          "Baseline": "The microphone is muted. The interview starts in five minutes.",
+          "Cost": {
+            "Cycles": 4034549684,
+            "PeakWorkingSetBytes": 387297280
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-meeting-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The microphone is muted.\nContext: The interview starts in five minutes.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the microphone is muted, which could be due to the interviewer not wanting to be heard or the interviewer not having the microphone.",
+          "Finish": "stop",
+          "PromptTokens": 97,
+          "OutputTokens": 36,
+          "WallMS": 737,
+          "Decode": {
+            "predicted_n": 36,
+            "predicted_ms": 416.247,
+            "predicted_per_second": 84.08469009986858
+          }
+        },
+        {
+          "Baseline": "The microphone is muted. The interview ended five minutes ago.",
+          "Cost": {
+            "Cycles": 3447139746,
+            "PeakWorkingSetBytes": 387813376
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-meeting-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The microphone is muted.\nContext: The interview ended five minutes ago.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the microphone is muted, which may indicate that the interviewer is not actively listening to the speaker.",
+          "Finish": "stop",
+          "PromptTokens": 97,
+          "OutputTokens": 29,
+          "WallMS": 632,
+          "Decode": {
+            "predicted_n": 29,
+            "predicted_ms": 325.936,
+            "predicted_per_second": 85.90643561926268
+          }
+        },
+        {
+          "Baseline": "The disk has 2 GB free. The video export needs 6 GB.",
+          "Cost": {
+            "Cycles": 2473787460,
+            "PeakWorkingSetBytes": 392937472
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-disk-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The disk has 2 GB free.\nContext: The video export needs 6 GB.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs to allocate more disk space to the video export.",
+          "Finish": "stop",
+          "PromptTokens": 100,
+          "OutputTokens": 13,
+          "WallMS": 451,
+          "Decode": {
+            "predicted_n": 13,
+            "predicted_ms": 131.78,
+            "predicted_per_second": 91.06085900743663
+          }
+        },
+        {
+          "Baseline": "The disk has 6 GB free. The video export needs 2 GB.",
+          "Cost": {
+            "Cycles": 2741139237,
+            "PeakWorkingSetBytes": 392937472
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-disk-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The disk has 6 GB free.\nContext: The video export needs 2 GB.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs to free up 2 GB of disk space to export the video.",
+          "Finish": "stop",
+          "PromptTokens": 100,
+          "OutputTokens": 17,
+          "WallMS": 500,
+          "Decode": {
+            "predicted_n": 17,
+            "predicted_ms": 183.215,
+            "predicted_per_second": 87.32909423355075
+          }
+        },
+        {
+          "Baseline": "The router restarted. The laptop is back online.",
+          "Cost": {
+            "Cycles": 2806376131,
+            "PeakWorkingSetBytes": 397766656
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-network-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The router restarted.\nContext: The laptop is back online.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the router restarted, and the laptop is back online.",
+          "Finish": "stop",
+          "PromptTokens": 95,
+          "OutputTokens": 20,
+          "WallMS": 513,
+          "Decode": {
+            "predicted_n": 20,
+            "predicted_ms": 211.757,
+            "predicted_per_second": 89.72548723300766
+          }
+        },
+        {
+          "Baseline": "The router restarted. The laptop is still offline.",
+          "Cost": {
+            "Cycles": 3315393702,
+            "PeakWorkingSetBytes": 397766656
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-network-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The router restarted.\nContext: The laptop is still offline.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the router restarted and the laptop is still offline, indicating a potential issue with the internet connection.",
+          "Finish": "stop",
+          "PromptTokens": 95,
+          "OutputTokens": 28,
+          "WallMS": 605,
+          "Decode": {
+            "predicted_n": 28,
+            "predicted_ms": 311.218,
+            "predicted_per_second": 86.75590743465995
+          }
+        },
+        {
+          "Baseline": "The browser update finished. A restart is required.",
+          "Cost": {
+            "Cycles": 2946258416,
+            "PeakWorkingSetBytes": 402784256
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-update-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The browser update finished.\nContext: A restart is required.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the browser update is finished, but a restart is required.",
+          "Finish": "stop",
+          "PromptTokens": 94,
+          "OutputTokens": 20,
+          "WallMS": 539,
+          "Decode": {
+            "predicted_n": 20,
+            "predicted_ms": 252.146,
+            "predicted_per_second": 75.35316840243351
+          }
+        },
+        {
+          "Baseline": "The browser update finished. No restart is required.",
+          "Cost": {
+            "Cycles": 2887536104,
+            "PeakWorkingSetBytes": 402784256
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-update-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The browser update finished.\nContext: No restart is required.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the browser update is complete, and no restart is required.",
+          "Finish": "stop",
+          "PromptTokens": 94,
+          "OutputTokens": 20,
+          "WallMS": 526,
+          "Decode": {
+            "predicted_n": 20,
+            "predicted_ms": 213.107,
+            "predicted_per_second": 89.15709010027827
+          }
+        },
+        {
+          "Baseline": "The restore finished. Two documents failed verification.",
+          "Cost": {
+            "Cycles": 3195041640,
+            "PeakWorkingSetBytes": 407449600
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-restore-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The restore finished.\nContext: Two documents failed verification.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the restore failed verification, and the documents need to be re-verified.",
+          "Finish": "stop",
+          "PromptTokens": 93,
+          "OutputTokens": 23,
+          "WallMS": 584,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 277.598,
+            "predicted_per_second": 79.25129143581727
+          }
+        },
+        {
+          "Baseline": "The restore finished. All documents passed verification.",
+          "Cost": {
+            "Cycles": 3303830762,
+            "PeakWorkingSetBytes": 407465984
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-restore-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The restore finished.\nContext: All documents passed verification.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the restore finished, but there's still a chance that the documents may not pass verification.",
+          "Finish": "stop",
+          "PromptTokens": 93,
+          "OutputTokens": 26,
+          "WallMS": 607,
+          "Decode": {
+            "predicted_n": 26,
+            "predicted_ms": 296.384,
+            "predicted_per_second": 84.35003239041244
+          }
+        }
+      ],
+      "Matches": 0,
+      "Scored": 0,
+      "Pairs": 0,
+      "ScoredPairs": 0,
+      "DecodeTPS": 83.3209963703291
+    },
+    {
+      "Trials": [
+        {
+          "Baseline": "The restore finished. All documents passed verification.",
+          "Cost": {
+            "Cycles": 3204308654,
+            "PeakWorkingSetBytes": 407465984
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-restore-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The restore finished.\nContext: All documents passed verification.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the restore finished, but there's still a chance that the documents may not pass verification.",
+          "Finish": "stop",
+          "PromptTokens": 93,
+          "OutputTokens": 26,
+          "WallMS": 586,
+          "Decode": {
+            "predicted_n": 26,
+            "predicted_ms": 290.767,
+            "predicted_per_second": 85.97949560988695
+          }
+        },
+        {
+          "Baseline": "The restore finished. Two documents failed verification.",
+          "Cost": {
+            "Cycles": 2922803727,
+            "PeakWorkingSetBytes": 407465984
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-restore-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The restore finished.\nContext: Two documents failed verification.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the restore failed verification, and the documents need to be re-verified.",
+          "Finish": "stop",
+          "PromptTokens": 93,
+          "OutputTokens": 23,
+          "WallMS": 534,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 240.37,
+            "predicted_per_second": 91.52556475433705
+          }
+        },
+        {
+          "Baseline": "The browser update finished. No restart is required.",
+          "Cost": {
+            "Cycles": 2918829869,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-update-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The browser update finished.\nContext: No restart is required.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the browser update is complete, and no restart is required.",
+          "Finish": "stop",
+          "PromptTokens": 94,
+          "OutputTokens": 20,
+          "WallMS": 534,
+          "Decode": {
+            "predicted_n": 20,
+            "predicted_ms": 218.511,
+            "predicted_per_second": 86.95214428564236
+          }
+        },
+        {
+          "Baseline": "The browser update finished. A restart is required.",
+          "Cost": {
+            "Cycles": 2765822988,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-update-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The browser update finished.\nContext: A restart is required.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the browser update is finished, but a restart is required.",
+          "Finish": "stop",
+          "PromptTokens": 94,
+          "OutputTokens": 20,
+          "WallMS": 505,
+          "Decode": {
+            "predicted_n": 20,
+            "predicted_ms": 209.185,
+            "predicted_per_second": 90.82869230585366
+          }
+        },
+        {
+          "Baseline": "The router restarted. The laptop is still offline.",
+          "Cost": {
+            "Cycles": 3404167126,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-network-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The router restarted.\nContext: The laptop is still offline.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the router restarted and the laptop is still offline, indicating a potential issue with the internet connection.",
+          "Finish": "stop",
+          "PromptTokens": 95,
+          "OutputTokens": 28,
+          "WallMS": 622,
+          "Decode": {
+            "predicted_n": 28,
+            "predicted_ms": 310.724,
+            "predicted_per_second": 86.89383504331819
+          }
+        },
+        {
+          "Baseline": "The router restarted. The laptop is back online.",
+          "Cost": {
+            "Cycles": 2821899967,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-network-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The router restarted.\nContext: The laptop is back online.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the router restarted, and the laptop is back online.",
+          "Finish": "stop",
+          "PromptTokens": 95,
+          "OutputTokens": 20,
+          "WallMS": 516,
+          "Decode": {
+            "predicted_n": 20,
+            "predicted_ms": 213.241,
+            "predicted_per_second": 89.101064054286
+          }
+        },
+        {
+          "Baseline": "The disk has 6 GB free. The video export needs 2 GB.",
+          "Cost": {
+            "Cycles": 2684640989,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-disk-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The disk has 6 GB free.\nContext: The video export needs 2 GB.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs to free up 2 GB of disk space to export the video.",
+          "Finish": "stop",
+          "PromptTokens": 100,
+          "OutputTokens": 17,
+          "WallMS": 491,
+          "Decode": {
+            "predicted_n": 17,
+            "predicted_ms": 177.319,
+            "predicted_per_second": 90.23285716702667
+          }
+        },
+        {
+          "Baseline": "The disk has 2 GB free. The video export needs 6 GB.",
+          "Cost": {
+            "Cycles": 2479311464,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-disk-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The disk has 2 GB free.\nContext: The video export needs 6 GB.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs to allocate more disk space to the video export.",
+          "Finish": "stop",
+          "PromptTokens": 100,
+          "OutputTokens": 13,
+          "WallMS": 451,
+          "Decode": {
+            "predicted_n": 13,
+            "predicted_ms": 138.458,
+            "predicted_per_second": 86.66888153808375
+          }
+        },
+        {
+          "Baseline": "The microphone is muted. The interview ended five minutes ago.",
+          "Cost": {
+            "Cycles": 3607103622,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-meeting-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The microphone is muted.\nContext: The interview ended five minutes ago.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the microphone is muted, which may indicate that the interviewer is not actively listening to the speaker.",
+          "Finish": "stop",
+          "PromptTokens": 97,
+          "OutputTokens": 29,
+          "WallMS": 662,
+          "Decode": {
+            "predicted_n": 29,
+            "predicted_ms": 317.961,
+            "predicted_per_second": 88.0611144134029
+          }
+        },
+        {
+          "Baseline": "The microphone is muted. The interview starts in five minutes.",
+          "Cost": {
+            "Cycles": 3904374147,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-meeting-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The microphone is muted.\nContext: The interview starts in five minutes.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the microphone is muted, which could be due to the interviewer not wanting to be heard or the interviewer not having the microphone.",
+          "Finish": "stop",
+          "PromptTokens": 97,
+          "OutputTokens": 36,
+          "WallMS": 714,
+          "Decode": {
+            "predicted_n": 36,
+            "predicted_ms": 399.213,
+            "predicted_per_second": 87.67249563516218
+          }
+        },
+        {
+          "Baseline": "Photo sync paused on the train. Forty pictures are only on the phone.",
+          "Cost": {
+            "Cycles": 3228963676,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-photos-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: Photo sync paused on the train.\nContext: Forty pictures are only on the phone.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the photo sync on the phone is paused, and it's not working properly.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 24,
+          "WallMS": 590,
+          "Decode": {
+            "predicted_n": 24,
+            "predicted_ms": 259.722,
+            "predicted_per_second": 88.55622550265284
+          }
+        },
+        {
+          "Baseline": "Photo sync paused on the train. Four pictures are only on the phone.",
+          "Cost": {
+            "Cycles": 3164654221,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-photos-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: Photo sync paused on the train.\nContext: Four pictures are only on the phone.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the photos on the phone are not synchronized with the video on the train.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 23,
+          "WallMS": 580,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 253.418,
+            "predicted_per_second": 86.81309141418525
+          }
+        },
+        {
+          "Baseline": "The charger came unplugged. The battery has 80 percent left.",
+          "Cost": {
+            "Cycles": 3242203510,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-battery-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The charger came unplugged.\nContext: The battery has 80 percent left.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the charger is unplugged, as the battery has 80 percent left.",
+          "Finish": "stop",
+          "PromptTokens": 100,
+          "OutputTokens": 25,
+          "WallMS": 594,
+          "Decode": {
+            "predicted_n": 25,
+            "predicted_ms": 277.158,
+            "predicted_per_second": 86.59320676292944
+          }
+        },
+        {
+          "Baseline": "The charger came unplugged. The battery has 8 percent left.",
+          "Cost": {
+            "Cycles": 2935271403,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-battery-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The charger came unplugged.\nContext: The battery has 8 percent left.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the battery is low and needs to be replaced.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 18,
+          "WallMS": 535,
+          "Decode": {
+            "predicted_n": 18,
+            "predicted_ms": 203.003,
+            "predicted_per_second": 83.7426047890918
+          }
+        },
+        {
+          "Baseline": "The printer ran out of ink. The invoice finished printing before that.",
+          "Cost": {
+            "Cycles": 3575781963,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-printer-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The printer ran out of ink.\nContext: The invoice finished printing before that.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the printer ran out of ink, which is why the invoice finished printing before the scheduled deadline.",
+          "Finish": "stop",
+          "PromptTokens": 98,
+          "OutputTokens": 27,
+          "WallMS": 650,
+          "Decode": {
+            "predicted_n": 27,
+            "predicted_ms": 310.656,
+            "predicted_per_second": 83.69386073341575
+          }
+        },
+        {
+          "Baseline": "The printer ran out of ink. The invoice is still waiting to print.",
+          "Cost": {
+            "Cycles": 3219265751,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-printer-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The printer ran out of ink.\nContext: The invoice is still waiting to print.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the printer is running out of ink, and the invoice is still waiting to print.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 25,
+          "WallMS": 590,
+          "Decode": {
+            "predicted_n": 25,
+            "predicted_ms": 270.758,
+            "predicted_per_second": 88.6400401834849
+          }
+        },
+        {
+          "Baseline": "The mail server is offline. No messages are waiting to be sent.",
+          "Cost": {
+            "Cycles": 3129470870,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-mail-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The mail server is offline.\nContext: No messages are waiting to be sent.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the mail server is offline, and no messages are waiting to be sent.",
+          "Finish": "stop",
+          "PromptTokens": 98,
+          "OutputTokens": 23,
+          "WallMS": 572,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 244.998,
+            "predicted_per_second": 89.79665140123592
+          }
+        },
+        {
+          "Baseline": "The mail server is offline. Seven messages are waiting to be sent.",
+          "Cost": {
+            "Cycles": 3105071658,
+            "PeakWorkingSetBytes": 412180480
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-mail-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The mail server is offline.\nContext: Seven messages are waiting to be sent.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the mail server is offline, and seven messages are waiting to be sent.",
+          "Finish": "stop",
+          "PromptTokens": 98,
+          "OutputTokens": 23,
+          "WallMS": 569,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 249.286,
+            "predicted_per_second": 88.25204784865576
+          }
+        },
+        {
+          "Baseline": "The backup stopped because the disk filled up. All folders still have yesterday's backup.",
+          "Cost": {
+            "Cycles": 3447281938,
+            "PeakWorkingSetBytes": 416251904
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-backup-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The backup stopped because the disk filled up.\nContext: All folders still have yesterday's backup.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the backup is full and the disk is nearing its capacity limit, causing the backup to stop.",
+          "Finish": "stop",
+          "PromptTokens": 101,
+          "OutputTokens": 27,
+          "WallMS": 632,
+          "Decode": {
+            "predicted_n": 27,
+            "predicted_ms": 298.387,
+            "predicted_per_second": 87.13516339518813
+          }
+        },
+        {
+          "Baseline": "The backup stopped because the disk filled up. Three folders have no backup.",
+          "Cost": {
+            "Cycles": 2935287583,
+            "PeakWorkingSetBytes": 416251904
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-backup-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The backup stopped because the disk filled up.\nContext: Three folders have no backup.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up because the backup is failing, and the three folders have no backup.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 21,
+          "WallMS": 538,
+          "Decode": {
+            "predicted_n": 21,
+            "predicted_ms": 228.136,
+            "predicted_per_second": 87.66700564575517
+          }
+        }
+      ],
+      "Matches": 0,
+      "Scored": 0,
+      "Pairs": 0,
+      "ScoredPairs": 0,
+      "DecodeTPS": 87.6494320101595
+    },
+    {
+      "Trials": [
+        {
+          "Baseline": "The backup stopped because the disk filled up. Three folders have no backup.",
+          "Cost": {
+            "Cycles": 2977410761,
+            "PeakWorkingSetBytes": 416251904
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-backup-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The backup stopped because the disk filled up.\nContext: Three folders have no backup.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up because the backup is failing, and the three folders have no backup.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 21,
+          "WallMS": 544,
+          "Decode": {
+            "predicted_n": 21,
+            "predicted_ms": 227.641,
+            "predicted_per_second": 87.85763548745614
+          }
+        },
+        {
+          "Baseline": "The backup stopped because the disk filled up. All folders still have yesterday's backup.",
+          "Cost": {
+            "Cycles": 3533092073,
+            "PeakWorkingSetBytes": 416251904
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-backup-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The backup stopped because the disk filled up.\nContext: All folders still have yesterday's backup.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the backup is full and the disk is nearing its capacity limit, causing the backup to stop.",
+          "Finish": "stop",
+          "PromptTokens": 101,
+          "OutputTokens": 27,
+          "WallMS": 642,
+          "Decode": {
+            "predicted_n": 27,
+            "predicted_ms": 309.287,
+            "predicted_per_second": 84.06431566797183
+          }
+        },
+        {
+          "Baseline": "The mail server is offline. Seven messages are waiting to be sent.",
+          "Cost": {
+            "Cycles": 3720613617,
+            "PeakWorkingSetBytes": 416251904
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-mail-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The mail server is offline.\nContext: Seven messages are waiting to be sent.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the mail server is offline, and seven messages are waiting to be sent.",
+          "Finish": "stop",
+          "PromptTokens": 98,
+          "OutputTokens": 23,
+          "WallMS": 677,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 281.43,
+            "predicted_per_second": 78.17219201932984
+          }
+        },
+        {
+          "Baseline": "The mail server is offline. No messages are waiting to be sent.",
+          "Cost": {
+            "Cycles": 3455222871,
+            "PeakWorkingSetBytes": 416251904
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-mail-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The mail server is offline.\nContext: No messages are waiting to be sent.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the mail server is offline, and no messages are waiting to be sent.",
+          "Finish": "stop",
+          "PromptTokens": 98,
+          "OutputTokens": 23,
+          "WallMS": 628,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 279.22,
+            "predicted_per_second": 78.79091755604898
+          }
+        },
+        {
+          "Baseline": "The printer ran out of ink. The invoice is still waiting to print.",
+          "Cost": {
+            "Cycles": 3476589732,
+            "PeakWorkingSetBytes": 416251904
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-printer-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The printer ran out of ink.\nContext: The invoice is still waiting to print.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the printer is running out of ink, and the invoice is still waiting to print.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 25,
+          "WallMS": 635,
+          "Decode": {
+            "predicted_n": 25,
+            "predicted_ms": 278.557,
+            "predicted_per_second": 86.15830871239997
+          }
+        },
+        {
+          "Baseline": "The printer ran out of ink. The invoice finished printing before that.",
+          "Cost": {
+            "Cycles": 3317021799,
+            "PeakWorkingSetBytes": 416251904
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-printer-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The printer ran out of ink.\nContext: The invoice finished printing before that.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the printer ran out of ink, which is why the invoice finished printing before the scheduled deadline.",
+          "Finish": "stop",
+          "PromptTokens": 98,
+          "OutputTokens": 27,
+          "WallMS": 607,
+          "Decode": {
+            "predicted_n": 27,
+            "predicted_ms": 287.917,
+            "predicted_per_second": 90.3038028320662
+          }
+        },
+        {
+          "Baseline": "The charger came unplugged. The battery has 8 percent left.",
+          "Cost": {
+            "Cycles": 2788541973,
+            "PeakWorkingSetBytes": 416292864
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-battery-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The charger came unplugged.\nContext: The battery has 8 percent left.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the battery is low and needs to be replaced.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 18,
+          "WallMS": 511,
+          "Decode": {
+            "predicted_n": 18,
+            "predicted_ms": 194.344,
+            "predicted_per_second": 87.47375787263822
+          }
+        },
+        {
+          "Baseline": "The charger came unplugged. The battery has 80 percent left.",
+          "Cost": {
+            "Cycles": 3308954539,
+            "PeakWorkingSetBytes": 416292864
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-battery-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The charger came unplugged.\nContext: The battery has 80 percent left.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the charger is unplugged, as the battery has 80 percent left.",
+          "Finish": "stop",
+          "PromptTokens": 100,
+          "OutputTokens": 25,
+          "WallMS": 605,
+          "Decode": {
+            "predicted_n": 25,
+            "predicted_ms": 282.154,
+            "predicted_per_second": 85.05993181028799
+          }
+        },
+        {
+          "Baseline": "Photo sync paused on the train. Four pictures are only on the phone.",
+          "Cost": {
+            "Cycles": 3658706962,
+            "PeakWorkingSetBytes": 416620544
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-photos-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: Photo sync paused on the train.\nContext: Four pictures are only on the phone.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the photos on the phone are not synchronized with the video on the train.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 23,
+          "WallMS": 668,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 277.538,
+            "predicted_per_second": 79.26842450403187
+          }
+        },
+        {
+          "Baseline": "Photo sync paused on the train. Forty pictures are only on the phone.",
+          "Cost": {
+            "Cycles": 3650890450,
+            "PeakWorkingSetBytes": 416620544
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-photos-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: Photo sync paused on the train.\nContext: Forty pictures are only on the phone.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the photo sync on the phone is paused, and it's not working properly.",
+          "Finish": "stop",
+          "PromptTokens": 99,
+          "OutputTokens": 24,
+          "WallMS": 666,
+          "Decode": {
+            "predicted_n": 24,
+            "predicted_ms": 280.245,
+            "predicted_per_second": 82.07104497850095
+          }
+        },
+        {
+          "Baseline": "The microphone is muted. The interview starts in five minutes.",
+          "Cost": {
+            "Cycles": 4435758979,
+            "PeakWorkingSetBytes": 417267712
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-meeting-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The microphone is muted.\nContext: The interview starts in five minutes.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the microphone is muted, which could be due to the interviewer not wanting to be heard or the interviewer not having the microphone.",
+          "Finish": "stop",
+          "PromptTokens": 97,
+          "OutputTokens": 36,
+          "WallMS": 811,
+          "Decode": {
+            "predicted_n": 36,
+            "predicted_ms": 424.863,
+            "predicted_per_second": 82.37949644944369
+          }
+        },
+        {
+          "Baseline": "The microphone is muted. The interview ended five minutes ago.",
+          "Cost": {
+            "Cycles": 4011630213,
+            "PeakWorkingSetBytes": 417267712
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-meeting-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The microphone is muted.\nContext: The interview ended five minutes ago.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the microphone is muted, which may indicate that the interviewer is not actively listening to the speaker.",
+          "Finish": "stop",
+          "PromptTokens": 97,
+          "OutputTokens": 29,
+          "WallMS": 734,
+          "Decode": {
+            "predicted_n": 29,
+            "predicted_ms": 341.706,
+            "predicted_per_second": 81.94178621387977
+          }
+        },
+        {
+          "Baseline": "The disk has 2 GB free. The video export needs 6 GB.",
+          "Cost": {
+            "Cycles": 2896193983,
+            "PeakWorkingSetBytes": 417267712
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-disk-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The disk has 2 GB free.\nContext: The video export needs 6 GB.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs to allocate more disk space to the video export.",
+          "Finish": "stop",
+          "PromptTokens": 100,
+          "OutputTokens": 13,
+          "WallMS": 528,
+          "Decode": {
+            "predicted_n": 13,
+            "predicted_ms": 149.01,
+            "predicted_per_second": 80.53150795248641
+          }
+        },
+        {
+          "Baseline": "The disk has 6 GB free. The video export needs 2 GB.",
+          "Cost": {
+            "Cycles": 3077126528,
+            "PeakWorkingSetBytes": 417267712
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-disk-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The disk has 6 GB free.\nContext: The video export needs 2 GB.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs to free up 2 GB of disk space to export the video.",
+          "Finish": "stop",
+          "PromptTokens": 100,
+          "OutputTokens": 17,
+          "WallMS": 562,
+          "Decode": {
+            "predicted_n": 17,
+            "predicted_ms": 192.981,
+            "predicted_per_second": 82.90971650058815
+          }
+        },
+        {
+          "Baseline": "The router restarted. The laptop is back online.",
+          "Cost": {
+            "Cycles": 3273575887,
+            "PeakWorkingSetBytes": 417431552
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-network-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The router restarted.\nContext: The laptop is back online.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the router restarted, and the laptop is back online.",
+          "Finish": "stop",
+          "PromptTokens": 95,
+          "OutputTokens": 20,
+          "WallMS": 598,
+          "Decode": {
+            "predicted_n": 20,
+            "predicted_ms": 229.64,
+            "predicted_per_second": 82.73819892004877
+          }
+        },
+        {
+          "Baseline": "The router restarted. The laptop is still offline.",
+          "Cost": {
+            "Cycles": 3678791950,
+            "PeakWorkingSetBytes": 417431552
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-network-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The router restarted.\nContext: The laptop is still offline.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the router restarted and the laptop is still offline, indicating a potential issue with the internet connection.",
+          "Finish": "stop",
+          "PromptTokens": 95,
+          "OutputTokens": 28,
+          "WallMS": 673,
+          "Decode": {
+            "predicted_n": 28,
+            "predicted_ms": 323.911,
+            "predicted_per_second": 83.35623056950828
+          }
+        },
+        {
+          "Baseline": "The browser update finished. A restart is required.",
+          "Cost": {
+            "Cycles": 3190162248,
+            "PeakWorkingSetBytes": 417759232
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-update-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The browser update finished.\nContext: A restart is required.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the browser update is finished, but a restart is required.",
+          "Finish": "stop",
+          "PromptTokens": 94,
+          "OutputTokens": 20,
+          "WallMS": 584,
+          "Decode": {
+            "predicted_n": 20,
+            "predicted_ms": 226.874,
+            "predicted_per_second": 83.74692560628367
+          }
+        },
+        {
+          "Baseline": "The browser update finished. No restart is required.",
+          "Cost": {
+            "Cycles": 3291265759,
+            "PeakWorkingSetBytes": 417759232
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-update-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The browser update finished.\nContext: No restart is required.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the browser update is complete, and no restart is required.",
+          "Finish": "stop",
+          "PromptTokens": 94,
+          "OutputTokens": 20,
+          "WallMS": 600,
+          "Decode": {
+            "predicted_n": 20,
+            "predicted_ms": 233.694,
+            "predicted_per_second": 81.30290037399335
+          }
+        },
+        {
+          "Baseline": "The restore finished. Two documents failed verification.",
+          "Cost": {
+            "Cycles": 3457063368,
+            "PeakWorkingSetBytes": 417759232
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-restore-a",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The restore finished.\nContext: Two documents failed verification.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the restore failed verification, and the documents need to be re-verified.",
+          "Finish": "stop",
+          "PromptTokens": 93,
+          "OutputTokens": 23,
+          "WallMS": 632,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 260.259,
+            "predicted_per_second": 84.53117855674539
+          }
+        },
+        {
+          "Baseline": "The restore finished. All documents passed verification.",
+          "Cost": {
+            "Cycles": 3670243032,
+            "PeakWorkingSetBytes": 417759232
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-restore-b",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nObservation: The restore finished.\nContext: All documents passed verification.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex needs a heads-up that the restore finished, but there's still a chance that the documents may not pass verification.",
+          "Finish": "stop",
+          "PromptTokens": 93,
+          "OutputTokens": 26,
+          "WallMS": 669,
+          "Decode": {
+            "predicted_n": 26,
+            "predicted_ms": 316.457,
+            "predicted_per_second": 78.99967452134098
+          }
+        }
+      ],
+      "Matches": 0,
+      "Scored": 0,
+      "Pairs": 0,
+      "ScoredPairs": 0,
+      "DecodeTPS": 82.99788355396937
+    }
+  ]
+}

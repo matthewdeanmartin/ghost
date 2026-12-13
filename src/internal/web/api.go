@@ -111,6 +111,9 @@ type Proposal struct {
 // Shell is the strip on every page: what is in the shell right now, and which
 // ghost this site is showing.
 type Shell struct {
+	Avatar       string `json:"avatar"`
+	ShortName    string `json:"shortName"`
+	MachineModel string `json:"machineModel"`
 	ProbeError   string `json:"probeError"`
 	Up           bool   `json:"up"`
 	Loaded       string `json:"loaded"`
@@ -543,11 +546,14 @@ func stamp(t time.Time) string {
 // ---------------------------------------------------------------- handlers
 
 func (s *Server) v1Shell(r *http.Request) (any, error) {
-	v := s.shell(r.Context())
-	return Shell{ProbeError: v.Err, Up: v.Up, Loaded: v.Loaded, Ctx: v.Ctx, Configured: v.Configured, Mismatch: v.Mismatch,
+	return s.shellResponse(s.shell(r.Context())), nil
+}
+
+func (s *Server) shellResponse(v ShellView) Shell {
+	return Shell{Avatar: s.Cfg.Avatar(), ShortName: s.Cfg.ShortName(), MachineModel: s.Cfg.HardwareName(), ProbeError: v.Err, Up: v.Up, Loaded: v.Loaded, Ctx: v.Ctx, Configured: v.Configured, Mismatch: v.Mismatch,
 		Voice: v.Voice, VoiceOK: v.VoiceOK, Ladder: v.Ladder, MaxTokens: v.MaxTokens,
 		Reflection: v.Reflection, LastRunModel: v.LastRunModel, LastRunVoice: v.LastRunVoice,
-		Realm: s.Cfg.Realm, Canary: s.Cfg.IsCanary(), OtherURL: s.Serve.OtherURL}, nil
+		Realm: s.Cfg.Realm, Canary: s.Cfg.IsCanary(), OtherURL: s.Serve.OtherURL}
 }
 
 func (s *Server) v1Overview(r *http.Request) (any, error) {

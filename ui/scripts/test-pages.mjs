@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { MODULES, titleOf } from '../src/app/modules.ts';
+import hp from '../../models/hp-mini/hardware.json' with { type: 'json' };
 import hardware from '../src/app/reference-hardware.json' with { type: 'json' };
 
 const root = new URL('../dist/pages/', import.meta.url);
@@ -24,7 +25,9 @@ const server = createServer(async (req, res) => {
       ico: 'image/x-icon',
     };
     res
-      .writeHead(200, { 'Content-Type': types[relative.split('.').pop()] ?? 'application/octet-stream' })
+      .writeHead(200, {
+        'Content-Type': types[relative.split('.').pop()] ?? 'application/octet-stream',
+      })
       .end(data);
   } catch {
     res.writeHead(404).end();
@@ -72,13 +75,18 @@ try {
     }
   }
   await goto('system-info');
-  await page.getByText('Demo · actual laptop hardware').waitFor();
+  await page.getByText('Demo · hardware snapshots').waitFor();
   await page.getByText(hardware.processors[0].name, { exact: false }).first().waitFor();
-  for (const gpu of hardware.graphics) await page.getByRole('heading', { name: gpu.name }).waitFor();
+  for (const gpu of hardware.graphics)
+    await page.getByRole('heading', { name: gpu.name }).waitFor();
   assert.equal(
     await page.locator('main tbody tr').count(),
     hardware.disks.reduce((total, disk) => total + disk.partitions.length, 0),
   );
+  await page.getByLabel('Hardware snapshot').selectOption('hp');
+  await page.getByText(hp.model, { exact: false }).first().waitFor();
+  assert.equal(await page.locator('main tbody tr').count(),
+    hp.disks.reduce((n, d) => n + d.partitions.length, 0));
   const footer = page.getByRole('contentinfo');
   await footer.getByText('Not associated with Lenovo or NVidia', { exact: true }).waitFor();
   const built = await footer.locator('time').getAttribute('datetime');
@@ -116,7 +124,10 @@ try {
   await goto('work/wakings/104');
   await page.getByRole('link', { name: 'Read this letter' }).click();
   await page.getByRole('heading', { name: 'Reading letter from this run' }).waitFor();
-  await page.locator('.letter').getByText('The Time Machine — H. G. Wells', { exact: false }).waitFor();
+  await page
+    .locator('.letter')
+    .getByText('The Time Machine — H. G. Wells', { exact: false })
+    .waitFor();
   await goto('work/runs/wakeup-29');
   await page.locator('.mapwrap a[href="#/ghost/mail"]').click();
   await page.getByText('The import is in. One worker is still busy.', { exact: true }).waitFor();
@@ -146,13 +157,66 @@ try {
   await page.waitForURL('**/#/observe/findings');
   await goto('observe/findings?severity=critical');
   await page.getByText('No findings yet.').waitFor();
-  for (const path of ['bench/', 'frontier.html', 'report.html']) {
+  await goto('harness/model');
+  const runtime = page.getByRole('region', { name: 'llama.cpp runtime' });
+  await runtime.getByText('b12774-171527522', { exact: true }).waitFor();
+  await runtime.getByText(/Last launcher settings/).click();
+  await runtime.getByText('28/28').waitFor();
+  await runtime.getByRole('button', { name: 'Check again' }).click();
+  await page.locator('main a[href="bench/bees.html"]').click();
+  await page.getByRole('heading', { name: 'Bee Bench · All CPU models' }).waitFor();
+  const expectFastRight = async () => {
+    const points = await page
+      .locator('svg circle')
+      .evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute('cx'))));
+    assert(points.length > 1 && points[0] > points.at(-1));
+    assert.deepEqual(
+      points,
+      points.toSorted((a, b) => b - a),
+    );
+    const ticks = await page
+      .locator('.tick')
+      .evaluateAll((nodes) =>
+        nodes.map((n) => [Number(n.getAttribute('x')), parseFloat(n.textContent)]),
+      );
+    const seconds = ticks.sort(([a], [b]) => a - b).map(([, s]) => s);
+    assert.equal(seconds.at(-1), 0);
+    assert(seconds.every((s, i) => !i || s < seconds[i - 1]));
+  };
+  await expectFastRight();
+  assert.equal(
+    (await page.locator('article').count()) + (await page.locator('section > details').count()),
+    26,
+  );
+  await page.getByRole('link', { name: 'CPU and GPU' }).click();
+  await page.getByRole('heading', { name: 'CPU threads and Intel graphics' }).waitFor();
+  assert((await page.locator('article').count()) >= 6);
+  await page.locator('article summary').first().click();
+  await page.locator('article details[open] summary').nth(1).click();
+  await page.locator('article details[open] blockquote').first().waitFor();
+  await page.getByRole('link', { name: 'Lenovo · first five Bees' }).click();
+  await page.getByRole('heading', { name: 'Bee Bench · Lenovo models on CPU' }).waitFor();
+  await expectFastRight();
+  assert.equal(await page.locator('article').count(), 5);
+  assert.equal(await page.locator('details').count(), 180);
+  await page.locator('details summary').first().click();
+  await page.locator('details[open] blockquote').waitFor();
+  await page.getByRole('link', { name: 'Tiny Bees · pilot' }).click();
+  await expectFastRight();
+  assert.equal(await page.locator('article').count(), 9);
+  await page.getByRole('link', { name: 'Lenovo · Ghost Bench' }).click();
+  await page.getByRole('link', { name: 'Lenovo frontier' }).click();
+  await page.locator('.pt[tabindex="0"]').first().waitFor();
+  await page.locator('.tog').click();
+  assert(await page.locator('html').getAttribute('data-theme'));
+  for (const path of ['bench/', 'bench/report.html', 'frontier.html', 'report.html']) {
     const response = await page.goto(base + path);
     assert.equal(response.status(), 200);
   }
   assert.deepEqual(errors, []);
   console.log(
-    'Shared routes, letter tour, refresh, filters, disabled decisions and benchmark URLs passed at ' + base,
+    'Shared routes, letter tour, refresh, filters, disabled decisions and benchmark URLs passed at ' +
+      base,
   );
 } finally {
   await browser?.close();

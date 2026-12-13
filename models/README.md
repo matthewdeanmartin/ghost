@@ -1,7 +1,9 @@
 # Models: what fits, what performs, what settings
 
-All "does it fit / does it perform / optimal settings" data lives here.
-Measured on one machine; the harnesses are tuned per machine deliberately.
+[Machine settings](MACHINES.md) · [HP Mini](hp-mini/README.md) · [Ser Horse](ser/README.md) · [Three-way comparison](THREE-WAY.md)
+
+The measurements below describe the Lenovo. The machine records above
+keep the other computers’ settings and benchmark histories separate.
 
 **Target:** ThinkPad X1 Extreme Gen 1 · i7-8750H 6C/12T · 31.5 GB
 single-channel DDR4-2667 (**16.9 GB/s measured**, 79% of theoretical) ·

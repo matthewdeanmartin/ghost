@@ -98,6 +98,7 @@ esac
 # the ~1,500-token prompts the ghost actually sends.
 SLOTS="${GHOST_STATE:-$HOME/.ghost}/run/slots"
 mkdir -p "$SLOTS"
+echo "ghost-launch $(date -u +%Y-%m-%dT%H:%M:%SZ) Vulkan 99"
 echo "model $M, ctx $CTX ${KV[*]}"
 exec "$S" -m "$M" \
   --host 127.0.0.1 --port 18800 \

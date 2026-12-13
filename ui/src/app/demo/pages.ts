@@ -225,9 +225,15 @@ export const pages = {
     postOffice: 'Local delivery ready',
   },
   harnessModel: {
+    runtime: {
+      profile: 'lenovo', sampled: now, checked: now, lastOk: now, lastBuild: 'b12774-171527522', build: 'b12774-171527522',
+      total: 16384, available: 9200, resident: 940, peak: 1230, budget: 0, recordAt: now, recordError: false,
+      record: { installed: 'b12977', configured: 'b12774', benchmark: 'b12774', release: 'v1.1.1', releaseBuild: 'b12977', published: '2026-12-04', prerelease: false, graphics: 'dedicated', budgetPercent: 0 },
+      launchAt: now, backend: 'Vulkan', threads: 4, cacheType: 'q8_0 / q8_0', requested: '99', offloaded: '28/28',
+    },
     shell,
     gpu: { placement: 'NVIDIA listed the process serving the model endpoint.', read: true, takenAt: now, gpu: 'GeForce GTX 1050 Ti', usedMb: 1512, totalMb: 4096, processes: 1 },
-    slot: { up: true, tokens: 5120, busy: false },
+    slot: { up: true, tokens: 5120, busy: false, unknown: false },
     cache,
     warm: { file: 'reflection.slot', sizeMb: 42, savedAt: latest.endedAt },
   },

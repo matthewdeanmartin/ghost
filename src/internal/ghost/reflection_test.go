@@ -101,7 +101,7 @@ func TestReflectionAcrossWakings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	charter := strings.NewReplacer("{{MACHINE_NAME}}", "Test laptop", "{{MACHINE_MODEL}}", "synthetic laptop", "{{DISPLAY_NAME}}", "the operator", "{{MODEL_NAME}}", cfg.Model.Name).Replace(string(template))
+	charter := strings.NewReplacer("{{AVATAR}}", "Ghost", "{{MACHINE_NAME}}", "Test laptop", "{{MACHINE_MODEL}}", "synthetic laptop", "{{DISPLAY_NAME}}", "the operator", "{{MODEL_NAME}}", cfg.Model.Name).Replace(string(template))
 	if err := os.WriteFile(cfg.BuddhaPath(), []byte(charter), 0600); err != nil {
 		t.Fatal(err)
 	}

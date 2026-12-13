@@ -4,6 +4,7 @@ import { Finding, Overview, Run, Shell } from '../src/app/api/types';
 
 // Handwritten examples for the component workshop.
 export const shell: Shell = {
+  avatar: 'Lenovo Ghost', shortName: 'Ghost', machineModel: 'ThinkPad X1 Extreme',
   up: true, loaded: 'Granite 4.1 3B', ctx: 5120, configured: 'Granite 4.1 3B', mismatch: false,
   voice: 'v3-household', probeError: '', voiceOk: true, ladder: '0.00 → 0.35', maxTokens: 400,
   reflection: true, lastRunModel: '', lastRunVoice: '', realm: 'canary', canary: false, otherUrl: '',
@@ -49,7 +50,12 @@ const readings: Record<string, unknown> = {
   'files/downloads': { enabled: false, dir: 'Downloads', folders: [], loose: 0, runs: [] },
   books: { library: 'D:\\Documents\\Books', database: 'D:\\Documents\\Books\\metadata.db', libraryStatus: 'ready', count: 0, enabled: true, genre: 'Science fiction', letterAt: '', letterRun: '', letterText: '' },
   docker: { desktop: {}, containers: {}, immich: {}, disk: {}, actions: [] },
-  'harness/model': { shell, gpu: { read: false }, slot: { up: false }, cache: [], warm: {} },
+  'harness/model': { shell, runtime: {
+    profile: 'local', sampled: '2026-12-13T12:00:00Z', checked: '', lastOk: '', lastBuild: '', build: '',
+    total: 0, available: 0, resident: 0, peak: 0, budget: 0, recordAt: '', recordError: false,
+    record: { installed: '', configured: '', benchmark: '', release: '', releaseBuild: '', published: '', prerelease: false, graphics: '', budgetPercent: 0 },
+    launchAt: '', backend: '', threads: 0, cacheType: '', requested: '', offloaded: '',
+  }, gpu: { read: false }, slot: { up: false }, cache: [], warm: {} },
   'harness/storage': { stateDir: 'state', files: [] },
   tasks: { read: false, readOk: false, critical: [], warning: [], tasks: [], logs: [], dbMb: 0, walMb: 0 },
 };

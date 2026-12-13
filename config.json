@@ -25,7 +25,7 @@
     "disk_jump_gb": 20
   },
   "known": {
-    "ignore_volumes": {
+    "lenovo_ignore_volumes": {
       "D:": "dead space left by a Linux repartition that did not complete; no recognized filesystem, and that is permanent. Not a fault to report."
     }
   },

@@ -27,16 +27,25 @@ func (c *Client) InputTokens(ctx context.Context, msgs []Message) (int, error) {
 
 // The slot size can change when the operator restarts the resident server.
 func (c *Client) ContextSize(ctx context.Context) (int, error) {
-	var props struct {
-		Defaults struct {
-			Size int `json:"n_ctx"`
-		} `json:"default_generation_settings"`
-	}
-	err := c.readBudget(ctx, http.MethodGet, "/props", nil, &props)
+	props, err := c.Properties(ctx)
 	if err == nil && props.Defaults.Size <= 0 {
 		err = fmt.Errorf("model reported no context size")
 	}
 	return props.Defaults.Size, err
+}
+
+// Properties selects metadata only. Never forward chat templates or model paths.
+type ServerProperties struct {
+	Build    string `json:"build_info"`
+	Defaults struct {
+		Size int `json:"n_ctx"`
+	} `json:"default_generation_settings"`
+}
+
+func (c *Client) Properties(ctx context.Context) (ServerProperties, error) {
+	var props ServerProperties
+	err := c.readBudget(ctx, http.MethodGet, "/props", nil, &props)
+	return props, err
 }
 
 func (c *Client) readBudget(ctx context.Context, method, path string, body io.Reader, out any) error {
@@ -53,5 +62,5 @@ func (c *Client) readBudget(ctx context.Context, method, path string, body io.Re
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("model %s: %s", path, resp.Status)
 	}
-	return json.NewDecoder(resp.Body).Decode(out)
+	return json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(out)
 }

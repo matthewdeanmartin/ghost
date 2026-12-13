@@ -50,6 +50,19 @@ func TestSPAServesAppAndFallsBack(t *testing.T) {
 	}
 }
 
+func TestBenchArchive(t *testing.T) {
+	s, _ := newTestServer(t)
+	f := fakeUI()
+	f["bench/index.html"] = &fstest.MapFile{Data: []byte("Lenovo")}
+	f["bench/bees.html"] = &fstest.MapFile{Data: []byte("Mini PC")}
+	for path, want := range map[string]string{"/bench/": "Lenovo", "/bench/bees.html": "Mini PC"} {
+		w := serveUI(s, s.spa(f), path)
+		if w.Code != 200 || w.Body.String() != want || w.Header().Get("Cache-Control") != "no-cache" {
+			t.Fatalf("archive %s: %d %q %v", path, w.Code, w.Body, w.Header())
+		}
+	}
+}
+
 func TestSPAPlaceholderWhenNotBuilt(t *testing.T) {
 	s, _ := newTestServer(t)
 	w := serveUI(s, s.spa(nil), "/")

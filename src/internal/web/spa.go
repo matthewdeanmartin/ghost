@@ -47,9 +47,17 @@ func (s *Server) spa(ui fs.FS) http.HandlerFunc {
 			return
 		}
 		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+		// The benchmark archive shares its directory URL with the Pages demo.
+		if r.URL.Path == "/bench/" {
+			name = "bench/index.html"
+		}
 		if fi, err := fs.Stat(ui, name); err == nil && !fi.IsDir() && name != "index.html" {
-			// The build names every asset by its content hash.
-			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			if strings.HasPrefix(name, "bench/") {
+				// Reports have stable links across releases, unlike hashed bundles.
+				w.Header().Set("Cache-Control", "no-cache")
+			} else {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			}
 			files.ServeHTTP(w, r)
 			return
 		}

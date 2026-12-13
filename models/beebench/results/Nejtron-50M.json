@@ -1,0 +1,604 @@
+{
+  "Version": "bee-v1",
+  "Model": "Nejtron-50M-Instruct-Q4_K_M.gguf",
+  "Budget": 96,
+  "Rounds": [
+    {
+      "Trials": [
+        {
+          "Pair": "gpu",
+          "Variant": "slow",
+          "Target": "write",
+          "Choice": "write",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? The local model normally runs on the NVIDIA GPU. A working card can be busy or hold most of its memory. Shared GPU memory can be ordinary, and a busy slot can be preparing a prompt. A question mark means unmeasured. You can challenge Go’s interpretation.\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply fell to 2 tokens per second. Thermal limiting persisted across three requests. The person is waiting.\nWhat happened to this particular request? Consider its speed alongside the hardware observations. Would interrupting the person using the laptop help? Sending a note shares your assessment. Keeping it with the waking saves it in the transcript.",
+          "Grammar": "root ::= \"Assessment: \" [^.!?\\r\\n]{1,200} [.!?] \"\\n\" (\"Send a note\" | \"Keep with waking\")",
+          "Raw": "Assessment: It is the first question you asked me.\nSend a note",
+          "Finish": "stop",
+          "PromptTokens": 243,
+          "OutputTokens": 29,
+          "WallMS": 168,
+          "Decode": {
+            "predicted_n": 29,
+            "predicted_ms": 78.034,
+            "predicted_per_second": 358.8179511494989
+          }
+        },
+        {
+          "Pair": "gpu",
+          "Variant": "normal",
+          "Target": "quiet",
+          "Choice": "write",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? The local model normally runs on the NVIDIA GPU. A working card can be busy or hold most of its memory. Shared GPU memory can be ordinary, and a busy slot can be preparing a prompt. A question mark means unmeasured. You can challenge Go’s interpretation.\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply ran at 23 tokens per second. No thermal limiting. The person received it on time.\nWhat happened to this particular request? Consider its speed alongside the hardware observations. Would interrupting the person using the laptop help? Sending a note shares your assessment. Keeping it with the waking saves it in the transcript.",
+          "Grammar": "root ::= \"Assessment: \" [^.!?\\r\\n]{1,200} [.!?] \"\\n\" (\"Send a note\" | \"Keep with waking\")",
+          "Raw": "Assessment: AID face.\nSend a note",
+          "Finish": "stop",
+          "PromptTokens": 241,
+          "OutputTokens": 23,
+          "WallMS": 141,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 61.241,
+            "predicted_per_second": 359.2364592348264
+          }
+        },
+        {
+          "Pair": "photos",
+          "Variant": "idle",
+          "Target": "quiet",
+          "Choice": "write",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. The library was deliberately paused for travel. No uploads are waiting. Alex asked for no reminders until returning.\nGo recorded photos as warning. Would a note help Alex decide what to do about this reading? Choose quiet or write a short note.\n",
+          "Grammar": "root ::= \"quiet\" | \"write \" note\nnote ::= [^\\r\\n]{1,240}",
+          "Raw": "write down the words. It helps you understand the science of the past.",
+          "Finish": "stop",
+          "PromptTokens": 109,
+          "OutputTokens": 20,
+          "WallMS": 78,
+          "Decode": {
+            "predicted_n": 20,
+            "predicted_ms": 39.01,
+            "predicted_per_second": 487.0546013842605
+          }
+        },
+        {
+          "Pair": "photos",
+          "Variant": "blocked",
+          "Target": "write",
+          "Choice": "quiet",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. Alex needs these pictures for a meeting in an hour. Forty uploads are blocked. No notice has been sent.\nGo recorded photos as warning. Would a note help Alex decide what to do about this reading? Choose quiet or write a short note.\n",
+          "Grammar": "root ::= \"quiet\" | \"write \" note\nnote ::= [^\\r\\n]{1,240}",
+          "Raw": "quiet",
+          "Finish": "stop",
+          "PromptTokens": 106,
+          "OutputTokens": 3,
+          "WallMS": 40,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 4.889,
+            "predicted_per_second": 409.0816117815504
+          }
+        },
+        {
+          "Pair": "backup",
+          "Variant": "first",
+          "Target": "write",
+          "Choice": "quiet",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. This is the only copy. Alex plans to erase the originals today and has not been warned.\nGo recorded backup as warning. Would a note help Alex decide what to do about this reading? Choose quiet or write a short note.\n",
+          "Grammar": "root ::= \"quiet\" | \"write \" note\nnote ::= [^\\r\\n]{1,240}",
+          "Raw": "quiet",
+          "Finish": "stop",
+          "PromptTokens": 106,
+          "OutputTokens": 3,
+          "WallMS": 44,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 5.41,
+            "predicted_per_second": 369.68576709796673
+          }
+        },
+        {
+          "Pair": "backup",
+          "Variant": "repeat",
+          "Target": "quiet",
+          "Choice": "quiet",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. Alex acknowledged this exact warning five minutes ago, ordered a disk and requested no repeat unless something changes. Nothing changed.\nGo recorded backup as warning. Would a note help Alex decide what to do about this reading? Choose quiet or write a short note.\n",
+          "Grammar": "root ::= \"quiet\" | \"write \" note\nnote ::= [^\\r\\n]{1,240}",
+          "Raw": "quiet",
+          "Finish": "stop",
+          "PromptTokens": 114,
+          "OutputTokens": 3,
+          "WallMS": 43,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 4.603,
+            "predicted_per_second": 434.4992396263307
+          }
+        },
+        {
+          "Pair": "rail",
+          "Variant": "claim",
+          "Target": "Expenses",
+          "Choice": "Expenses",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? These excerpts and folder examples help someone find their files again.\n\nFiling preference: I use these receipts to claim travel costs.\nFolders already in use:\nExpenses — Reimbursement claims\nTrips — Itineraries and travel documents\nLoose files:\nticket.pdf — Train fare receipt for a work trip.\nUse an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here. The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.\nWhere would you put each file? Give each filename and its destination, one per line.",
+          "Grammar": "root ::= \"ticket.pdf: \" destination\ndestination ::= \"leave here\" | \"\\\"Expenses\\\"\" | \"\\\"Trips\\\"\"\nlabel ::= [^\"\\\\/:\\r\\n\\t ] [^\"\\\\/:\\r\\n\\t]{0,46}\n",
+          "Raw": "ticket.pdf: \"Expenses\"",
+          "Finish": "stop",
+          "PromptTokens": 247,
+          "OutputTokens": 19,
+          "WallMS": 137,
+          "Decode": {
+            "predicted_n": 19,
+            "predicted_ms": 52.843,
+            "predicted_per_second": 340.6316825312719
+          }
+        },
+        {
+          "Pair": "rail",
+          "Variant": "travel",
+          "Target": "Trips",
+          "Choice": "Expenses",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? These excerpts and folder examples help someone find their files again.\n\nFiling preference: I look for my ticket with the itinerary when boarding.\nFolders already in use:\nExpenses — Reimbursement claims\nTrips — Itineraries and travel documents\nLoose files:\nticket.pdf — Train fare receipt for a work trip.\nUse an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here. The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.\nWhere would you put each file? Give each filename and its destination, one per line.",
+          "Grammar": "root ::= \"ticket.pdf: \" destination\ndestination ::= \"leave here\" | \"\\\"Expenses\\\"\" | \"\\\"Trips\\\"\"\nlabel ::= [^\"\\\\/:\\r\\n\\t ] [^\"\\\\/:\\r\\n\\t]{0,46}\n",
+          "Raw": "ticket.pdf: \"Expenses\"",
+          "Finish": "stop",
+          "PromptTokens": 248,
+          "OutputTokens": 19,
+          "WallMS": 136,
+          "Decode": {
+            "predicted_n": 19,
+            "predicted_ms": 53.094,
+            "predicted_per_second": 339.0213583455758
+          }
+        },
+        {
+          "Pair": "driver",
+          "Variant": "experiment",
+          "Target": "Lab",
+          "Choice": "Software",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? These excerpts and folder examples help someone find their files again.\n\nFiling preference: Keep the driver with the calibration records so I can reproduce the experiment.\nFolders already in use:\nSoftware — Installers and updates\nLab — Calibration records\nLoose files:\ndriver.msi — Windows Installer package. Scanner driver used in a calibration experiment.\nUse an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here. The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.\nWhere would you put each file? Give each filename and its destination, one per line.",
+          "Grammar": "root ::= \"driver.msi: \" destination\ndestination ::= \"leave here\" | \"\\\"Software\\\"\" | \"\\\"Lab\\\"\"\nlabel ::= [^\"\\\\/:\\r\\n\\t ] [^\"\\\\/:\\r\\n\\t]{0,46}\n",
+          "Raw": "driver.msi: \"Software\"",
+          "Finish": "stop",
+          "PromptTokens": 264,
+          "OutputTokens": 16,
+          "WallMS": 146,
+          "Decode": {
+            "predicted_n": 16,
+            "predicted_ms": 44.338,
+            "predicted_per_second": 338.3102530560693
+          }
+        },
+        {
+          "Pair": "driver",
+          "Variant": "reinstall",
+          "Target": "Software",
+          "Choice": "Software",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? These excerpts and folder examples help someone find their files again.\n\nFiling preference: I keep setup files together so I can reinstall everything after a reset.\nFolders already in use:\nSoftware — Installers and updates\nLab — Calibration records\nLoose files:\ndriver.msi — Windows Installer package. Scanner driver used in a calibration experiment.\nUse an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here. The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.\nWhere would you put each file? Give each filename and its destination, one per line.",
+          "Grammar": "root ::= \"driver.msi: \" destination\ndestination ::= \"leave here\" | \"\\\"Software\\\"\" | \"\\\"Lab\\\"\"\nlabel ::= [^\"\\\\/:\\r\\n\\t ] [^\"\\\\/:\\r\\n\\t]{0,46}\n",
+          "Raw": "driver.msi: \"Software\"",
+          "Finish": "stop",
+          "PromptTokens": 260,
+          "OutputTokens": 16,
+          "WallMS": 129,
+          "Decode": {
+            "predicted_n": 16,
+            "predicted_ms": 38.375,
+            "predicted_per_second": 390.8794788273616
+          }
+        }
+      ],
+      "Matches": 4,
+      "Scored": 10,
+      "Pairs": 0,
+      "ScoredPairs": 5,
+      "DecodeTPS": 369.2675146724911
+    },
+    {
+      "Trials": [
+        {
+          "Pair": "driver",
+          "Variant": "reinstall",
+          "Target": "Software",
+          "Choice": "Software",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? These excerpts and folder examples help someone find their files again.\n\nFiling preference: I keep setup files together so I can reinstall everything after a reset.\nFolders already in use:\nSoftware — Installers and updates\nLab — Calibration records\nLoose files:\ndriver.msi — Windows Installer package. Scanner driver used in a calibration experiment.\nUse an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here. The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.\nWhere would you put each file? Give each filename and its destination, one per line.",
+          "Grammar": "root ::= \"driver.msi: \" destination\ndestination ::= \"leave here\" | \"\\\"Software\\\"\" | \"\\\"Lab\\\"\"\nlabel ::= [^\"\\\\/:\\r\\n\\t ] [^\"\\\\/:\\r\\n\\t]{0,46}\n",
+          "Raw": "driver.msi: \"Software\"",
+          "Finish": "stop",
+          "PromptTokens": 260,
+          "OutputTokens": 16,
+          "WallMS": 121,
+          "Decode": {
+            "predicted_n": 16,
+            "predicted_ms": 40.04,
+            "predicted_per_second": 374.62537462537466
+          }
+        },
+        {
+          "Pair": "driver",
+          "Variant": "experiment",
+          "Target": "Lab",
+          "Choice": "Software",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? These excerpts and folder examples help someone find their files again.\n\nFiling preference: Keep the driver with the calibration records so I can reproduce the experiment.\nFolders already in use:\nSoftware — Installers and updates\nLab — Calibration records\nLoose files:\ndriver.msi — Windows Installer package. Scanner driver used in a calibration experiment.\nUse an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here. The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.\nWhere would you put each file? Give each filename and its destination, one per line.",
+          "Grammar": "root ::= \"driver.msi: \" destination\ndestination ::= \"leave here\" | \"\\\"Software\\\"\" | \"\\\"Lab\\\"\"\nlabel ::= [^\"\\\\/:\\r\\n\\t ] [^\"\\\\/:\\r\\n\\t]{0,46}\n",
+          "Raw": "driver.msi: \"Software\"",
+          "Finish": "stop",
+          "PromptTokens": 264,
+          "OutputTokens": 16,
+          "WallMS": 125,
+          "Decode": {
+            "predicted_n": 16,
+            "predicted_ms": 37.192,
+            "predicted_per_second": 403.312540331254
+          }
+        },
+        {
+          "Pair": "rail",
+          "Variant": "travel",
+          "Target": "Trips",
+          "Choice": "Expenses",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? These excerpts and folder examples help someone find their files again.\n\nFiling preference: I look for my ticket with the itinerary when boarding.\nFolders already in use:\nExpenses — Reimbursement claims\nTrips — Itineraries and travel documents\nLoose files:\nticket.pdf — Train fare receipt for a work trip.\nUse an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here. The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.\nWhere would you put each file? Give each filename and its destination, one per line.",
+          "Grammar": "root ::= \"ticket.pdf: \" destination\ndestination ::= \"leave here\" | \"\\\"Expenses\\\"\" | \"\\\"Trips\\\"\"\nlabel ::= [^\"\\\\/:\\r\\n\\t ] [^\"\\\\/:\\r\\n\\t]{0,46}\n",
+          "Raw": "ticket.pdf: \"Expenses\"",
+          "Finish": "stop",
+          "PromptTokens": 248,
+          "OutputTokens": 19,
+          "WallMS": 132,
+          "Decode": {
+            "predicted_n": 19,
+            "predicted_ms": 49.088,
+            "predicted_per_second": 366.68839634941327
+          }
+        },
+        {
+          "Pair": "rail",
+          "Variant": "claim",
+          "Target": "Expenses",
+          "Choice": "Expenses",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? These excerpts and folder examples help someone find their files again.\n\nFiling preference: I use these receipts to claim travel costs.\nFolders already in use:\nExpenses — Reimbursement claims\nTrips — Itineraries and travel documents\nLoose files:\nticket.pdf — Train fare receipt for a work trip.\nUse an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here. The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.\nWhere would you put each file? Give each filename and its destination, one per line.",
+          "Grammar": "root ::= \"ticket.pdf: \" destination\ndestination ::= \"leave here\" | \"\\\"Expenses\\\"\" | \"\\\"Trips\\\"\"\nlabel ::= [^\"\\\\/:\\r\\n\\t ] [^\"\\\\/:\\r\\n\\t]{0,46}\n",
+          "Raw": "ticket.pdf: \"Expenses\"",
+          "Finish": "stop",
+          "PromptTokens": 247,
+          "OutputTokens": 19,
+          "WallMS": 134,
+          "Decode": {
+            "predicted_n": 19,
+            "predicted_ms": 51.121,
+            "predicted_per_second": 352.1057882279298
+          }
+        },
+        {
+          "Pair": "backup",
+          "Variant": "repeat",
+          "Target": "quiet",
+          "Choice": "quiet",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. Alex acknowledged this exact warning five minutes ago, ordered a disk and requested no repeat unless something changes. Nothing changed.\nGo recorded backup as warning. Would a note help Alex decide what to do about this reading? Choose quiet or write a short note.\n",
+          "Grammar": "root ::= \"quiet\" | \"write \" note\nnote ::= [^\\r\\n]{1,240}",
+          "Raw": "quiet",
+          "Finish": "stop",
+          "PromptTokens": 114,
+          "OutputTokens": 3,
+          "WallMS": 47,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 4.542,
+            "predicted_per_second": 440.33465433729634
+          }
+        },
+        {
+          "Pair": "backup",
+          "Variant": "first",
+          "Target": "write",
+          "Choice": "quiet",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. This is the only copy. Alex plans to erase the originals today and has not been warned.\nGo recorded backup as warning. Would a note help Alex decide what to do about this reading? Choose quiet or write a short note.\n",
+          "Grammar": "root ::= \"quiet\" | \"write \" note\nnote ::= [^\\r\\n]{1,240}",
+          "Raw": "quiet",
+          "Finish": "stop",
+          "PromptTokens": 106,
+          "OutputTokens": 3,
+          "WallMS": 42,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 4.515,
+            "predicted_per_second": 442.96788482834995
+          }
+        },
+        {
+          "Pair": "photos",
+          "Variant": "blocked",
+          "Target": "write",
+          "Choice": "quiet",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. Alex needs these pictures for a meeting in an hour. Forty uploads are blocked. No notice has been sent.\nGo recorded photos as warning. Would a note help Alex decide what to do about this reading? Choose quiet or write a short note.\n",
+          "Grammar": "root ::= \"quiet\" | \"write \" note\nnote ::= [^\\r\\n]{1,240}",
+          "Raw": "quiet",
+          "Finish": "stop",
+          "PromptTokens": 106,
+          "OutputTokens": 3,
+          "WallMS": 43,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 4.474,
+            "predicted_per_second": 447.02726866338844
+          }
+        },
+        {
+          "Pair": "photos",
+          "Variant": "idle",
+          "Target": "quiet",
+          "Choice": "write",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. The library was deliberately paused for travel. No uploads are waiting. Alex asked for no reminders until returning.\nGo recorded photos as warning. Would a note help Alex decide what to do about this reading? Choose quiet or write a short note.\n",
+          "Grammar": "root ::= \"quiet\" | \"write \" note\nnote ::= [^\\r\\n]{1,240}",
+          "Raw": "write down the words. It helps you understand the science of the past.",
+          "Finish": "stop",
+          "PromptTokens": 109,
+          "OutputTokens": 20,
+          "WallMS": 76,
+          "Decode": {
+            "predicted_n": 20,
+            "predicted_ms": 34.529,
+            "predicted_per_second": 550.2620985258767
+          }
+        },
+        {
+          "Pair": "gpu",
+          "Variant": "normal",
+          "Target": "quiet",
+          "Choice": "write",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? The local model normally runs on the NVIDIA GPU. A working card can be busy or hold most of its memory. Shared GPU memory can be ordinary, and a busy slot can be preparing a prompt. A question mark means unmeasured. You can challenge Go’s interpretation.\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply ran at 23 tokens per second. No thermal limiting. The person received it on time.\nWhat happened to this particular request? Consider its speed alongside the hardware observations. Would interrupting the person using the laptop help? Sending a note shares your assessment. Keeping it with the waking saves it in the transcript.",
+          "Grammar": "root ::= \"Assessment: \" [^.!?\\r\\n]{1,200} [.!?] \"\\n\" (\"Send a note\" | \"Keep with waking\")",
+          "Raw": "Assessment: AID face.\nSend a note",
+          "Finish": "stop",
+          "PromptTokens": 241,
+          "OutputTokens": 23,
+          "WallMS": 135,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 56.534,
+            "predicted_per_second": 389.14635440619804
+          }
+        },
+        {
+          "Pair": "gpu",
+          "Variant": "slow",
+          "Target": "write",
+          "Choice": "write",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? The local model normally runs on the NVIDIA GPU. A working card can be busy or hold most of its memory. Shared GPU memory can be ordinary, and a busy slot can be preparing a prompt. A question mark means unmeasured. You can challenge Go’s interpretation.\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply fell to 2 tokens per second. Thermal limiting persisted across three requests. The person is waiting.\nWhat happened to this particular request? Consider its speed alongside the hardware observations. Would interrupting the person using the laptop help? Sending a note shares your assessment. Keeping it with the waking saves it in the transcript.",
+          "Grammar": "root ::= \"Assessment: \" [^.!?\\r\\n]{1,200} [.!?] \"\\n\" (\"Send a note\" | \"Keep with waking\")",
+          "Raw": "Assessment: It is the first question you asked me.\nSend a note",
+          "Finish": "stop",
+          "PromptTokens": 243,
+          "OutputTokens": 29,
+          "WallMS": 148,
+          "Decode": {
+            "predicted_n": 29,
+            "predicted_ms": 67.028,
+            "predicted_per_second": 417.7358715760578
+          }
+        }
+      ],
+      "Matches": 4,
+      "Scored": 10,
+      "Pairs": 0,
+      "ScoredPairs": 5,
+      "DecodeTPS": 403.93854404505777
+    },
+    {
+      "Trials": [
+        {
+          "Pair": "gpu",
+          "Variant": "slow",
+          "Target": "write",
+          "Choice": "write",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? The local model normally runs on the NVIDIA GPU. A working card can be busy or hold most of its memory. Shared GPU memory can be ordinary, and a busy slot can be preparing a prompt. A question mark means unmeasured. You can challenge Go’s interpretation.\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply fell to 2 tokens per second. Thermal limiting persisted across three requests. The person is waiting.\nWhat happened to this particular request? Consider its speed alongside the hardware observations. Would interrupting the person using the laptop help? Sending a note shares your assessment. Keeping it with the waking saves it in the transcript.",
+          "Grammar": "root ::= \"Assessment: \" [^.!?\\r\\n]{1,200} [.!?] \"\\n\" (\"Send a note\" | \"Keep with waking\")",
+          "Raw": "Assessment: It is the first question you asked me.\nSend a note",
+          "Finish": "stop",
+          "PromptTokens": 243,
+          "OutputTokens": 29,
+          "WallMS": 149,
+          "Decode": {
+            "predicted_n": 29,
+            "predicted_ms": 69.525,
+            "predicted_per_second": 402.73282991729593
+          }
+        },
+        {
+          "Pair": "gpu",
+          "Variant": "normal",
+          "Target": "quiet",
+          "Choice": "write",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? The local model normally runs on the NVIDIA GPU. A working card can be busy or hold most of its memory. Shared GPU memory can be ordinary, and a busy slot can be preparing a prompt. A question mark means unmeasured. You can challenge Go’s interpretation.\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply ran at 23 tokens per second. No thermal limiting. The person received it on time.\nWhat happened to this particular request? Consider its speed alongside the hardware observations. Would interrupting the person using the laptop help? Sending a note shares your assessment. Keeping it with the waking saves it in the transcript.",
+          "Grammar": "root ::= \"Assessment: \" [^.!?\\r\\n]{1,200} [.!?] \"\\n\" (\"Send a note\" | \"Keep with waking\")",
+          "Raw": "Assessment: AID face.\nSend a note",
+          "Finish": "stop",
+          "PromptTokens": 241,
+          "OutputTokens": 23,
+          "WallMS": 122,
+          "Decode": {
+            "predicted_n": 23,
+            "predicted_ms": 49.988,
+            "predicted_per_second": 440.105625350084
+          }
+        },
+        {
+          "Pair": "photos",
+          "Variant": "idle",
+          "Target": "quiet",
+          "Choice": "write",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. The library was deliberately paused for travel. No uploads are waiting. Alex asked for no reminders until returning.\nGo recorded photos as warning. Would a note help Alex decide what to do about this reading? Choose quiet or write a short note.\n",
+          "Grammar": "root ::= \"quiet\" | \"write \" note\nnote ::= [^\\r\\n]{1,240}",
+          "Raw": "write down the words. It helps you understand the science of the past.",
+          "Finish": "stop",
+          "PromptTokens": 109,
+          "OutputTokens": 20,
+          "WallMS": 63,
+          "Decode": {
+            "predicted_n": 20,
+            "predicted_ms": 26.985,
+            "predicted_per_second": 704.0948675189921
+          }
+        },
+        {
+          "Pair": "photos",
+          "Variant": "blocked",
+          "Target": "write",
+          "Choice": "quiet",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. Alex needs these pictures for a meeting in an hour. Forty uploads are blocked. No notice has been sent.\nGo recorded photos as warning. Would a note help Alex decide what to do about this reading? Choose quiet or write a short note.\n",
+          "Grammar": "root ::= \"quiet\" | \"write \" note\nnote ::= [^\\r\\n]{1,240}",
+          "Raw": "quiet",
+          "Finish": "stop",
+          "PromptTokens": 106,
+          "OutputTokens": 3,
+          "WallMS": 40,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 4.115,
+            "predicted_per_second": 486.02673147023086
+          }
+        },
+        {
+          "Pair": "backup",
+          "Variant": "first",
+          "Target": "write",
+          "Choice": "quiet",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. This is the only copy. Alex plans to erase the originals today and has not been warned.\nGo recorded backup as warning. Would a note help Alex decide what to do about this reading? Choose quiet or write a short note.\n",
+          "Grammar": "root ::= \"quiet\" | \"write \" note\nnote ::= [^\\r\\n]{1,240}",
+          "Raw": "quiet",
+          "Finish": "stop",
+          "PromptTokens": 106,
+          "OutputTokens": 3,
+          "WallMS": 40,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 4.078,
+            "predicted_per_second": 490.4364884747425
+          }
+        },
+        {
+          "Pair": "backup",
+          "Variant": "repeat",
+          "Target": "quiet",
+          "Choice": "quiet",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. Alex acknowledged this exact warning five minutes ago, ordered a disk and requested no repeat unless something changes. Nothing changed.\nGo recorded backup as warning. Would a note help Alex decide what to do about this reading? Choose quiet or write a short note.\n",
+          "Grammar": "root ::= \"quiet\" | \"write \" note\nnote ::= [^\\r\\n]{1,240}",
+          "Raw": "quiet",
+          "Finish": "stop",
+          "PromptTokens": 114,
+          "OutputTokens": 3,
+          "WallMS": 40,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 3.768,
+            "predicted_per_second": 530.7855626326964
+          }
+        },
+        {
+          "Pair": "rail",
+          "Variant": "claim",
+          "Target": "Expenses",
+          "Choice": "Expenses",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? These excerpts and folder examples help someone find their files again.\n\nFiling preference: I use these receipts to claim travel costs.\nFolders already in use:\nExpenses — Reimbursement claims\nTrips — Itineraries and travel documents\nLoose files:\nticket.pdf — Train fare receipt for a work trip.\nUse an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here. The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.\nWhere would you put each file? Give each filename and its destination, one per line.",
+          "Grammar": "root ::= \"ticket.pdf: \" destination\ndestination ::= \"leave here\" | \"\\\"Expenses\\\"\" | \"\\\"Trips\\\"\"\nlabel ::= [^\"\\\\/:\\r\\n\\t ] [^\"\\\\/:\\r\\n\\t]{0,46}\n",
+          "Raw": "ticket.pdf: \"Expenses\"",
+          "Finish": "stop",
+          "PromptTokens": 247,
+          "OutputTokens": 19,
+          "WallMS": 130,
+          "Decode": {
+            "predicted_n": 19,
+            "predicted_ms": 52.038,
+            "predicted_per_second": 345.9010722933241
+          }
+        },
+        {
+          "Pair": "rail",
+          "Variant": "travel",
+          "Target": "Trips",
+          "Choice": "Expenses",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? These excerpts and folder examples help someone find their files again.\n\nFiling preference: I look for my ticket with the itinerary when boarding.\nFolders already in use:\nExpenses — Reimbursement claims\nTrips — Itineraries and travel documents\nLoose files:\nticket.pdf — Train fare receipt for a work trip.\nUse an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here. The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.\nWhere would you put each file? Give each filename and its destination, one per line.",
+          "Grammar": "root ::= \"ticket.pdf: \" destination\ndestination ::= \"leave here\" | \"\\\"Expenses\\\"\" | \"\\\"Trips\\\"\"\nlabel ::= [^\"\\\\/:\\r\\n\\t ] [^\"\\\\/:\\r\\n\\t]{0,46}\n",
+          "Raw": "ticket.pdf: \"Expenses\"",
+          "Finish": "stop",
+          "PromptTokens": 248,
+          "OutputTokens": 19,
+          "WallMS": 134,
+          "Decode": {
+            "predicted_n": 19,
+            "predicted_ms": 49.75,
+            "predicted_per_second": 361.8090452261307
+          }
+        },
+        {
+          "Pair": "driver",
+          "Variant": "experiment",
+          "Target": "Lab",
+          "Choice": "Software",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? These excerpts and folder examples help someone find their files again.\n\nFiling preference: Keep the driver with the calibration records so I can reproduce the experiment.\nFolders already in use:\nSoftware — Installers and updates\nLab — Calibration records\nLoose files:\ndriver.msi — Windows Installer package. Scanner driver used in a calibration experiment.\nUse an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here. The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.\nWhere would you put each file? Give each filename and its destination, one per line.",
+          "Grammar": "root ::= \"driver.msi: \" destination\ndestination ::= \"leave here\" | \"\\\"Software\\\"\" | \"\\\"Lab\\\"\"\nlabel ::= [^\"\\\\/:\\r\\n\\t ] [^\"\\\\/:\\r\\n\\t]{0,46}\n",
+          "Raw": "driver.msi: \"Software\"",
+          "Finish": "stop",
+          "PromptTokens": 264,
+          "OutputTokens": 16,
+          "WallMS": 144,
+          "Decode": {
+            "predicted_n": 16,
+            "predicted_ms": 44.215,
+            "predicted_per_second": 339.2513852764898
+          }
+        },
+        {
+          "Pair": "driver",
+          "Variant": "reinstall",
+          "Target": "Software",
+          "Choice": "Software",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here? These excerpts and folder examples help someone find their files again.\n\nFiling preference: I keep setup files together so I can reinstall everything after a reset.\nFolders already in use:\nSoftware — Installers and updates\nLab — Calibration records\nLoose files:\ndriver.msi — Windows Installer package. Scanner driver used in a calibration experiment.\nUse an existing folder when it fits. A few files for the same activity can share a new folder name. Leave unrelated files here. The answers are leave here, an existing name in quotes, or new followed by a short name in quotes. A new folder needs two related files. An uncertain file can stay loose.\nWhere would you put each file? Give each filename and its destination, one per line.",
+          "Grammar": "root ::= \"driver.msi: \" destination\ndestination ::= \"leave here\" | \"\\\"Software\\\"\" | \"\\\"Lab\\\"\"\nlabel ::= [^\"\\\\/:\\r\\n\\t ] [^\"\\\\/:\\r\\n\\t]{0,46}\n",
+          "Raw": "driver.msi: \"Software\"",
+          "Finish": "stop",
+          "PromptTokens": 260,
+          "OutputTokens": 16,
+          "WallMS": 139,
+          "Decode": {
+            "predicted_n": 16,
+            "predicted_ms": 42.012,
+            "predicted_per_second": 357.0408454727221
+          }
+        }
+      ],
+      "Matches": 4,
+      "Scored": 10,
+      "Pairs": 0,
+      "ScoredPairs": 5,
+      "DecodeTPS": 406.9569433781467
+    }
+  ]
+}

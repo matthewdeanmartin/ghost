@@ -135,7 +135,7 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 		return answer, by, err
 	}
 	limit := min(g.Cfg.Reflection.PromptTokens, size-g.Model.MaxTokens)
-	system := g.speaking().Reflection
+	system := g.Cfg.AvatarPrompt(g.speaking().Reflection)
 	facts.Plain = g.speaking().ID == voice.V4.ID
 	facts.Structured = facts.Plain
 	grammar := ""

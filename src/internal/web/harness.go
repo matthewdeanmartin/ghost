@@ -22,11 +22,12 @@ import (
 )
 
 type HarnessModel struct {
-	Shell Shell      `json:"shell"`
-	GPU   GPUState   `json:"gpu"`   // Read false: no reading yet
-	Slot  SlotState  `json:"slot"`  // Up false: the server did not answer
-	Cache []CacheRow `json:"cache"` // the last 7 days, as on the wakings page
-	Warm  WarmState  `json:"warm"`  // File "": none yet
+	Runtime RuntimeView `json:"runtime"`
+	Shell   Shell       `json:"shell"`
+	GPU     GPUState    `json:"gpu"`   // Read false: no reading yet
+	Slot    SlotState   `json:"slot"`  // Up false: the server did not answer
+	Cache   []CacheRow  `json:"cache"` // the last 7 days, as on the wakings page
+	Warm    WarmState   `json:"warm"`  // File "": none yet
 }
 
 type GPUState struct {
@@ -40,9 +41,10 @@ type GPUState struct {
 }
 
 type SlotState struct {
-	Up     bool `json:"up"`
-	Tokens int  `json:"tokens"`
-	Busy   bool `json:"busy"`
+	Up      bool `json:"up"`
+	Tokens  int  `json:"tokens"`
+	Busy    bool `json:"busy"`
+	Unknown bool `json:"unknown"`
 }
 
 type WarmState struct {
@@ -93,6 +95,8 @@ func (s *Server) slot(ctx context.Context) SlotState {
 		st.Up, st.Tokens = true, n
 		if b, err := c.SlotBusy(cctx); err == nil {
 			st.Busy = b
+		} else {
+			st.Unknown = true
 		}
 	}
 	s.slotC.at, s.slotC.slot = time.Now(), st
@@ -101,11 +105,10 @@ func (s *Server) slot(ctx context.Context) SlotState {
 
 func (s *Server) v1HarnessModel(r *http.Request) (any, error) {
 	ctx := r.Context()
-	sh, err := s.v1Shell(r)
-	if err != nil {
-		return nil, err
-	}
-	h := HarnessModel{Shell: sh.(Shell), Slot: s.slot(ctx)}
+	probe, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+	defer cancel()
+	v := s.shell(probe)
+	h := HarnessModel{Shell: s.shellResponse(v), Slot: s.slot(probe), Runtime: s.runtimeView(v)}
 	raw, at, err := s.Store.LatestPayloadAt(ctx, "model_gpu")
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -127,7 +130,7 @@ func (s *Server) v1HarnessModel(r *http.Request) (any, error) {
 		return nil, err
 	}
 	h.Cache = cacheRows(cs)
-	if m := s.shell(ctx).LastRunModel; m != "" {
+	if m := v.LastRunModel; m != "" {
 		name := model.WarmName(m, s.Cfg.StateDir)
 		if fi, err := os.Stat(filepath.Join(s.slotDir(), name)); err == nil && !fi.IsDir() {
 			h.Warm = WarmState{File: name, SizeMB: mb(fi.Size()), SavedAt: stamp(fi.ModTime())}

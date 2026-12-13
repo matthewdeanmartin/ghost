@@ -1,0 +1,37 @@
+[
+  {
+    "repo": "LiquidAI/LFM2.5-8B-A1B-GGUF",
+    "revision": "49c14831707011e64d70b2ebd8462ba08d608434",
+    "file": "LFM2.5-8B-A1B-Q4_K_M.gguf",
+    "bytes": 5155564768,
+    "sha256": "4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0"
+  },
+  {
+    "repo": "unsloth/gemma-4-E2B-it-GGUF",
+    "revision": "0314792d7f1f7e229411f620751375812bb9faf2",
+    "file": "gemma-4-E2B-it-Q4_K_M.gguf",
+    "bytes": 3106738272,
+    "sha256": "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8"
+  },
+  {
+    "repo": "ggml-org/Nemotron-3-Nano-4B-GGUF",
+    "revision": "12f6af4d6fcafbfe54f29c4c7e26ccb6f4bea0c2",
+    "file": "Nemotron-3-Nano-4B-Q8_0.gguf",
+    "bytes": 4233681088,
+    "sha256": "ca243f216a23f91731ab2a9ba218fcd666db3dbb48c90cfbc16a87706b3e5a2f"
+  },
+  {
+    "repo": "unsloth/Qwen3.5-4B-GGUF",
+    "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
+    "file": "Qwen3.5-4B-Q4_K_M.gguf",
+    "bytes": 2740937888,
+    "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+  },
+  {
+    "repo": "openbmb/MiniCPM5-15B-A2.5B-GGUF",
+    "revision": "9f0e57b2c67d789c4d746ea10090653fa37886c9",
+    "file": "MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+    "bytes": 9115883936,
+    "sha256": "658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523"
+  }
+]

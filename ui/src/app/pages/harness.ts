@@ -1,4 +1,5 @@
 import { Component, computed } from '@angular/core';
+import { LlamaRuntime } from './llama-runtime';
 import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
 import { Err } from '../shared/parts';
@@ -7,15 +8,20 @@ import { ShortTimePipe } from '../shared/pipes';
 /** The model server the ghost thinks with (S38). */
 @Component({
   selector: 'g-harness-model',
-  imports: [Err, ShortTimePipe, RouterLink],
+  imports: [Err, ShortTimePipe, RouterLink, LlamaRuntime],
   template: `
 <h1>model</h1>
+<p><a href="bench/bees.html">Bee Bench · mini PC</a> · <a href="bench/scaling.html">CPU and GPU</a> · <a href="bench/">Ghost Bench · Lenovo</a></p>
 <g-err [error]="r.error()" what="the model server" />
 @if (r.hasValue()) {
   @let h = r.value();
+  <g-llama-runtime [model]="h">
+    <button type="button" (click)="r.reload()" [disabled]="r.isLoading()">Check again</button>
+  </g-llama-runtime>
   <h2>In the shell</h2>
   <table class="kv">
-    <tr><th>loaded</th><td>@if (h.shell.up) {<b>{{ h.shell.loaded }}</b>} @else {<span class="bad">model server not answering</span>}</td></tr>
+    <tr><th>avatar</th><td>{{ h.shell.avatar }} · {{ h.shell.machineModel }}</td></tr>
+    <tr><th>loaded</th><td>@if (h.shell.up) {<b>{{ h.shell.loaded }}</b>} @else {<span class="bad">{{ h.runtime.profile === 'go-only' ? 'disabled by profile' : 'model server not answering' }}</span>}</td></tr>
     <tr><th>context size</th><td>{{ h.shell.ctx || '—' }}</td></tr>
     <tr><th>configured</th><td>{{ h.shell.configured }}@if (h.shell.mismatch) { <span class="bad">(not what is loaded)</span>}</td></tr>
     <tr><th>voice</th><td>{{ h.shell.voice }}</td></tr>
@@ -24,13 +30,17 @@ import { ShortTimePipe } from '../shared/pipes';
     <tr><th>reflection</th><td>{{ h.shell.reflection ? 'on' : 'off' }}</td></tr>
   </table>
 
-  @if (!h.shell.up) {
+  @if (!h.shell.up && h.runtime.profile !== 'go-only') {
     <h2>Recover the model server</h2>
     <p>The model probe failed. <code>{{ h.shell.probeError }}</code></p>
+    @if (h.runtime.profile === 'lenovo') {
     <p>Check the <a routerLink="/harness/tasks">Ghost model server task</a>.
       If it is Ready, run <code>schtasks /Run /TN "Ghost model server"</code> in PowerShell.
       If it exits again, check <code>llama-server.log</code> in the model launcher's state folder under <code>run</code>.</p>
-    <button type="button" (click)="r.reload()">Check again</button>
+    } @else {
+      <p>Verify the local server is listening on the configured endpoint and check its startup log.</p>
+    }
+
   }
   <h2>Video memory</h2>
   @if (h.gpu.read) {
@@ -43,11 +53,13 @@ import { ShortTimePipe } from '../shared/pipes';
     </svg>
   } @else {<p class="empty">No GPU reading yet.</p>}
 
+  @if (h.runtime.profile !== 'go-only') {
   <h2>The slot</h2>
   @if (h.slot.up) {
-    <p class="slot-text">{{ h.slot.tokens }} tokens held · {{ h.slot.busy ? 'busy' : 'idle' }}</p>
+    <p class="slot-text">{{ h.slot.tokens }} tokens held · {{ h.slot.unknown ? 'activity unknown' : h.slot.busy ? 'busy' : 'idle' }}</p>
   } @else {<p class="empty">The model server did not answer.</p>}
 
+  }
   <h2>Warm start</h2>
   @if (h.warm.file) {
     <p class="warm-text"><code>{{ h.warm.file }}</code>, {{ h.warm.sizeMb.toFixed(1) }} MB, saved {{ h.warm.savedAt | shortTime }}</p>

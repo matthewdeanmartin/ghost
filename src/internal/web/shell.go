@@ -24,12 +24,15 @@ import (
 // READ-ONLY. This makes two GETs to llama-server (/v1/models, /props) and
 // nothing else -- the ghost observes the server, it never manages it.
 type ShellView struct {
-	Up         bool
-	Loaded     string // basename the server reported, without .gguf
-	Ctx        int
-	Configured string
-	Mismatch   bool
-	Err        string
+	Up              bool
+	Loaded          string // basename the server reported, without .gguf
+	Ctx             int
+	Configured      string
+	Mismatch        bool
+	Err             string
+	Build           string
+	Checked, LastOK time.Time
+	LastBuild       string
 
 	Voice      string
 	VoiceOK    bool
@@ -85,14 +88,25 @@ func (s *Server) shell(ctx context.Context) ShellView {
 	defer cancel()
 	c := model.New(s.Cfg.Model.BaseURL, s.Cfg.Model.Name, s.Cfg.Model.MaxTokens, s.Cfg.Model.Temp, 2*time.Second)
 	if id, err := c.LoadedModel(pctx); err != nil {
-		v.Err = err.Error()
+		v.Err = "Local model list unavailable. Check the listener and launch settings."
+		if pctx.Err() != nil {
+			v.Err = "Model probe timed out. The server may be busy."
+		}
 	} else {
 		v.Up = true
 		v.Loaded = strings.TrimSuffix(id, ".gguf")
 		v.Mismatch = v.Loaded != v.Configured
-		if n, err := c.ContextSize(pctx); err == nil {
-			v.Ctx = n
+		if props, err := c.Properties(pctx); err == nil {
+			v.Ctx = props.Defaults.Size
+			if buildInfo.MatchString(props.Build) {
+				v.Build = props.Build
+			}
 		}
+	}
+	v.Checked = time.Now()
+	v.LastOK, v.LastBuild = s.shellC.view.LastOK, s.shellC.view.LastBuild
+	if v.Up {
+		v.LastOK, v.LastBuild = v.Checked, v.Build
 	}
 	if s.Store != nil {
 		if sh, ok, err := s.Store.LastShell(ctx); err == nil && ok {

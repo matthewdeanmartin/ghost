@@ -1,0 +1,170 @@
+@let h = model();
+@let v = h.runtime;
+@let r = v.record;
+@let disabled = v.profile === 'go-only';
+@let running = numberOf(v.build);
+@let target = numberOf(r.releaseBuild);
+<section aria-label="llama.cpp runtime">
+  <header>
+    <strong>llama.cpp</strong>
+    <span class="state" [class.online]="h.shell.up">{{
+      disabled
+        ? 'Disabled'
+        : !h.shell.up
+          ? 'Offline'
+          : h.slot.busy
+            ? 'Busy'
+            : h.slot.up && !h.slot.unknown
+              ? 'Idle'
+              : 'Online'
+    }}</span>
+    <span class="dim">{{ v.profile }} profile · {{ v.sampled | shortTime }}</span>
+    <ng-content />
+  </header>
+  <div class="cards">
+    <div>
+      <small>Running build · /props</small>
+      <strong>{{ h.shell.up ? v.build || 'Unknown' : '—' }}</strong>
+      @if (h.shell.up) {
+        <span>{{ h.shell.loaded }} · {{ h.shell.ctx || 'unknown' }} context</span>
+      } @else if (v.lastOk) {
+        <span>Last known {{ v.lastBuild || 'build unknown' }} · stale</span>
+      } @else {
+        <span>{{ disabled ? 'Model probes disabled' : 'No successful probe this session' }}</span>
+      }
+    </div>
+    <div>
+      <small>Available RAM · host</small>
+      <strong>{{ v.total ? gib(v.available) : 'Unknown' }}</strong>
+      <span>{{ v.total ? gib(v.total) + ' total' : 'No host reading' }}</span>
+    </div>
+    <div>
+      <small>Server working set</small>
+      <strong>{{ v.peak ? gib(v.resident) : 'Unknown' }}</strong>
+      <span>{{ v.peak ? gib(v.peak) + ' peak' : 'No process reading' }}</span>
+    </div>
+  </div>
+  @if (v.budget) {
+    <p [class.bad]="v.peak > v.budget">
+      Model budget · {{ gib(v.budget) }} ({{ r.budgetPercent }}% of RAM)
+      @if (v.peak > v.budget) {
+        · Peak exceeded budget
+      }
+    </p>
+  }
+  @if (r.graphics === 'shared') {
+    <p>Integrated graphics share system RAM. GPU allocations already use that pool.</p>
+  } @else if (r.graphics === 'dedicated') {
+    <p>Dedicated video memory is separate from system RAM.</p>
+  }
+  <p class="dim">
+    Model probe {{ (v.checked | shortTime) || 'unavailable' }} · Last success
+    {{ (v.lastOk | shortTime) || 'unknown' }} · Probes cached for 10 seconds
+  </p>
+  <h3>Build inventory</h3>
+  @if (v.recordError) {
+    <p class="bad">Cannot read the runtime record. Check its format and permissions.</p>
+  } @else if (!v.recordAt) {
+    <p>No local inventory. Add <code>llama-runtime.json</code> to this site's state folder.</p>
+  } @else {
+    <dl>
+      <div>
+        <dt>Installed</dt>
+        <dd>{{ r.installed || 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>Configured</dt>
+        <dd>{{ r.configured || 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>Last benchmark</dt>
+        <dd>{{ r.benchmark || 'Unknown' }}</dd>
+      </div>
+    </dl>
+    @if (r.release) {
+      <p>
+        <a
+          [href]="'https://github.com/ggml-org/llama.cpp/releases/tag/' + r.release"
+          rel="noreferrer"
+          >{{ r.release }}</a
+        >
+        · {{ r.prerelease ? 'Prerelease' : 'Stable' }} · {{ r.releaseBuild || 'Build unknown' }}
+        @if (days(r.published) !== null) {
+          · {{ r.published }} ({{ days(r.published) }} days old)
+        } @else {
+          · Age unknown
+        }
+      </p>
+    }
+    <p class="dim">Operator record · {{ v.recordAt | shortTime }} · No automatic update checks</p>
+  }
+  @if (running && r.configured && numberOf(r.configured) !== running) {
+    <p class="bad">The running build differs from the configured build.</p>
+  }
+  @if (running && target) {
+    <p>
+      {{
+        running === target
+          ? 'Running the recorded release.'
+          : running < target
+            ? 'The recorded release is newer than the running build.'
+            : 'The running build is newer than the recorded release.'
+      }}
+    </p>
+  }
+  @if (running === 12774 || numberOf(r.benchmark) === 12774 || numberOf(r.installed) === 12774) {
+    <p>
+      Build b12774 predates MiniCPM5 MoE support. Use v1.1.1 or a compatible newer build for that
+      model.
+    </p>
+  }
+  <details>
+    <summary>
+      Last launcher settings{{ v.launchAt ? ' · ' + (v.launchAt | shortTime) : ' · unavailable' }}
+    </summary>
+    <p>From the last managed startup log. A different process may be serving now.</p>
+    <dl>
+      <div>
+        <dt>Backend requested</dt>
+        <dd>{{ v.backend || 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>CPU threads</dt>
+        <dd>{{ v.threads || 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>KV cache · K / V</dt>
+        <dd>{{ v.cacheType || 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>GPU layers requested</dt>
+        <dd>{{ v.requested || 'Unknown' }}</dd>
+      </div>
+      <div>
+        <dt>GPU layers observed</dt>
+        <dd>{{ v.offloaded || 'Unknown' }}</dd>
+      </div>
+    </dl>
+  </details>
+  <details>
+    <summary>Upgrade and rollback</summary>
+    <ol>
+      <li>
+        Verify the upstream archive checksum. Extract the complete build and its libraries into a
+        separate folder.
+      </li>
+      <li>
+        Record the existing launcher target. Test the candidate with the same weights, context,
+        threads and prompts. Compare time, memory and answers.
+      </li>
+      <li>
+        When the server is idle, switch the launcher manually and restart it. Check the running
+        build and loaded model here.
+      </li>
+      <li>
+        If the control regresses, restore the old launcher target and restart. Update the local
+        inventory after either change.
+      </li>
+    </ol>
+  </details>
+</section>

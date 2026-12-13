@@ -210,7 +210,7 @@ func (g *Ghost) reckonPrompted(ctx context.Context, self string, entries []strin
 		return res, by, err
 	}
 	limit := min(g.Cfg.Reflection.PromptTokens, size-g.Model.MaxTokens)
-	system := g.speaking().ReckoningPrompt()
+	system := g.Cfg.AvatarPrompt(g.speaking().ReckoningPrompt())
 	grammar := ""
 	structured := g.speaking().ID == voice.V4.ID
 	if structured {

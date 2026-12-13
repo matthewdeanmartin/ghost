@@ -21,6 +21,7 @@ function time(hoursAgo: number, seconds = 0): string {
   return new Date(Date.parse(now) - hoursAgo * hour + seconds * 1000).toISOString();
 }
 export const shell: Shell = {
+  avatar: 'Lenovo Ghost', shortName: 'Ghost', machineModel: 'ThinkPad X1 Extreme',
   up: true,
   loaded: model,
   configured: model,

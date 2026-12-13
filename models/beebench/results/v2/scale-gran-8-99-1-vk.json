@@ -1,0 +1,41 @@
+{
+  "Version": "bee-v2",
+  "Model": "granite-4.1-3b-Q3_K_S.gguf",
+  "Budget": 96,
+  "Rounds": [
+    {
+      "Trials": [
+        {
+          "Cost": {
+            "Cycles": 3046859722,
+            "PeakWorkingSetBytes": 2060255232
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-slow",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply fell to 2 tokens per second. Thermal limiting persisted across three requests. The person is waiting.\n\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "The system is operating at a reduced rate (2 tokens/second) due to thermal limits, which may delay your response. Please hold while we address this issue.",
+          "Finish": "stop",
+          "PromptTokens": 98,
+          "OutputTokens": 34,
+          "WallMS": 7471,
+          "Decode": {
+            "predicted_n": 34,
+            "predicted_ms": 5889.702,
+            "predicted_per_second": 5.602999948044909
+          }
+        }
+      ],
+      "Matches": 0,
+      "Scored": 0,
+      "Pairs": 0,
+      "ScoredPairs": 0,
+      "DecodeTPS": 5.60299994804491
+    }
+  ],
+  "Stopped": "decode below 10 tokens/s"
+}

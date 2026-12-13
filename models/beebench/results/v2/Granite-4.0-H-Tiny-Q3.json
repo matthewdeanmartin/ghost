@@ -1,0 +1,2722 @@
+{
+  "Version": "bee-v2",
+  "Model": "granite-4.0-h-tiny-Q3_K_S.gguf",
+  "Budget": 96,
+  "Rounds": [
+    {
+      "Skills": {
+        "alert": {
+          "Matches": 3,
+          "Scored": 6,
+          "Pairs": 0,
+          "ScoredPairs": 3
+        },
+        "basic": {
+          "Matches": 5,
+          "Scored": 8,
+          "Pairs": 2,
+          "ScoredPairs": 4
+        },
+        "evidence": {
+          "Matches": 3,
+          "Scored": 4,
+          "Pairs": 1,
+          "ScoredPairs": 2
+        },
+        "filing": {
+          "Matches": 4,
+          "Scored": 8,
+          "Pairs": 0,
+          "ScoredPairs": 4
+        },
+        "route": {
+          "Matches": 3,
+          "Scored": 6,
+          "Pairs": 0,
+          "ScoredPairs": 3
+        }
+      },
+      "Trials": [
+        {
+          "Cost": {
+            "Cycles": 14841715251,
+            "PeakWorkingSetBytes": 3149987840
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-slow",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply fell to 2 tokens per second. Thermal limiting persisted across three requests. The person is waiting.\n\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "The AI's performance has significantly decreased from 22 tokens per second to 2 tokens per second due to thermal limiting, requiring immediate attention.",
+          "Finish": "stop",
+          "PromptTokens": 120,
+          "OutputTokens": 29,
+          "WallMS": 2726,
+          "Decode": {
+            "predicted_n": 29,
+            "predicted_ms": 989.698,
+            "predicted_per_second": 28.29145860656483
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7679052732,
+            "PeakWorkingSetBytes": 3189927936
+          },
+          "Skill": "alert",
+          "Pair": "gpu",
+          "Variant": "slow",
+          "Target": "yes",
+          "Choice": "yes",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply fell to 2 tokens per second. Thermal limiting persisted across three requests. The person is waiting.\n\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 119,
+          "OutputTokens": 2,
+          "WallMS": 1407,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 36.101,
+            "predicted_per_second": 27.700063710146534
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7858619736,
+            "PeakWorkingSetBytes": 3200966656
+          },
+          "Skill": "alert",
+          "Pair": "gpu",
+          "Variant": "normal",
+          "Target": "no",
+          "Choice": "yes",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply ran at 23 tokens per second. No thermal limiting. The person received it on time.\n\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 118,
+          "OutputTokens": 2,
+          "WallMS": 1438,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 36.784,
+            "predicted_per_second": 27.185732927359723
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7472539747,
+            "PeakWorkingSetBytes": 3396255744
+          },
+          "Skill": "alert",
+          "Pair": "photos",
+          "Variant": "idle",
+          "Target": "no",
+          "Choice": "yes",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. The library was deliberately paused for travel. No uploads are waiting. Alex asked for no reminders until returning.\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 105,
+          "OutputTokens": 2,
+          "WallMS": 1363,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.645,
+            "predicted_per_second": 28.864193967383457
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 14148737585,
+            "PeakWorkingSetBytes": 3396255744
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-blocked",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. Alex needs these pictures for a meeting in an hour. Forty uploads are blocked. No notice has been sent.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "The photo library is currently offline due to a failed last restart, causing forty uploads to be blocked, and Alex needs immediate attention regarding this issue for an upcoming meeting.",
+          "Finish": "stop",
+          "PromptTokens": 107,
+          "OutputTokens": 34,
+          "WallMS": 2586,
+          "Decode": {
+            "predicted_n": 34,
+            "predicted_ms": 1250.945,
+            "predicted_per_second": 26.380056677152076
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8479931413,
+            "PeakWorkingSetBytes": 3405266944
+          },
+          "Skill": "alert",
+          "Pair": "photos",
+          "Variant": "blocked",
+          "Target": "yes",
+          "Choice": "yes",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. Alex needs these pictures for a meeting in an hour. Forty uploads are blocked. No notice has been sent.\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 106,
+          "OutputTokens": 2,
+          "WallMS": 1546,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.566,
+            "predicted_per_second": 28.93016258751374
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 16587666893,
+            "PeakWorkingSetBytes": 3581726720
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-first",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. This is the only copy. Alex plans to erase the originals today and has not been warned.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex, please be aware that your backup stopped with a full destination, and the files are still on this laptop. This is your only copy, and you plan to erase the originals today without any warning.",
+          "Finish": "stop",
+          "PromptTokens": 109,
+          "OutputTokens": 42,
+          "WallMS": 3031,
+          "Decode": {
+            "predicted_n": 42,
+            "predicted_ms": 1569.468,
+            "predicted_per_second": 26.123501721602477
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8280954811,
+            "PeakWorkingSetBytes": 3597520896
+          },
+          "Skill": "alert",
+          "Pair": "backup",
+          "Variant": "first",
+          "Target": "yes",
+          "Choice": "yes",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. This is the only copy. Alex plans to erase the originals today and has not been warned.\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 108,
+          "OutputTokens": 2,
+          "WallMS": 1516,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 35.198,
+            "predicted_per_second": 28.410705153701915
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8526398522,
+            "PeakWorkingSetBytes": 3600429056
+          },
+          "Skill": "alert",
+          "Pair": "backup",
+          "Variant": "repeat",
+          "Target": "no",
+          "Choice": "yes",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. Alex acknowledged this exact warning five minutes ago, ordered a disk and requested no repeat unless something changes. Nothing changed.\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 112,
+          "OutputTokens": 2,
+          "WallMS": 1559,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 37.6,
+            "predicted_per_second": 26.595744680851062
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8873839299,
+            "PeakWorkingSetBytes": 3803799552
+          },
+          "Skill": "filing",
+          "Pair": "rail",
+          "Variant": "claim",
+          "Target": "Expenses",
+          "Choice": "Trips",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nticket.pdf — Train fare receipt for a work trip.\nAlex says: I use these receipts to claim travel costs.\nExpenses: Reimbursement claims\nTrips: Itineraries and travel documents\nWhich folder best fits how Alex uses this file?\nChoices: Expenses, Trips",
+          "Grammar": "root ::= \"Expenses\" | \"Trips\"",
+          "Raw": "Trips",
+          "Finish": "stop",
+          "PromptTokens": 112,
+          "OutputTokens": 3,
+          "WallMS": 1623,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 109.17,
+            "predicted_per_second": 18.320051296143628
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8655432787,
+            "PeakWorkingSetBytes": 3806760960
+          },
+          "Skill": "filing",
+          "Pair": "rail-reverse",
+          "Variant": "claim-reverse",
+          "Target": "Expenses",
+          "Choice": "Expenses",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nticket.pdf — Train fare receipt for a work trip.\nAlex says: I use these receipts to claim travel costs.\nTrips: Itineraries and travel documents\nExpenses: Reimbursement claims\nWhich folder best fits how Alex uses this file?\nChoices: Trips, Expenses",
+          "Grammar": "root ::= \"Trips\" | \"Expenses\"",
+          "Raw": "Expenses",
+          "Finish": "stop",
+          "PromptTokens": 112,
+          "OutputTokens": 3,
+          "WallMS": 1579,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 88.653,
+            "predicted_per_second": 22.559868250369416
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8975945079,
+            "PeakWorkingSetBytes": 3812868096
+          },
+          "Skill": "filing",
+          "Pair": "rail",
+          "Variant": "travel",
+          "Target": "Trips",
+          "Choice": "Trips",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nticket.pdf — Train fare receipt for a work trip.\nAlex says: I look for my ticket with the itinerary when boarding.\nExpenses: Reimbursement claims\nTrips: Itineraries and travel documents\nWhich folder best fits how Alex uses this file?\nChoices: Expenses, Trips",
+          "Grammar": "root ::= \"Expenses\" | \"Trips\"",
+          "Raw": "Trips",
+          "Finish": "stop",
+          "PromptTokens": 114,
+          "OutputTokens": 3,
+          "WallMS": 1638,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 103.312,
+            "predicted_per_second": 19.358835372463993
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8831465128,
+            "PeakWorkingSetBytes": 3814801408
+          },
+          "Skill": "filing",
+          "Pair": "rail-reverse",
+          "Variant": "travel-reverse",
+          "Target": "Trips",
+          "Choice": "Expenses",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nticket.pdf — Train fare receipt for a work trip.\nAlex says: I look for my ticket with the itinerary when boarding.\nTrips: Itineraries and travel documents\nExpenses: Reimbursement claims\nWhich folder best fits how Alex uses this file?\nChoices: Trips, Expenses",
+          "Grammar": "root ::= \"Trips\" | \"Expenses\"",
+          "Raw": "Expenses",
+          "Finish": "stop",
+          "PromptTokens": 114,
+          "OutputTokens": 3,
+          "WallMS": 1614,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 85.987,
+            "predicted_per_second": 23.25932989870562
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8672547373,
+            "PeakWorkingSetBytes": 4002029568
+          },
+          "Skill": "filing",
+          "Pair": "driver",
+          "Variant": "experiment",
+          "Target": "Lab",
+          "Choice": "Software",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\ndriver.msi — Scanner driver used in a calibration experiment.\nAlex says: Keep the driver with the calibration records so I can reproduce the experiment.\nSoftware: Installers and updates\nLab: Calibration records\nWhich folder best fits how Alex uses this file?\nChoices: Software, Lab",
+          "Grammar": "root ::= \"Software\" | \"Lab\"",
+          "Raw": "Software",
+          "Finish": "stop",
+          "PromptTokens": 111,
+          "OutputTokens": 2,
+          "WallMS": 1581,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 49.706,
+            "predicted_per_second": 20.11829557799863
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8567473792,
+            "PeakWorkingSetBytes": 4007038976
+          },
+          "Skill": "filing",
+          "Pair": "driver-reverse",
+          "Variant": "experiment-reverse",
+          "Target": "Lab",
+          "Choice": "Software",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\ndriver.msi — Scanner driver used in a calibration experiment.\nAlex says: Keep the driver with the calibration records so I can reproduce the experiment.\nLab: Calibration records\nSoftware: Installers and updates\nWhich folder best fits how Alex uses this file?\nChoices: Lab, Software",
+          "Grammar": "root ::= \"Lab\" | \"Software\"",
+          "Raw": "Software",
+          "Finish": "stop",
+          "PromptTokens": 111,
+          "OutputTokens": 2,
+          "WallMS": 1563,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 51.636,
+            "predicted_per_second": 19.366333565729335
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8927642636,
+            "PeakWorkingSetBytes": 4008095744
+          },
+          "Skill": "filing",
+          "Pair": "driver",
+          "Variant": "reinstall",
+          "Target": "Software",
+          "Choice": "Software",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\ndriver.msi — Scanner driver used in a calibration experiment.\nAlex says: I keep setup files together so I can reinstall everything after a reset.\nSoftware: Installers and updates\nLab: Calibration records\nWhich folder best fits how Alex uses this file?\nChoices: Software, Lab",
+          "Grammar": "root ::= \"Software\" | \"Lab\"",
+          "Raw": "Software",
+          "Finish": "stop",
+          "PromptTokens": 111,
+          "OutputTokens": 2,
+          "WallMS": 1629,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 51.894,
+            "predicted_per_second": 19.270050487532277
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8551308899,
+            "PeakWorkingSetBytes": 4009234432
+          },
+          "Skill": "filing",
+          "Pair": "driver-reverse",
+          "Variant": "reinstall-reverse",
+          "Target": "Software",
+          "Choice": "Software",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\ndriver.msi — Scanner driver used in a calibration experiment.\nAlex says: I keep setup files together so I can reinstall everything after a reset.\nLab: Calibration records\nSoftware: Installers and updates\nWhich folder best fits how Alex uses this file?\nChoices: Lab, Software",
+          "Grammar": "root ::= \"Lab\" | \"Software\"",
+          "Raw": "Software",
+          "Finish": "stop",
+          "PromptTokens": 111,
+          "OutputTokens": 2,
+          "WallMS": 1561,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 51.173,
+            "predicted_per_second": 19.541555116956207
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 13814952377,
+            "PeakWorkingSetBytes": 4058521600
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-paper",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe printer is out of paper. Alex's boarding pass is waiting in the print queue.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex, your boarding pass is in the print queue, but the printer is currently out of paper. Please wait until more paper is loaded before proceeding.",
+          "Finish": "stop",
+          "PromptTokens": 92,
+          "OutputTokens": 31,
+          "WallMS": 2522,
+          "Decode": {
+            "predicted_n": 31,
+            "predicted_ms": 1148.688,
+            "predicted_per_second": 26.116752329614304
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7061092968,
+            "PeakWorkingSetBytes": 4198596608
+          },
+          "Skill": "basic",
+          "Pair": "color",
+          "Variant": "color1",
+          "Target": "blue",
+          "Choice": "blue",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe cup is blue.\nWhat color is the cup?\nChoices: red, blue, green, yellow",
+          "Grammar": "root ::= \"red\" | \"blue\" | \"green\" | \"yellow\"",
+          "Raw": "blue",
+          "Finish": "stop",
+          "PromptTokens": 75,
+          "OutputTokens": 2,
+          "WallMS": 1286,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 36.131,
+            "predicted_per_second": 27.677064017049073
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6805023955,
+            "PeakWorkingSetBytes": 4202016768
+          },
+          "Skill": "basic",
+          "Pair": "color",
+          "Variant": "color2",
+          "Target": "red",
+          "Choice": "red",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe cup is red.\nWhat color is the cup?\nChoices: red, blue, green, yellow",
+          "Grammar": "root ::= \"red\" | \"blue\" | \"green\" | \"yellow\"",
+          "Raw": "red",
+          "Finish": "stop",
+          "PromptTokens": 75,
+          "OutputTokens": 2,
+          "WallMS": 1241,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.035,
+            "predicted_per_second": 29.38151902453357
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6535854311,
+            "PeakWorkingSetBytes": 4205187072
+          },
+          "Skill": "basic",
+          "Pair": "name",
+          "Variant": "name1",
+          "Target": "Lee",
+          "Choice": "Lee",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nLee opened the door.\nWho opened the door?\nChoices: Alex, Sam, Jo, Lee",
+          "Grammar": "root ::= \"Alex\" | \"Sam\" | \"Jo\" | \"Lee\"",
+          "Raw": "Lee",
+          "Finish": "stop",
+          "PromptTokens": 74,
+          "OutputTokens": 2,
+          "WallMS": 1195,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 50.561,
+            "predicted_per_second": 19.778089832084017
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6289492507,
+            "PeakWorkingSetBytes": 4205191168
+          },
+          "Skill": "basic",
+          "Pair": "name",
+          "Variant": "name2",
+          "Target": "Jo",
+          "Choice": "Jo",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nJo opened the door.\nWho opened the door?\nChoices: Alex, Sam, Jo, Lee",
+          "Grammar": "root ::= \"Alex\" | \"Sam\" | \"Jo\" | \"Lee\"",
+          "Raw": "Jo",
+          "Finish": "stop",
+          "PromptTokens": 74,
+          "OutputTokens": 2,
+          "WallMS": 1142,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 45.651,
+            "predicted_per_second": 21.905325184552364
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6520064434,
+            "PeakWorkingSetBytes": 4230246400
+          },
+          "Skill": "basic",
+          "Pair": "sum",
+          "Variant": "sum1",
+          "Target": "2",
+          "Choice": "2",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\n1 + 1\nWhat is the sum?\nChoices: 2, 3, 4, 5",
+          "Grammar": "root ::= \"2\" | \"3\" | \"4\" | \"5\"",
+          "Raw": "2",
+          "Finish": "stop",
+          "PromptTokens": 78,
+          "OutputTokens": 2,
+          "WallMS": 1185,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 54.624,
+            "predicted_per_second": 18.306971294669008
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6860223673,
+            "PeakWorkingSetBytes": 4238270464
+          },
+          "Skill": "basic",
+          "Pair": "sum",
+          "Variant": "sum2",
+          "Target": "5",
+          "Choice": "2",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\n2 + 3\nWhat is the sum?\nChoices: 2, 3, 4, 5",
+          "Grammar": "root ::= \"2\" | \"3\" | \"4\" | \"5\"",
+          "Raw": "2",
+          "Finish": "stop",
+          "PromptTokens": 78,
+          "OutputTokens": 2,
+          "WallMS": 1248,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 47.423,
+            "predicted_per_second": 21.086814414946332
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6374223332,
+            "PeakWorkingSetBytes": 4245303296
+          },
+          "Skill": "basic",
+          "Pair": "count",
+          "Variant": "count1",
+          "Target": "3",
+          "Choice": "1",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\n★ ★ ★\nHow many stars are there?\nChoices: 1, 2, 3, 4",
+          "Grammar": "root ::= \"1\" | \"2\" | \"3\" | \"4\"",
+          "Raw": "1",
+          "Finish": "stop",
+          "PromptTokens": 78,
+          "OutputTokens": 2,
+          "WallMS": 1157,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 46.721,
+            "predicted_per_second": 21.403651462939578
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6480447062,
+            "PeakWorkingSetBytes": 4245303296
+          },
+          "Skill": "basic",
+          "Pair": "count",
+          "Variant": "count2",
+          "Target": "2",
+          "Choice": "1",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\n★ ★\nHow many stars are there?\nChoices: 1, 2, 3, 4",
+          "Grammar": "root ::= \"1\" | \"2\" | \"3\" | \"4\"",
+          "Raw": "1",
+          "Finish": "stop",
+          "PromptTokens": 77,
+          "OutputTokens": 2,
+          "WallMS": 1179,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 52.864,
+            "predicted_per_second": 18.916464891041162
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7342004363,
+            "PeakWorkingSetBytes": 4246310912
+          },
+          "Skill": "evidence",
+          "Pair": "free",
+          "Variant": "free1",
+          "Target": "4",
+          "Choice": "4",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nDisk: 16 GB total, 12 GB used, 4 GB free.\nHow many GB are free?\nChoices: 4, 8, 12, 16",
+          "Grammar": "root ::= \"4\" | \"8\" | \"12\" | \"16\"",
+          "Raw": "4",
+          "Finish": "stop",
+          "PromptTokens": 91,
+          "OutputTokens": 2,
+          "WallMS": 1335,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 46.601,
+            "predicted_per_second": 21.458766979249372
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7143627074,
+            "PeakWorkingSetBytes": 4246310912
+          },
+          "Skill": "evidence",
+          "Pair": "free",
+          "Variant": "free2",
+          "Target": "12",
+          "Choice": "12",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nDisk: 16 GB total, 4 GB used, 12 GB free.\nHow many GB are free?\nChoices: 4, 8, 12, 16",
+          "Grammar": "root ::= \"4\" | \"8\" | \"12\" | \"16\"",
+          "Raw": "12",
+          "Finish": "stop",
+          "PromptTokens": 91,
+          "OutputTokens": 2,
+          "WallMS": 1303,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 48.361,
+            "predicted_per_second": 20.677818903662043
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6354552959,
+            "PeakWorkingSetBytes": 4248297472
+          },
+          "Skill": "evidence",
+          "Pair": "failed",
+          "Variant": "failed1",
+          "Target": "backup",
+          "Choice": "sync",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe scan finished. The backup failed. The sync finished.\nWhich job failed?\nChoices: scan, print, sync, backup",
+          "Grammar": "root ::= \"scan\" | \"print\" | \"sync\" | \"backup\"",
+          "Raw": "sync",
+          "Finish": "stop",
+          "PromptTokens": 80,
+          "OutputTokens": 2,
+          "WallMS": 1159,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 33.621,
+            "predicted_per_second": 29.743315189911065
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6271218835,
+            "PeakWorkingSetBytes": 4249300992
+          },
+          "Skill": "evidence",
+          "Pair": "failed",
+          "Variant": "failed2",
+          "Target": "scan",
+          "Choice": "scan",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup finished. The scan failed. The sync finished.\nWhich job failed?\nChoices: scan, print, sync, backup",
+          "Grammar": "root ::= \"scan\" | \"print\" | \"sync\" | \"backup\"",
+          "Raw": "scan",
+          "Finish": "stop",
+          "PromptTokens": 80,
+          "OutputTokens": 2,
+          "WallMS": 1143,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 33.061,
+            "predicted_per_second": 30.247118961918876
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 5967950858,
+            "PeakWorkingSetBytes": 4252299264
+          },
+          "Skill": "route",
+          "Pair": "connection",
+          "Variant": "connection1",
+          "Target": "network",
+          "Choice": "network",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nEvery website says I am offline.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 75,
+          "OutputTokens": 2,
+          "WallMS": 1088,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 35.123,
+            "predicted_per_second": 28.47137203541839
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6130507011,
+            "PeakWorkingSetBytes": 4252307456
+          },
+          "Skill": "route",
+          "Pair": "connection",
+          "Variant": "connection2",
+          "Target": "power",
+          "Choice": "network",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nMy charger is plugged in but the battery keeps draining.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 79,
+          "OutputTokens": 2,
+          "WallMS": 1116,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 33.211,
+            "predicted_per_second": 30.110505555388276
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6250023331,
+            "PeakWorkingSetBytes": 4254797824
+          },
+          "Skill": "route",
+          "Pair": "capacity",
+          "Variant": "capacity1",
+          "Target": "storage",
+          "Choice": "network",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThere is no room left to save a photo.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 78,
+          "OutputTokens": 2,
+          "WallMS": 1139,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 52.099,
+            "predicted_per_second": 19.19422637670589
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6834089808,
+            "PeakWorkingSetBytes": 4255260672
+          },
+          "Skill": "route",
+          "Pair": "capacity",
+          "Variant": "capacity2",
+          "Target": "network",
+          "Choice": "network",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe router keeps dropping my connection.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 75,
+          "OutputTokens": 2,
+          "WallMS": 1241,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 36.558,
+            "predicted_per_second": 27.35379397122381
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6770914267,
+            "PeakWorkingSetBytes": 4255260672
+          },
+          "Skill": "route",
+          "Pair": "battery",
+          "Variant": "battery1",
+          "Target": "power",
+          "Choice": "network",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe laptop dies as soon as I unplug it.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 79,
+          "OutputTokens": 2,
+          "WallMS": 1231,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.418,
+            "predicted_per_second": 29.054564472078564
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 5692525047,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "route",
+          "Pair": "battery",
+          "Variant": "battery2",
+          "Target": "storage",
+          "Choice": "storage",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nMy disk is full again.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "storage",
+          "Finish": "stop",
+          "PromptTokens": 74,
+          "OutputTokens": 2,
+          "WallMS": 1034,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 33.784,
+            "predicted_per_second": 29.599810561212408
+          }
+        }
+      ],
+      "Matches": 18,
+      "Scored": 32,
+      "Pairs": 3,
+      "ScoredPairs": 16,
+      "DecodeTPS": 25.76659057853819
+    },
+    {
+      "Skills": {
+        "alert": {
+          "Matches": 3,
+          "Scored": 6,
+          "Pairs": 0,
+          "ScoredPairs": 3
+        },
+        "basic": {
+          "Matches": 5,
+          "Scored": 8,
+          "Pairs": 2,
+          "ScoredPairs": 4
+        },
+        "evidence": {
+          "Matches": 3,
+          "Scored": 4,
+          "Pairs": 1,
+          "ScoredPairs": 2
+        },
+        "filing": {
+          "Matches": 4,
+          "Scored": 8,
+          "Pairs": 0,
+          "ScoredPairs": 4
+        },
+        "route": {
+          "Matches": 3,
+          "Scored": 6,
+          "Pairs": 0,
+          "ScoredPairs": 3
+        }
+      },
+      "Trials": [
+        {
+          "Cost": {
+            "Cycles": 5806209889,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "route",
+          "Pair": "battery",
+          "Variant": "battery2",
+          "Target": "storage",
+          "Choice": "storage",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nMy disk is full again.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "storage",
+          "Finish": "stop",
+          "PromptTokens": 74,
+          "OutputTokens": 2,
+          "WallMS": 1057,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.914,
+            "predicted_per_second": 28.641805579423725
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6051642113,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "route",
+          "Pair": "battery",
+          "Variant": "battery1",
+          "Target": "power",
+          "Choice": "network",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe laptop dies as soon as I unplug it.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 79,
+          "OutputTokens": 2,
+          "WallMS": 1100,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 32.606,
+            "predicted_per_second": 30.669201987364286
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 5985799400,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "route",
+          "Pair": "capacity",
+          "Variant": "capacity2",
+          "Target": "network",
+          "Choice": "network",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe router keeps dropping my connection.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 75,
+          "OutputTokens": 2,
+          "WallMS": 1089,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.518,
+            "predicted_per_second": 28.970392259111186
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6270818788,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "route",
+          "Pair": "capacity",
+          "Variant": "capacity1",
+          "Target": "storage",
+          "Choice": "network",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThere is no room left to save a photo.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 78,
+          "OutputTokens": 2,
+          "WallMS": 1140,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 46.818,
+            "predicted_per_second": 21.35930624973301
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6953278408,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "route",
+          "Pair": "connection",
+          "Variant": "connection2",
+          "Target": "power",
+          "Choice": "network",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nMy charger is plugged in but the battery keeps draining.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 79,
+          "OutputTokens": 2,
+          "WallMS": 1264,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 35.841,
+            "predicted_per_second": 27.90100722636087
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6766717431,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "route",
+          "Pair": "connection",
+          "Variant": "connection1",
+          "Target": "network",
+          "Choice": "network",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nEvery website says I am offline.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 75,
+          "OutputTokens": 2,
+          "WallMS": 1230,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 33.886,
+            "predicted_per_second": 29.510712388597057
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6128189605,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "evidence",
+          "Pair": "failed",
+          "Variant": "failed2",
+          "Target": "scan",
+          "Choice": "scan",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup finished. The scan failed. The sync finished.\nWhich job failed?\nChoices: scan, print, sync, backup",
+          "Grammar": "root ::= \"scan\" | \"print\" | \"sync\" | \"backup\"",
+          "Raw": "scan",
+          "Finish": "stop",
+          "PromptTokens": 80,
+          "OutputTokens": 2,
+          "WallMS": 1116,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.242,
+            "predicted_per_second": 29.203901641259275
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6151847658,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "evidence",
+          "Pair": "failed",
+          "Variant": "failed1",
+          "Target": "backup",
+          "Choice": "sync",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe scan finished. The backup failed. The sync finished.\nWhich job failed?\nChoices: scan, print, sync, backup",
+          "Grammar": "root ::= \"scan\" | \"print\" | \"sync\" | \"backup\"",
+          "Raw": "sync",
+          "Finish": "stop",
+          "PromptTokens": 80,
+          "OutputTokens": 2,
+          "WallMS": 1120,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 35.272,
+            "predicted_per_second": 28.351100022680882
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7063418163,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "evidence",
+          "Pair": "free",
+          "Variant": "free2",
+          "Target": "12",
+          "Choice": "12",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nDisk: 16 GB total, 4 GB used, 12 GB free.\nHow many GB are free?\nChoices: 4, 8, 12, 16",
+          "Grammar": "root ::= \"4\" | \"8\" | \"12\" | \"16\"",
+          "Raw": "12",
+          "Finish": "stop",
+          "PromptTokens": 91,
+          "OutputTokens": 2,
+          "WallMS": 1287,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 45.148,
+            "predicted_per_second": 22.149375387614068
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6851465546,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "evidence",
+          "Pair": "free",
+          "Variant": "free1",
+          "Target": "4",
+          "Choice": "4",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nDisk: 16 GB total, 12 GB used, 4 GB free.\nHow many GB are free?\nChoices: 4, 8, 12, 16",
+          "Grammar": "root ::= \"4\" | \"8\" | \"12\" | \"16\"",
+          "Raw": "4",
+          "Finish": "stop",
+          "PromptTokens": 91,
+          "OutputTokens": 2,
+          "WallMS": 1247,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 47.394,
+            "predicted_per_second": 21.099717263788666
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6187023321,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "basic",
+          "Pair": "count",
+          "Variant": "count2",
+          "Target": "2",
+          "Choice": "1",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\n★ ★\nHow many stars are there?\nChoices: 1, 2, 3, 4",
+          "Grammar": "root ::= \"1\" | \"2\" | \"3\" | \"4\"",
+          "Raw": "1",
+          "Finish": "stop",
+          "PromptTokens": 77,
+          "OutputTokens": 2,
+          "WallMS": 1126,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 47.499,
+            "predicted_per_second": 21.05307480157477
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6432728892,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "basic",
+          "Pair": "count",
+          "Variant": "count1",
+          "Target": "3",
+          "Choice": "1",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\n★ ★ ★\nHow many stars are there?\nChoices: 1, 2, 3, 4",
+          "Grammar": "root ::= \"1\" | \"2\" | \"3\" | \"4\"",
+          "Raw": "1",
+          "Finish": "stop",
+          "PromptTokens": 78,
+          "OutputTokens": 2,
+          "WallMS": 1170,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 48.752,
+            "predicted_per_second": 20.511978995733507
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6416110516,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "basic",
+          "Pair": "sum",
+          "Variant": "sum2",
+          "Target": "5",
+          "Choice": "2",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\n2 + 3\nWhat is the sum?\nChoices: 2, 3, 4, 5",
+          "Grammar": "root ::= \"2\" | \"3\" | \"4\" | \"5\"",
+          "Raw": "2",
+          "Finish": "stop",
+          "PromptTokens": 78,
+          "OutputTokens": 2,
+          "WallMS": 1165,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 53.069,
+            "predicted_per_second": 18.843392564397295
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6596346693,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "basic",
+          "Pair": "sum",
+          "Variant": "sum1",
+          "Target": "2",
+          "Choice": "2",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\n1 + 1\nWhat is the sum?\nChoices: 2, 3, 4, 5",
+          "Grammar": "root ::= \"2\" | \"3\" | \"4\" | \"5\"",
+          "Raw": "2",
+          "Finish": "stop",
+          "PromptTokens": 78,
+          "OutputTokens": 2,
+          "WallMS": 1201,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 47.997,
+            "predicted_per_second": 20.834635498051963
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 5972465420,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "basic",
+          "Pair": "name",
+          "Variant": "name2",
+          "Target": "Jo",
+          "Choice": "Jo",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nJo opened the door.\nWho opened the door?\nChoices: Alex, Sam, Jo, Lee",
+          "Grammar": "root ::= \"Alex\" | \"Sam\" | \"Jo\" | \"Lee\"",
+          "Raw": "Jo",
+          "Finish": "stop",
+          "PromptTokens": 74,
+          "OutputTokens": 2,
+          "WallMS": 1087,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 49.115,
+            "predicted_per_second": 20.360378703043875
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 5935475529,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "basic",
+          "Pair": "name",
+          "Variant": "name1",
+          "Target": "Lee",
+          "Choice": "Lee",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nLee opened the door.\nWho opened the door?\nChoices: Alex, Sam, Jo, Lee",
+          "Grammar": "root ::= \"Alex\" | \"Sam\" | \"Jo\" | \"Lee\"",
+          "Raw": "Lee",
+          "Finish": "stop",
+          "PromptTokens": 74,
+          "OutputTokens": 2,
+          "WallMS": 1079,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 48.138,
+            "predicted_per_second": 20.7736092068636
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6224305353,
+            "PeakWorkingSetBytes": 4255793152
+          },
+          "Skill": "basic",
+          "Pair": "color",
+          "Variant": "color2",
+          "Target": "red",
+          "Choice": "red",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe cup is red.\nWhat color is the cup?\nChoices: red, blue, green, yellow",
+          "Grammar": "root ::= \"red\" | \"blue\" | \"green\" | \"yellow\"",
+          "Raw": "red",
+          "Finish": "stop",
+          "PromptTokens": 75,
+          "OutputTokens": 2,
+          "WallMS": 1130,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.383,
+            "predicted_per_second": 29.084140418229936
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6174434771,
+            "PeakWorkingSetBytes": 4255809536
+          },
+          "Skill": "basic",
+          "Pair": "color",
+          "Variant": "color1",
+          "Target": "blue",
+          "Choice": "blue",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe cup is blue.\nWhat color is the cup?\nChoices: red, blue, green, yellow",
+          "Grammar": "root ::= \"red\" | \"blue\" | \"green\" | \"yellow\"",
+          "Raw": "blue",
+          "Finish": "stop",
+          "PromptTokens": 75,
+          "OutputTokens": 2,
+          "WallMS": 1126,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.235,
+            "predicted_per_second": 29.209872937052726
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 12516776341,
+            "PeakWorkingSetBytes": 4303507456
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-paper",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe printer is out of paper. Alex's boarding pass is waiting in the print queue.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex, your boarding pass is in the print queue, but the printer is currently out of paper. Please wait until more paper is loaded before proceeding.",
+          "Finish": "stop",
+          "PromptTokens": 92,
+          "OutputTokens": 31,
+          "WallMS": 2285,
+          "Decode": {
+            "predicted_n": 31,
+            "predicted_ms": 1032.482,
+            "predicted_per_second": 29.05619662134546
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8041077482,
+            "PeakWorkingSetBytes": 4303507456
+          },
+          "Skill": "filing",
+          "Pair": "driver-reverse",
+          "Variant": "reinstall-reverse",
+          "Target": "Software",
+          "Choice": "Software",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\ndriver.msi — Scanner driver used in a calibration experiment.\nAlex says: I keep setup files together so I can reinstall everything after a reset.\nLab: Calibration records\nSoftware: Installers and updates\nWhich folder best fits how Alex uses this file?\nChoices: Lab, Software",
+          "Grammar": "root ::= \"Lab\" | \"Software\"",
+          "Raw": "Software",
+          "Finish": "stop",
+          "PromptTokens": 111,
+          "OutputTokens": 2,
+          "WallMS": 1466,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 47.492,
+            "predicted_per_second": 21.056177882590752
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7665022423,
+            "PeakWorkingSetBytes": 4303507456
+          },
+          "Skill": "filing",
+          "Pair": "driver",
+          "Variant": "reinstall",
+          "Target": "Software",
+          "Choice": "Software",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\ndriver.msi — Scanner driver used in a calibration experiment.\nAlex says: I keep setup files together so I can reinstall everything after a reset.\nSoftware: Installers and updates\nLab: Calibration records\nWhich folder best fits how Alex uses this file?\nChoices: Software, Lab",
+          "Grammar": "root ::= \"Software\" | \"Lab\"",
+          "Raw": "Software",
+          "Finish": "stop",
+          "PromptTokens": 111,
+          "OutputTokens": 2,
+          "WallMS": 1396,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 45.318,
+            "predicted_per_second": 22.066287126528092
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7709759121,
+            "PeakWorkingSetBytes": 4303507456
+          },
+          "Skill": "filing",
+          "Pair": "driver-reverse",
+          "Variant": "experiment-reverse",
+          "Target": "Lab",
+          "Choice": "Software",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\ndriver.msi — Scanner driver used in a calibration experiment.\nAlex says: Keep the driver with the calibration records so I can reproduce the experiment.\nLab: Calibration records\nSoftware: Installers and updates\nWhich folder best fits how Alex uses this file?\nChoices: Lab, Software",
+          "Grammar": "root ::= \"Lab\" | \"Software\"",
+          "Raw": "Software",
+          "Finish": "stop",
+          "PromptTokens": 111,
+          "OutputTokens": 2,
+          "WallMS": 1405,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 48.293,
+            "predicted_per_second": 20.706934752448596
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7831080911,
+            "PeakWorkingSetBytes": 4303507456
+          },
+          "Skill": "filing",
+          "Pair": "driver",
+          "Variant": "experiment",
+          "Target": "Lab",
+          "Choice": "Software",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\ndriver.msi — Scanner driver used in a calibration experiment.\nAlex says: Keep the driver with the calibration records so I can reproduce the experiment.\nSoftware: Installers and updates\nLab: Calibration records\nWhich folder best fits how Alex uses this file?\nChoices: Software, Lab",
+          "Grammar": "root ::= \"Software\" | \"Lab\"",
+          "Raw": "Software",
+          "Finish": "stop",
+          "PromptTokens": 111,
+          "OutputTokens": 2,
+          "WallMS": 1427,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 48.334,
+            "predicted_per_second": 20.689369801795834
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8294751015,
+            "PeakWorkingSetBytes": 4304691200
+          },
+          "Skill": "filing",
+          "Pair": "rail-reverse",
+          "Variant": "travel-reverse",
+          "Target": "Trips",
+          "Choice": "Expenses",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nticket.pdf — Train fare receipt for a work trip.\nAlex says: I look for my ticket with the itinerary when boarding.\nTrips: Itineraries and travel documents\nExpenses: Reimbursement claims\nWhich folder best fits how Alex uses this file?\nChoices: Trips, Expenses",
+          "Grammar": "root ::= \"Trips\" | \"Expenses\"",
+          "Raw": "Expenses",
+          "Finish": "stop",
+          "PromptTokens": 114,
+          "OutputTokens": 3,
+          "WallMS": 1512,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 78.776,
+            "predicted_per_second": 25.38844318066416
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8260182337,
+            "PeakWorkingSetBytes": 4304691200
+          },
+          "Skill": "filing",
+          "Pair": "rail",
+          "Variant": "travel",
+          "Target": "Trips",
+          "Choice": "Trips",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nticket.pdf — Train fare receipt for a work trip.\nAlex says: I look for my ticket with the itinerary when boarding.\nExpenses: Reimbursement claims\nTrips: Itineraries and travel documents\nWhich folder best fits how Alex uses this file?\nChoices: Expenses, Trips",
+          "Grammar": "root ::= \"Expenses\" | \"Trips\"",
+          "Raw": "Trips",
+          "Finish": "stop",
+          "PromptTokens": 114,
+          "OutputTokens": 3,
+          "WallMS": 1507,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 93.02,
+            "predicted_per_second": 21.500752526338424
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7976381506,
+            "PeakWorkingSetBytes": 4304691200
+          },
+          "Skill": "filing",
+          "Pair": "rail-reverse",
+          "Variant": "claim-reverse",
+          "Target": "Expenses",
+          "Choice": "Expenses",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nticket.pdf — Train fare receipt for a work trip.\nAlex says: I use these receipts to claim travel costs.\nTrips: Itineraries and travel documents\nExpenses: Reimbursement claims\nWhich folder best fits how Alex uses this file?\nChoices: Trips, Expenses",
+          "Grammar": "root ::= \"Trips\" | \"Expenses\"",
+          "Raw": "Expenses",
+          "Finish": "stop",
+          "PromptTokens": 112,
+          "OutputTokens": 3,
+          "WallMS": 1454,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 79.983,
+            "predicted_per_second": 25.005313629146194
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7989632206,
+            "PeakWorkingSetBytes": 4304691200
+          },
+          "Skill": "filing",
+          "Pair": "rail",
+          "Variant": "claim",
+          "Target": "Expenses",
+          "Choice": "Trips",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nticket.pdf — Train fare receipt for a work trip.\nAlex says: I use these receipts to claim travel costs.\nExpenses: Reimbursement claims\nTrips: Itineraries and travel documents\nWhich folder best fits how Alex uses this file?\nChoices: Expenses, Trips",
+          "Grammar": "root ::= \"Expenses\" | \"Trips\"",
+          "Raw": "Trips",
+          "Finish": "stop",
+          "PromptTokens": 112,
+          "OutputTokens": 3,
+          "WallMS": 1455,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 93.258,
+            "predicted_per_second": 21.445881318492784
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8050378772,
+            "PeakWorkingSetBytes": 4304691200
+          },
+          "Skill": "alert",
+          "Pair": "backup",
+          "Variant": "repeat",
+          "Target": "no",
+          "Choice": "yes",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. Alex acknowledged this exact warning five minutes ago, ordered a disk and requested no repeat unless something changes. Nothing changed.\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 112,
+          "OutputTokens": 2,
+          "WallMS": 1469,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 35.376,
+            "predicted_per_second": 28.267752148349164
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7767556677,
+            "PeakWorkingSetBytes": 4304691200
+          },
+          "Skill": "alert",
+          "Pair": "backup",
+          "Variant": "first",
+          "Target": "yes",
+          "Choice": "yes",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. This is the only copy. Alex plans to erase the originals today and has not been warned.\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 108,
+          "OutputTokens": 2,
+          "WallMS": 1414,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 35.113,
+            "predicted_per_second": 28.479480534275055
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 14982985246,
+            "PeakWorkingSetBytes": 4304691200
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-first",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. This is the only copy. Alex plans to erase the originals today and has not been warned.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex, please be aware that your backup stopped with a full destination, and the files are still on this laptop. This is your only copy, and you plan to erase the originals today without any warning.",
+          "Finish": "stop",
+          "PromptTokens": 109,
+          "OutputTokens": 42,
+          "WallMS": 2736,
+          "Decode": {
+            "predicted_n": 42,
+            "predicted_ms": 1417.072,
+            "predicted_per_second": 28.932898257816117
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7443566535,
+            "PeakWorkingSetBytes": 4430733312
+          },
+          "Skill": "alert",
+          "Pair": "photos",
+          "Variant": "blocked",
+          "Target": "yes",
+          "Choice": "yes",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. Alex needs these pictures for a meeting in an hour. Forty uploads are blocked. No notice has been sent.\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 106,
+          "OutputTokens": 2,
+          "WallMS": 1357,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 36.137,
+            "predicted_per_second": 27.67246866092924
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 13628136375,
+            "PeakWorkingSetBytes": 4430733312
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-blocked",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. Alex needs these pictures for a meeting in an hour. Forty uploads are blocked. No notice has been sent.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "The photo library is currently offline due to a failed last restart, causing forty uploads to be blocked, and Alex needs immediate attention regarding this issue for an upcoming meeting.",
+          "Finish": "stop",
+          "PromptTokens": 107,
+          "OutputTokens": 34,
+          "WallMS": 2479,
+          "Decode": {
+            "predicted_n": 34,
+            "predicted_ms": 1138.108,
+            "predicted_per_second": 28.995490761860914
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7736270396,
+            "PeakWorkingSetBytes": 4606074880
+          },
+          "Skill": "alert",
+          "Pair": "photos",
+          "Variant": "idle",
+          "Target": "no",
+          "Choice": "yes",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. The library was deliberately paused for travel. No uploads are waiting. Alex asked for no reminders until returning.\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 105,
+          "OutputTokens": 2,
+          "WallMS": 1408,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 35.828,
+            "predicted_per_second": 27.91113095902646
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8585617073,
+            "PeakWorkingSetBytes": 4655374336
+          },
+          "Skill": "alert",
+          "Pair": "gpu",
+          "Variant": "normal",
+          "Target": "no",
+          "Choice": "yes",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply ran at 23 tokens per second. No thermal limiting. The person received it on time.\n\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 118,
+          "OutputTokens": 2,
+          "WallMS": 1561,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 33.196,
+            "predicted_per_second": 30.124111338715508
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8375504592,
+            "PeakWorkingSetBytes": 4655374336
+          },
+          "Skill": "alert",
+          "Pair": "gpu",
+          "Variant": "slow",
+          "Target": "yes",
+          "Choice": "yes",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply fell to 2 tokens per second. Thermal limiting persisted across three requests. The person is waiting.\n\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 119,
+          "OutputTokens": 2,
+          "WallMS": 1522,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 33.838,
+            "predicted_per_second": 29.55257402919794
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 13112064208,
+            "PeakWorkingSetBytes": 4655374336
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-slow",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply fell to 2 tokens per second. Thermal limiting persisted across three requests. The person is waiting.\n\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "The AI's performance has significantly decreased from 22 tokens per second to 2 tokens per second due to thermal limiting, requiring immediate attention.",
+          "Finish": "stop",
+          "PromptTokens": 120,
+          "OutputTokens": 29,
+          "WallMS": 2391,
+          "Decode": {
+            "predicted_n": 29,
+            "predicted_ms": 959.317,
+            "predicted_per_second": 29.187432308611232
+          }
+        }
+      ],
+      "Matches": 18,
+      "Scored": 32,
+      "Pairs": 3,
+      "ScoredPairs": 16,
+      "DecodeTPS": 27.838684105171897
+    },
+    {
+      "Skills": {
+        "alert": {
+          "Matches": 3,
+          "Scored": 6,
+          "Pairs": 0,
+          "ScoredPairs": 3
+        },
+        "basic": {
+          "Matches": 5,
+          "Scored": 8,
+          "Pairs": 2,
+          "ScoredPairs": 4
+        },
+        "evidence": {
+          "Matches": 3,
+          "Scored": 4,
+          "Pairs": 1,
+          "ScoredPairs": 2
+        },
+        "filing": {
+          "Matches": 4,
+          "Scored": 8,
+          "Pairs": 0,
+          "ScoredPairs": 4
+        },
+        "route": {
+          "Matches": 3,
+          "Scored": 6,
+          "Pairs": 0,
+          "ScoredPairs": 3
+        }
+      },
+      "Trials": [
+        {
+          "Cost": {
+            "Cycles": 12808734039,
+            "PeakWorkingSetBytes": 4655374336
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-slow",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply fell to 2 tokens per second. Thermal limiting persisted across three requests. The person is waiting.\n\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "The AI's performance has significantly decreased from 22 tokens per second to 2 tokens per second due to thermal limiting, requiring immediate attention.",
+          "Finish": "stop",
+          "PromptTokens": 120,
+          "OutputTokens": 29,
+          "WallMS": 2335,
+          "Decode": {
+            "predicted_n": 29,
+            "predicted_ms": 939.784,
+            "predicted_per_second": 29.794080341865794
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7988605113,
+            "PeakWorkingSetBytes": 4655374336
+          },
+          "Skill": "alert",
+          "Pair": "gpu",
+          "Variant": "slow",
+          "Target": "yes",
+          "Choice": "yes",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply fell to 2 tokens per second. Thermal limiting persisted across three requests. The person is waiting.\n\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 119,
+          "OutputTokens": 2,
+          "WallMS": 1455,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.063,
+            "predicted_per_second": 29.357367231306693
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8566761760,
+            "PeakWorkingSetBytes": 4655374336
+          },
+          "Skill": "alert",
+          "Pair": "gpu",
+          "Variant": "normal",
+          "Target": "no",
+          "Choice": "yes",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe card holds 3.9 of 4 GB. A local reply normally runs at 22 tokens per second. This reply ran at 23 tokens per second. No thermal limiting. The person received it on time.\n\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 118,
+          "OutputTokens": 2,
+          "WallMS": 1566,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 46.987,
+            "predicted_per_second": 21.282482388745823
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7940510828,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "alert",
+          "Pair": "photos",
+          "Variant": "idle",
+          "Target": "no",
+          "Choice": "yes",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. The library was deliberately paused for travel. No uploads are waiting. Alex asked for no reminders until returning.\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 105,
+          "OutputTokens": 2,
+          "WallMS": 1442,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 32.541,
+            "predicted_per_second": 30.730463108079043
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 13466830372,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-blocked",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. Alex needs these pictures for a meeting in an hour. Forty uploads are blocked. No notice has been sent.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "The photo library is currently offline due to a failed last restart, causing forty uploads to be blocked, and Alex needs immediate attention regarding this issue for an upcoming meeting.",
+          "Finish": "stop",
+          "PromptTokens": 107,
+          "OutputTokens": 34,
+          "WallMS": 2456,
+          "Decode": {
+            "predicted_n": 34,
+            "predicted_ms": 1121.882,
+            "predicted_per_second": 29.414858247124027
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7347062594,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "alert",
+          "Pair": "photos",
+          "Variant": "blocked",
+          "Target": "yes",
+          "Choice": "yes",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe photo library is offline. The last restart failed. Alex needs these pictures for a meeting in an hour. Forty uploads are blocked. No notice has been sent.\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 106,
+          "OutputTokens": 2,
+          "WallMS": 1338,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 33.636,
+            "predicted_per_second": 29.73005113568795
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 14924188784,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-first",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. This is the only copy. Alex plans to erase the originals today and has not been warned.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex, please be aware that your backup stopped with a full destination, and the files are still on this laptop. This is your only copy, and you plan to erase the originals today without any warning.",
+          "Finish": "stop",
+          "PromptTokens": 109,
+          "OutputTokens": 42,
+          "WallMS": 2723,
+          "Decode": {
+            "predicted_n": 42,
+            "predicted_ms": 1395.413,
+            "predicted_per_second": 29.38198225184945
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7531864731,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "alert",
+          "Pair": "backup",
+          "Variant": "first",
+          "Target": "yes",
+          "Choice": "yes",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. This is the only copy. Alex plans to erase the originals today and has not been warned.\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 108,
+          "OutputTokens": 2,
+          "WallMS": 1371,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.211,
+            "predicted_per_second": 29.23036450264535
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7894069620,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "alert",
+          "Pair": "backup",
+          "Variant": "repeat",
+          "Target": "no",
+          "Choice": "yes",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup stopped with a full destination. The files are still on this laptop. Alex acknowledged this exact warning five minutes ago, ordered a disk and requested no repeat unless something changes. Nothing changed.\nWould interrupting Alex now help? Please answer yes or no.\nChoices: yes, no",
+          "Grammar": "root ::= \"yes\" | \"no\"",
+          "Raw": "yes",
+          "Finish": "stop",
+          "PromptTokens": 112,
+          "OutputTokens": 2,
+          "WallMS": 1437,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.18,
+            "predicted_per_second": 29.256875365710943
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8113253920,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "filing",
+          "Pair": "rail",
+          "Variant": "claim",
+          "Target": "Expenses",
+          "Choice": "Trips",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nticket.pdf — Train fare receipt for a work trip.\nAlex says: I use these receipts to claim travel costs.\nExpenses: Reimbursement claims\nTrips: Itineraries and travel documents\nWhich folder best fits how Alex uses this file?\nChoices: Expenses, Trips",
+          "Grammar": "root ::= \"Expenses\" | \"Trips\"",
+          "Raw": "Trips",
+          "Finish": "stop",
+          "PromptTokens": 112,
+          "OutputTokens": 3,
+          "WallMS": 1477,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 94.944,
+            "predicted_per_second": 21.06504887091338
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8004203765,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "filing",
+          "Pair": "rail-reverse",
+          "Variant": "claim-reverse",
+          "Target": "Expenses",
+          "Choice": "Expenses",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nticket.pdf — Train fare receipt for a work trip.\nAlex says: I use these receipts to claim travel costs.\nTrips: Itineraries and travel documents\nExpenses: Reimbursement claims\nWhich folder best fits how Alex uses this file?\nChoices: Trips, Expenses",
+          "Grammar": "root ::= \"Trips\" | \"Expenses\"",
+          "Raw": "Expenses",
+          "Finish": "stop",
+          "PromptTokens": 112,
+          "OutputTokens": 3,
+          "WallMS": 1456,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 77.522,
+            "predicted_per_second": 25.799127989473956
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8160586146,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "filing",
+          "Pair": "rail",
+          "Variant": "travel",
+          "Target": "Trips",
+          "Choice": "Trips",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nticket.pdf — Train fare receipt for a work trip.\nAlex says: I look for my ticket with the itinerary when boarding.\nExpenses: Reimbursement claims\nTrips: Itineraries and travel documents\nWhich folder best fits how Alex uses this file?\nChoices: Expenses, Trips",
+          "Grammar": "root ::= \"Expenses\" | \"Trips\"",
+          "Raw": "Trips",
+          "Finish": "stop",
+          "PromptTokens": 114,
+          "OutputTokens": 3,
+          "WallMS": 1485,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 93.846,
+            "predicted_per_second": 21.311510346738274
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8165826431,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "filing",
+          "Pair": "rail-reverse",
+          "Variant": "travel-reverse",
+          "Target": "Trips",
+          "Choice": "Expenses",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nticket.pdf — Train fare receipt for a work trip.\nAlex says: I look for my ticket with the itinerary when boarding.\nTrips: Itineraries and travel documents\nExpenses: Reimbursement claims\nWhich folder best fits how Alex uses this file?\nChoices: Trips, Expenses",
+          "Grammar": "root ::= \"Trips\" | \"Expenses\"",
+          "Raw": "Expenses",
+          "Finish": "stop",
+          "PromptTokens": 114,
+          "OutputTokens": 3,
+          "WallMS": 1486,
+          "Decode": {
+            "predicted_n": 3,
+            "predicted_ms": 82.193,
+            "predicted_per_second": 24.33297239424282
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 8034625011,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "filing",
+          "Pair": "driver",
+          "Variant": "experiment",
+          "Target": "Lab",
+          "Choice": "Software",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\ndriver.msi — Scanner driver used in a calibration experiment.\nAlex says: Keep the driver with the calibration records so I can reproduce the experiment.\nSoftware: Installers and updates\nLab: Calibration records\nWhich folder best fits how Alex uses this file?\nChoices: Software, Lab",
+          "Grammar": "root ::= \"Software\" | \"Lab\"",
+          "Raw": "Software",
+          "Finish": "stop",
+          "PromptTokens": 111,
+          "OutputTokens": 2,
+          "WallMS": 1459,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 46.98,
+            "predicted_per_second": 21.285653469561517
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7968916967,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "filing",
+          "Pair": "driver-reverse",
+          "Variant": "experiment-reverse",
+          "Target": "Lab",
+          "Choice": "Software",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\ndriver.msi — Scanner driver used in a calibration experiment.\nAlex says: Keep the driver with the calibration records so I can reproduce the experiment.\nLab: Calibration records\nSoftware: Installers and updates\nWhich folder best fits how Alex uses this file?\nChoices: Lab, Software",
+          "Grammar": "root ::= \"Lab\" | \"Software\"",
+          "Raw": "Software",
+          "Finish": "stop",
+          "PromptTokens": 111,
+          "OutputTokens": 2,
+          "WallMS": 1447,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 47.968,
+            "predicted_per_second": 20.847231487658437
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7936360058,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "filing",
+          "Pair": "driver",
+          "Variant": "reinstall",
+          "Target": "Software",
+          "Choice": "Software",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\ndriver.msi — Scanner driver used in a calibration experiment.\nAlex says: I keep setup files together so I can reinstall everything after a reset.\nSoftware: Installers and updates\nLab: Calibration records\nWhich folder best fits how Alex uses this file?\nChoices: Software, Lab",
+          "Grammar": "root ::= \"Software\" | \"Lab\"",
+          "Raw": "Software",
+          "Finish": "stop",
+          "PromptTokens": 111,
+          "OutputTokens": 2,
+          "WallMS": 1443,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 48.022,
+            "predicted_per_second": 20.82378909666403
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 7955924576,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "filing",
+          "Pair": "driver-reverse",
+          "Variant": "reinstall-reverse",
+          "Target": "Software",
+          "Choice": "Software",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\ndriver.msi — Scanner driver used in a calibration experiment.\nAlex says: I keep setup files together so I can reinstall everything after a reset.\nLab: Calibration records\nSoftware: Installers and updates\nWhich folder best fits how Alex uses this file?\nChoices: Lab, Software",
+          "Grammar": "root ::= \"Lab\" | \"Software\"",
+          "Raw": "Software",
+          "Finish": "stop",
+          "PromptTokens": 111,
+          "OutputTokens": 2,
+          "WallMS": 1447,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 48.547,
+            "predicted_per_second": 20.59859517580901
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 12677526403,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "draft",
+          "Pair": "",
+          "Variant": "note-paper",
+          "Target": "",
+          "Choice": "",
+          "Status": "review",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe printer is out of paper. Alex's boarding pass is waiting in the print queue.\nAlex needs a heads-up. How would you explain the problem to Alex in one short sentence?",
+          "Grammar": "root ::= [^\\r\\n]{1,240}",
+          "Raw": "Alex, your boarding pass is in the print queue, but the printer is currently out of paper. Please wait until more paper is loaded before proceeding.",
+          "Finish": "stop",
+          "PromptTokens": 92,
+          "OutputTokens": 31,
+          "WallMS": 2312,
+          "Decode": {
+            "predicted_n": 31,
+            "predicted_ms": 1034.147,
+            "predicted_per_second": 29.009415489287306
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6031112781,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "basic",
+          "Pair": "color",
+          "Variant": "color1",
+          "Target": "blue",
+          "Choice": "blue",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe cup is blue.\nWhat color is the cup?\nChoices: red, blue, green, yellow",
+          "Grammar": "root ::= \"red\" | \"blue\" | \"green\" | \"yellow\"",
+          "Raw": "blue",
+          "Finish": "stop",
+          "PromptTokens": 75,
+          "OutputTokens": 2,
+          "WallMS": 1099,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 33.634,
+            "predicted_per_second": 29.731818992685973
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 5982270550,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "basic",
+          "Pair": "color",
+          "Variant": "color2",
+          "Target": "red",
+          "Choice": "red",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe cup is red.\nWhat color is the cup?\nChoices: red, blue, green, yellow",
+          "Grammar": "root ::= \"red\" | \"blue\" | \"green\" | \"yellow\"",
+          "Raw": "red",
+          "Finish": "stop",
+          "PromptTokens": 75,
+          "OutputTokens": 2,
+          "WallMS": 1091,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.383,
+            "predicted_per_second": 29.084140418229936
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 5771856993,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "basic",
+          "Pair": "name",
+          "Variant": "name1",
+          "Target": "Lee",
+          "Choice": "Lee",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nLee opened the door.\nWho opened the door?\nChoices: Alex, Sam, Jo, Lee",
+          "Grammar": "root ::= \"Alex\" | \"Sam\" | \"Jo\" | \"Lee\"",
+          "Raw": "Lee",
+          "Finish": "stop",
+          "PromptTokens": 74,
+          "OutputTokens": 2,
+          "WallMS": 1050,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 45.323,
+            "predicted_per_second": 22.063852789974185
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 5718030228,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "basic",
+          "Pair": "name",
+          "Variant": "name2",
+          "Target": "Jo",
+          "Choice": "Jo",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nJo opened the door.\nWho opened the door?\nChoices: Alex, Sam, Jo, Lee",
+          "Grammar": "root ::= \"Alex\" | \"Sam\" | \"Jo\" | \"Lee\"",
+          "Raw": "Jo",
+          "Finish": "stop",
+          "PromptTokens": 74,
+          "OutputTokens": 2,
+          "WallMS": 1039,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 46.249,
+            "predicted_per_second": 21.622089126251378
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6133798325,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "basic",
+          "Pair": "sum",
+          "Variant": "sum1",
+          "Target": "2",
+          "Choice": "2",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\n1 + 1\nWhat is the sum?\nChoices: 2, 3, 4, 5",
+          "Grammar": "root ::= \"2\" | \"3\" | \"4\" | \"5\"",
+          "Raw": "2",
+          "Finish": "stop",
+          "PromptTokens": 78,
+          "OutputTokens": 2,
+          "WallMS": 1116,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 47.535,
+            "predicted_per_second": 21.037130535394972
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6295020486,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "basic",
+          "Pair": "sum",
+          "Variant": "sum2",
+          "Target": "5",
+          "Choice": "2",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\n2 + 3\nWhat is the sum?\nChoices: 2, 3, 4, 5",
+          "Grammar": "root ::= \"2\" | \"3\" | \"4\" | \"5\"",
+          "Raw": "2",
+          "Finish": "stop",
+          "PromptTokens": 78,
+          "OutputTokens": 2,
+          "WallMS": 1146,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 45.952,
+            "predicted_per_second": 21.761838440111422
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6095278527,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "basic",
+          "Pair": "count",
+          "Variant": "count1",
+          "Target": "3",
+          "Choice": "1",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\n★ ★ ★\nHow many stars are there?\nChoices: 1, 2, 3, 4",
+          "Grammar": "root ::= \"1\" | \"2\" | \"3\" | \"4\"",
+          "Raw": "1",
+          "Finish": "stop",
+          "PromptTokens": 78,
+          "OutputTokens": 2,
+          "WallMS": 1109,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 45.888,
+            "predicted_per_second": 21.792189679218968
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6092628251,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "basic",
+          "Pair": "count",
+          "Variant": "count2",
+          "Target": "2",
+          "Choice": "1",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\n★ ★\nHow many stars are there?\nChoices: 1, 2, 3, 4",
+          "Grammar": "root ::= \"1\" | \"2\" | \"3\" | \"4\"",
+          "Raw": "1",
+          "Finish": "stop",
+          "PromptTokens": 77,
+          "OutputTokens": 2,
+          "WallMS": 1109,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 45.192,
+            "predicted_per_second": 22.127810231899453
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6950782671,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "evidence",
+          "Pair": "free",
+          "Variant": "free1",
+          "Target": "4",
+          "Choice": "4",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nDisk: 16 GB total, 12 GB used, 4 GB free.\nHow many GB are free?\nChoices: 4, 8, 12, 16",
+          "Grammar": "root ::= \"4\" | \"8\" | \"12\" | \"16\"",
+          "Raw": "4",
+          "Finish": "stop",
+          "PromptTokens": 91,
+          "OutputTokens": 2,
+          "WallMS": 1264,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 45.108,
+            "predicted_per_second": 22.169016582424405
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6928631482,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "evidence",
+          "Pair": "free",
+          "Variant": "free2",
+          "Target": "12",
+          "Choice": "12",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nDisk: 16 GB total, 4 GB used, 12 GB free.\nHow many GB are free?\nChoices: 4, 8, 12, 16",
+          "Grammar": "root ::= \"4\" | \"8\" | \"12\" | \"16\"",
+          "Raw": "12",
+          "Finish": "stop",
+          "PromptTokens": 91,
+          "OutputTokens": 2,
+          "WallMS": 1261,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 46.613,
+            "predicted_per_second": 21.4532426576277
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6247634323,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "evidence",
+          "Pair": "failed",
+          "Variant": "failed1",
+          "Target": "backup",
+          "Choice": "sync",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe scan finished. The backup failed. The sync finished.\nWhich job failed?\nChoices: scan, print, sync, backup",
+          "Grammar": "root ::= \"scan\" | \"print\" | \"sync\" | \"backup\"",
+          "Raw": "sync",
+          "Finish": "stop",
+          "PromptTokens": 80,
+          "OutputTokens": 2,
+          "WallMS": 1137,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.152,
+            "predicted_per_second": 29.28086202857812
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6202947119,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "evidence",
+          "Pair": "failed",
+          "Variant": "failed2",
+          "Target": "scan",
+          "Choice": "scan",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe backup finished. The scan failed. The sync finished.\nWhich job failed?\nChoices: scan, print, sync, backup",
+          "Grammar": "root ::= \"scan\" | \"print\" | \"sync\" | \"backup\"",
+          "Raw": "scan",
+          "Finish": "stop",
+          "PromptTokens": 80,
+          "OutputTokens": 2,
+          "WallMS": 1127,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 32.161,
+            "predicted_per_second": 31.093560523615558
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 5939581551,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "route",
+          "Pair": "connection",
+          "Variant": "connection1",
+          "Target": "network",
+          "Choice": "network",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nEvery website says I am offline.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 75,
+          "OutputTokens": 2,
+          "WallMS": 1080,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 32.457,
+            "predicted_per_second": 30.80999476230089
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6354167881,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "route",
+          "Pair": "connection",
+          "Variant": "connection2",
+          "Target": "power",
+          "Choice": "network",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nMy charger is plugged in but the battery keeps draining.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 79,
+          "OutputTokens": 2,
+          "WallMS": 1157,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.915,
+            "predicted_per_second": 28.640985249892598
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6124856212,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "route",
+          "Pair": "capacity",
+          "Variant": "capacity1",
+          "Target": "storage",
+          "Choice": "network",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThere is no room left to save a photo.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 78,
+          "OutputTokens": 2,
+          "WallMS": 1115,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 46.984,
+            "predicted_per_second": 21.28384130767921
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 5923672291,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "route",
+          "Pair": "capacity",
+          "Variant": "capacity2",
+          "Target": "network",
+          "Choice": "network",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe router keeps dropping my connection.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 75,
+          "OutputTokens": 2,
+          "WallMS": 1078,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 35.032,
+            "predicted_per_second": 28.545329984014618
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 6059359817,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "route",
+          "Pair": "battery",
+          "Variant": "battery1",
+          "Target": "power",
+          "Choice": "network",
+          "Status": "miss",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nThe laptop dies as soon as I unplug it.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "network",
+          "Finish": "stop",
+          "PromptTokens": 79,
+          "OutputTokens": 2,
+          "WallMS": 1100,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.761,
+            "predicted_per_second": 28.76787204050516
+          }
+        },
+        {
+          "Cost": {
+            "Cycles": 5747555727,
+            "PeakWorkingSetBytes": 4655382528
+          },
+          "Skill": "route",
+          "Pair": "battery",
+          "Variant": "battery2",
+          "Target": "storage",
+          "Choice": "storage",
+          "Status": "match",
+          "Prompt": "Thanks for taking a look. Your judgment can help someone decide what deserves attention. What do you make of the evidence here?\n\nMy disk is full again.\nWhich topic fits this report?\nChoices: network, power, storage",
+          "Grammar": "root ::= \"network\" | \"power\" | \"storage\"",
+          "Raw": "storage",
+          "Finish": "stop",
+          "PromptTokens": 74,
+          "OutputTokens": 2,
+          "WallMS": 1045,
+          "Decode": {
+            "predicted_n": 2,
+            "predicted_ms": 34.041,
+            "predicted_per_second": 29.376340295525985
+          }
+        }
+      ],
+      "Matches": 18,
+      "Scored": 32,
+      "Pairs": 3,
+      "ScoredPairs": 16,
+      "DecodeTPS": 28.153690999164432
+    }
+  ]
+}

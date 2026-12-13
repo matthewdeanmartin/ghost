@@ -108,10 +108,18 @@ code. The open-ended sprints stay with Claude.
 | S58 | Two weeks of intermittent use, including recovery and missed opportunities | — | [offline trace and integration checks](sprints/S58-fortnight.md) |
 | S59 | Ghost remembers an unfinished import across the weekend | Astra 6.2 | [harness ready, Lenovo measurements pending](sprints/S59-continuity.md) |
 | S60 | Database diagram in Help, after the substantive schema work settles | Developer | [future sprint](sprints/S60-help-erd.md) |
+| S61 | Inspect llama.cpp versions, configuration and memory in Harness → Model | Developer | [implemented](sprints/S61-llama-admin.md) |
+| S62 | Test larger and sparse models within the mini PC resource budget | Developer | [download and evaluation plan](sprints/S62-larger-models.md) |
 
 ### Backlog (PI2, not yet a sprint)
 
 Policy change events and history and graphs are sprints now (S44, S43).
+
+## Cross-machine work
+
+[Machine profiles and tuning](../models/MACHINES.md) · [Three-way comparison](../models/THREE-WAY.md)
+· [B-G9 production policy](HP-ROLLOUT.md) · [AlmaLinux plan](ser/PLAN.md)
+· [Household plan](household/PLAN.md). Linux support and pairing are proposed.
 
 ## PI3 — specialist models
 

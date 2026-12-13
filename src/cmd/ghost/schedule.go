@@ -166,7 +166,7 @@ func buildTasks(cfg *config.Config) ([]task, error) {
 	// travels, and a ghost that goes blind for an unplugged trip loses
 	// exactly the history the disk-growth sensor needs. So the task allows
 	// battery runs and `ghost run` declines below min_battery_pct.
-	run := task{name: sensor.TaskRun, xml: fmt.Sprintf(taskHead, "The laptop's ghost: observes, records, and writes a letter.", sensor.TaskRun) +
+	run := task{name: sensor.TaskRun, xml: fmt.Sprintf(taskHead, "Ghost observes this computer, records findings and writes letters.", sensor.TaskRun) +
 		fmt.Sprintf(triggerCalendar, hours, xmlEscape(u.Username)) + taskPrincipal +
 		fmt.Sprintf(taskSettings, "IgnoreNew", fmt.Sprintf("PT%dM", limit)) +
 		fmt.Sprintf(taskAction, xmlEscape(exe), "run --prod --opportunity", xmlEscape(dir))}
