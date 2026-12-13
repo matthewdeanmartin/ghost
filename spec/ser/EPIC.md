@@ -1,4 +1,6 @@
-# Ghost on the SER workhorse
+# Ser Horse on AlmaLinux
+
+[Machine profile and benchmark results](../../models/ser/README.md)
 
 Proposed for AlmaLinux 10.1 on x86-64. [Delivery plan](PLAN.md) · [Existing machine profiles and receipts](../sprints/S57-laptop.md)
 
@@ -12,7 +14,7 @@ Local observations on 2026-12-13. These describe one machine. Discover capabilit
 | --- | --- |
 | AZW SER, Ryzen 7 6800H, 8 cores and 16 threads | Measure Ghost alongside a build. Busy cores alone are weak grounds for a warning. |
 | Linux reports 28 GiB online and 26.9 GiB in MemTotal, with 13 GiB of swap | Use the current MemAvailable and swap activity. Installed DIMM capacity and comparisons with the other PCs remain unverified. |
-| Integrated Radeon 680M. The driver reports 4 GiB of VRAM backed by system memory. A Radeon Vulkan driver manifest is present. | Count shared memory once. The reported size establishes neither a safe model budget nor working inference. |
+| Integrated Radeon 680M. The driver reports 4 GiB of VRAM backed by system memory. llama.cpp used Vulkan0 for the frontier trials. | Count shared memory once. Measure the model budget alongside normal work. |
 | User systemd timers are available. No battery is exposed. The pressure stall files under `/proc/pressure` are absent. | Start in the signed-in session. Missing optional telemetry should stay quiet. |
 
 ## What ships first
