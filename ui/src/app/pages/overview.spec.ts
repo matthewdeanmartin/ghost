@@ -5,6 +5,7 @@ import { OverviewPage } from './overview';
 const noNote = { body: '', model: '', voice: '', writtenAt: '', runId: '' };
 const noDiary = { at: '', author: '', byline: '', body: '', html: '' };
 const empty: Overview = {
+  profile: 'go-only', plan: [],
   todayCounts: { runs: 1, readings: 5, findings: 0, letters: 0 }, activity: [],
   runs: 3, readings: 40, findingsTotal: 2, letters: 1, lastRunAgoH: 2.5, stale: false, everyHours: 6,
   recentRuns: [], pending: [], findings: [], failing: [],
@@ -32,6 +33,15 @@ describe('Overview', () => {
     expect(el.querySelector('.canary-link')).toBeNull();
     expect([...el.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(
       ['Diary', 'Work in the last 24 hours', 'From the ghost', 'Needs you', 'Done by the ghost', 'News']);
+  });
+
+  it('shows why scheduled work was deferred', async () => {
+    const { el } = await render({ ...empty, plan: [
+      { job: 'sensor/startup_items', state: 'deferred', reason: 'already observed today' }
+    ] });
+    expect(el.textContent).toContain('go-only');
+    expect(el.textContent).toContain('already observed today');
+    expect(el.textContent).not.toContain('Schedule overdue');
   });
 
   it('shows the note, what needs you, what it did, the news and the diary', async () => {

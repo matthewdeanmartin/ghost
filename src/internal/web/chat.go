@@ -97,6 +97,9 @@ func (s *Server) markChatRead(w http.ResponseWriter, r *http.Request) error {
 	return wrote(w)
 }
 func (s *Server) sendChat(w http.ResponseWriter, r *http.Request) error {
+	if !s.Cfg.HasModel() {
+		return errors.New("chat is disabled in the go-only profile")
+	}
 	id, thread, prompt := r.FormValue("id"), r.FormValue("thread"), strings.TrimSpace(r.FormValue("prompt"))
 	p, ok := chat.Find(r.FormValue("model"))
 	waking, sourceErr := sourceID(thread)
@@ -152,7 +155,11 @@ func (s *Server) runChat(p chat.Profile, t store.ChatTurn, history []store.ChatT
 	resident, err := chat.Resident(ctx, base)
 	switched := false
 	if err == nil && resident.ID != p.ID {
-		err = chat.Switch(ctx, base, p)
+		if !s.Cfg.ManagedModel() {
+			err = errors.New("choose the resident model on this machine")
+		} else {
+			err = chat.Switch(ctx, base, p)
+		}
 		switched = err == nil
 	}
 	if err == nil {

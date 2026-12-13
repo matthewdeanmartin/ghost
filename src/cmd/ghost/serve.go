@@ -157,6 +157,12 @@ func watchHarness(ctx context.Context, cfg *config.Config, st *store.Store, srv 
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			if !cfg.IsCanary() {
+				eligible, _ := batteryGate(ctx, cfg)
+				if err := st.Pulse(ctx, time.Now(), eligible); err != nil {
+					fmt.Println("availability:", err)
+				}
+			}
 			srv.SetHarness(h.Read(ctx))
 			t.Reset(5 * time.Minute)
 		}

@@ -11,6 +11,8 @@ Deeper references: [spec/ARCHITECTURE.md](spec/ARCHITECTURE.md),
 
 ## The shape of a run
 
+The [laptop planner](spec/sprints/S57-laptop.md) records why a job ran or waited. Daily checks become due by local date. A long gap in observations alone cannot establish a schedule failure. The site records continuous availability while awake and eligible. The current machine profile determines which services and hardware are expected.
+
 A scheduled wake-up reads sensors and records their observations. Go computes
 severity, applies expert rules and selects unresolved readings for perception.
 Some rules produce a letter section directly. Container CPU review gives Ghost
@@ -219,6 +221,8 @@ it, so once a week the ghost decides what to keep of them and writes
 `digest.md`, which reflection reads from then on. The model chooses what to
 keep; that choice is the remembering. Go counts the week. Every digest is also
 appended to `digests.md`, so no week's choice is lost by the next.
+
+Weekly delivery follows the last recorded weekly letter. A separate digest receipt tracks compaction and allows a later retry without mailing again. The local outbox retains the original bytes and identity until publication is confirmed.
 
 The weekly letter goes out regardless, as the one scheduled letter the operator
 always gets. If the model's part fails, the letter carries Go's count and says

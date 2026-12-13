@@ -9,6 +9,8 @@
 package mail
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -64,19 +66,45 @@ func (m *Maildir) Deliver(l Letter) (string, error) {
 	}
 	counter++
 	unique := fmt.Sprintf("%d.%d_%d.%s", time.Now().Unix(), os.Getpid(), counter, m.Host)
+	data, err := l.Bytes()
+	if err != nil {
+		return "", err
+	}
+	return m.publish(unique, data)
+}
+
+// PublishQueued retries the same exact bytes under the same opaque name.
+// The run lock serializes writers and our POP server retains delivered files.
+func (m *Maildir) PublishQueued(id string, data []byte) (string, error) {
+	if err := m.Ensure(); err != nil {
+		return "", err
+	}
+	name := fmt.Sprintf("%x.ghost", sha256.Sum256([]byte(id)))
+	for _, dir := range []string{"new", "cur"} {
+		p := filepath.Join(m.Root, dir, name)
+		existing, e := os.ReadFile(p)
+		if os.IsNotExist(e) {
+			continue
+		}
+		if e != nil {
+			return "", e
+		}
+		if !bytes.Equal(existing, data) {
+			return "", fmt.Errorf("conflicting delivery for queued message")
+		}
+		return p, nil
+	}
+	return m.publish(name, data)
+}
+func (m *Maildir) publish(unique string, data []byte) (string, error) {
 	tmpPath := filepath.Join(m.Root, "tmp", unique)
 	newPath := filepath.Join(m.Root, "new", unique)
 
-	f, err := os.OpenFile(tmpPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	f, err := os.CreateTemp(filepath.Dir(tmpPath), "letter-*")
 	if err != nil {
 		return "", fmt.Errorf("maildir: create tmp: %w", err)
 	}
-	data, err := l.Bytes()
-	if err != nil {
-		f.Close()
-		os.Remove(tmpPath)
-		return "", fmt.Errorf("maildir: render: %w", err)
-	}
+	tmpPath = f.Name()
 	if _, err := f.Write(data); err != nil {
 		f.Close()
 		os.Remove(tmpPath)

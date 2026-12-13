@@ -27,8 +27,9 @@ function Invoke-Photos([string]$Operation) {
 }
 if ($Job -eq 'Install') {
     $shell=(Get-Process -Id $PID).Path
-    $settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
+    $settings=New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
     foreach ($mode in 'Import','Weekly') {
+        $settings.StartWhenAvailable=($mode -eq 'Import')
         $trigger=if ($mode -eq 'Import') {New-ScheduledTaskTrigger -Daily -At 12:30pm} else {New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 2:30pm}
         $argsForJob='-NoProfile -NonInteractive -WindowStyle Hidden -File "{0}" -Job {1} -GhostExe "{2}" -VisionDir "{3}" -Limit {4}' -f $PSCommandPath,$mode,$GhostExe,$VisionDir,$Limit
         if ($ServerExe) { $argsForJob+=' -ServerExe "'+$ServerExe+'"' }

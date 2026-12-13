@@ -30,10 +30,12 @@ type Harness struct {
 
 // HarnessSettings is everything the sensor needs from outside the package.
 type HarnessSettings struct {
-	DBPath     string
-	Logs       map[string]string // display name -> path
-	SitePorts  []int             // any one answering counts as up
-	EveryHours int               // the schedule's interval
+	SkipModelTask bool
+	ScheduleLate  func(context.Context) bool
+	DBPath        string
+	Logs          map[string]string // display name -> path
+	SitePorts     []int             // any one answering counts as up
+	EveryHours    int               // the schedule's interval
 	// QuickCheck runs PRAGMA quick_check. "ok" means healthy.
 	QuickCheck func(ctx context.Context) (string, error)
 	// LastScheduled is the start time and status of the newest scheduled run
@@ -70,8 +72,9 @@ type FileStat struct {
 }
 
 type HarnessPayload struct {
-	Tasks []TaskState `json:"tasks"`
-	Logs  []FileStat  `json:"logs"`
+	ScheduleLate bool        `json:"schedule_late,omitempty"`
+	Tasks        []TaskState `json:"tasks"`
+	Logs         []FileStat  `json:"logs"`
 
 	DBMB    float64 `json:"db_mb"`
 	WALMB   float64 `json:"wal_mb"`
@@ -100,7 +103,14 @@ func (Harness) Tier() Tier   { return Tier0 }
 func (h Harness) Read(ctx context.Context) Reading {
 	p := HarnessPayload{EveryHours: h.Cfg.EveryHours, LastScheduledAgeH: -1}
 
-	p.Tasks = []TaskState{queryTask(ctx, TaskRun), queryTask(ctx, TaskSite), queryTask(ctx, TaskModel), queryTask(ctx, TaskCanarySite)}
+	p.Tasks = []TaskState{queryTask(ctx, TaskRun), queryTask(ctx, TaskSite)}
+	if !h.Cfg.SkipModelTask {
+		p.Tasks = append(p.Tasks, queryTask(ctx, TaskModel))
+	}
+	p.Tasks = append(p.Tasks, queryTask(ctx, TaskCanarySite))
+	if h.Cfg.ScheduleLate != nil {
+		p.ScheduleLate = h.Cfg.ScheduleLate(ctx)
+	}
 
 	names := make([]string, 0, len(h.Cfg.Logs))
 	for n := range h.Cfg.Logs {
@@ -156,8 +166,8 @@ func (p HarnessPayload) Problems() (critical, warning []string) {
 			warning = append(warning, "Ghost model server task is idle. Check the live probe on Harness → Model.")
 		}
 	}
-	if p.EveryHours > 0 && p.LastScheduledAgeH > float64(3*p.EveryHours) {
-		warning = append(warning, fmt.Sprintf("no scheduled run for %.0f hours (expected every %d)", p.LastScheduledAgeH, p.EveryHours))
+	if p.ScheduleLate {
+		warning = append(warning, fmt.Sprintf("no completed scheduled run during two available intervals of %d hours", p.EveryHours))
 	}
 	if !p.SiteUp {
 		warning = append(warning, "admin site is not answering")

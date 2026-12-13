@@ -15,10 +15,19 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
 @if (o.error()) {<div class="err">Could not read the overview: {{ err() }}</div>}
 @if (o.hasValue()) {
   @let v = o.value();
-  <p class="sub last-run">Last delivered run · {{ v.lastRunAgoH < 0 ? 'never' : v.lastRunAgoH.toFixed(1) + ' hours ago' }}</p>
-  @if (v.stale) {<div class="warn"><b>No recent run.</b> The last delivered run is older than
-    twice the schedule interval ({{ v.everyHours }} h). Is the scheduled task still registered?
+  <p class="sub last-run">Last run · {{ v.lastRunAgoH < 0 ? 'never' : v.lastRunAgoH.toFixed(1) + ' hours ago' }}</p>
+  @if (v.stale) {<div class="warn"><b>Schedule overdue.</b> Two intervals of {{ v.everyHours }} hours passed while available without a completed scheduled run.
     <code>ghost schedule status</code></div>}
+
+  <details class="section-panel">
+    <summary>Latest job plan · {{ v.profile }} · {{ v.plan.length }} decisions</summary>
+    @if (v.plan.length) {
+      <table><thead><tr><th>Job</th><th>Outcome</th><th>Reason</th></tr></thead>
+      <tbody>@for (item of v.plan; track $index) {
+        <tr><td>{{ item.job }}</td><td>{{ item.state }}</td><td>{{ item.reason }}</td></tr>
+      }</tbody></table>
+    } @else {<p class="empty">No decisions recorded yet.</p>}
+  </details>
 
   <div class="overview-lead">
     <section class="section-panel diary-lead">

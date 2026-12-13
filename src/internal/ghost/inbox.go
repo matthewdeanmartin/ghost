@@ -97,7 +97,7 @@ func (g *Ghost) readInbox(ctx context.Context, runID string) string {
 			if !p.Date.IsZero() {
 				when = p.Date
 			}
-			ack = append(ack, fmt.Sprintf("I read your letter of %s, %q.", when.Local().Format("Jan 2 15:04"), rec.Subject))
+			ack = append(ack, fmt.Sprintf("Your letter arrived, dated %s, %q.", when.Local().Format("Jan 2 15:04"), rec.Subject))
 		}
 	}
 	if len(ack) == 0 {

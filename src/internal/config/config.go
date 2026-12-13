@@ -20,6 +20,11 @@ import (
 )
 
 type Config struct {
+	Machine struct {
+		Profile string `json:"profile"`
+		Docker  *bool  `json:"docker"`
+	} `json:"machine"`
+
 	Books struct {
 		Enabled bool   `json:"enabled"`
 		Genre   string `json:"genre"`
@@ -212,7 +217,7 @@ func Default() *Config {
 	c.Books.Genre = "Science fiction"
 	c.Immich.CheckReleases = true
 	c.Model.BaseURL = "http://127.0.0.1:18800"
-	c.Model.Name = "MiniCPM5-2B-Q4_K_M"
+	c.Model.Name = "granite-4.1-3b-Q3_K_S"
 	// 768 not 256. ghostbench measured models whose answers were truncated at
 	// 256 and scored as wrong -- see models/FINDINGS.md section 5.
 	c.Model.MaxTokens = 768
@@ -306,10 +311,41 @@ func Load(dir string) (*Config, error) {
 	if v := os.Getenv("GHOST_MODEL_URL"); v != "" {
 		c.Model.BaseURL = v
 	}
+	if p := os.Getenv("GHOST_PROFILE"); p != "" {
+		c.Machine.Profile = p
+	}
 	return c, c.validate()
 }
 
+func (c *Config) Profile() string {
+	if c.Machine.Profile == "" {
+		return "lenovo"
+	}
+	return c.Machine.Profile
+}
+func (c *Config) HasModel() bool     { return c.Profile() != "go-only" }
+func (c *Config) ManagedModel() bool { return c.Profile() == "lenovo" }
+func (c *Config) HasDocker() bool {
+	if c.Machine.Docker != nil {
+		return *c.Machine.Docker
+	}
+	return c.Profile() == "lenovo"
+}
+func (c *Config) UsesSensor(name string) bool {
+	switch name {
+	case "model_gpu":
+		return c.ManagedModel()
+	case "docker_state", "docker_cpu", "docker_disk", "docker_desktop", "immich", "immich_release", "calibre_web", "calibre_inventory", "immich_inventory":
+		return c.HasDocker()
+	}
+	return true
+}
 func (c *Config) validate() error {
+	switch c.Profile() {
+	case "lenovo", "local", "go-only":
+	default:
+		return fmt.Errorf("unknown machine profile %q", c.Profile())
+	}
 	if c.Books.Enabled && (!filepath.IsAbs(c.Books.Library) || strings.TrimSpace(c.Books.Genre) == "" || len(c.Books.Genre) > 120 || strings.ContainsAny(c.Books.Genre, "\r\n")) {
 		return fmt.Errorf("config: enabled books need an absolute library folder and a single genre")
 	}

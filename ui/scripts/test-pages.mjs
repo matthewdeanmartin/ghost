@@ -96,7 +96,14 @@ try {
   );
   await goto('');
   await page.getByText('Demo · simulated data').waitFor();
-  await page.getByRole('combobox').selectOption('mainframe');
+  for (const theme of ['workspace', 'mainframe']) {
+    await page.getByRole('combobox').selectOption(theme);
+    const plan = page.locator('details').filter({ hasText: 'Latest job plan' });
+    await plan.locator('summary').click();
+    await plan.getByText('already observed today').waitFor();
+    assert.equal(await plan.getByText('sensor/startup_items').isVisible(), true);
+    await plan.locator('summary').click();
+  }
   await page.reload();
   assert.equal(await page.getByRole('combobox').inputValue(), 'mainframe');
   await page.locator('.news').getByRole('link', { name: 'docker_cpu' }).click();

@@ -14,7 +14,7 @@ import (
 
 func cmdTone(ctx context.Context, cfg *config.Config, args []string) error {
 	fs := flag.NewFlagSet("tone", flag.ContinueOnError)
-	task := fs.String("suite", "reflection", "reflection (structured), reflection-v1/v2 (archived), workers, workers-v1, lab, memory/memory-v1, or inventory/inventory-v1/inventory-v2 (archived)")
+	task := fs.String("suite", "reflection", "reflection (structured), reflection-v1/v2 (archived), workers, workers-v1, lab, continuity-v1, memory/memory-v1, or inventory/inventory-v1/inventory-v2 (archived)")
 	scenario := fs.String("case", "", "one fictional memory scenario")
 	repeat := fs.Int("repeat", 2, "matched replicates in opposite order")
 	if err := fs.Parse(args); err != nil {
@@ -27,6 +27,10 @@ func cmdTone(ctx context.Context, cfg *config.Config, args []string) error {
 		return errors.New("unexpected arguments")
 	}
 	client := model.New(cfg.Model.BaseURL, cfg.Model.Name, 96, 0, 150*time.Second)
+	if *task == "continuity-v1" {
+		client.MaxTokens = 256
+		return harnessbench.ContinuityRows(ctx, client, waitForBench(residentBench(cfg, client, cfg.Model.Name)), *repeat, *scenario, os.Stdout)
+	}
 	if *task == "memory" || *task == "memory-v1" {
 		return harnessbench.MemoryRows(ctx, client, waitForBench(residentBench(cfg, client, cfg.Model.Name)), *repeat, *scenario, *task, os.Stdout)
 	}

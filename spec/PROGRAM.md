@@ -104,6 +104,10 @@ code. The open-ended sprints stay with Claude.
 | S54 | **Ghost interprets GPU workload episodes**. Timed observations during real requests, comparable reply history and a fictional [harness benchmark](HARNESSBENCH.md#gpu-workload-review). | — | implemented |
 | S55 | **Charter, worker decisions and prompt tone**. Independent identity, structured reflection, optional sensor mail and lab ideas, reviewed model actions, and five matched phrasings per register. | — | [effect audit](AGENCY-REVIEW.md) · [benchmark](HARNESSBENCH.md) |
 | S56 | **Memory during a job**. Expiring messages, occasional job-related recollections and optional lookup, remembering and forgetting. | — | [implemented for problem mail](sprints/S56-workflow-memory.md) |
+| S57 | Laptop schedule, durable job records, delivery recovery and machine profiles | — | [implementation and rollout](sprints/S57-laptop.md) |
+| S58 | Two weeks of intermittent use, including recovery and missed opportunities | — | [offline trace and integration checks](sprints/S58-fortnight.md) |
+| S59 | Ghost remembers an unfinished import across the weekend | Astra 6.2 | [harness ready, Lenovo measurements pending](sprints/S59-continuity.md) |
+| S60 | Database diagram in Help, after the substantive schema work settles | Developer | [future sprint](sprints/S60-help-erd.md) |
 
 ### Backlog (PI2, not yet a sprint)
 

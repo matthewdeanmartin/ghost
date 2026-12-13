@@ -111,8 +111,14 @@ func (r *Registry) Due(ctx context.Context) ([]Job, []string) {
 
 // DueWhen applies scheduling policy before freshness and the per-letter job cap.
 func (r *Registry) DueWhen(ctx context.Context, skip func(Job) string) ([]Job, []string) {
-	var due []Job
 	var log []string
+	due := r.Select(ctx, skip, func(j Job, due bool, reason string) { log = append(log, j.Name()+": "+reason) })
+	return due, log
+}
+
+// Select exposes decisions before they are formatted for the human log.
+func (r *Registry) Select(ctx context.Context, skip func(Job) string, record func(Job, bool, string)) []Job {
+	var due []Job
 	cap := r.MaxPerRun
 	if cap <= 0 {
 		cap = 2
@@ -120,24 +126,24 @@ func (r *Registry) DueWhen(ctx context.Context, skip func(Job) string) ([]Job, [
 	for _, j := range r.jobs {
 		if skip != nil {
 			if why := skip(j); why != "" {
-				log = append(log, j.Name()+": "+why)
+				record(j, false, why)
 				continue
 			}
 		}
 		if len(due) >= cap {
-			log = append(log, fmt.Sprintf("%s: skipped, %d-job limit reached", j.Name(), cap))
+			record(j, false, fmt.Sprintf("skipped, %d-job limit reached", cap))
 			continue
 		}
 		fresh, why, err := j.Fresh(ctx)
 		switch {
 		case err != nil:
-			log = append(log, fmt.Sprintf("%s: freshness check failed, skipped (%v)", j.Name(), err))
+			record(j, false, "freshness check failed")
 		case !fresh:
-			log = append(log, fmt.Sprintf("%s: nothing new (%s)", j.Name(), why))
+			record(j, false, fmt.Sprintf("nothing new (%s)", why))
 		default:
-			log = append(log, fmt.Sprintf("%s: DUE (%s)", j.Name(), why))
+			record(j, true, fmt.Sprintf("DUE (%s)", why))
 			due = append(due, j)
 		}
 	}
-	return due, log
+	return due
 }

@@ -134,6 +134,8 @@ type Shell struct {
 // ---------------------------------------------------------------- pages
 
 type Overview struct {
+	Profile     string                `json:"profile"`
+	Plan        []store.JobDecision   `json:"plan"`
 	TodayCounts store.DailyCounts     `json:"todayCounts"`
 	Activity    []store.ActivityCount `json:"activity"`
 	Runs        int                   `json:"runs"`
@@ -558,8 +560,16 @@ func (s *Server) v1Overview(r *http.Request) (any, error) {
 		TodayCounts: st.Today, LastRunAgoH: -1, EveryHours: s.Cfg.Schedule.EveryHours}
 	if st.HaveLastRun {
 		o.LastRunAgoH = time.Since(st.LastRunAt).Hours()
-		o.Stale = time.Since(st.LastRunAt) > 2*time.Duration(s.Cfg.Schedule.EveryHours)*time.Hour
 	}
+	o.Profile = s.Cfg.Profile()
+	o.Plan, err = s.Store.LatestPlan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if o.Plan == nil {
+		o.Plan = []store.JobDecision{}
+	}
+	o.Stale = !s.Cfg.IsCanary() && s.Store.ScheduleLate(ctx, time.Now(), s.Cfg.Schedule.EveryHours)
 	runs, err := s.Store.Runs(ctx, 8, "")
 	if err != nil {
 		return nil, err

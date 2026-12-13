@@ -73,7 +73,27 @@ func resolve(root, area string) (string, error) {
 	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return "", errors.New(unresolved)
 	}
-	return filepath.EvalSymlinks(filepath.Clean(root))
+	// Keep the caller's spelling for relative containment checks. Windows
+	// expands short names in EvalSymlinks even when no link was traversed.
+	clean := filepath.Clean(root)
+	for dir := clean; ; dir = filepath.Dir(dir) {
+		fi, err := os.Lstat(dir)
+		if err != nil || !fi.IsDir() || fi.Mode()&os.ModeSymlink != 0 {
+			return "", errors.New(unresolved)
+		}
+		if filepath.Dir(dir) == dir {
+			break
+		}
+	}
+	resolved, err := filepath.EvalSymlinks(clean)
+	if err != nil {
+		return "", err
+	}
+	target, err := os.Stat(resolved)
+	if err != nil || !os.SameFile(info, target) {
+		return "", errors.New(unresolved)
+	}
+	return clean, nil
 }
 func reserved(name string) bool {
 	n := strings.ToLower(name)

@@ -6,6 +6,29 @@ import (
 	"testing"
 )
 
+func TestReflectionRotatesUnseenNotes(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	for i := 0; i < 4; i++ {
+		if _, err := s.AddNoteToSelf(ctx, NoteToSelf{Job: "reflection", WrittenBy: "Ghost", Body: "check a receipt"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ns, err := s.Recall(ctx, "reflection", "")
+	if err != nil || len(ns) != 3 {
+		t.Fatal(ns, err)
+	}
+	for _, n := range ns {
+		if err = s.MarkNotesRead(ctx, []int64{n.ID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	next, err := s.Recall(ctx, "reflection", "")
+	if err != nil || len(next) != 3 || next[0].ID != 1 {
+		t.Fatal(next, err)
+	}
+}
+
 func TestNotesToSelfAreReadThenPutAway(t *testing.T) {
 	s := open(t)
 	ctx := context.Background()

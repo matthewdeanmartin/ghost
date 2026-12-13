@@ -77,6 +77,10 @@ func (s *Server) shell(ctx context.Context) ShellView {
 	}
 	v.Ladder = strings.Join(steps, " -> ")
 
+	if !s.Cfg.HasModel() {
+		v.Configured = "disabled by machine profile"
+		return v
+	}
 	pctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	c := model.New(s.Cfg.Model.BaseURL, s.Cfg.Model.Name, s.Cfg.Model.MaxTokens, s.Cfg.Model.Temp, 2*time.Second)

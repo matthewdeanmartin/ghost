@@ -1,5 +1,7 @@
 # Harnessbench
 
+The [fortnight trace](sprints/S58-fortnight.md) exercises scheduling without inference. The [continuity experiment](sprints/S59-continuity.md) compares a reminder alone, a supplied memory and one optional lookup. Its live panel awaits the Lenovo.
+
 ## Which jobs have a benchmark?
 
 | Ghost's job | What has been measured on this laptop | What still needs a judgment benchmark |

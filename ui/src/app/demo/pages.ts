@@ -67,6 +67,12 @@ export const pages = {
     readings: runs.length * sensors.length,
     findingsTotal: findings.length,
     letters: 3,
+    profile: 'lenovo',
+    plan: [
+      { job: 'sensor/disk', state: 'done', reason: 'observed' },
+      { job: 'sensor/startup_items', state: 'deferred', reason: 'already observed today' },
+      { job: 'reflection', state: 'done', reason: 'Ghost entry' },
+    ],
     lastRunAgoH: 0.1,
     stale: false,
     everyHours: 6,

@@ -17,6 +17,26 @@
 PRAGMA journal_mode = WAL;        -- the admin site reads while the ghost writes
 PRAGMA foreign_keys = ON;
 
+-- A decision is retained even when no sensor or model was called.
+CREATE TABLE IF NOT EXISTS job_attempt (
+ id INTEGER PRIMARY KEY,
+ run_id TEXT NOT NULL,
+ job TEXT NOT NULL,
+ period TEXT NOT NULL,
+ state TEXT NOT NULL,
+ reason TEXT NOT NULL,
+ started_at TEXT NOT NULL,
+ finished_at TEXT
+);
+CREATE INDEX IF NOT EXISTS job_history ON job_attempt(job,state,id);
+CREATE INDEX IF NOT EXISTS job_period ON job_attempt(period,state,job);
+CREATE INDEX IF NOT EXISTS job_run ON job_attempt(run_id,id);
+CREATE TABLE IF NOT EXISTS availability (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+ since INTEGER NOT NULL,
+ seen INTEGER NOT NULL
+);
+
 -- ---------------------------------------------------------------- observation
 
 -- One row per sensor execution. Raw, unjudged.
@@ -91,8 +111,10 @@ CREATE TABLE IF NOT EXISTS finding (
 );
 CREATE INDEX IF NOT EXISTS finding_run ON finding(run_id);
 
--- One row per letter actually written to the Maildir. UNIQUE message_id is what
--- makes re-sending impossible after a crash mid-run.
+-- Only pending, fully rendered messages live here. The committed copy lives in Maildir.
+CREATE TABLE IF NOT EXISTS outbox (
+ message_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, subject TEXT NOT NULL, body BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS letter (
   id          INTEGER PRIMARY KEY,
   run_id      TEXT NOT NULL,

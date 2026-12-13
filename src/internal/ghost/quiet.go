@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -35,26 +36,52 @@ func (g *Ghost) runQuiet(ctx context.Context, out *Outcome, parts *[]string) {
 	} else if busy, err := g.Model.SlotBusy(ctx); err != nil || busy {
 		unavailable = "not run, the model is busy"
 	}
-	due, logs := g.Quiet.DueWhen(ctx, func(j quiet.Job) string {
-		if unavailable != "" {
-			return unavailable
-		}
-		if elapsed := time.Since(last[j.Name()]); !g.paced(last[j.Name()], 24*time.Hour) {
-			return "not run, last ran " + elapsed.Round(time.Second).String() + " ago"
-		}
-		return ""
-	})
-	for _, line := range logs {
-		g.logf("quiet: %s", line)
-	}
-	for _, job := range due {
-		res, err := job.Run(ctx)
-		last[job.Name()] = time.Now().UTC()
-		if e := marker.Write(path, last); e != nil {
-			g.logf("quiet: %s", e)
+	p := g.plan
+	p.Now = time.Now()
+	// Prefer jobs that have waited longest, even with a one-job limit.
+	jobs := slices.Clone(g.Quiet.Jobs())
+	for _, j := range jobs {
+		done, _, err := g.Store.LastJob(ctx, "quiet/"+j.Name(), "done")
+		if err != nil {
+			g.logf("quiet history: %v", err)
 			return
 		}
+		if done.After(last[j.Name()]) {
+			last[j.Name()] = done
+		}
+	}
+	slices.SortStableFunc(jobs, func(a, b quiet.Job) int { return last[a.Name()].Compare(last[b.Name()]) })
+	registry := quiet.NewRegistry(jobs...)
+	registry.MaxPerRun = g.Quiet.MaxPerRun
+	due := registry.Select(ctx, func(j quiet.Job) string {
+		if unavailable != "" && j.Name() != "lab_suggestion" {
+			return unavailable
+		}
+		failed, _, err := g.Store.LastJob(ctx, "quiet/"+j.Name(), "failed")
 		if err != nil {
+			return "job history unavailable"
+		}
+		return p.Quiet(last[j.Name()], failed, g.Early)
+	}, func(j quiet.Job, due bool, reason string) {
+		g.logf("quiet: %s: %s", j.Name(), reason)
+		if !due {
+			g.decision(ctx, "quiet/"+j.Name(), "deferred", reason)
+		}
+	})
+	for _, job := range due {
+		id, e := g.Store.StartJob(ctx, out.RunID, "quiet/"+job.Name(), g.plan.Day(), "running", "")
+		if e != nil {
+			g.logf("quiet: %v", e)
+			return
+		}
+		res, err := job.Run(ctx)
+		if err == nil {
+			err = g.recordQuiet(ctx, out.RunID, res)
+		}
+		if err != nil {
+			if e := g.Store.FinishJob(ctx, id, "failed", "retry after an hour"); e != nil {
+				g.logf("quiet receipt: %v", e)
+			}
 			if job.Name() == "lab_idea" {
 				g.logf("quiet: lab_idea: refused (%s)", err)
 			} else {
@@ -63,9 +90,12 @@ func (g *Ghost) runQuiet(ctx context.Context, out *Outcome, parts *[]string) {
 			continue
 		}
 		out.QuietJobs++
-		if err := g.recordQuiet(ctx, out.RunID, res); err != nil {
-			g.logf("quiet: %s: refused (%v)", job.Name(), err)
-			continue
+		if e := g.Store.FinishJob(ctx, id, "done", "reviewed"); e != nil {
+			g.logf("quiet receipt: %v", e)
+		}
+		last[job.Name()] = time.Now().UTC()
+		if e := marker.Write(path, last); e != nil {
+			g.logf("quiet: %s", e)
 		}
 		if note := g.quietNote(res); note != "" {
 			*parts = append(*parts, note)

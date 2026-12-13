@@ -24,6 +24,8 @@ export interface Shell {
 }
 
 export interface Overview {
+  profile: string;
+  plan: JobDecision[];
   todayCounts: DailyCounts;
   activity: ActivityCount[];
   runs: number;
@@ -362,6 +364,12 @@ export interface ServiceWorkflow {
 
 export interface RunbookRequest {
   action: string;
+}
+
+export interface JobDecision {
+  job: string;
+  state: string;
+  reason: string;
 }
 
 export interface DailyCounts {

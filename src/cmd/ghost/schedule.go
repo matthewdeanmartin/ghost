@@ -24,7 +24,7 @@ import (
 // The canary's site is always up like production's (operator, 2026-12-10):
 // the same availability, different promises about stability.
 //
-// All three run as the operator, unelevated (safety rule #2), only while they
+// The tasks run as the operator, unelevated (safety rule #2), only while they
 // are logged on. The ghost process itself still never starts or stops the
 // model server: Windows does, at logon, because the operator registered it.
 //
@@ -96,6 +96,11 @@ const triggerCalendar = `  <Triggers>
         <StopAtDurationEnd>false</StopAtDurationEnd>
       </Repetition>
     </CalendarTrigger>
+    <LogonTrigger>
+      <Enabled>true</Enabled>
+      <UserId>%s</UserId>
+      <Delay>PT2M</Delay>
+    </LogonTrigger>
   </Triggers>
 `
 
@@ -162,9 +167,9 @@ func buildTasks(cfg *config.Config) ([]task, error) {
 	// exactly the history the disk-growth sensor needs. So the task allows
 	// battery runs and `ghost run` declines below min_battery_pct.
 	run := task{name: sensor.TaskRun, xml: fmt.Sprintf(taskHead, "The laptop's ghost: observes, records, and writes a letter.", sensor.TaskRun) +
-		fmt.Sprintf(triggerCalendar, hours) + taskPrincipal +
+		fmt.Sprintf(triggerCalendar, hours, xmlEscape(u.Username)) + taskPrincipal +
 		fmt.Sprintf(taskSettings, "IgnoreNew", fmt.Sprintf("PT%dM", limit)) +
-		fmt.Sprintf(taskAction, xmlEscape(exe), "run --prod", xmlEscape(dir))}
+		fmt.Sprintf(taskAction, xmlEscape(exe), "run --prod --opportunity", xmlEscape(dir))}
 
 	// PT0S: no time limit. A site that is killed after 72 hours (the default)
 	// is a site that is mysteriously down every third day.
@@ -187,6 +192,9 @@ func buildTasks(cfg *config.Config) ([]task, error) {
 		model.skip = "start-model.sh is not beside ghost.exe"
 	} else if !fileExists(gitBash) {
 		model.skip = "Git Bash is not at " + gitBash
+	}
+	if !cfg.ManagedModel() {
+		return []task{run, site, canarySite}, nil
 	}
 	return []task{run, site, model, canarySite}, nil
 }
@@ -245,9 +253,13 @@ func scheduleInstall(cfg *config.Config, ts []task) int {
 	}
 	fmt.Printf("\nthe wake-up runs every %dh, unelevated, on battery above %d%%.\n",
 		cfg.Schedule.EveryHours, cfg.Schedule.MinBatteryPct)
-	fmt.Println("the site and the model start at your next logon; to start them now:")
-	fmt.Printf("  schtasks /Run /TN %q\n  schtasks /Run /TN %q\n  schtasks /Run /TN %q\n", sensor.TaskSite, sensor.TaskModel, sensor.TaskCanarySite)
-	fmt.Println("verify with: ghost schedule status")
+	fmt.Printf("Profile %s. Registered services start at your next logon.\n", cfg.Profile())
+	for _, t := range ts {
+		if t.name != sensor.TaskRun && t.skip == "" {
+			fmt.Printf("  schtasks /Run /TN %q\n", t.name)
+		}
+	}
+	fmt.Println("Verify with ghost schedule status")
 	if failed {
 		return exitFailed
 	}

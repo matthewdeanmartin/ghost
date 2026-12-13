@@ -27,8 +27,11 @@ func (g *Ghost) backup(ctx context.Context, author string) string {
 	}
 	part, err := g.backupSelf(ctx, author)
 	if err != nil {
+		g.decision(ctx, "backup", "failed", "backup incomplete")
 		g.logf("backup: %v", err)
 		g.recordActivity(ctx, "backup", "backup incomplete")
+	} else {
+		g.decision(ctx, "backup", "done", "local backup checked")
 	}
 	return part
 }

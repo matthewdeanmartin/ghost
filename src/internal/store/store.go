@@ -118,11 +118,42 @@ type Reading struct {
 }
 
 func (s *Store) InsertReading(ctx context.Context, r Reading) (int64, error) {
+	return insertReading(ctx, s.db, r)
+}
+
+// The sample and its receipt survive together, even across a sudden power loss.
+func (s *Store) Observe(ctx context.Context, attempt int64, r Reading) (int64, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	id, err := insertReading(ctx, tx, r)
+	if err != nil {
+		return 0, err
+	}
+	state, reason := "done", "observed"
+	if !r.OK {
+		state, reason = "failed", "reading unavailable"
+	}
+	result, err := tx.ExecContext(ctx, `UPDATE job_attempt SET state=?,reason=?,finished_at=? WHERE id=? AND run_id=? AND state='running'`, state, reason, nowUTC(), attempt, r.RunID)
+	if err != nil {
+		return 0, err
+	}
+	if n, e := result.RowsAffected(); e != nil || n != 1 {
+		return 0, fmt.Errorf("reading has no open job %d", attempt)
+	}
+	return id, tx.Commit()
+}
+
+func insertReading(ctx context.Context, db interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}, r Reading) (int64, error) {
 	ok := 0
 	if r.OK {
 		ok = 1
 	}
-	res, err := s.db.ExecContext(ctx,
+	res, err := db.ExecContext(ctx,
 		`INSERT INTO reading (run_id, sensor, taken_at, ok, err, payload)
 		 VALUES (?,?,?,?,?,?)`,
 		r.RunID, r.Sensor, r.TakenAt.UTC().Format(timeFmt), ok, r.Err, r.Payload)
@@ -191,7 +222,7 @@ type Letter struct {
 }
 
 // InsertLetter records a delivered letter. message_id is UNIQUE in the schema,
-// so a retry after a crash cannot double-send: the second insert fails.
+// The durable outbox uses ConfirmLetter to also remove the pending bytes.
 func (s *Store) InsertLetter(ctx context.Context, l Letter) (int64, error) {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO letter (run_id, message_id, subject, path, created_at)
@@ -351,7 +382,7 @@ type DiskSample struct {
 	UsedPct map[string]float64
 }
 
-// RunsToday counts scheduled runs started since local midnight. Backs tier
+// RunsToday counts completed usable scheduled runs started since local midnight. Backs tier
 // cadence; sim and manual runs are excluded so poking at the ghost by hand
 // does not shift the schedule's idea of what is due.
 func (s *Store) RunsToday(ctx context.Context) (int, error) {
@@ -360,7 +391,7 @@ func (s *Store) RunsToday(ctx context.Context) (int, error) {
 		0, 0, 0, 0, now.Location()).UTC().Format(timeFmt)
 	var n int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM run WHERE trigger='schedule' AND started_at >= ?`,
+		`SELECT COUNT(*) FROM run WHERE trigger IN ('schedule','catchup') AND ended_at IS NOT NULL AND outcome IN ('ok','partial') AND started_at >= ?`,
 		midnight).Scan(&n)
 	return n, err
 }

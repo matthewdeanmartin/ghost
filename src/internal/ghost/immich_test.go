@@ -22,7 +22,9 @@ func immichTest(t *testing.T) (*Ghost, []sensor.Reading, *int) {
 		t.Fatal(err)
 	}
 	g.ComposeUp = func(dir string) error {
-		if !strings.EqualFold(dir, g.Cfg.Immich.Dir) {
+		actual, e := os.Stat(dir)
+		expected, e2 := os.Stat(g.Cfg.Immich.Dir)
+		if e != nil || e2 != nil || !os.SameFile(actual, expected) {
 			t.Fatal(dir)
 		}
 		(*n)++

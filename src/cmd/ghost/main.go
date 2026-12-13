@@ -27,6 +27,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/ghost"
 	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/planner"
 	"github.com/matthewdeanmartin/ghost/internal/quiet"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/runlock"
@@ -177,7 +178,7 @@ func run() int {
 		return cmdSpace(ctx)
 	case "probe":
 		configureSensors(cfg, nil)
-		return cmdProbe(ctx)
+		return cmdProbe(ctx, cfg)
 	case "doctor":
 		return cmdDoctor(ctx, cfg, cfgDir)
 	case "letters":
@@ -230,6 +231,7 @@ func immichRunBudget(ordinary time.Duration, pending []store.Proposal, now time.
 
 func cmdRun(ctx context.Context, cfg *config.Config) int {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
+	opportunity := fs.Bool("opportunity", false, "coalesce adjacent calendar and logon triggers")
 	once := fs.Bool("once", false, "manual run: all tiers, trigger=manual")
 	fixName := fs.String("fixtures", "", "replay a recorded fixture instead of reading the machine")
 	timeout := fs.Duration("timeout", 10*time.Minute, "hard ceiling on one run (30m by default for an approved Immich start)")
@@ -338,15 +340,31 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	}
 	ctx, cancelRun := context.WithDeadline(ctx, began.Add(budget))
 	defer cancelRun()
-	out, err := g.Run(ctx, trigger)
-
-	// THE RECKONING rides on a run rather than being one (see ghost.Reckon).
-	// Scheduled runs reckon when a week has passed; --reckon forces it.
-	if out.RunID != "" && !g.IsSimulated() && (*reckon || (trigger == "schedule" && g.ReckoningDue())) {
-		if _, rerr := g.Reckon(ctx, out.RunID); rerr != nil {
-			fmt.Fprintln(os.Stderr, "reckoning:", rerr)
+	if err := g.Store.RecoverJobs(ctx); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return exitFailed
+	}
+	if !g.IsSimulated() {
+		if err := g.DrainMail(ctx); err != nil {
+			fmt.Fprintln(os.Stderr, "outbox:", err)
+			return exitFailed
 		}
 	}
+	if *opportunity && trigger == "schedule" {
+		last, state, e := g.Store.LastScheduled(ctx)
+		if e != nil {
+			fmt.Fprintln(os.Stderr, e)
+			return exitFailed
+		}
+		if (planner.Plan{Now: began}).Duplicate(last, state, time.Duration(cfg.Schedule.EveryHours)*time.Hour) {
+			fmt.Println("already observed this interval")
+			return exitOK
+		}
+	}
+	g.Weekly = !g.IsSimulated() && (*reckon || (trigger == "schedule" && g.ReckoningDue()))
+	g.Scheduled = trigger == "schedule"
+	out, err := g.Run(ctx, trigger)
+
 	fmt.Printf("run %s: %d readings, %d findings, %d letters",
 		out.RunID, out.Readings, out.Findings, out.Letters)
 	if out.Ruled > 0 {
@@ -379,7 +397,7 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	return exitOK
 }
 
-func cmdProbe(ctx context.Context) int {
+func cmdProbe(ctx context.Context, cfg *config.Config) int {
 	fs := flag.NewFlagSet("probe", flag.ExitOnError)
 	all := fs.Bool("all", false, "every registered sensor")
 	fs.Parse(os.Args[2:])
@@ -387,7 +405,11 @@ func cmdProbe(ctx context.Context) int {
 	var list []sensor.Sensor
 	switch {
 	case *all:
-		list = sensor.All()
+		for _, s := range sensor.All() {
+			if cfg.UsesSensor(s.Name()) {
+				list = append(list, s)
+			}
+		}
 	case fs.NArg() == 1:
 		s, ok := sensor.Get(fs.Arg(0))
 		if !ok {
@@ -475,6 +497,9 @@ func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
 		Log:    lg.Logf,
 		Diary:  &diary.Diary{Path: cfg.DiaryPath()},
 	}
+	if !cfg.ManagedModel() {
+		g.ObserveGPU = nil
+	}
 	g.QuietForRun = func(ctx context.Context) *quiet.Registry { return buildQuiet(ctx, g, cfg, st) }
 	return g, func() { lg.Close(); st.Close() }, nil
 }
@@ -542,6 +567,10 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 			Logs:          sensor.HarnessLogs(cfg.RunDir(), cfg.LockDir()),
 			SitePorts:     []int{portProdTLS, portProdHTTP},
 			EveryHours:    cfg.Schedule.EveryHours,
+			SkipModelTask: !cfg.ManagedModel(),
+			ScheduleLate: func(ctx context.Context) bool {
+				return !cfg.IsCanary() && st.ScheduleLate(ctx, time.Now(), cfg.Schedule.EveryHours)
+			},
 			QuickCheck:    st.QuickCheck,
 			LastScheduled: st.LastScheduled,
 		}

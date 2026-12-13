@@ -57,7 +57,7 @@ func TestTheCorrespondentsReplyReachesTheReflection(t *testing.T) {
 		t.Errorf("left in new/: %d", len(left))
 	}
 	letter := newestLetter(t, g.Cfg.MaildirPath())
-	ackAt := strings.Index(letter, `I read your letter of Dec 10`)
+	ackAt := strings.Index(letter, `Your letter arrived, dated Dec 10`)
 	noteAt := strings.Index(letter, "Thank you for the letter.")
 	if ackAt < 0 || noteAt < ackAt {
 		t.Errorf("the letter does not acknowledge, then answer:\n%s", letter)

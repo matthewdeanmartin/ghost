@@ -65,6 +65,9 @@ func (g *Ghost) reviewFolder(ctx context.Context, run, area string) (string, err
 	feature := strings.ToLower(area)
 	flag, err := features.Read(ctx, g.Store, g.Cfg, feature)
 	if err != nil || !flag.Enabled {
+		if err == nil {
+			g.decision(ctx, "filing/"+area, "deferred", "feature disabled")
+		}
 		return "", err
 	}
 	a := g.filingArea(area)
@@ -77,13 +80,18 @@ func (g *Ghost) reviewFolder(ctx context.Context, run, area string) (string, err
 		last = folderReview{Root: a.root}
 	}
 	if !g.paced(last.Checked, 24*time.Hour) {
+		g.decision(ctx, "filing/"+area, "deferred", "reviewed in the last day")
 		return "", nil
 	}
 	if !strings.EqualFold(strings.TrimSuffix(g.loaded, ".gguf"), strings.TrimSuffix(g.Cfg.Model.Name, ".gguf")) {
+		g.decision(ctx, "filing/"+area, "deferred", "configured model unavailable")
 		return "", nil
 	}
 	busy, err := g.Model.SlotBusy(ctx)
 	if err != nil || busy {
+		if busy && err == nil {
+			g.decision(ctx, "filing/"+area, "deferred", "model busy")
+		}
 		return "", err
 	}
 	held := map[string]bool{}
@@ -119,9 +127,16 @@ func (g *Ghost) reviewFolder(ctx context.Context, run, area string) (string, err
 		return "", err
 	}
 	last.Checked = time.Now().UTC()
+	save := func() error {
+		if err := marker.Write(path, last); err != nil {
+			return err
+		}
+		g.decision(ctx, "filing/"+area, "done", "folder checked")
+		return nil
+	}
 	if len(pile.Files) == 0 {
 		last.LastPile = ""
-		return "", marker.Write(path, last)
+		return "", save()
 	}
 	last.AfterFile = pile.Files[len(pile.Files)-1].Name
 	if len(pile.Folders) > 0 {
@@ -134,7 +149,7 @@ func (g *Ghost) reviewFolder(ctx context.Context, run, area string) (string, err
 	}{pile, refs, a.preview})
 	digest := fmt.Sprintf("%x", sha256.Sum256(b))
 	if last.LastPile == digest && (a.preview || last.Quiet) {
-		return "", marker.Write(path, last)
+		return "", save()
 	}
 	proposal, _, err := curate.Preview(ctx, filingWaking{g, area}, pile, curate.ShippingPrompt)
 	if err != nil {
@@ -176,7 +191,7 @@ func (g *Ghost) reviewFolder(ctx context.Context, run, area string) (string, err
 	}
 	last.LastPile = digest
 	last.Quiet = proposal.Leave
-	return strings.Join(notes, "\n"), marker.Write(path, last)
+	return strings.Join(notes, "\n"), save()
 }
 
 func (g *Ghost) applyFilings(ctx context.Context, run string) {

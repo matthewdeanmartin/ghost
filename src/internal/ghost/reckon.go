@@ -22,14 +22,30 @@ const ReckonEvery = 7 * 24 * time.Hour
 func (g *Ghost) digestPath() string  { return filepath.Join(g.Cfg.StateDir, "digest.md") }
 func (g *Ghost) digestsPath() string { return filepath.Join(g.Cfg.StateDir, "digests.md") }
 
-// ReckoningDue reports whether a week has passed since the last digest.
-// A ghost that has never reckoned is due.
+// The delivered letter is the weekly clock. Compaction has its own receipt.
 func (g *Ghost) ReckoningDue() bool {
-	st, err := os.Stat(g.digestPath())
-	return err != nil || time.Since(st.ModTime()) >= ReckonEvery
+	last, err := g.Store.LastWeekly(context.Background())
+	if err != nil {
+		g.logf("weekly history: %v", err)
+		return false
+	}
+	return time.Since(last) >= ReckonEvery
 }
 
-// Reckon is the weekly call. It runs AFTER a run, attached to that run's id,
+// Retry only the missed digest on the next available day.
+func (g *Ghost) digestRetry(ctx context.Context) bool {
+	if !g.Cfg.HasModel() {
+		return false
+	}
+	last, _, e := g.Store.LastJob(ctx, "digest", "done")
+	if e != nil {
+		return false
+	}
+	failed, _, e := g.Store.LastJob(ctx, "digest", "failed")
+	return e == nil && failed.After(last) && time.Since(failed) >= 24*time.Hour
+}
+
+// Reckon is the weekly call. It runs after operational mail, attached to that run's id,
 // rather than as a run of its own: a reckoning observes nothing, and a run
 // row for it would look like an observation to the gap and heartbeat logic.
 //
@@ -38,19 +54,37 @@ func (g *Ghost) ReckoningDue() bool {
 // the ghost's silence the rest of the week means something. If the model's
 // part fails, the letter carries Go's count of the week and says why.
 func (g *Ghost) Reckon(ctx context.Context, runID string) (string, error) {
+	return g.reckon(ctx, runID, true)
+}
+func (g *Ghost) reckon(ctx context.Context, runID string, send bool) (string, error) {
 	if g.IsSimulated() {
 		return "", errors.New("a replay does not reckon: it has no week")
 	}
-	if g.loaded == "" {
+	if g.loaded == "" && g.Cfg.HasModel() {
 		g.loaded = g.loadedModel(ctx)
 	}
-	since := time.Now().Add(-ReckonEvery)
+	since, _, err := g.Store.LastJob(ctx, "digest", "done")
+	if err != nil {
+		return "", err
+	}
+	if since.IsZero() {
+		since = time.Now().Add(-ReckonEvery)
+		if fi, e := os.Stat(g.digestPath()); e == nil && fi.ModTime().Before(since) {
+			since = fi.ModTime()
+		}
+	}
 	week, entries, err := g.weekSoFar(ctx, since)
 	if err != nil {
 		return "", err
 	}
 
-	res, self, by, rerr := g.reckonWithModel(ctx, entries, week)
+	attempt, err := g.Store.StartJob(ctx, runID, "digest", since.UTC().Format(time.RFC3339), "running", "")
+	if err != nil {
+		return "", err
+	}
+	modelCtx, cancel := reserve(ctx, 10*time.Second)
+	defer cancel()
+	res, self, by, rerr := g.reckonWithModel(modelCtx, entries, week)
 	var parts []string
 	var charterPending bool
 	if rerr == nil {
@@ -59,7 +93,7 @@ func (g *Ghost) Reckon(ctx context.Context, runID string) (string, error) {
 		writeByline(&b, by)
 		b.WriteString("\nWhat I'm carrying forward:\n\n" + res.Digest + "\n")
 		writeByline(&b, by)
-		if res.Charter != "" {
+		if send && res.Charter != "" {
 			if id, err := g.proposeCharter(ctx, runID, self, res.Charter); err != nil {
 				g.logf("reckoning: charter proposal refused: %v", err)
 			} else {
@@ -78,6 +112,19 @@ func (g *Ghost) Reckon(ctx context.Context, runID string) (string, error) {
 		parts = append(parts, "The ghost's own account of the week wasn't written: "+rerr.Error()+
 			"\nThe count below is Go's. Last week's digest is unchanged.\n")
 	}
+	state, reason := "done", "digest saved"
+	if rerr != nil {
+		state, reason = "failed", "digest unchanged"
+	}
+	if !g.Cfg.HasModel() {
+		state, reason, rerr = "deferred", "model disabled", nil
+	}
+	if err := g.Store.FinishJob(ctx, attempt, state, reason); err != nil {
+		return "", err
+	}
+	if !send {
+		return "", rerr
+	}
 	parts = append(parts, "The week, counted:\n\n"+week.Table())
 
 	var body strings.Builder
@@ -86,7 +133,16 @@ func (g *Ghost) Reckon(ctx context.Context, runID string) (string, error) {
 	body.WriteString("Lines marked ~ were written by the model named there. Everything else,\n" +
 		"including every count, was written by Go.\n")
 	fmt.Fprintf(&body, "\nmodel: %s\nvoice: %s\nrun:   %s\n", g.loaded, g.speaking().ID, runID)
+	delivery, err := g.Store.StartJob(ctx, runID, "weekly mail", time.Now().Format(time.DateOnly), "running", "")
+	if err != nil {
+		return "", err
+	}
 	path, err := g.post(ctx, runID, mail.Letter{Subject: "[ghost] the week", Body: body.String(), ReviewPending: charterPending})
+	if err != nil {
+		g.Store.FinishJob(ctx, delivery, "failed", "check outbox")
+	} else {
+		err = g.Store.FinishJob(ctx, delivery, "done", "delivered")
+	}
 	if err != nil {
 		return "", err
 	}
@@ -96,7 +152,7 @@ func (g *Ghost) Reckon(ctx context.Context, runID string) (string, error) {
 
 // weekSoFar counts the week in Go and collects its diary entries, oldest first.
 func (g *Ghost) weekSoFar(ctx context.Context, since time.Time) (reflect.Week, []string, error) {
-	w := reflect.Week{Days: int(ReckonEvery.Hours() / 24)}
+	w := reflect.Week{Days: max(1, int(time.Since(since).Hours()/24))}
 	runs, err := g.Store.Runs(ctx, 500, "")
 	if err != nil {
 		return w, nil, err
@@ -131,6 +187,9 @@ func (g *Ghost) weekSoFar(ctx context.Context, since time.Time) (reflect.Week, [
 // reckonWithModel also returns the charter text the model was shown, which
 // a charter proposal is made against.
 func (g *Ghost) reckonWithModel(ctx context.Context, entries []string, week reflect.Week) (reflect.Reckoning, string, Byline, error) {
+	if !g.Cfg.HasModel() || g.Model == nil {
+		return reflect.Reckoning{}, "", Byline{}, errors.New("model disabled")
+	}
 	raw, err := os.ReadFile(g.Cfg.BuddhaPath())
 	if err != nil {
 		return reflect.Reckoning{}, "", Byline{}, fmt.Errorf("no charter: %w", err)
@@ -177,6 +236,9 @@ func (g *Ghost) reckonPrompted(ctx context.Context, self string, entries []strin
 			return res, by, fmt.Errorf("charter and digest alone need %d tokens, budget %d", n, limit)
 		}
 		kept = kept[1:]
+	}
+	if omitted := len(entries) - len(kept); omitted > 0 {
+		g.decision(ctx, "digest coverage", "omitted", fmt.Sprintf("%d entries from %s through %s remain in the diary", omitted, entries[0][:17], entries[omitted-1][:17]))
 	}
 	_, by, err = g.completeWaking(ctx, "reckoning", msgs, grammar, 2, func(raw string) error {
 		var perr error

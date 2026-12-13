@@ -34,7 +34,7 @@ func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts)
 	entry := fallbackDiary(out, facts.Worst)
 	var note string
 	var by Byline
-	if g.Cfg.Reflection.Enabled {
+	if g.Cfg.HasModel() && g.Cfg.Reflection.Enabled {
 		// Notes to self belong to the live ghost: a replayed fixture neither
 		// reads nor writes them, as it does not read the digest.
 		var shown []store.NoteToSelf

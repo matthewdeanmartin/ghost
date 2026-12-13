@@ -37,11 +37,11 @@ func TestInventoryChangesAloneDoNotWakeGhost(t *testing.T) {
 
 func TestInventoryOnlyCollectedOnRequest(t *testing.T) {
 	g := Ghost{}
-	if g.tierDue((sensor.ComposeInventory{}).Tier(), "scheduled") {
+	if g.tierDue((sensor.ComposeInventory{}).Tier(), "inventory") == "" {
 		t.Fatal("inventory scheduled")
 	}
 	g.AllTiers = true
-	if !g.tierDue((sensor.ComposeInventory{}).Tier(), "manual") {
+	if g.tierDue((sensor.ComposeInventory{}).Tier(), "inventory") != "" {
 		t.Fatal("inventory unavailable")
 	}
 }

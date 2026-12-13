@@ -10,6 +10,21 @@ permissions:
   contents: read
 
 jobs:
+  portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+      - name: Build and exercise portable offline workflows
+        working-directory: src
+        run: |
+          go build ./...
+          go test -count=1 ./internal/planner ./internal/store ./internal/reflect ./internal/workmemory ./internal/harnessbench
   check:
     runs-on: windows-latest
     env:

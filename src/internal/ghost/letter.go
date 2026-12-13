@@ -130,19 +130,37 @@ func (g *Ghost) post(ctx context.Context, runID string, letter mail.Letter) (str
 			letter.ApprovalsURL = g.AdminURL + "work/approvals"
 		}
 	}
-	path, err := g.Mail.Deliver(letter)
+	data, err := letter.Bytes()
 	if err != nil {
 		return "", err
 	}
-	// Record AFTER the file exists. The UNIQUE constraint on message_id is what
-	// makes a crash between these two steps safe to retry: a duplicate insert
-	// fails loudly instead of silently double-sending.
-	if _, err := g.Store.InsertLetter(ctx, store.Letter{
-		RunID: runID, MessageID: msgID, Subject: letter.TaggedSubject(), Path: path,
-	}); err != nil {
-		return path, fmt.Errorf("letter written to %s but not recorded: %w", path, err)
+	pending := store.PendingLetter{RunID: runID, MessageID: msgID, Subject: letter.TaggedSubject(), Body: data}
+	if err = g.Store.QueueLetter(ctx, pending); err != nil {
+		return "", err
 	}
-	return path, nil
+	return g.publishLetter(ctx, pending)
+}
+
+func (g *Ghost) publishLetter(ctx context.Context, l store.PendingLetter) (string, error) {
+	path, err := g.Mail.PublishQueued(l.MessageID, l.Body)
+	if err != nil {
+		return "", err
+	}
+	return path, g.Store.ConfirmLetter(ctx, l.MessageID, path)
+}
+
+// DrainMail runs under the machine lock before checking any mail cadence.
+func (g *Ghost) DrainMail(ctx context.Context) error {
+	pending, e := g.Store.PendingLetters(ctx)
+	if e != nil {
+		return e
+	}
+	for _, l := range pending {
+		if _, e = g.publishLetter(ctx, l); e != nil {
+			return e
+		}
+	}
+	return nil
 }
 
 // sameSentence reports whether two strings say the same thing modulo case,

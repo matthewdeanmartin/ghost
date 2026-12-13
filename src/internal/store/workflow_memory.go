@@ -108,9 +108,15 @@ func (s *Store) Recall(ctx context.Context, job, query string) ([]NoteToSelf, er
 		args = append(args, job)
 	}
 	args = append(args, job)
+	// A long-lived reminder should get another turn even when the newest
+	// three are unrelated. Text searches still rank by relevance first.
+	order := "score DESC,(job=?) DESC,id DESC"
+	if job == "reflection" && query == "" {
+		order = "(job=?) DESC,read_count ASC,id DESC"
+	}
 	rows, err := s.db.QueryContext(ctx, `SELECT id,body,written_at,written_by,job,COALESCE(run_id,''),COALESCE(waking_id,0) FROM
  (SELECT *,(`+score+`) score FROM note_to_self WHERE deleted_at IS NULL AND written_by<>'go')
- WHERE `+filter+` ORDER BY score DESC,(job=?) DESC,id DESC LIMIT 3`, args...)
+ WHERE `+filter+` ORDER BY `+order+` LIMIT 3`, args...)
 	if err != nil {
 		return nil, err
 	}

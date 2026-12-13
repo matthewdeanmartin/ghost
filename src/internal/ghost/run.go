@@ -23,6 +23,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/marker"
 	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/planner"
 	"github.com/matthewdeanmartin/ghost/internal/quiet"
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
@@ -32,6 +33,9 @@ import (
 )
 
 type Ghost struct {
+	Scheduled  bool
+	plan       planner.Plan
+	Weekly     bool
 	ObserveGPU func(context.Context, string, func(context.Context) (bool, error)) gpureview.Window
 	Cfg        *config.Config
 	Store      *store.Store
@@ -154,34 +158,85 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		return out, err
 	}
 	g.voice = v
-	g.loaded = g.loadedModel(ctx)
-	// Before any model call: a server that has just started gets the last
-	// reflection's slot back (S25). Perception calls that follow move it to
-	// the RAM cache rather than discarding it, so the reflection still finds
-	// it there.
-	g.warmUp(ctx, g.loaded)
 	if err := g.Store.StartRun(ctx, out.RunID, trigger); err != nil {
 		return out, fmt.Errorf("start run: %w", err)
 	}
-	if err := g.Store.SetRunModel(ctx, out.RunID, g.loaded, g.voice.ID); err != nil {
-		g.logf("run: could not record the model for this run (%v)", err)
-	}
+	incomplete := false
 	defer func() {
+		if !g.IsSimulated() && out.Status != "failed" && (g.Weekly || g.Scheduled && g.digestRetry(ctx)) {
+			path, err := g.reckon(ctx, out.RunID, g.Weekly)
+			if path != "" {
+				out.Letters++
+				if out.Note == "weekly letter pending" {
+					out.Note = "weekly letter delivered"
+				}
+			}
+			if err != nil {
+				incomplete = true
+				g.logf("reckoning: %v", err)
+				if path == "" {
+					out.Note = "weekly work incomplete"
+				}
+			}
+		}
 		// Finish operational mail first. A slow catalogue cannot delay an alert.
 		if g.Cfg.Books.Enabled && runErr == nil && ctx.Err() == nil && !g.IsSimulated() {
-			if _, sent, err := g.bookshelf(ctx); err != nil {
+			if !g.Cfg.HasModel() || g.Weekly || g.plan.Optional(time.Now(), 15*time.Second) != "" {
+				g.decision(ctx, "books", "deferred", "model disabled or reserved for other work")
+			} else if why, sent, err := g.bookshelf(ctx); err != nil {
+				g.decision(ctx, "books", "failed", "review incomplete")
 				g.recordActivity(ctx, "books", "review incomplete")
 				g.logf("bookshelf: %v", err)
-			} else if sent {
+			} else if !sent {
+				state := "done"
+				if strings.HasPrefix(why, "Next bookshelf") {
+					state = "deferred"
+				}
+				g.decision(ctx, "books", state, why)
+			} else {
+				g.decision(ctx, "books", "done", "reading letter delivered")
 				out.Letters++
 				if out.Letters == 1 {
 					out.Note = "reading letter delivered"
 				}
 			}
 		}
-		g.Store.EndRun(ctx, out.RunID, out.Status, out.Note)
+		if out.Status == "ok" && (out.SensorFail > 0 || out.Voids > 0 || incomplete) {
+			out.Status = "partial"
+			out.Note = "incomplete coverage. " + out.Note
+		}
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		defer cancel()
+		if err := g.Store.EndRun(cleanup, out.RunID, out.Status, out.Note); err != nil {
+			runErr = errors.Join(runErr, err)
+		}
+
 	}()
 
+	g.plan = planner.Plan{Now: began}
+	g.plan.Deadline, _ = ctx.Deadline()
+	if !g.AllTiers {
+		g.plan.Completed, err = g.Store.RunsToday(ctx)
+		if err != nil {
+			return out, err
+		}
+		g.plan.Done, err = g.Store.CompletedToday(ctx, g.plan.Day())
+		if err != nil {
+			return out, err
+		}
+	}
+	// An all-tier replay or manual inspection never consumes scheduled work.
+	period := g.plan.Day()
+	if g.AllTiers {
+		period = out.RunID
+	}
+	g.loaded = ""
+	if g.Cfg.HasModel() {
+		g.loaded = g.loadedModel(ctx)
+	}
+	if err := g.Store.SetRunModel(ctx, out.RunID, g.loaded, g.voice.ID); err != nil {
+		g.logf("record model: %v", err)
+	}
 	gap := g.observationGap(ctx, out.RunID)
 
 	// Approved charter amendments first, so today's reflection reads the
@@ -214,11 +269,23 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	// quiet.Result here would get an incomprehensible error.
 	var quietSensors []string
 	for _, sn := range sensors {
-		if !g.tierDue(sn.Tier(), trigger) {
+		job := "sensor/" + sn.Name()
+		why := g.tierDue(sn.Tier(), job)
+		if !g.IsSimulated() && !g.Cfg.UsesSensor(sn.Name()) {
+			why = "disabled by machine profile"
+		}
+		if why != "" {
+			if _, err := g.Store.StartJob(ctx, out.RunID, job, period, "deferred", why); err != nil {
+				return out, err
+			}
 			continue
 		}
+		attempt, err := g.Store.StartJob(ctx, out.RunID, job, period, "running", "")
+		if err != nil {
+			return out, err
+		}
 		r := sn.Read(ctx)
-		id, err := g.Store.InsertReading(ctx, store.Reading{
+		id, err := g.Store.Observe(ctx, attempt, store.Reading{
 			RunID: out.RunID, Sensor: r.Sensor, TakenAt: r.TakenAt,
 			OK: r.OK, Err: r.Err, Payload: r.PayloadJSON(),
 		})
@@ -271,7 +338,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	})
 	verdicts := expert.Settle(seen)
 	dockerStarted := false
-	if !g.IsSimulated() {
+	if !g.IsSimulated() && g.Cfg.HasDocker() {
 		// Approved runbook acts that need this run's readings (S26).
 		dockerStarted = g.applyStartDocker(ctx, all)
 		g.applyRestartImmich(ctx, all)
@@ -296,7 +363,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		}
 	}
 	out.Quiet = len(quietSensors)
-	if out.Readings == 0 {
+	if len(perceived) == 0 {
 		out.Note = "no sensor produced a usable reading"
 		return out, errors.New(out.Note)
 	}
@@ -340,6 +407,16 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 			}
 		}
 	}()
+	// Preserve enough of the outer deadline to deliver rule-based notices.
+	deliveryReserve := 30 * time.Second
+	if g.Weekly {
+		deliveryReserve = 90 * time.Second
+	}
+	reviewCtx, stopReview := reserve(ctx, deliveryReserve)
+	defer stopReview()
+	if g.Cfg.HasModel() {
+		g.warmUp(reviewCtx, g.loaded)
+	}
 	var letterReadings []taken
 	for _, t := range readings {
 		// Step 2: what the rules left is judged with the whole picture.
@@ -356,8 +433,15 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		} else {
 			look = expert.Context(seen, verdicts, t.r.Sensor)
 		}
-		res, usage, by, voided, err := g.judge(ctx, t.r, gap, look)
+		if !g.Cfg.HasModel() || reviewCtx.Err() != nil {
+			g.decision(ctx, "review/"+t.r.Sensor, "deferred", "model disabled or review budget exhausted")
+			incomplete = true
+			continue
+		}
+		res, usage, by, voided, err := g.judge(reviewCtx, t.r, gap, look)
 		if err != nil {
+			incomplete = true
+			g.decision(ctx, "review/"+t.r.Sensor, "failed", "judgment unavailable")
 			g.logf("judge %s: %v", t.r.Sensor, err)
 			if voided {
 				out.Voids++
@@ -369,11 +453,13 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 			reviewedGPU = p.Window.At
 		}
 		if res.Quiet {
+			g.decision(ctx, "review/"+t.r.Sensor, "done", "chose silence")
 			quietReviews++
 			quietSensors = append(quietSensors, t.r.Sensor)
 			out.Quiet++
 			continue
 		}
+		g.decision(ctx, "review/"+t.r.Sensor, "done", "finding")
 		letterReadings = append(letterReadings, t)
 		sev := res.Severity
 		if res.IsRefusal {
@@ -433,14 +519,23 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	// that nothing has happened and when it last looked.
 	// "Calm means the GPU is available and a day has passed." Findings do not
 	// occupy the model once judging has finished.
-	if !g.IsSimulated() {
+	optionalCtx, stopOptional := reserve(ctx, 2*time.Minute)
+	defer stopOptional()
+	if why := g.plan.Optional(time.Now(), 2*time.Minute); why != "" {
+		g.decision(ctx, "optional", "deferred", why)
+	} else if !g.IsSimulated() {
 		if g.QuietForRun != nil {
 			g.Quiet = g.QuietForRun(ctx)
 		}
-		g.runQuiet(ctx, &out, &letterParts)
+		g.runQuiet(optionalCtx, &out, &letterParts)
 		for _, area := range []string{"Downloads", "Desktop"} {
-			note, err := g.reviewFolder(ctx, out.RunID, area)
+			if !g.Cfg.HasModel() {
+				g.decision(ctx, "filing", "deferred", "model disabled")
+				break
+			}
+			note, err := g.reviewFolder(optionalCtx, out.RunID, area)
 			if err != nil {
+				g.decision(ctx, "filing/"+area, "failed", "review incomplete")
 				g.logf("%s curation: %v", area, err)
 				g.recordActivity(ctx, strings.ToLower(area), "review incomplete")
 			}
@@ -457,9 +552,22 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		Worst: worst, Gap: gap, Lines: observations,
 		Ruled: out.Ruled, Asked: asked, Letters: g.incomingLetters(ctx),
 	}
-	note, noteBy, diaryErr := g.recordDay(ctx, out, facts)
-	if diaryErr == nil && g.Diary != nil {
-		if part := g.backup(ctx, noteBy.Model); part != "" {
+	note, noteBy, diaryErr := g.recordDay(reviewCtx, out, facts)
+	if g.Diary != nil {
+		switch {
+		case diaryErr != nil:
+			g.decision(ctx, "reflection", "failed", "diary unavailable")
+		case noteBy.Model != "":
+			g.decision(ctx, "reflection", "done", "Ghost entry")
+		case !g.Cfg.HasModel() || !g.Cfg.Reflection.Enabled:
+			g.decision(ctx, "reflection", "done", "Go record by profile")
+		default:
+			g.decision(ctx, "reflection", "fallback", "Go record after unavailable reflection")
+			incomplete = true
+		}
+	}
+	if diaryErr == nil && g.Diary != nil && reviewCtx.Err() == nil {
+		if part := g.backup(reviewCtx, noteBy.Model); part != "" {
 			letterParts = append(letterParts, part)
 		}
 	}
@@ -471,7 +579,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		// The operator must still receive a warning when the diary disk is full.
 		g.logf("diary: %v", diaryErr)
 	}
-	if out.Findings == 0 && len(letterParts) == 0 && len(readings) > quietReviews {
+	if !g.Weekly && g.Cfg.HasModel() && out.Findings == 0 && len(letterParts) == 0 && len(readings) > quietReviews {
 		out.Note = "no finding survived judging"
 		return out, errors.New(out.Note)
 	}
@@ -489,6 +597,19 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	// A day is silent when there is NOTHING TO SAY, not when there is no
 	// fault. Those were the same condition until quiet-time jobs existed.
 	if out.Findings == 0 && len(letterParts) == 0 {
+		if incomplete || out.SensorFail > 0 || g.Weekly {
+			out.Status = "ok"
+			out.Note = "weekly letter pending"
+			if incomplete || out.SensorFail > 0 {
+				out.Status = "partial"
+				out.Note = "incomplete coverage, see job records"
+			}
+			if diaryErr != nil {
+				out.Status = "partial"
+				out.Note = diaryErr.Error()
+			}
+			return out, diaryErr
+		}
 		due, since := g.heartbeatDue(ctx)
 		if !due {
 			out.Status = "ok"
@@ -509,7 +630,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	// summary of clean sensors is useful context THERE, and noise on its own.
 	if out.Findings == 0 {
 		letterParts = append(letterParts,
-			fmt.Sprintf("Nothing crossed a threshold. %d sensors read clean: %s\n",
+			fmt.Sprintf("No findings reported. %d quiet sensors: %s\n",
 				len(quietSensors), strings.Join(quietSensors, ", ")))
 	}
 	if note != "" {
@@ -527,6 +648,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	letterParts = append(letterParts, facts.Table())
 	path, err := g.deliver(ctx, out.RunID, worst, letterParts, letterReadings, quietSensors, gap)
 	if err != nil {
+		g.decision(ctx, "mail", "failed", "delivery incomplete")
 		out.Note = strings.TrimSpace(out.Note + " letter failed: " + err.Error())
 		// FAILED, not partial. The ghost's one job is to deliver the letter; a
 		// run that could not is a failure, however many sensors read fine.
@@ -538,6 +660,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		return out, err
 	}
 	out.Letters++
+	g.decision(ctx, "mail", "done", "delivered")
 	g.logf("letter -> %s", path)
 
 	// Delivered. "partial" now means exactly one thing: the letter went out,
@@ -600,51 +723,25 @@ func (g *Ghost) logf(format string, a ...any) {
 //
 // A manual run does everything, because that is what a human asking for it
 // wants to see.
-func (g *Ghost) tierDue(t sensor.Tier, trigger string) bool {
-	// AllTiers, not a string comparison.
-	//
-	// THE BUG THIS FIXES. This used to read `if trigger == "manual"`. Replaying
-	// a fixture sets trigger to "sim" for the audit record, so the manual
-	// bypass stopped applying and tier gating kicked in: a replay served 4 of
-	// 16 recorded sensors and reported success. A simulated run was testing a
-	// quarter of the fixture.
-	//
-	// The cause was one string doing two jobs -- labelling the run for the
-	// record AND selecting policy. Those are now separate: trigger is only
-	// ever a label, and AllTiers is the policy. A replay must serve everything
-	// the fixture holds, because the fixture IS the definition of what this
-	// run observes; filtering it by a schedule that has nothing to do with the
-	// recording makes the simulation meaningless.
-	if g.AllTiers {
-		return true
-	}
-	switch t {
-	case sensor.OnDemand:
-		return false
-	case sensor.Tier0:
-		return true
-	case sensor.Tier1:
-		// Roughly every other scheduled run.
-		return g.runsSinceMidnight()%2 == 0
-	default:
-		// Once a day: the first scheduled run after midnight.
-		return g.runsSinceMidnight() == 0
+// An empty reason admits the sensor.
+func (g *Ghost) tierDue(t sensor.Tier, job string) string {
+	return g.plan.Observe(job, t == sensor.Tier2, t == sensor.Tier1, t == sensor.OnDemand, g.AllTiers)
+}
+
+func (g *Ghost) decision(ctx context.Context, job, state, reason string) {
+	if _, err := g.Store.StartJob(ctx, g.currentRun, job, g.plan.Day(), state, reason); err != nil {
+		g.logf("job %s: %v", job, err)
 	}
 }
 
-// runsSinceMidnight counts today's completed scheduled runs. Cheap, and good
-// enough: the cost of an extra Tier-2 pass is a few seconds, and the cost of
-// getting it wrong in the other direction is a sensor that never runs.
-func (g *Ghost) runsSinceMidnight() int {
-	n, err := g.Store.RunsToday(context.Background())
-	if err != nil {
-		return 0
+// Reserve part of a run for work that must survive a slow model.
+func reserve(ctx context.Context, d time.Duration) (context.Context, context.CancelFunc) {
+	if deadline, ok := ctx.Deadline(); ok {
+		return context.WithDeadline(ctx, deadline.Add(-d))
 	}
-	return n
+	return context.WithCancel(ctx)
 }
 
-// heartbeatDue reports whether silence has gone on long enough to be
-// ambiguous, and how long it has been.
 func (g *Ghost) heartbeatDue(ctx context.Context) (bool, time.Duration) {
 	days := g.Cfg.Schedule.HeartbeatDays
 	if days <= 0 {

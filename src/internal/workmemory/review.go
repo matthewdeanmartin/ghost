@@ -33,6 +33,9 @@ type Reply struct {
 }
 type Complete func(context.Context, []model.Message, string, func(string) error) (Reply, error)
 type Review struct {
+	// Experimental reflection trials may look up evidence once. Reminder
+	// decisions still belong to the reflection document.
+	ReflectionLookup bool
 	Store            *store.Store
 	Run, Job, Person string
 	Now              time.Time
@@ -113,12 +116,15 @@ func (r Review) RunReview(ctx context.Context, client *model.Client, base []mode
 		}
 	}
 	instruction := toolPrompt
+	if r.ReflectionLookup {
+		instruction = `If earlier evidence would help, you can ask once with {"recall":"search words"} before writing your reflection.`
+	}
 	if r.ArchivedV1 {
 		instruction = oldToolPrompt
 	}
 	status := ""
 	for turn := 0; turn <= 2; turn++ {
-		useTool := turn < 2
+		useTool := turn < 2 && (!r.ReflectionLookup || turn == 0)
 		msgs := append([]model.Message(nil), base...)
 		var ids []int64
 		// Drop whole optional items, preserving today's evidence and the reply budget.
@@ -153,13 +159,21 @@ func (r Review) RunReview(ctx context.Context, client *model.Client, base []mode
 		}
 		gr := baseGrammar
 		if useTool {
-			gr = withTools(gr, ids)
+			if r.ReflectionLookup {
+				root, rest, _ := strings.Cut(gr, "\n")
+				gr = root + " | recall\n" + `recall ::= "{\"recall\":\"" char{1,90} "\"}"` + "\n" + rest
+			} else {
+				gr = withTools(gr, ids)
+			}
 		}
 		var call Tool
 		answer, err := ask(ctx, msgs, gr, func(raw string) error {
 			call = Tool{}
 			raw = strings.TrimSpace(raw)
 			if !useTool || !strings.HasPrefix(raw, "{") {
+				return accept(raw)
+			}
+			if r.ReflectionLookup && !strings.HasPrefix(raw, `{"recall":`) {
 				return accept(raw)
 			}
 			var fields map[string]json.RawMessage

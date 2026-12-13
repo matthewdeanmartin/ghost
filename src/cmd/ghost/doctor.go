@@ -65,20 +65,13 @@ func cmdDoctor(ctx context.Context, cfg *config.Config, cfgDir string) int {
 		} else {
 			add("sqlite", true, fmt.Sprintf("%s -- %d runs, %d readings, %d findings, %d letters",
 				cfg.DBPath(), stats.Runs, stats.Readings, stats.Findings, stats.Letters))
-			// A silently broken scheduler shows up here and nowhere else.
+			if !cfg.IsCanary() && st.ScheduleLate(ctx, time.Now(), cfg.Schedule.EveryHours) {
+				addWarn("schedule", "no scheduled waking completed during two available intervals")
+			}
 			if stats.HaveLastRun {
-				age := time.Since(stats.LastRunAt)
-				limit := 2 * time.Duration(cfg.Schedule.EveryHours) * time.Hour
-				if age > limit {
-					addWarn("last delivered run",
-						fmt.Sprintf("%.1f hours ago, which is over twice the %dh cadence -- is the scheduled task still registered?",
-							age.Hours(), cfg.Schedule.EveryHours))
-				} else {
-					add("last delivered run", true,
-						fmt.Sprintf("%.1f hours ago", age.Hours()))
-				}
+				add("last successful run", true, fmt.Sprintf("%.1f hours ago", time.Since(stats.LastRunAt).Hours()))
 			} else {
-				addWarn("last delivered run", "never delivered -- run `ghost run --once`")
+				addWarn("last successful run", "no completed observations yet")
 			}
 		}
 	}
@@ -112,6 +105,9 @@ func cmdDoctor(ctx context.Context, cfg *config.Config, cfgDir string) int {
 	names := sensor.Names()
 	add("sensors registered", len(names) > 0, fmt.Sprintf("%v", names))
 	for _, s := range sensor.All() {
+		if !cfg.UsesSensor(s.Name()) {
+			continue
+		}
 		r := s.Read(ctx)
 		if r.OK {
 			add("sensor "+s.Name(), true, "reads")
@@ -122,67 +118,69 @@ func cmdDoctor(ctx context.Context, cfg *config.Config, cfgDir string) int {
 		}
 	}
 
-	// --- model
-	mc := model.New(cfg.Model.BaseURL, cfg.Model.Name, cfg.Model.MaxTokens,
-		cfg.Model.Temp, time.Duration(cfg.Model.TimeoutS)*time.Second)
-	h := mc.SmokeTest(ctx)
-	switch {
-	case !h.Reachable:
-		add("llama-server", false, fmt.Sprintf("%s unreachable: %s", cfg.Model.BaseURL, h.Err))
-	case !h.ThinkingDisabled:
-		// THE check. Reported as a hard failure because a run in this state
-		// produces void findings that look like a stupid model.
-		add("thinking disabled", false, h.Err)
-	default:
-		add("llama-server", true, cfg.Model.BaseURL+" replied "+shorten(h.Content, 20))
-		// A SILENT MODEL SWAP is the failure this catches.
-		//
-		// The model stays resident across runs by design, so if someone
-		// restarts llama-server with a different GGUF, every later run
-		// succeeds and the findings sit in one table looking comparable to the
-		// earlier ones. They are not. Config says what was intended; the
-		// server says what is actually loaded. Trust the server.
-		if loaded, lerr := mc.LoadedModel(ctx); lerr != nil {
-			addWarn("resident model", "could not ask the server what is loaded: "+lerr.Error())
-		} else if cfg.Model.Name != "" && !strings.Contains(loaded, cfg.Model.Name) {
-			addWarn("resident model",
-				fmt.Sprintf("server has %q loaded but config expects %q -- findings from before and after a swap are NOT comparable",
-					loaded, cfg.Model.Name))
-		} else {
-			add("resident model", true, loaded+" (switch cost is why it stays loaded)")
+	add("machine profile", true, cfg.Profile())
+	if cfg.HasModel() {
+		mc := model.New(cfg.Model.BaseURL, cfg.Model.Name, cfg.Model.MaxTokens,
+			cfg.Model.Temp, time.Duration(cfg.Model.TimeoutS)*time.Second)
+		h := mc.SmokeTest(ctx)
+		switch {
+		case !h.Reachable:
+			add("llama-server", false, fmt.Sprintf("%s unreachable: %s", cfg.Model.BaseURL, h.Err))
+		case !h.ThinkingDisabled:
+			// THE check. Reported as a hard failure because a run in this state
+			// produces void findings that look like a stupid model.
+			add("thinking disabled", false, h.Err)
+		default:
+			add("llama-server", true, cfg.Model.BaseURL+" replied "+shorten(h.Content, 20))
+			// A SILENT MODEL SWAP is the failure this catches.
+			//
+			// The model stays resident across runs by design, so if someone
+			// restarts llama-server with a different GGUF, every later run
+			// succeeds and the findings sit in one table looking comparable to the
+			// earlier ones. They are not. Config says what was intended; the
+			// server says what is actually loaded. Trust the server.
+			if loaded, lerr := mc.LoadedModel(ctx); lerr != nil {
+				addWarn("resident model", "could not ask the server what is loaded: "+lerr.Error())
+			} else if cfg.Model.Name != "" && !strings.Contains(loaded, cfg.Model.Name) {
+				addWarn("resident model",
+					fmt.Sprintf("server has %q loaded but config expects %q -- findings from before and after a swap are NOT comparable",
+						loaded, cfg.Model.Name))
+			} else {
+				add("resident model", true, loaded+" (switch cost is why it stays loaded)")
+			}
+			// WHICH CARD. Objective evidence from the driver, not from the launch
+			// flags: see sensor/modelgpu.go for why a pinned device index is not
+			// proof. Decoded generically so doctor does not depend on the
+			// Windows-only payload type.
+			for _, s := range sensor.All() {
+				if !cfg.ManagedModel() || s.Name() != "model_gpu" {
+					continue
+				}
+				r := s.Read(ctx)
+				var g struct {
+					GPU      string `json:"gpu"`
+					Used     int    `json:"vram_used_mb"`
+					Total    int    `json:"vram_total_mb"`
+					Running  bool   `json:"server_running"`
+					OnNVIDIA bool   `json:"on_nvidia"`
+				}
+				switch {
+				case !r.OK:
+					addWarn("model GPU", "no evidence which card the model is on: "+r.Err)
+				case json.Unmarshal([]byte(r.PayloadJSON()), &g) != nil:
+					addWarn("model GPU", "could not read the model_gpu reading")
+				case !g.Running:
+					addWarn("model GPU", "no llama-server process found")
+				case !g.OnNVIDIA:
+					addWarn("model GPU", "The NVIDIA process list did not confirm placement for the configured endpoint.")
+				default:
+					add("model GPU", true, fmt.Sprintf("llama-server is on %s (%d of %d MB in use)", g.GPU, g.Used, g.Total))
+				}
+			}
+			add("thinking disabled", true, "no reasoning tokens -- scores are trustworthy")
 		}
-		// WHICH CARD. Objective evidence from the driver, not from the launch
-		// flags: see sensor/modelgpu.go for why a pinned device index is not
-		// proof. Decoded generically so doctor does not depend on the
-		// Windows-only payload type.
-		for _, s := range sensor.All() {
-			if s.Name() != "model_gpu" {
-				continue
-			}
-			r := s.Read(ctx)
-			var g struct {
-				GPU      string `json:"gpu"`
-				Used     int    `json:"vram_used_mb"`
-				Total    int    `json:"vram_total_mb"`
-				Running  bool   `json:"server_running"`
-				OnNVIDIA bool   `json:"on_nvidia"`
-			}
-			switch {
-			case !r.OK:
-				addWarn("model GPU", "no evidence which card the model is on: "+r.Err)
-			case json.Unmarshal([]byte(r.PayloadJSON()), &g) != nil:
-				addWarn("model GPU", "could not read the model_gpu reading")
-			case !g.Running:
-				addWarn("model GPU", "no llama-server process found")
-			case !g.OnNVIDIA:
-				addWarn("model GPU", "The NVIDIA process list did not confirm placement for the configured endpoint.")
-			default:
-				add("model GPU", true, fmt.Sprintf("llama-server is on %s (%d of %d MB in use)", g.GPU, g.Used, g.Total))
-			}
-		}
-		add("thinking disabled", true, "no reasoning tokens -- scores are trustworthy")
-	}
 
+	}
 	// --- report
 	fails, warns := 0, 0
 	for _, c := range cs {

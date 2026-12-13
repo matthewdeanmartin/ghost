@@ -14,6 +14,8 @@ The System Info page shows the real ThinkPad, including both graphics cards and 
 
 Start with the [Windows installation guide](docs/Installation.md). It covers the Vulkan model server, building the Angular site into the Go executable, and reading the first diary entry in a separate canary instance.
 
+On another PC, choose a [machine profile](spec/sprints/S57-laptop.md) before registering tasks. Ghost can observe with Go alone or use an existing local model. Today shows which jobs ran and why others waited.
+
 ## Features
 
 - **Understands what is normal for this machine.** For example, Go compares each container’s CPU use with its own history. When a sustained change stands out, Ghost sees the rest of that wake-up and decides whether to write.

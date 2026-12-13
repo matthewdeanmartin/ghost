@@ -77,6 +77,9 @@ type slotCache struct {
 }
 
 func (s *Server) slot(ctx context.Context) SlotState {
+	if !s.Cfg.HasModel() {
+		return SlotState{}
+	}
 	s.slotC.mu.Lock()
 	defer s.slotC.mu.Unlock()
 	if time.Since(s.slotC.at) < slotTTL {

@@ -60,6 +60,9 @@ func bookChoices(raw string, shelf []books.Book) ([]bookPick, error) {
 
 // ManualBooks uses the same cadence, transcript and mailbox as a scheduled review.
 func (g *Ghost) ManualBooks(ctx context.Context) (string, error) {
+	if !g.Cfg.HasModel() {
+		return "", errors.New("bookshelf requires a model")
+	}
 	if !g.Cfg.Books.Enabled {
 		return "", errors.New("books are disabled in configuration")
 	}
