@@ -28,11 +28,12 @@ import (
 var ErrVoid = errors.New("void completion: model spent tokens but returned no content")
 
 type Client struct {
-	BaseURL   string
-	Model     string
-	MaxTokens int
-	Temp      float64
-	HTTP      *http.Client
+	RejectTruncation bool
+	BaseURL          string
+	Model            string
+	MaxTokens        int
+	Temp             float64
+	HTTP             *http.Client
 }
 
 func New(baseURL, modelName string, maxTokens int, temp float64, timeout time.Duration) *Client {
@@ -194,6 +195,9 @@ func (c *Client) Complete(ctx context.Context, msgs []Message, grammar string) (
 	}
 	if strings.TrimSpace(res.Content) == "" {
 		return res, errors.New("model: empty content and no tokens generated")
+	}
+	if c.RejectTruncation && cr.Choices[0].FinishReason == "length" {
+		return res, errors.New("model reply was truncated at the generation limit")
 	}
 	return res, nil
 }

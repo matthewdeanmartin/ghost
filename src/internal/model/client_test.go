@@ -131,3 +131,12 @@ func TestCacheCountsAreRead(t *testing.T) {
 		t.Fatalf("got %+v", res.Usage)
 	}
 }
+
+func TestTruncatedReflectionKeepsRawAttempt(t *testing.T) {
+	c := serve(t, `{"choices":[{"message":{"content":"note: a reply that stops here"},"finish_reason":"length"}]}`)
+	c.RejectTruncation = true
+	res, err := c.Complete(context.Background(), nil, "")
+	if err == nil || res.Content == "" {
+		t.Fatal(res, err)
+	}
+}

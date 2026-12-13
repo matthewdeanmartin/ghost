@@ -89,7 +89,7 @@ type Reckoning struct {
 	Charter string
 }
 
-// Bounds, checked and not told to the model (see MaxNote).
+// Bounds, checked and not told to the model.
 const (
 	MaxReckonNote = 800
 	MaxDigest     = 1500

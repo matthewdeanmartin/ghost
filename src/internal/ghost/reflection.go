@@ -140,7 +140,7 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 	facts.Structured = facts.Plain
 	grammar := ""
 	if facts.Structured {
-		grammar = reflect.BudgetedDocumentGrammar(past.Notes, g.Model.MaxTokens)
+		grammar = reflect.DocumentGrammar(past.Notes)
 		system += " Your correspondent is " + g.Cfg.Correspondent() + "."
 	}
 	// Each attempt gets its own waking record. The current voice uses a

@@ -39,6 +39,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // Facts are what Go computed about today. Unfalsifiable by construction.
@@ -231,11 +232,7 @@ func Prompt(p Past, f Facts) string {
 	} else {
 		b.WriteString(f.Ask.text())
 	}
-	// The limits, said where the answer is asked for (S24). MiniCPM kept
-	// under them unprompted; Granite 4.1 wrote 480-character notes and was
-	// refused on every attempt. Here, after today, the line costs nothing
-	// of the cached prefix.
-	fmt.Fprintf(&b, "Each is a few sentences on one line: the note under %d characters, the diary under %d.\n", MaxNote, MaxDiary)
+	b.WriteString("Write each paragraph on one line.\n")
 	// The two optional lines are offered here, where the answer is asked
 	// for, rather than in the system prompt: the reflection's system prompt
 	// is shared with every waking's cached prefix, and these lines are only
@@ -453,58 +450,41 @@ func parseDone(s string) (Done, bool) {
 	return Done{ID: id, Why: why}, true
 }
 
-// MaxNote and MaxDiary bound the prose.
-//
-// Checked rather than granted: the finding grammar taught that an upper bound
-// is read as a target, so these are NOT told to the model. The prompt asks for
-// "one or two sentences"; these catch the case where it does something else.
-const (
-	MaxNote   = 400
-	MaxDiary  = 600
-	MaxToSelf = 300
-)
-
-// Validate rejects prose that overruns or merely parrots the input.
-//
-// TWO KINDS OF COPYING, treated differently since S15.
-//
-// Copying the CONTEXT -- the charter, earlier days, the record, the
-// instructions -- is refused outright at 60 characters: that is the model
-// reading its own self back out.
-//
-// QUOTING TODAY'S OBSERVATIONS is how anyone writes about their day, and v2's
-// diary was refused for exactly that ("disk C: has 8.1% free..." copied from
-// the perception line it was given), which dropped the diary to a Go record.
-// Quoting is allowed while the quote is under half the paragraph. A paragraph
-// that is mostly a copied observation is the print() failure: output the
-// input fully determined, with no reason to have asked a model.
-func (r Result) Validate(context string, today []string) error {
-	if len(r.Note) > MaxNote {
-		return fmt.Errorf("note is %d chars, over %d", len(r.Note), MaxNote)
+// Validate keeps the diary when a companion field merely repeats the prompt.
+// A copied passage must occupy at least 90% of a paragraph to count as an echo.
+func (r *Result) Validate(context string, today []string) error {
+	normalize := func(s string) string {
+		words := strings.FieldsFunc(s, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsPunct(r) })
+		return strings.ToLower(strings.Join(words, " "))
 	}
-	if len(r.Diary) > MaxDiary {
-		return fmt.Errorf("diary is %d chars, over %d", len(r.Diary), MaxDiary)
-	}
-	if len(r.ToSelf) > MaxToSelf {
-		return fmt.Errorf("note to self is %d chars, over %d", len(r.ToSelf), MaxToSelf)
-	}
-	// The observations appear in the context too; take them out so a quote
-	// of one is judged by the quoting rule, not the context rule.
-	for _, l := range today {
-		if l = strings.TrimSpace(l); l != "" {
-			context = strings.ReplaceAll(context, l, "\x00")
+	source := " " + normalize(context+"\n"+strings.Join(today, "\n")) + " "
+	echo := func(prose string) bool {
+		prose = normalize(prose)
+		needed := max(60, (9*len(prose)+9)/10)
+		for start := 0; start+needed <= len(prose); {
+			end := start + needed
+			for end < len(prose) && prose[end] != ' ' {
+				end++
+			}
+			if strings.Contains(source, " "+prose[start:end]+" ") {
+				return true
+			}
+			next := strings.IndexByte(prose[start:], ' ')
+			if next < 0 {
+				break
+			}
+			start += next + 1
 		}
+		return false
 	}
-	obs := strings.Join(today, "\x00")
-	for _, p := range []struct{ name, text string }{{"note", r.Note}, {"diary", r.Diary}, {"note to self", r.ToSelf}} {
-		if run := longestShared(p.text, context); len(run) >= 60 {
-			return fmt.Errorf("%s echoes %d characters of its own context: %q",
-				p.name, len(run), run[:min(60, len(run))])
-		}
-		if run := longestShared(p.text, obs); len(run) >= 60 && 2*len(run) >= len(p.text) {
-			return fmt.Errorf("%s is mostly a copy of today's observation (%d of %d characters): %q",
-				p.name, len(run), len(p.text), run[:min(60, len(run))])
-		}
+	if echo(r.Diary) {
+		return fmt.Errorf("diary is almost entirely copied from its context")
+	}
+	if echo(r.Note) {
+		r.Note = ""
+	}
+	if echo(r.ToSelf) {
+		r.ToSelf = ""
 	}
 	return nil
 }

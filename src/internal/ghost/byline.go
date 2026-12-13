@@ -123,6 +123,11 @@ func (g *Ghost) completeWakingWith(ctx context.Context, client *model.Client, se
 		samples = make(chan gpureview.Window, 1)
 		go func() { samples <- g.ObserveGPU(sampleCtx, client.BaseURL, client.SlotBusy) }()
 	}
+	if sensorName == "reflection" || sensorName == "diary-backfill" {
+		copy := *client
+		copy.RejectTruncation = true
+		client = &copy
+	}
 	res, err := client.CompleteObserved(ctx, msgs, grammar, attempts, accept, observe)
 	if samples != nil {
 		stop()

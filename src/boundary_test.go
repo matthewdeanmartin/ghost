@@ -48,6 +48,12 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 	// local const, or a path this program itself produced. The allowlist is
 	// explicit so a new call site has to be justified here.
 	allowed := map[string][]string{
+		// Read-only Windows power transitions and existence of a System event on a
+		// missed date. The date bounds come from Go's calendar, supplied as data.
+		"internal/ghost/diary_backfill.go": {
+			`exec.CommandContext(ctx, "wevtutil.exe", "qe", "System", "/q:*[System[Provider[@Name='Microsoft-Windows-Kernel-General'] and (EventID=12 or EventID=13)]]", "/f:xml", "/e:Events", "/uni:false")`,
+			`exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", query)`,
+		},
 		// internal/sensor/docker.go holds runLiteral, the ONE helper every
 		// sensor subprocess goes through. Its own exec.CommandContext takes a
 		// caller-supplied name and args; callers pass only literals, which is

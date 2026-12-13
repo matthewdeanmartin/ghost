@@ -93,6 +93,9 @@ func (s *Store) LatestPlan(ctx context.Context) ([]JobDecision, error) {
 // The site samples every five minutes. A gap or a clock step breaks the
 // continuous interval. No claim about activity is made across a suspension.
 func (s *Store) Pulse(ctx context.Context, now time.Time, eligible bool) error {
+	if _, err := s.db.ExecContext(ctx, "INSERT OR IGNORE INTO diary_presence(day) VALUES(?)", now.Local().Format("2006-01-02")); err != nil {
+		return err
+	}
 	if !eligible {
 		_, e := s.db.ExecContext(ctx, "DELETE FROM availability")
 		return e

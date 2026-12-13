@@ -179,6 +179,10 @@ optional reminders. The decoder handles keys and punctuation. Go validates
 the record and leaves the words inside it alone. New prompts can spend their
 context on the day itself.
 
+The live diary and correspondent note share the model's output-token budget. Each can use the space it needs. A generation cut off at the token limit is retried. Ghost drops a companion note that almost entirely echoes its input and can still keep the diary. For the daily reflection, a copied passage must cover at least 90% of its paragraph and span at least 60 normalized bytes to qualify.
+
+A later waking checks completed local dates for missing reflections, including dates with only a Go fallback. It can write a dated retrospective from that day's stored observations. Site heartbeats also record days when the computer was awake but work was deferred. Windows shutdown and startup events bracketing a whole date justify a short Go entry saying the computer was off. A gap with no surviving evidence gets an explicit unknown entry. These additions are append-only and the diary view orders them by the date they describe.
+
 ## Ghost's identity and the people here
 
 Ghost lives on this laptop. The person who uses it has a name and preferences.

@@ -30,11 +30,15 @@ func TestValidateQuotingVersusCopying(t *testing.T) {
 	if err := quoted.Validate(ctx, today); err != nil {
 		t.Errorf("a quote inside a longer thought was refused: %v", err)
 	}
+	transformed := Result{Note: note, Diary: charter + " My next check will be the disk."}
+	if err := transformed.Validate(ctx, today); err != nil {
+		t.Fatalf("substantial quotation with a new thought: %v", err)
+	}
 	copied := Result{Note: note, Diary: obs + ", noted."}
 	if err := copied.Validate(ctx, today); err == nil {
 		t.Error("a diary that is mostly a copied observation was accepted")
 	}
-	self := Result{Note: note, Diary: "As I wrote: " + charter}
+	self := Result{Note: note, Diary: "Echo: " + charter}
 	if err := self.Validate(ctx, today); err == nil {
 		t.Error("a diary copying the charter was accepted")
 	}
@@ -59,10 +63,15 @@ func TestNotesToSelfInAndOut(t *testing.T) {
 	if r.ToSelf != "look at C: tomorrow" || len(r.Done) != 2 || r.Done[0] != (Done{7, "C: recovered"}) || r.Done[1] != (Done{9, "(no reason given)"}) {
 		t.Errorf("parsed %+v", r)
 	}
-	long := Result{Note: "n", Diary: "d", ToSelf: strings.Repeat("x", MaxToSelf+1)}
-	if long.Validate("", nil) == nil {
-		t.Error("an overlong note to self was accepted")
+	long := Result{Note: strings.Repeat("long ", 150), Diary: strings.Repeat("thought ", 140)}
+	if err := long.Validate("", nil); err != nil {
+		t.Fatal(err)
 	}
+	long.Note = strings.Repeat("context ", 20)
+	if err := long.Validate(long.Note, nil); err != nil || long.Note != "" {
+		t.Fatal("echoed note cost the diary")
+	}
+
 }
 
 // S24: two wakings in a row share everything up to the end of the first's

@@ -467,3 +467,6 @@ CREATE INDEX IF NOT EXISTS chat_unread ON chat_turn(unread);
 CREATE TABLE IF NOT EXISTS feature_flag (
  key TEXT PRIMARY KEY, enabled INTEGER NOT NULL CHECK(enabled IN (0,1))
 );
+
+-- A site heartbeat proves the laptop was awake even when battery policy deferred work.
+CREATE TABLE IF NOT EXISTS diary_presence (day TEXT PRIMARY KEY);

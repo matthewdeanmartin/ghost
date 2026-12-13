@@ -13,6 +13,8 @@ import (
 
 const jsonTextRule = `text ::= "\"" char+ "\""` + "\n" + grammar.JSONChar
 
+const BackfillGrammar = `root ::= "{\"diary\":" text "}"` + "\n" + jsonTextRule
+
 const WeeklyGrammar = `root ::= "{\"note\":" text ",\"digest\":" text (",\"charter\":" text)? "}"` + "\n" + jsonTextRule
 
 // DocumentGrammar supplies keys and punctuation. Only the prose and optional
@@ -21,10 +23,8 @@ func DocumentGrammar(notes []Note) string {
 	return documentGrammar(notes, 0)
 }
 
-// BudgetedDocumentGrammar leaves room for all three fields. At the laptop's
-// full budget the ordinary prose limits apply. Short benchmark generations
-// otherwise frequently end inside a string. Character caps reserve space
-// approximately; tokenization varies with the words the model chooses.
+// BudgetedDocumentGrammar preserves the field budgets used for the historical
+// harnessbench panels. Live reflections use DocumentGrammar.
 func BudgetedDocumentGrammar(notes []Note, tokens int) string {
 	return documentGrammar(notes, max(tokens, 1))
 }
@@ -38,9 +38,9 @@ func documentGrammar(notes []Note, tokens int) string {
 			return fmt.Sprintf(`%s ::= "\"" char{1,%d} "\""`, name, max(limit, 1))
 		}
 		prose = strings.Join([]string{
-			field("note", min(MaxNote, tokens*2/3)),
-			field("diary", min(MaxDiary, tokens)),
-			field("reminder", min(MaxToSelf, tokens/2)),
+			field("note", min(400, tokens*2/3)),
+			field("diary", min(600, tokens)),
+			field("reminder", min(300, tokens/2)),
 			grammar.JSONChar,
 		}, "\n")
 	}

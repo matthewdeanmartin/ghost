@@ -567,6 +567,12 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		}
 	}
 	if diaryErr == nil && g.Diary != nil && reviewCtx.Err() == nil {
+		if !g.IsSimulated() && trigger != "sim" {
+			if err := g.backfillDiary(reviewCtx, time.Now()); err != nil {
+				g.logf("diary backfill: %v", err)
+				incomplete = true
+			}
+		}
 		if part := g.backup(reviewCtx, noteBy.Model); part != "" {
 			letterParts = append(letterParts, part)
 		}

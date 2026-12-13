@@ -71,10 +71,7 @@ func TestAskKeepsThePrefix(t *testing.T) {
 			t.Fatalf("ask lacks %q:\n%s", want, a[cut:])
 		}
 	}
-	// The limits the parser and Validate enforce are still stated.
-	if !strings.Contains(a, fmt.Sprintf("under %d characters", MaxNote)) {
-		t.Fatal("limits not stated")
-	}
+
 }
 
 // Every choice is a complete instruction the model reads, kept short.
