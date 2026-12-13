@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"reflect"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -13,6 +14,9 @@ import (
 )
 
 func TestCPUCollectorScopesStatsBeforeReading(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows PowerShell collector")
+	}
 	// A fake docker checks the exact argv the production script would send.
 	// An empty eligible set must never expand into an unscoped stats call.
 	const script = `$global:LASTEXITCODE = 0

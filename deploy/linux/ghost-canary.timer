@@ -1,0 +1,12 @@
+[Unit]
+Description=Ghost canary login and six-hour opportunities
+
+[Timer]
+OnStartupSec=2min
+OnCalendar=*-*-* 03,09,15,21:00:00
+Persistent=yes
+AccuracySec=15s
+WakeSystem=no
+
+[Install]
+WantedBy=timers.target

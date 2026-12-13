@@ -23,7 +23,18 @@ bytes) matched both the byte counts and SHA-256. Each answered `OK` in
 a separate offline b12977 CPU smoke check with four threads, 512 context,
 no projector and reasoning disabled. Text loading and a short answer
 worked on the HP. Quality, speed, vision and Lenovo compatibility remain
-untested in this check.
+untested in this check. The [eight-thread screen](../beebench/SCALING.md)
+then measured text decisions on both models.
+
+## Residency estimate
+
+With B-G9's 5,120-context Granite server, the observed peak was 1,950 MiB.
+Separate 512-context CPU screens peaked at 1.31 GiB for GLM-Edge, 1.02 GiB
+for Gemma 3 1B and 2.39 GiB for MiniCPM5. The sum is about 6.6 GiB within
+the 21.0 GiB advisory budget. These are separate peaks. The dashboard
+measures the configured endpoint only. Measure the pool together including
+the SmolVLM2 projector and image encoding before enabling concurrent
+residency. The Lenovo photo workflow still assumes an exclusive switch.
 
 For a reviewed refresh, run the repository's Windows inventory from the
 root in PowerShell 7. Inspect the allowlisted fields before replacing this

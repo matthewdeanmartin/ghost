@@ -108,6 +108,10 @@ func run() int {
 		return exitConfig
 	}
 
+	if code, handled := platformCommand(ctx, cfg, os.Args[1:]); handled {
+		return code
+	}
+
 	switch os.Args[1] {
 	case "harnessbench", "curate":
 		args := os.Args[2:]

@@ -134,12 +134,12 @@ func TestGrewNamesTheFolderNotItsAncestors(t *testing.T) {
 }
 
 func TestOfflimits(t *testing.T) {
-	skip := Offlimits(`C:\`, `C:\Users\me`)
+	skip := Offlimits(`C:/`, `C:/Users/me`)
 	for p, want := range map[string]bool{
-		`C:\Windows`: true, `C:\windows`: true, `C:\Program Files (x86)`: true, `C:\ProgramData\Microsoft`: true,
-		`C:\$Recycle.Bin`: true, `C:\Users\someone`: true, `C:\Users\Default`: true,
-		`C:\Users\me`: false, `C:\Users\Public`: false, `C:\ProgramData`: false, `C:\ProgramData\Docker`: false,
-		`C:\Users\me\Windows`: false, `C:\tools`: false,
+		`C:/Windows`: true, `C:/windows`: true, `C:/Program Files (x86)`: true, `C:/ProgramData/Microsoft`: true,
+		`C:/$Recycle.Bin`: true, `C:/Users/someone`: true, `C:/Users/Default`: true,
+		`C:/Users/me`: false, `C:/Users/Public`: false, `C:/ProgramData`: false, `C:/ProgramData/Docker`: false,
+		`C:/Users/me/Windows`: false, `C:/tools`: false,
 	} {
 		if skip(p) != want {
 			t.Errorf("%s: skip=%t, want %t", p, !want, want)

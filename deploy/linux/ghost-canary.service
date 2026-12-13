@@ -1,0 +1,12 @@
+[Unit]
+Description=Ghost canary resource observation
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/lib/ghost
+Environment=GHOST_PROFILE=go-only GHOST_REALM=canary GHOST_STATE=%h/.local/state/ghost
+ExecStart=%h/.local/lib/ghost/ghost run --canary --opportunity
+UMask=0077
+NoNewPrivileges=yes
+TimeoutStartSec=45s
+Nice=10

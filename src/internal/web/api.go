@@ -575,7 +575,7 @@ func (s *Server) v1Overview(r *http.Request) (any, error) {
 	if o.Plan == nil {
 		o.Plan = []store.JobDecision{}
 	}
-	o.Stale = !s.Cfg.IsCanary() && s.Store.ScheduleLate(ctx, time.Now(), s.Cfg.Schedule.EveryHours)
+	o.Stale = (!s.Cfg.IsCanary() || s.observationOnly) && s.Store.ScheduleLate(ctx, time.Now(), s.Cfg.Schedule.EveryHours)
 	runs, err := s.Store.Runs(ctx, 8, "")
 	if err != nil {
 		return nil, err

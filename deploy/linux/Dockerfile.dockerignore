@@ -1,0 +1,13 @@
+**
+!src/
+!src/**
+src/internal/web/webui/dist/
+src/*.exe
+src/ghost
+**/config.local.json
+**/*.db*
+**/*.gguf
+!config.json
+!deploy/linux/config.example.json
+!deploy/linux/smoke.sh
+!deploy/linux/check-peer.sh

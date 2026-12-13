@@ -164,9 +164,11 @@ model at a desk. Not automated on this machine.
 The seams exist from M1; this is where they get tested.
 
 - [x] Record [hardware and per-machine tuning](../models/MACHINES.md).
-- [ ] Complete the [three-way comparison](../models/THREE-WAY.md) using existing Lenovo and Ser Horse evidence.
+- [x] Complete the [three-way comparison](../models/THREE-WAY.md) using existing Lenovo and Ser Horse evidence.
 - [x] Define [B-G9 promotion](HP-ROLLOUT.md) by quality gates and machine isolation.
-- [ ] [Ser Horse on AlmaLinux](ser/EPIC.md) · follow the [Linux delivery plan](ser/PLAN.md) for portable sensors, scheduling and site ownership.
+- [x] [Linux canary and Docker development](../deploy/linux/README.md) · portable sensors, scheduling and read-only site.
+- [ ] [Ser Horse acceptance](ser/EPIC.md) · compare matched builds and verify signed-in timer behavior across a week.
+- [ ] B-G9 resident specialists · measure combined memory and desktop latency with Granite, a routing Bee and SmolVLM2. Queue CPU-heavy requests and retain single-server mode on Lenovo.
 - [ ] Settle whether a second host is a **sibling ghost** with its own self
       documents, or one ghost with two bodies. CONTINUITY §6 argues sibling:
       one self, one named machine.

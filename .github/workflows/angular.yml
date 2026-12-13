@@ -47,6 +47,8 @@ jobs:
           echo "$RUNNER_TEMP/npm-bin" >> "$GITHUB_PATH"
       - run: npm ci --no-audit --no-fund
       - run: npm test -- --watch=false
+      - name: Compile Linux observation site
+        run: node scripts/build-ui.mjs linux
       - if: inputs.browser
         run: npm run build:pages
       - if: inputs.browser

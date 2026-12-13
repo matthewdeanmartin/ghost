@@ -1,0 +1,32 @@
+services:
+  canary:
+    build:
+      context: .
+      dockerfile: deploy/linux/Dockerfile
+    network_mode: none
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - state:/state
+    tmpfs:
+      - /tmp
+  dev:
+    build:
+      context: .
+      dockerfile: deploy/linux/Dockerfile
+      target: dev
+    network_mode: none
+    volumes:
+      - ./src:/work/src:ro
+      - ./deploy/linux/build-cost.py:/work/build-cost.py:ro
+      - ./BUDDHA_NATURE.template.md:/work/BUDDHA_NATURE.template.md:ro
+      - ./ui/src:/work/ui/src:ro
+      - ./models/beebench/results:/work/models/beebench/results:ro
+      - ./models/harnessbench:/work/models/harnessbench:ro
+      - ./spec/catalogue.json:/work/spec/catalogue.json:ro
+      - cache:/root/.cache/go-build
+    command: ["go", "test", "-count=1", "./cmd/ghost", "./internal/web", "./internal/sensor"]
+volumes:
+  state:
+  cache:

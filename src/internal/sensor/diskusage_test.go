@@ -2,6 +2,7 @@ package sensor
 
 import (
 	"context"
+	"runtime"
 	"testing"
 	"time"
 
@@ -44,6 +45,12 @@ func TestSpaceScanNeedsLowHeadroomOrMeasuredLoss(t *testing.T) {
 func TestDiskUsageDoesNothingOnAHealthyVolume(t *testing.T) {
 	r := DiskUsage{WarnFreeGB: 0.001}.Read(context.Background())
 	p, ok := r.Payload.(DiskUsagePayload)
+	if runtime.GOOS != "windows" {
+		if r.OK || r.Interesting {
+			t.Fatal("unsupported Windows disk scan succeeded")
+		}
+		return
+	}
 	if !r.OK || !ok || len(p.Scans) != 0 || r.Interesting {
 		t.Fatalf("%+v", r)
 	}

@@ -23,12 +23,12 @@ def areas(paths):
         return True, True
     names = {str(p) for p in paths}
     shared = {"Makefile", ".github/workflows/pages.yml", "scripts/quality-gates.py"}
-    go_inputs = {"BUDDHA_NATURE.template.md", "spec/catalogue.json",
+    go_inputs = {"config.json", "compose.yaml", ".github/workflows/epic.yml", "BUDDHA_NATURE.template.md", "spec/catalogue.json",
                  "ui/src/app/api/types.ts", ".github/workflows/go.yml"}
     ui_inputs = {"models/hp-mini/hardware.json", "models/beebench/scaling-browser.json", "src/ui_rules_test.go", "src/internal/runbook/workflows.json",
                  "docs/index.html", "docs/frontier.html", "docs/report.html",
                  ".github/workflows/angular.yml"}
-    go = any(p.parts[0] == "src" or is_bee_result(p) for p in paths) or bool(names & (shared | go_inputs))
+    go = any(p.parts[0] == "src" or p.is_relative_to("deploy/linux") or is_bee_result(p) for p in paths) or bool(names & (shared | go_inputs))
     ui = any((p.parts[0] == "ui" and p.suffix != ".md") or
              p.match("models/beebench/results/v2/*.json") or
              p.match("models/ghostbench/results/*.free.json") for p in paths) or bool(names & (shared | ui_inputs))

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -140,6 +141,15 @@ func TestFolderReviewAndApproval(t *testing.T) {
 				t.Fatal(err)
 			}
 			g.applyFilings(ctx, g.currentRun)
+			if runtime.GOOS != "windows" {
+				if b, err := os.ReadFile(src); err != nil || string(b) != "Tern nesting survey" {
+					t.Fatal("unsupported move changed source")
+				}
+				if _, err := os.Stat(dst); !os.IsNotExist(err) {
+					t.Fatal("unsupported move created destination")
+				}
+				return
+			}
 			if b, err := os.ReadFile(dst); err != nil || string(b) != "Tern nesting survey" {
 				t.Fatalf("approved file: %q %v", b, err)
 			}

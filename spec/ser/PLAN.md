@@ -1,5 +1,13 @@
 # SER delivery plan
 
+**Implemented on main locally.** See the [Docker and Linux runbook](../../deploy/linux/README.md).
+The Linux dispatcher uses a dedicated set of observations and rules. The
+old Windows live registry remains unavailable for Linux observation.
+User units are templates. The site is read-only with a separate Angular
+entry point and per-connection Linux socket ownership checks. Keep Ser
+Horse deployment, matched build overhead, physical sleep and the seven-day
+acceptance trial open. The original milestones below describe the design.
+
 [Return to the epic](EPIC.md) · [Contribution rules](../../CONTRIBUTING.md) · [Quality gates](../../AGENTS.md)
 
 SER-1, SER-2 and SER-4 deliver the scheduled console canary in that order. SER-5 can begin after SER-1.

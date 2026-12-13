@@ -40,10 +40,11 @@ type Server struct {
 	Cfg   *config.Config
 	Log   func(string, ...any)
 
-	mux    *http.ServeMux
-	shellC shellCache
-	slotC  slotCache
-	chat   chatWorker
+	observationOnly bool
+	mux             *http.ServeMux
+	shellC          shellCache
+	slotC           slotCache
+	chat            chatWorker
 
 	// Serve describes how the site is served (for the tasks page).
 	Serve   ServeInfo
@@ -65,7 +66,8 @@ type Options struct {
 	// SameUser refuses any connection whose client process is not running as
 	// the user who runs the ghost. See internal/winauth for what that does
 	// and does not protect against.
-	SameUser bool
+	SameUser        bool
+	ObservationOnly bool
 }
 
 type peerKey struct{}
@@ -103,6 +105,9 @@ func SameUserCheck() (func(local, remote net.Addr) error, error) { return sameUs
 // Listen binds loopback and serves until ctx is done.
 func (s *Server) Listen(ctx context.Context, o Options) error {
 	addr := Addr(o.Port)
+	if o.ObservationOnly && !o.SameUser {
+		return errors.New("observation requires a checked peer")
+	}
 	if o.SameUser {
 		chk, err := sameUserCheck()
 		if err != nil {
@@ -116,12 +121,16 @@ func (s *Server) Listen(ctx context.Context, o Options) error {
 	if err != nil {
 		return err
 	}
-	if err := s.Store.InterruptChats(ctx); err != nil {
+	var handler http.Handler = s.mux
+	if o.ObservationOnly {
+		s.observationOnly = true
+		handler = observationHandler(handler)
+	} else if err := s.Store.InterruptChats(ctx); err != nil {
 		ln.Close()
 		return err
 	}
 	srv := &http.Server{
-		Handler:           s.secure(s.mux),
+		Handler:           s.secure(handler),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
@@ -178,7 +187,7 @@ func (s *Server) secure(next http.Handler) http.Handler {
 				v = errors.New("no peer verdict for this connection")
 			}
 			if v != nil {
-				http.Error(w, "this site answers only the Windows user who runs the ghost", http.StatusForbidden)
+				http.Error(w, "this site answers only the user who runs the ghost", http.StatusForbidden)
 				s.logf("REFUSED request from %s: %v", r.RemoteAddr, v)
 				return
 			}
@@ -189,6 +198,27 @@ func (s *Server) secure(next http.Handler) http.Handler {
 		w.Header().Set("Content-Security-Policy", CSP)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// The Linux canary has no approvals, chat, file, mail or repair surface.
+func observationHandler(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(w, "read only", http.StatusMethodNotAllowed)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			switch r.URL.Path {
+			case "/api/v1/shell", "/api/v1/overview", "/api/v1/sensors", "/api/v1/runs", "/api/v1/findings":
+			default:
+				if !strings.HasPrefix(r.URL.Path, "/api/v1/sensors/linux_") && !strings.HasPrefix(r.URL.Path, "/api/v1/runs/") {
+					http.NotFound(w, r)
+					return
+				}
+			}
+		}
 		next.ServeHTTP(w, r)
 	})
 }

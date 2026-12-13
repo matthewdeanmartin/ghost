@@ -24,6 +24,8 @@ if (mode === 'refresh') {
   const commit = git.stdout?.trim() || '';
   const build = { date: new Date().toISOString(), commit: /^[\da-f]{40,64}$/.test(commit) ? commit : '' };
   const args = ['build', '--define', 'GHOST_BUILD=' + JSON.stringify(build)];
+  if (mode === 'linux' || (mode === 'local' && process.platform === 'linux'))
+    args.push('--browser', 'src/main.linux.ts');
   if (pages) args.push('--configuration', 'production,demo');
   if (!pages && process.platform === 'win32')
     args.push('--define', 'GHOST_HARDWARE=' + JSON.stringify(capture()));

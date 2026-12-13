@@ -190,6 +190,10 @@ try {
   );
   await page.getByRole('link', { name: 'CPU and GPU' }).click();
   await page.getByRole('heading', { name: 'CPU threads and Intel graphics' }).waitFor();
+  await expectFastRight();
+  for (const id of ['gemma4', 'qwen35']) {
+    await page.locator('article#' + id + '-8-0-1-isolated').waitFor({ state: 'attached' });
+  }
   assert((await page.locator('article').count()) >= 6);
   await page.locator('article summary').first().click();
   await page.locator('article details[open] summary').nth(1).click();

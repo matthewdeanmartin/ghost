@@ -9,6 +9,29 @@ of 62% more server CPU cycles. Twelve added cost without improving time.
 Twenty was slower in the single screen. These settings count llama.cpp
 threads, including batch threads. Windows selected the cores.
 
+## Eight-thread follow-up
+
+One complete round per row, b12977 CPU, reasoning off, 512 context.
+The two initial screens left the production Granite server resident and
+idle between scheduled runs. For the repeats both sites, the wake task
+and the production server were paused. The benchmark server loaded one
+model at a time. Docker Desktop started between batches. Small timing
+differences cannot be attributed to residency from this sample.
+
+| Worker | B-G9 | Hits /32 | Pairs /16 | Seconds | Decode tok/s |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [Gemma 4 E2B](results/v2/scale-gemma4-8-0-1-base.json) | resident | 16 | 2 | 17.82 | 16.74 |
+| [Qwen3.5 4B](results/v2/scale-qwen35-8-0-1-base.json) | resident | 19 | 4 | 71.14 | 11.13 |
+| [Granite 4.1 3B](results/v2/scale-gran-8-0-1-isolated.json) | paused | 22 | 7 | 49.88 | 18.51 |
+| [Gemma 4 E2B](results/v2/scale-gemma4-8-0-1-isolated.json) | paused | 16 | 2 | 19.83 | 15.82 |
+| [Qwen3.5 4B](results/v2/scale-qwen35-8-0-1-isolated.json) | paused | 19 | 4 | 72.86 | 11.08 |
+
+Gemma is the speed endpoint of the eight-thread frontier. GLM-Edge
+earned eight more decisions in another 2.82 seconds in the earlier
+screen. Qwen took more time than Granite and missed three more decisions.
+Keep the four-thread b12774 archive separate. No Ghost judgment benchmark
+or vision task was run for these two weights.
+
 ## Warm rounds
 
 Each name links to the measured requests and final answers. Results are

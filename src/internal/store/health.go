@@ -38,7 +38,7 @@ func (s *Store) LastScheduled(ctx context.Context) (time.Time, string, error) {
 	err := s.db.QueryRowContext(ctx,
 		`SELECT started_at, outcome FROM run
 		  WHERE trigger IN ('schedule','catchup') AND ended_at IS NOT NULL
-		  ORDER BY started_at DESC LIMIT 1`).Scan(&ts, &outcome)
+		  ORDER BY started_at DESC, rowid DESC LIMIT 1`).Scan(&ts, &outcome)
 	if err == sql.ErrNoRows {
 		return time.Time{}, "", nil
 	}

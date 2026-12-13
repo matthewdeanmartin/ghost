@@ -2,7 +2,7 @@
 
 [Machine profile and benchmark results](../../models/ser/README.md)
 
-Proposed for AlmaLinux 10.1 on x86-64. [Delivery plan](PLAN.md) · [Existing machine profiles and receipts](../sprints/S57-laptop.md)
+[Development and installation](../../deploy/linux/README.md) · Canary for AlmaLinux 10.1 on x86-64. [Delivery plan](PLAN.md) · [Existing machine profiles and receipts](../sprints/S57-laptop.md)
 
 When I leave a build running, I want Ghost to catch sustained resource problems without slowing the build or sending mail about ordinary CPU load.
 

@@ -1,0 +1,8 @@
+{
+  "machine": {
+    "profile": "go-only",
+    "docker": false,
+    "avatar": "Ser Horse",
+    "model": "Linux workstation"
+  }
+}

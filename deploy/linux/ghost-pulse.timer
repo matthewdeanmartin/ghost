@@ -1,0 +1,11 @@
+[Unit]
+Description=Ghost canary availability every five minutes
+
+[Timer]
+OnStartupSec=1min
+OnUnitActiveSec=5min
+AccuracySec=15s
+WakeSystem=no
+
+[Install]
+WantedBy=timers.target

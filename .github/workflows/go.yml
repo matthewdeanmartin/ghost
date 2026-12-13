@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  portable:
+  linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -20,11 +20,24 @@ jobs:
         with:
           go-version-file: src/go.mod
           cache-dependency-path: src/go.sum
-      - name: Build and exercise portable offline workflows
+      - name: Vet, build and run the full offline Linux suite
         working-directory: src
         run: |
+          go vet ./...
           go build ./...
-          go test -count=1 ./internal/planner ./internal/store ./internal/reflect ./internal/workmemory ./internal/harnessbench
+          go test -count=1 ./...
+          go build -o "$RUNNER_TEMP/ghost" ./cmd/ghost
+      - name: Check user timers and isolated canary
+        run: |
+          sh deploy/linux/verify-units.sh "$RUNNER_TEMP/ghost"
+          sh deploy/linux/smoke.sh "$RUNNER_TEMP/ghost"
+      - name: Exercise network-disabled AlmaLinux container
+        run: |
+          docker compose build canary dev
+          docker compose run --rm dev sh /work/check-peer.sh /out/ghost
+          docker compose run --rm canary doctor
+          docker compose run --rm canary run --canary --opportunity
+          docker compose run --rm canary run --canary --opportunity | grep 'already sampled'
   check:
     runs-on: windows-latest
     env:
