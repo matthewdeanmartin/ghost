@@ -14,7 +14,15 @@ make ui
 ./ghost.exe help
 ```
 
-Keep the executable in the checkout alongside `config.json`, `spec/`, and `BUDDHA_NATURE.template.md`. On an existing installation, `make build` also cycles the scheduled admin sites to release the Windows executable.
+Keep the executable in the checkout alongside `config.json`, `spec/`, and `BUDDHA_NATURE.template.md`.
+
+## Developer runbook for redeploying production and canary
+
+Use this procedure when updating an existing installation. Both scheduled sites use the same executable.
+
+1. In Git Bash at the checkout root, run `git status --short` and `git rev-parse --short HEAD` to identify the source you are deploying.
+2. Run `make build`. It checks the generated API types, builds the Angular UI, stops both site tasks, builds the Go executable with the UI embedded, and starts both sites. If an active waking holds the executable open, let it finish and retry.
+3. Run `go version -m ghost.exe` and check the embedded revision and modified flag against the checkout. Run `./ghost.exe schedule status` and verify both site tasks. From the owning Windows account, open the production and canary home pages and confirm each loads. With local TLS configured they use ports 443 and 8443 respectively. The HTTP defaults are 8787 and 8788.
 
 ## Configure the model and the laptop user
 

@@ -24,3 +24,11 @@ The [planner trace](../../src/internal/planner/fortnight_test.go) spans 14 local
 The [integration checks](../../src/internal/ghost/planner_test.go) exercise actual scheduled selection, manual isolation, failed reads, a lost process, sustained availability versus a gap, fallback weekly mail and replay after publication. Quiet gates exercise unavailable and busy slots. The fortnight uses an injected clock at the planner boundary. The integration cases run separately with a real store. This is not a time-accelerated Windows installation.
 
 Future extensions can inject termination between every durable effect, add a fall clock change and report the age of the oldest deferred task. Keep comparisons per eligible opportunity and check that an intentionally broken schedule still raises a warning.
+
+## Baseline for Astra6.3
+
+On 2026-12-13 the planner test passed at revision `358d2cb` with test-result reuse disabled. It asserted 11 daily attempts, 10 daily completions, 17 alternate-tier completions and 10 quiet completions. Daily coverage was 10 of 10 eligible dates. The fixture supplied those ten weekdays and skipped the four weekend dates. At each completed waking it checked that a scheduled run excluded the manual probe and that a duplicate two minutes later was suppressed after success but allowed after failure.
+
+All five integration checks in the replay commands above passed, including all six quiet-gate subtests. Sustained availability with missed wakings raised a late warning. Returning after a 24- or 48-hour gap did not. Draining mail twice after publication left one recorded letter. The weekly fallback test also logged a foreign-key error while opening a transcript. Its assertions cover delivery and digest backoff, leaving transcript persistence unverified.
+
+For the next comparison, keep this spring trace as a baseline and add a separate fall-clock-change case. Record the first eligible opportunity and eventual completion for each deferred job. That would show how long work waited even when daily coverage still reached 10 of 10.
