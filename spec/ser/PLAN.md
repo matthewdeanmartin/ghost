@@ -2,7 +2,7 @@
 
 [Return to the epic](EPIC.md) · [Contribution rules](../../CONTRIBUTING.md) · [Quality gates](../../AGENTS.md)
 
-Proposed work, in dependency order. SER-1 through SER-4 deliver a usable console canary. SER-5 can begin after SER-1. SER-6 needs both paths. These local identifiers leave the shared sprint numbers free.
+SER-1, SER-2 and SER-4 deliver the scheduled console canary in that order. SER-5 can begin after SER-1.
 
 ## SER-1 · Establish the Linux boundary
 
@@ -27,14 +27,6 @@ Start with observation only. Compare elapsed build time and collector CPU, peak 
 
 **Exit** — A manual canary persists actual Linux readings and a plain summary. Synthetic fixtures prove warning, deduplication and recovery. No changes to the machine being observed.
 
-## SER-3 · Explain the dark screen
-
-Persist a small sample of wall time, boot identity for local equality checks, CLOCK_BOOTTIME and CLOCK_MONOTONIC. Within one boot, the increase in boottime minus the increase in monotonic time estimates time suspended. Allow for sampling jitter. Bound the interval by the two samples. Never invent exact sleep or wake times.
-
-- A changed boot identity starts a new interval. Missing evidence, negative deltas or incompatible samples yield unknown. Wall-clock adjustments alone cannot prove sleep.
-- Keep GNOME's configured delays separate from observed events. Use session idle, lock or display events only where available and permitted. A lock alone cannot prove blanking. Never collect keys or mouse movements.
-- Test a five-minute idle display with continuous checks, a 42-minute suspend, logout, reboot, a wall-clock jump and collector failure. A sample gap alone must never be labelled sleep. Confirm a real resume before calling this measured.
-
 ## SER-4 · Schedule one useful check after resume
 
 Provide reviewable systemd user service and timer templates. Use a single foreground oneshot with explicit working directory, private state, profile, canary realm and restrictive umask. Schedule while signed in, with a short login delay and no wake request. Keep the timer independent of the admin site. Do not install or enable units during builds.
@@ -51,16 +43,10 @@ Retain the independent five-minute availability witness and seven-minute continu
 
 Keep the listener on 127.0.0.1 and preserve existing request protections. Do not ship a bypass. If the environment cannot support reliable attribution, retain the console milestone and leave the site blocked.
 
-## SER-6 · Make Today easy to read
-
-Reuse Today and its latest job plan. Add last successful check, gap evidence and the next useful action above detailed charts. Keep the canary banner visible. Provide large labelled controls, visible focus and a short tab order. Avoid hover-only evidence and colour-only status. Show unavailable sensors as text outside the warning count.
-
-Check all six themes, including Workspace and Big Blue, at 1080p and 200% zoom. Test a 960 CSS pixel viewport, pointer-only and keyboard-only paths. Require no horizontal scrolling for the summary. Add fictional demo responses and regenerate API types with `make types` if the contract changes.
-
 ## Verification and rollout
 
-1. Land Linux-specific files and synthetic tests first. Coordinate small shared edits to build tags, dispatch, API and Today with the other branches. Avoid global renumbering and generated churn.
-2. Run targeted `make light-go` checks for changed packages and callers, root guards, `make types-check` and affected Angular specs. Extend portable CI for Linux providers and scheduling. Keep the Windows heavy Go job and run the heavy UI suite with browser smoke before release.
+1. Land Linux-specific files and synthetic tests first. Coordinate small shared edits to build tags, dispatch and peer checks with the other branches. Avoid global renumbering and generated churn.
+2. Run targeted `make light-go` checks for changed packages and callers, root guards and `make types-check`. Extend portable CI for Linux providers and scheduling. Keep the Windows heavy Go job and verify same-user access to the existing site on Linux.
 3. Run the [acceptance trial](EPIC.md#acceptance) in isolated canary state. Keep a private log of expected versus observed events. Publish only aggregated results. On false alarms, excess load or uncertain ownership, stop the affected user units, retain evidence and return to manual observation.
 4. Document installation, status, disablement and recovery before proposing production. Keep Windows deployment instructions intact.
 
