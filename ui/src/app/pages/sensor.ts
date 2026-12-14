@@ -1,5 +1,5 @@
 import { Capabilities } from '../capabilities';
-import { Component, inject, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
 import { Spark } from '../shared/spark';
@@ -17,12 +17,30 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
 @if (r.hasValue()) {
   @let d = r.value();
   <h2>How the ghost reads it</h2>
-  @if (site.has('automation')) {<p><a routerLink="/work/runbooks" [queryParams]="{sensor: name()}">Find runbooks for this sensor →</a></p>}
+  @if (site.has('automation')) {<p><a routerLink="/work/runbooks" [queryParams]="{sensor: name()}">{{name() === 'winget_outdated' ? 'How to review and update apps →' : 'Find runbooks for this sensor →'}}</a></p>}
   <p>tier {{ d.tier }}</p>
   @if (d.rules.length) {
     <ul class="rules">@for (ru of d.rules; track ru.id) {<li><code>{{ ru.id }}</code>: {{ ru.knows }}</li>}</ul>
   } @else {<p class="empty">No rule speaks for this sensor: when it is interesting, a small model judges it.</p>}
 
+  @if (name() === 'winget_outdated') {
+    <h2>WinGet review</h2>
+    @if (d.readings[0]?.ok) {
+      <p>{{d.upgrades.length}} known updates recorded {{d.readings[0].takenAt | shortTime}}. Refresh with <code>winget upgrade</code> before acting. Older readings may lack a source or show shortened IDs.</p>
+      @for (group of batches(); track group.title) {
+        <details [open]="$first">
+          <summary>{{group.title}} · {{group.items.length}}</summary>
+          <p>{{group.note}}</p>
+          <div style="overflow-x:auto">
+            <table><thead><tr><th>App</th><th>ID</th><th>Installed</th><th>Available</th><th>Source</th></tr></thead>
+            <tbody>@for (item of group.items; track $index) {
+              <tr><td>{{item.name}}</td><td>{{item.id || 'Check ID'}}</td><td>{{item.installed}}</td><td>{{item.available}}</td><td>{{item.source || 'Check source'}}</td></tr>
+            }</tbody></table>
+          </div>
+        </details>
+      } @empty {<p>No matching rows were recorded. Check WinGet directly if you expected updates.</p>}
+    } @else {<p>No successful current reading. Check WinGet directly before drawing conclusions.</p>}
+  }
   <g-err [error]="history.error()" what="sensor history" />
   @if (history.hasValue() && history.value().length) {
     <h2>History</h2>
@@ -64,5 +82,15 @@ export class SensorPage {
   protected site = inject(Capabilities);
   name = input.required<string>();
   protected r = read.sensor(() => this.name());
+  protected batches = computed(() => {
+    const rows = this.r.value()?.upgrades ?? [];
+    const everyday = /^(7zip\.7zip|Foxit\.|Mozilla\.|Google\.Chrome|Microsoft\.(Edge|Outlook)|MullvadVPN\.MullvadBrowser|Adobe\.Acrobat|VideoLAN\.)/i;
+    const planned = /^(Docker\.|Microsoft\.(WSL|VisualStudio|PowerShell|VCRedist|msodbcsql)|PostgreSQL\.|Twingate\.|Yubico\.|Git\.|Python\.|GoLang\.|OpenJS\.|Anaconda\.|Rustlang\.|IBM\.|GnuPG\.|Datadog\.|Ollama\.|ElementLabs\.|Amazon\.)/i;
+    return [
+      { title:'Everyday file, mail and web apps', note:'Check frequently used apps first. These groups estimate disruption, not security severity.', items:rows.filter(x => everyday.test(x.id)) },
+      { title:'Plan a maintenance window', note:'Check active services, connectivity and development dependencies before updating.', items:rows.filter(x => planned.test(x.id)) },
+      { title:'Review individually', note:'Check what uses each app and whether its own updater already handled it.', items:rows.filter(x => !everyday.test(x.id) && !planned.test(x.id)) },
+    ].filter(group => group.items.length);
+  });
   protected history = read.history(() => this.name());
 }

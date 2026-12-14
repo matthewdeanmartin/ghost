@@ -14,19 +14,19 @@ This is a whole-set snapshot when content changes. It does not establish flash e
 
 ## Operator flow today
 
-1. In **Harness → Backups**, refresh and confirm a removable volume. The list uses the Windows removable drive classification. A USB disk that presents as fixed will be absent. Enrollment never formats media. It pairs the volume serial and an authenticated marker with a random repository ID.
-2. Save a separate, private copy of `identity-recovery.key` from the state directory shown by **Harness → Storage**. Keep that file away from this computer and its backup medium. Losing both copies makes recovery impossible. The web API never returns the key.
-3. Choose **Back up and verify**. Check the result and snapshot ID. The charter and diary are required. Digests join when available. A formerly captured file going missing, an empty file, a link or a file above 32 MiB blocks publication. This version excludes the database, reminders, credentials, mail and personal folders.
+1. In **Harness → Backups**, refresh and confirm a removable volume. The list uses the Windows removable drive classification. A USB disk that presents as fixed will be absent. Enrollment never formats media. It pairs the volume serial and repository marker with a random repository ID. Readable copies are the default. Encryption is optional for identity snapshots. See [household backups](../BACKUPS.md#household-files-on-windows).
+2. For encrypted enrollment only, save a separate, private copy of `identity-recovery.key` from the state directory shown by **Harness → Storage**. Keep that file away from this computer and its backup medium. Losing both copies makes recovery impossible. The web API never returns the key.
+3. Choose **Back up Ghost and verify**. Check the result and snapshot ID. The charter and diary are required. Digests join when available. A formerly captured file going missing, an empty file, a link or a file above 32 MiB blocks publication. [S70](S70-continuity-restore.md) adds a versioned export of garden history, diary dates and open reminders. The raw database, credentials, mail and personal folders stay excluded.
 4. Optionally enable daily checks. An eligible scheduled waking after a successful check on a previous local day tries once. An absent device defers the job, and failure allows a retry. No wake-up is added. Manual verification also counts for the day. An unchanged run reads back the latest files and only updates the local receipt.
-5. To rehearse recovery, copy the key independently to the recovery machine. Use the directory containing `identity.v1` and the snapshot ID from the page or the filename without `.snapshot`. Run the following with actual paths. A configuration and running model are unnecessary.
+5. For encrypted backups, bring the separately held key. Omit `--key FILE` for readable backups. Use the directory containing `identity.v1` and the snapshot ID from the page or the filename without `.snapshot`. Use `latest` to select the newest generation in an intact chain. Run the following with actual paths. A configuration and running model are unnecessary.
 
 ```text
 ghost recover-self --repository DIR --key FILE --snapshot ID --out NEW_DIR
 ```
 
-Recovery authenticates the manifest and each referenced object before writing plaintext into a new directory. Secure that directory. Check the contents before any manual activation. A restore never applies changes to live state.
+Recovery checks the manifest and each referenced object before writing plaintext into a new directory. Secure that directory. Check the contents before any manual activation. A restore never applies changes to live state.
 
-Each encrypted manifest links to its predecessor and names both changed and reused objects. AES-256-GCM binds each object to the repository and filename. Keep the entire repository together. Interrupted writes can leave unused objects. **Ghost never prunes, mirrors deletions, replaces old backups or syncs changes in reverse.** On a full disk keep the old repository, preserve the recovery key and plan more capacity. Drive rotation and re-enrollment are future work.
+Each encrypted manifest links to its predecessor and names both changed and reused objects. AES-256-GCM binds each object to the repository and filename. Keep the entire repository together. Interrupted writes can leave unused objects. **Ghost never prunes, mirrors deletions, replaces old backups or syncs changes in reverse.** On a full disk keep the old repository, preserve any recovery key and plan more capacity. Drive rotation and re-enrollment are future work.
 
 ## Additional design targets
 

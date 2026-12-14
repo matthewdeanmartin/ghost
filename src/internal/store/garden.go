@@ -9,6 +9,10 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/garden"
 )
 
+func validGarden(g garden.Garden) bool {
+	return len(g.Pots) == 3 && g.Page >= 0 && g.Count >= 1 && len(g.Visits) > 0
+}
+
 func (s *Store) Garden(ctx context.Context) (garden.Garden, error) {
 	var body string
 	err := s.db.QueryRowContext(ctx, "SELECT body FROM garden WHERE id=1").Scan(&body)
@@ -22,7 +26,7 @@ func (s *Store) Garden(ctx context.Context) (garden.Garden, error) {
 	if err = json.Unmarshal([]byte(body), &g); err != nil {
 		return g, err
 	}
-	if len(g.Pots) != 3 || g.Page < 0 || g.Count < 1 || len(g.Visits) == 0 {
+	if !validGarden(g) {
 		return g, errors.New("invalid garden state")
 	}
 	g.RestoreSlips()

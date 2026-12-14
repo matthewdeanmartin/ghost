@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/marker"
+	"github.com/matthewdeanmartin/ghost/internal/runlock"
 	"net"
 	"path/filepath"
 	"runtime"
@@ -97,5 +98,24 @@ func TestRecoveryLoopbackRefusal(t *testing.T) {
 	}
 	if occupied || !refusedAt(ctx, address) {
 		t.Fatal("expected only closed listener to be refused")
+	}
+}
+
+func TestWatchSkipsHeldModelLock(t *testing.T) {
+	dir := t.TempDir()
+	lock, err := runlock.Acquire(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	check := func() { calls++ }
+	watchIdle(dir, check)
+	lock.Release()
+	if calls != 0 {
+		t.Fatal("checked during benchmark or model switch")
+	}
+	watchIdle(dir, check)
+	if calls != 1 {
+		t.Fatal("did not resume")
 	}
 }

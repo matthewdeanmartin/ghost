@@ -4,7 +4,7 @@ import { SensorPage } from './sensor';
 
 describe('Sensor page', () => {
   it('says so, verbatim, when there is nothing', async () => {
-    const d: SensorDetail = { name: 'cpu_load', tier: '0: every wake-up', rules: [], readings: [], findings: [] };
+    const d: SensorDetail = { upgrades: [], name: 'cpu_load', tier: '0: every wake-up', rules: [], readings: [], findings: [] };
     const { el } = await render(d);
     const t = el.textContent ?? '';
     expect(t).toContain('No rule speaks for this sensor: when it is interesting, a small model judges it.');
@@ -16,7 +16,7 @@ describe('Sensor page', () => {
 
   it('shows its rules and readings, flattened', async () => {
     const d: SensorDetail = {
-      name: 'disk', tier: '0: every wake-up',
+      upgrades: [], name: 'disk', tier: '0: every wake-up',
       rules: [{ id: 'disk.low', knows: 'Windows needs room.' }],
       readings: [{ id: 1, runId: 'r', takenAt: '2026-12-09T15:20:36Z', ok: true, err: '', severity: 'info',
         summary: 'C: 70 GB free of 500 GB', payload: '  volumes: free gb 70\n' }],
@@ -34,7 +34,7 @@ describe('Sensor page', () => {
       { at: '2026-12-01T02:00:00Z', value: 85 },
       { at: '2026-12-02T01:00:00Z', value: 91 },
     ];
-    const { el, f } = await render({ name: 'memory', tier: '0', rules: [], readings: [], findings: [] },
+    const { el, f } = await render({ upgrades: [], name: 'memory', tier: '0', rules: [], readings: [], findings: [] },
       [{ label: 'Memory commit', unit: '%', warning: 90, warningLabel: 'Warning at', points }]);
     expect(el.querySelector('line[stroke-dasharray]')).toBeTruthy();
     const targets = [...el.querySelectorAll<SVGCircleElement>('circle.hit')];
@@ -45,6 +45,16 @@ describe('Sensor page', () => {
     details.dispatchEvent(new Event('toggle'));
     f.detectChanges();
     expect([...details.querySelectorAll('td')].map(x => x.textContent)).toEqual(points.flatMap(p => [p.at, `${p.value} %`]));
+  });
+
+  it('groups recorded WinGet updates without executing anything', async () => {
+    const {el} = await render({ name:'winget_outdated', tier:'2', rules:[], findings:[],
+      readings:[{id:1,runId:'one',takenAt:'2026-01-01T12:00:00Z',ok:true,err:'',severity:'info',summary:'3 updates',payload:''}],
+      upgrades:['7zip.7zip','Microsoft.WSL','Example.App'].map(id=>({id,name:id,source:'winget',installed:'1.0',available:'2.0'})) });
+    expect(el.textContent).toContain('Plan a maintenance window · 1');
+    expect(el.textContent).toContain('Everyday file, mail and web apps · 1');
+    expect(el.textContent).toContain('Review individually · 1');
+    expect(el.querySelector('button')).toBeNull();
   });
 
   function render(d: SensorDetail, history: HistorySeries[] = []) {

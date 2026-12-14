@@ -10,11 +10,11 @@ import (
 
 func recoverSelf(args []string) int {
 	fs := flag.NewFlagSet("recover-self", flag.ContinueOnError)
-	dir := fs.String("repository", "", "encrypted snapshot directory")
-	key := fs.String("key", "", "recovery key file")
-	id := fs.String("snapshot", "", "snapshot ID")
+	dir := fs.String("repository", "", "snapshot directory")
+	key := fs.String("key", "", "recovery key file (encrypted repositories only)")
+	id := fs.String("snapshot", "", "snapshot ID or latest")
 	out := fs.String("out", "", "new directory")
-	if fs.Parse(args) != nil || fs.NArg() != 0 || *dir == "" || *key == "" || *id == "" || *out == "" {
+	if fs.Parse(args) != nil || fs.NArg() != 0 || *dir == "" || *id == "" || *out == "" {
 		fs.Usage()
 		return exitConfig
 	}

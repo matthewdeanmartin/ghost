@@ -41,8 +41,8 @@ import { Err } from '../shared/parts';
     }
   </div>
   @if (site.providers.length) {
-    <h2>Available on this machine</h2>
-    <p class="note">These features come from the machine profile and installed services. Reload to check again.</p>
+    <h2>{{readOnly ? 'Simulated capabilities' : 'Available on this machine'}}</h2>
+    <p class="note">{{readOnly ? 'This example includes all service profiles. Changes are disabled.' : 'These features come from the machine profile and installed services. Reload to check again.'}}</p>
     <p>{{ site.providers.join(' · ').replaceAll('_', ' ') }}</p>
   }
 } @else if (flags.isLoading()) {

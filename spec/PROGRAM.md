@@ -110,8 +110,10 @@ code. The open-ended sprints stay with Claude.
 | S60 | Database diagram in Help, after the substantive schema work settles | Developer | [future sprint](sprints/S60-help-erd.md) |
 | S61 | Inspect llama.cpp versions, configuration and memory in Harness → Model | Developer | [implemented](sprints/S61-llama-admin.md) |
 | S62 | Test larger and sparse models within the mini PC resource budget | Developer | [download and evaluation plan](sprints/S62-larger-models.md) |
-| S63 | Encrypted incremental removable backups and verified restore receipts | Developer | [Windows identity backups](sprints/S63-removable-backups.md) of the [backup epic](BACKUPS.md) · [candidate review](BACKUPS.md#future-backup-candidate-review) planned |
-| S68 | [Resident recovery](MODEL-RECOVERY.md) and [temperature screen](../models/harnessbench/CURIOSITY.md#sampling-temperature) | Developer | Offline and loopback tested, managed laptop commissioning pending |
+| S63 | Readable household backups and optional identity encryption | Developer | [Windows identity backups](sprints/S63-removable-backups.md) of the [backup epic](BACKUPS.md) · [candidate review](BACKUPS.md#backup-candidate-review) implemented |
+| S70 | [Continuity restore](sprints/S70-continuity-restore.md) | Developer | Offline USB drill passed with fictional data, independent key custody pending |
+| S69 | [Release dependability](sprints/S69-release-dependability.md) | Developer | Local gates passed, hosted runs and live follow-up pending |
+| S68 | [Resident recovery](MODEL-RECOVERY.md) and [temperature screen](../models/harnessbench/CURIOSITY.md#sampling-temperature) | Developer | Managed restart verified, first generation pending |
 | S67 | [Calendar and voluntary collecting](../models/harnessbench/CURIOSITY.md) | Developer | Quiet visits default on in canary and production, release pending |
 | S66 | [Garden memory and character](../models/harnessbench/WINDOWSILL.md) | Developer | Three-model pilot, opt-in Chat voice, awaiting deployment |
 | S65 | [Windowsill garden](../models/harnessbench/GARDEN.md) and quiet-time replay | Developer | Granite graded, opt-in, awaiting deployment |

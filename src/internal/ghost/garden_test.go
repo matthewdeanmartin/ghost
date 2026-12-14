@@ -115,3 +115,29 @@ func TestGardenAtEndOfRealRun(t *testing.T) {
 		})
 	}
 }
+
+func TestGardenRecallAfterBreak(t *testing.T) {
+	ctx := context.Background()
+	var asked []string
+	g, st := noteGhost(t, "note: Calm.\ndiary: Quiet.", &asked)
+	state, err := st.Garden(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	yesterday := time.Now().AddDate(0, 0, -1).Format(time.DateOnly)
+	if err = state.Apply(yesterday, "read"); err != nil {
+		t.Fatal(err)
+	}
+	if err = st.SaveGarden(ctx, state); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = g.Run(ctx, "manual"); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range asked {
+		if strings.Contains(p, "# Today") && strings.Contains(p, "You last visited yesterday") && strings.Contains(p, yesterday) && strings.Contains(p, "one nature card") {
+			return
+		}
+	}
+	t.Fatal("missing dated garden pin in reflection")
+}

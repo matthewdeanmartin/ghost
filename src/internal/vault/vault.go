@@ -1,4 +1,4 @@
-// Package vault stores encrypted identity snapshots. Only enrollment creates
+// Package vault stores readable or encrypted identity snapshots. Only enrollment creates
 // a repository. No API accepts a filesystem path from the browser.
 package vault
 
@@ -7,6 +7,7 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -20,12 +21,16 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/runlock"
+	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
-var names = []string{"buddha_nature.md", "days.md", "digest.md", "digests.md"}
+const memory = "continuity.v1.json"
+
+var names = []string{"buddha_nature.md", "days.md", "digest.md", "digests.md", memory}
 
 const Feature = "identity_backup"
 const maxFile = 32 << 20
+const driveFile = "identity-drive.json"
 const keyFile = "identity-recovery.key"
 
 type Volume struct {
@@ -40,9 +45,12 @@ type Snapshot struct {
 	When    string `json:"when"`
 	Files   int    `json:"files"`
 	Changed int    `json:"changed"`
+	Memory  bool   `json:"memory"`
 	Bytes   int64  `json:"bytes"`
 }
 type Status struct {
+	Coverage   Coverage   `json:"coverage"`
+	Encrypted  bool       `json:"encrypted"`
 	Volumes    []Volume   `json:"volumes"`
 	History    []Snapshot `json:"history"`
 	Enrolled   bool       `json:"enrolled"`
@@ -63,7 +71,8 @@ type binding struct {
 type manifest struct {
 	Parent string
 	Snapshot
-	Objects map[string]string
+	Objects   map[string]string
+	Checksums map[string]string `json:",omitempty"`
 }
 type receipt struct{ When, Result, ID string }
 type Vault struct {
@@ -73,7 +82,25 @@ type Vault struct {
 
 func Open(state string) Vault            { return Vault{state, volumes} }
 func (v Vault) local(name string) string { return filepath.Join(v.state, name) }
-func (v Vault) Enrolled() bool           { _, e := os.Lstat(v.local(keyFile)); return e == nil }
+func (v Vault) Enrolled() bool {
+	for _, name := range []string{keyFile, driveFile} {
+		if _, err := os.Lstat(v.local(name)); !os.IsNotExist(err) {
+			return true
+		}
+	}
+	return false
+}
+func (v Vault) binding() (binding, error) {
+	if _, err := os.Lstat(v.local(keyFile)); !os.IsNotExist(err) {
+		return loadKey(v.local(keyFile))
+	}
+	var k binding
+	b, err := read(v.local(driveFile), 4096)
+	if err != nil || json.Unmarshal(b, &k) != nil || k.Key != "" || !valid(k.Repo, 32) || k.Serial == 0 {
+		return binding{}, errors.New("invalid drive registration")
+	}
+	return k, nil
+}
 func randomID() string {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
@@ -84,7 +111,7 @@ func randomID() string {
 func valid(s string, n int) bool { _, e := hex.DecodeString(s); return e == nil && len(s) == n }
 func secure(path string) bool {
 	resolved, err := filepath.EvalSymlinks(path)
-	return err == nil && filepath.Clean(resolved) == filepath.Clean(path)
+	return err == nil && samePath(filepath.Clean(resolved), filepath.Clean(path))
 }
 func read(path string, limit int64) ([]byte, error) {
 	st, e := os.Lstat(path)
@@ -137,13 +164,16 @@ func (k binding) cipher() cipher.AEAD {
 	return a
 }
 func (k binding) put(dir, file string, data []byte) error {
-	a := k.cipher()
-	nonce := make([]byte, a.NonceSize())
-	if _, e := rand.Read(nonce); e != nil {
-		return e
+	sealed := data
+	if k.Key != "" {
+		a := k.cipher()
+		nonce := make([]byte, a.NonceSize())
+		if _, e := rand.Read(nonce); e != nil {
+			return e
+		}
+		sealed = a.Seal(nonce, nonce, data, []byte(k.Repo+"/"+file))
 	}
 	path := filepath.Join(dir, file)
-	sealed := a.Seal(nonce, nonce, data, []byte(k.Repo+"/"+file))
 	if !strings.HasSuffix(file, ".snapshot") {
 		return create(path, sealed)
 	}
@@ -158,6 +188,9 @@ func (k binding) put(dir, file string, data []byte) error {
 }
 func (k binding) get(dir, file string) ([]byte, error) {
 	raw, e := read(filepath.Join(dir, file), maxFile+64)
+	if k.Key == "" {
+		return raw, e
+	}
 	a := k.cipher()
 	n := a.NonceSize()
 	if e != nil || len(raw) < n {
@@ -177,7 +210,7 @@ func (v Vault) independent(d Volume) bool {
 	}
 	return true
 }
-func (v Vault) Enroll(id string) error {
+func (v Vault) Enroll(id string, encrypted bool) error {
 	lock, e := runlock.Acquire(v.local("vault-lock"))
 	if e != nil {
 		return e
@@ -190,7 +223,12 @@ func (v Vault) Enroll(id string) error {
 		if d.ID != id || !v.independent(d) {
 			continue
 		}
-		k := binding{d.serial, randomID(), randomID() + randomID()}
+		k := binding{Serial: d.serial, Repo: randomID()}
+		registration := driveFile
+		if encrypted {
+			k.Key = randomID() + randomID()
+			registration = keyFile
+		}
 		base := filepath.Join(d.root, "GhostBackup")
 		if e := os.Mkdir(base, 0700); e != nil && !os.IsExist(e) {
 			return e
@@ -209,7 +247,7 @@ func (v Vault) Enroll(id string) error {
 			return errors.New("cannot verify repository marker")
 		}
 		data, _ := json.Marshal(k)
-		return create(v.local(keyFile), data)
+		return create(v.local(registration), data)
 	}
 	return errors.New("removable device unavailable")
 }
@@ -246,7 +284,16 @@ func (k binding) verify(dir string, m manifest) (map[string][]byte, error) {
 	files := map[string][]byte{}
 	for _, name := range names {
 		if id, ok := m.Objects[name]; ok {
-			b, e := k.get(dir, id+".data")
+			var b []byte
+			var e error
+			if k.Key == "" {
+				b, e = read(filepath.Join(dir, "Identity", id, name), maxFile)
+				if e == nil && fmt.Sprintf("%x", sha256.Sum256(b)) != m.Checksums[name] {
+					return nil, errors.New("identity checksum mismatch")
+				}
+			} else {
+				b, e = k.get(dir, id+".data")
+			}
 			if e != nil {
 				return nil, e
 			}
@@ -275,6 +322,7 @@ func history(dir string, k binding) ([]Snapshot, error) {
 			return rows, e
 		}
 		parents[id] = m.Parent
+		m.Memory = m.Objects[memory] != ""
 		rows = append(rows, m.Snapshot)
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].When > rows[j].When })
@@ -328,11 +376,12 @@ func (v Vault) Status() Status {
 	r := v.last()
 	s.LastCheck = r.When
 	s.Result = r.Result
-	k, e := loadKey(v.local(keyFile))
+	k, e := v.binding()
 	if e != nil {
-		s.Problem = "Recovery key unreadable."
+		s.Problem = "Drive registration or recovery key unreadable."
 		return s
 	}
+	s.Encrypted = k.Key != ""
 	s.Repository = k.Repo
 	d, dir, e := v.device(k)
 	if e != nil {
@@ -353,6 +402,27 @@ func (v Vault) Status() Status {
 func (v Vault) sources(prev manifest) (map[string][]byte, error) {
 	data := map[string][]byte{}
 	for i, name := range names {
+		if name == memory {
+			path := v.local("ghost.db")
+			st, err := os.Lstat(path)
+			if os.IsNotExist(err) && prev.Objects[name] == "" {
+				continue
+			}
+			if err != nil || !st.Mode().IsRegular() || !secure(path) {
+				return nil, errors.New("missing or unsafe memory database")
+			}
+			for _, suffix := range []string{"-wal", "-shm", "-journal"} {
+				if _, err := os.Lstat(path + suffix); !os.IsNotExist(err) && !secure(path+suffix) {
+					return nil, errors.New("unsafe database sidecar")
+				}
+			}
+			b, err := store.ExportContinuity(path)
+			if err != nil || len(b) > maxFile {
+				return nil, errors.New("memory export failed or exceeds size limit")
+			}
+			data[name] = b
+			continue
+		}
 		b, e := read(v.local(name), maxFile)
 		if os.IsNotExist(e) && i >= 2 && prev.Objects[name] == "" {
 			continue
@@ -389,7 +459,7 @@ func (v Vault) Run() (string, error) {
 	return result, errors.Join(e, os.Rename(tmp, path))
 }
 func (v Vault) copy() (string, string, error) {
-	k, e := loadKey(v.local(keyFile))
+	k, e := v.binding()
 	if e != nil {
 		return "", "", e
 	}
@@ -423,7 +493,13 @@ func (v Vault) copy() (string, string, error) {
 	if m.When <= prev.When {
 		return "", "", errors.New("clock reversed")
 	}
+	if k.Key == "" {
+		m.Checksums = map[string]string{}
+	}
 	for name, b := range data {
+		if k.Key == "" {
+			m.Checksums[name] = fmt.Sprintf("%x", sha256.Sum256(b))
+		}
 		m.Bytes += int64(len(b))
 		if bytes.Equal(b, old[name]) {
 			m.Objects[name] = prev.Objects[name]
@@ -434,7 +510,17 @@ func (v Vault) copy() (string, string, error) {
 		if e = v.checkDevice(k, dir); e != nil {
 			return "", "", e
 		}
-		if e = k.put(dir, obj+".data", b); e != nil {
+		if k.Key == "" {
+			obj = m.ID
+			folder, err := subdir(dir, "Identity", obj)
+			if err != nil {
+				return "", "", err
+			}
+			e = create(filepath.Join(folder, name), b)
+		} else {
+			e = k.put(dir, obj+".data", b)
+		}
+		if e != nil {
 			return "", "", e
 		}
 		m.Objects[name] = obj
@@ -467,9 +553,29 @@ func (v Vault) copy() (string, string, error) {
 // Recover accepts a repository directory and an independently held key.
 // It never needs the original installation, volume serial, or live state.
 func Recover(dir, key, id, out string) error {
-	k, e := loadKey(key)
-	if e != nil {
-		return e
+	var k binding
+	var e error
+	if key == "" {
+		marker, err := read(filepath.Join(dir, "identity.v1"), 128)
+		if err != nil || !valid(string(marker), 32) {
+			return errors.New("readable repository marker missing or encrypted repository requires --key")
+		}
+		k.Repo = string(marker)
+	} else {
+		k, e = loadKey(key)
+		if e != nil {
+			return e
+		}
+	}
+	if id == "latest" {
+		rows, err := history(dir, k)
+		if err != nil {
+			return err
+		}
+		if len(rows) == 0 {
+			return errors.New("no snapshots found")
+		}
+		id = rows[0].ID
 	}
 	m, e := k.manifest(dir, id)
 	if e != nil {
@@ -479,8 +585,30 @@ func Recover(dir, key, id, out string) error {
 	if e != nil {
 		return e
 	}
+	out, e = filepath.Abs(out)
+	if e != nil || !secure(filepath.Dir(out)) {
+		return errors.New("unsafe restore parent")
+	}
 	if e = os.Mkdir(out, 0700); e != nil {
 		return fmt.Errorf("choose a new output directory: %w", e)
+	}
+	if payload, ok := files[memory]; ok {
+		delete(files, memory)
+		path := filepath.Join(out, "ghost.db")
+		if e = create(path, nil); e != nil {
+			return e
+		}
+		db, err := store.Open(path)
+		if err != nil {
+			return err
+		}
+		if err = errors.Join(db.ImportContinuity(payload), db.Close()); err != nil {
+			return err
+		}
+		restored, err := store.ExportContinuity(path)
+		if err != nil || !bytes.Equal(restored, payload) {
+			return errors.New("restored memory did not match snapshot")
+		}
 	}
 	for name, b := range files {
 		if e = create(filepath.Join(out, name), b); e != nil {

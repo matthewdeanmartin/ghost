@@ -1,6 +1,6 @@
 <h1>Windowsill garden</h1>
 <div class="modes">
-  @if (!locked) {<button [attr.aria-pressed]="view()==='live'" (click)="view.set('live')">My garden</button>}
+  <button [attr.aria-pressed]="view()==='live'" (click)="view.set('live')">{{locked ? 'Sample garden' : 'My garden'}}</button>
   <button [attr.aria-pressed]="view()==='play'" (click)="view.set('play')">Free choice</button>
   <button [attr.aria-pressed]="view()==='guided'" (click)="view.set('guided')">Guided choices</button>
 </div>
@@ -11,7 +11,7 @@
     @let live = page.value();
     <div class="modes">
       <strong>{{live.enabled ? 'Open' : 'Paused'}} · {{live.state.count}} visits</strong>
-      <button [disabled]="busy() || page.isLoading()" (click)="toggle(!live.enabled)">{{live.enabled ? 'Pause visits' : 'Allow visits'}}</button>
+      <button [disabled]="locked || busy() || page.isLoading()" (click)="toggle(!live.enabled)">{{live.enabled ? 'Pause visits' : 'Allow visits'}}</button>
       <button [disabled]="page.isLoading()" (click)="page.reload()">Refresh</button>
     </div>
     <p class="sub">Visits are on by default. After a quiet wake, Ghost can tend the flowers, collect or revisit a card, try a puzzle, leave a pretend gift or rest. At most one visit per local day. Nothing wilts while away.</p>

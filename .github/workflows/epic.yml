@@ -17,11 +17,11 @@ permissions:
 jobs:
   go:
     if: inputs.area == 'go' || inputs.area == 'both'
-    uses: ./.github/workflows/go.yml
+    uses: $/.github/workflows/go.yml
     with:
       full: true
   angular:
     if: inputs.area == 'angular' || inputs.area == 'both'
-    uses: ./.github/workflows/angular.yml
+    uses: $/.github/workflows/angular.yml
     with:
       browser: true

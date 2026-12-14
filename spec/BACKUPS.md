@@ -1,6 +1,20 @@
 # Household backups and identity recovery
 
-Windows identity backups are the first release. See [S63](sprints/S63-removable-backups.md). The goal is to restore a lost computer's useful files and bring back the same named Ghost with its own history. A second Ghost may keep a copy without adopting the first one's memories.
+Windows identity backups are the first release. See [S63](sprints/S63-removable-backups.md) and the [S70 source-loss recovery guide](sprints/S70-continuity-restore.md). The goal is to restore a lost computer's useful files and bring back the same named Ghost with its own history. A second Ghost may keep a copy without adopting the first one's memories.
+
+## Household files on Windows
+
+New enrollment defaults to readable files. Anyone with the drive can read them. An encrypted identity repository remains encrypted and cannot receive plaintext household copies. Existing media is never converted. Select the format once, before enrollment. The earlier private prototype still requires its own secret.
+
+In **Harness → Backups**, choose **Check coverage** for a local inventory without copying. Enroll a removable drive to select individual files or future members of a group. Individual choices override group defaults. Downloads and likely personal archives always need individual selection. The selector follows a relative filename, so a replacement at that name also qualifies. **Copy next batch** runs one bounded pass. Enabling scheduled backups permits both daily identity capture and household passes on eligible production wakes, at most hourly. No new background service runs.
+
+**Exclude archives and exports** applies on this machine before grouping, recommendations or earlier selections. It skips all supported archive formats and names suggesting exports, takeouts or unpacked archives. Existing copies stay on the drive. Restoring the previous policy also restores earlier selections.
+
+The inventory checks Windows known folders, including redirected folders. It looks at loose Downloads and descends two levels under Desktop, Documents and Pictures. Each root has a 2,048-entry limit. The page reports incomplete scans. Hidden, offline and linked items, web asset folders, unsupported extensions, installers, disk images, generic archives and obvious software bundles stay outside the candidate list. Names suggesting personal archives can enter review. A name alone cannot prove uniqueness or identify all sensitive material. Review the list locally. Selections and coverage stay in the machine's state directory.
+
+Go compares size and modification time. A same-size edit with a preserved timestamp can escape detection. It streams changed files, checks the source again and verifies the new copy with SHA-256 before publication. It checks the recorded destination size on subsequent connected passes. This does not periodically check for same-size corruption. Each pass attempts up to 24 files and 32 MiB, or one larger file up to 256 MiB, reserving 16 MiB of free space. Interrupted transfers can leave incomplete `.pending` files. No previous version is removed.
+
+**Family recovery** — open `GhostBackup/<repository>/Files/` and browse the dated folders (UTC). Each contains only files changed in that batch with their ordinary names and folder structure. Look for the newest completed copy of the file you need. Ignore `.pending` files. No Ghost installation or key is required. Identity documents live under `Identity/<generation>/`. To assemble a complete identity use the [restore guide](sprints/S70-continuity-restore.md).
 
 ## What deserves a copy
 
@@ -21,9 +35,9 @@ A permanently attached thumb drive is convenient for changing text files. It sha
 
 Use local records for capacity and receipts. Public demos and tests use fictional data. Never publish filenames, private contents, repository credentials, volume identifiers or recovery material.
 
-## Future backup candidate review
+## Backup candidate review
 
-When a new application, folder or dataset appears, Go should gather a small local inventory of origin, existing backup coverage, size, churn and regeneration cost. Ghost can use the following rubric to propose a decision and explain uncertainty.
+Go presents one uncovered group to the idle local model per eligible pass, prioritizing personal records, exports and editable work. The model sees only the known folder label, category, file count, size and coverage total. It can suggest protect, ask or replaceable. It receives no filenames, file contents or write privileges. A saved verdict is reused while group metadata and coverage are unchanged. Future work can broaden discovery beyond these folders.
 
 | Question | Suggested outcome |
 | --- | --- |
@@ -32,4 +46,4 @@ When a new application, folder or dataset appears, Go should gather a small loca
 | Is it disposable cache, a temporary export or other ephemeral noise? | Skip if there is a known source for rebuilding it. |
 | Is it sensitive, mixed, or difficult to classify? | Ask the operator with a short rationale. Use a separate recovery plan for secrets. |
 
-Show each suggestion once until evidence changes. A human selects new sources. Exclusion from future copies never deletes existing generations. No two-way sync.
+Keep the suggestion on the coverage page until evidence changes. A human selects new sources. Exclusion from future copies never deletes existing generations. No two-way sync.

@@ -139,12 +139,16 @@ func Watch(ctx context.Context, c *config.Config) {
 	if !Enabled(c) || !refused(ctx) {
 		return
 	}
-	lock, err := runlock.Acquire(c.LockDir())
+	watchIdle(c.LockDir(), func() { newRecovery(c).ensure(ctx) })
+}
+
+func watchIdle(dir string, check func()) {
+	lock, err := runlock.Acquire(dir)
 	if err != nil {
 		return
 	}
 	defer lock.Release()
-	newRecovery(c).ensure(ctx)
+	check()
 }
 
 // Prepare protects a production wake, including a GPU loss during inference.

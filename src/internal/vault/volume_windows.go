@@ -4,9 +4,36 @@ package vault
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"syscall"
 
 	"golang.org/x/sys/windows"
 )
+
+// Windows may return the on-disk spelling of a temp directory.
+// Reject reparse points even when the target differs only by case.
+func samePath(resolved, path string) bool {
+	if !strings.EqualFold(resolved, path) {
+		return false
+	}
+	for {
+		p, err := windows.UTF16PtrFromString(path)
+		if err != nil {
+			return false
+		}
+		attr, err := windows.GetFileAttributes(p)
+		if err != nil || attr&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+			return false
+		}
+		parent := filepath.Dir(path)
+		if parent == path {
+			return true
+		}
+		path = parent
+	}
+}
 
 // MoveFile refuses to replace a destination even if it appeared after Lstat.
 func publish(pending, path string) error {
@@ -47,4 +74,24 @@ func volumes() []Volume {
 		out = append(out, Volume{ID: fmt.Sprintf("%s-%08x", root[:1], serial), Drive: root[:2], FreeMiB: int(free >> 20), root: root, serial: serial})
 	}
 	return out
+}
+
+func householdRoots() []sourceRoot {
+	var roots []sourceRoot
+	for _, x := range []struct {
+		name string
+		id   *windows.KNOWNFOLDERID
+	}{
+		{"Desktop", windows.FOLDERID_Desktop}, {"Downloads", windows.FOLDERID_Downloads}, {"Documents", windows.FOLDERID_Documents}, {"Pictures", windows.FOLDERID_Pictures}} {
+		path, err := windows.KnownFolderPath(x.id, 0)
+		if err != nil || strings.HasPrefix(path, "\\\\") {
+			path = ""
+		}
+		roots = append(roots, sourceRoot{x.name, path})
+	}
+	return roots
+}
+func available(st os.FileInfo) bool {
+	data, ok := st.Sys().(*syscall.Win32FileAttributeData)
+	return ok && data.FileAttributes&(windows.FILE_ATTRIBUTE_REPARSE_POINT|windows.FILE_ATTRIBUTE_OFFLINE|windows.FILE_ATTRIBUTE_HIDDEN|windows.FILE_ATTRIBUTE_SYSTEM|0x40000|0x400000) == 0
 }

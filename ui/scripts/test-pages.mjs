@@ -74,12 +74,52 @@ try {
       assert.equal(await page.locator('main .err').count(), 0, view.path);
     }
   }
+  await goto('settings');
+  await page.getByRole('heading', {name:'Simulated capabilities'}).waitFor();
+  assert.equal(await page.locator('.feature button:disabled').count(),3);
+  await goto('observe/sensors');
+  await page.getByRole('link',{name:'winget_outdated'}).waitFor();
+  const sensors = await page.locator('main td.mono a').allTextContents();
+  for (const id of ['winget_outdated','identity_backup','calibre_inventory','immich_inventory','linux_cpu','linux_memory','linux_disk','linux_thermal']) {
+    assert(sensors.includes(id), id);
+  }
+  for (const name of sensors) {
+    await goto('observe/sensors/' + name);
+    await page.getByRole('heading',{name, exact:true}).waitFor();
+    await page.locator('table.readings summary').first().waitFor();
+    assert.equal(await page.locator('main .err').count(),0,name);
+  }
+  await goto('work/runbooks?sensor=winget_outdated');
+  await page.getByText(/Ghost cannot approve/).waitFor();
+  await page.getByRole('link',{name:/See the latest recorded packages/}).click();
+  await page.getByText('7zip.7zip',{exact:true}).waitFor();
+  assert.equal(await page.locator('main details tbody tr').count(),3);
+  await goto('harness/backups');
+  await page.getByText('Includes memory',{exact:true}).waitFor();
+  await page.getByText('Documents only',{exact:true}).waitFor();
+  await page.getByText(/Archives and likely account exports excluded/).waitFor();
+  assert(await page.getByRole('button',{name:'Copy next batch'}).isDisabled());
+  await page.locator('main details summary').last().click();
+  await page.getByText('Orchard plan.pdf',{exact:true}).waitFor();
+  assert(await page.getByLabel('Backup choice for Orchard plan.pdf').isDisabled());
+  await page.getByRole('button',{name:'Encrypted example'}).click();
+  await page.getByText('identity-recovery.key',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Copy next batch'}).count(),0);
+  await goto('harness/picker');
+  await page.getByText('Model selection is read-only here.').waitFor();
+  await goto('chat?thread=reading');
+  await page.getByText(/After each story/).waitFor();
   await goto('ghost/garden');
   await page.getByText('Sketch left in pretend mailbox.').waitFor();
   assert.equal(await page.locator('g-garden .labels strong').count(), 3);
   await page.getByRole('button', {name:'Free choice', exact:true}).click();
   await page.getByRole('button', {name:'Visit 1', exact:true}).click();
   await page.getByText('poppy watered.', {exact:true}).waitFor();
+  await page.getByRole('button',{name:'Sample garden'}).click();
+  await page.getByRole('heading',{name:'Garden pin'}).waitFor();
+  assert(await page.getByRole('button',{name:'Pause visits'}).isDisabled());
+  await page.getByLabel('Search collected cards').fill('leaf-1');
+  await page.getByText('Seeds can travel by wind.',{exact:true}).waitFor();
   await goto('system-info');
   await page.getByText('Demo · hardware snapshots').waitFor();
   await page.getByText(hardware.processors[0].name, { exact: false }).first().waitFor();
@@ -164,6 +204,7 @@ try {
   await goto('observe/findings?severity=critical');
   await page.getByText('No findings yet.').waitFor();
   await goto('harness/model');
+  await page.getByText(/Expected model and context verified/).waitFor();
   const runtime = page.getByRole('region', { name: 'llama.cpp runtime' });
   await runtime.getByText('b12774-171527522', { exact: true }).waitFor();
   await runtime.getByText(/Last launcher settings/).click();

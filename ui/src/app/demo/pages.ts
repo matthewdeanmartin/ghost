@@ -12,7 +12,7 @@ import {
   now,
   proposals,
   runs,
-  sensors,
+  observed, sensors,
   series,
   shell,
   voice,
@@ -26,9 +26,9 @@ type StaticRead = Exclude<
 type Responses = { [K in StaticRead]: NonNullable<ReturnType<ReturnType<(typeof read)[K]>['value']>> };
 const health = sensors.map((sensor) => ({
   sensor,
-  readings: runs.length,
+  readings: runs.filter((_,i) => observed(sensor,i)).length,
   failures: 0,
-  lastSeen: now,
+  lastSeen: runs.find((_,i) => observed(sensor,i))!.startedAt,
   lastOk: true,
 }));
 const charter =
@@ -53,7 +53,7 @@ export const pages = {
   },
   chatNotice:{unread:0},
   overview: {
-    todayCounts: { runs: 3, readings: 3 * sensors.length, findings: 3, letters: 3 },
+    todayCounts: { runs: 3, readings: runs.slice(0,3).reduce((n,r)=>n+r.readings,0), findings: 3, letters: 3 },
     activity: [
       { job: 'storage', activity: 'findings', count: 2 },
       { job: 'services', activity: 'findings', count: 2 },
@@ -64,7 +64,7 @@ export const pages = {
       { job: 'correspondence', activity: 'letters', count: 3 },
     ],
     runs: runs.length,
-    readings: runs.length * sensors.length,
+    readings: runs.reduce((n,r)=>n+r.readings,0),
     findingsTotal: findings.length,
     letters: 3,
     profile: 'lenovo',
@@ -233,14 +233,32 @@ export const pages = {
         note:'Longer history', score:18, rate:36.5, trials:1, bee:0, pairs:0, peak:0 },
     ],
   },
-  garden: { enabled:false, pin:'', state:{ slips:[], pots:[], visits:[], count:0, page:0, puzzle:false, gift:false } },
+  garden: {
+    enabled:true, pin:'You have visited your garden three times and collected one nature card. Yesterday you watered the poppy.',
+    state: {
+      slips:[{id:'leaf-1',topic:'wind',text:'Seeds can travel by wind.',day:'2026-04-15'}],
+      pots:[{name:'poppy',stage:1,sun:true,water:1},{name:'violet',stage:0,sun:true,water:1},{name:'daisy',stage:1,sun:true,water:0}],
+      visits:[
+        {day:'2026-04-15',action:'read',receipt:'Seeds can travel by wind.'},
+        {day:'2026-04-16',action:'pass',receipt:'Rested.'},
+        {day:'2026-04-17',action:'water poppy',receipt:'poppy watered.'}
+      ],
+      count:3, page:1, puzzle:false, gift:false
+    }
+  },
   backups: {
-    volumes:[], enrolled:true, connected:true, drive:'USB', freeMiB:420, repository:'sample', automatic:true,
+    encrypted:false, coverage:{excludeArchives:true,scanned:now,problem:'',limited:false,groups:[
+      {id:'sample-photos',folder:'Pictures',kind:'Images',count:1,saved:1,bytes:3145728,oversize:0,choice:'include',advice:'protect',
+       items:[{id:'sample-image',name:'Summer garden.jpg',bytes:3145728,saved:true,choice:''}]},
+      {id:'sample-records',folder:'Downloads',kind:'Documents',count:1,saved:0,bytes:524288,oversize:0,choice:'review',advice:'ask',
+       items:[{id:'sample-document',name:'Orchard plan.pdf',bytes:524288,saved:false,choice:''}]}
+    ]}, volumes:[], enrolled:true, connected:true, drive:'USB', freeMiB:420, repository:'sample', automatic:true,
     lastCheck:now, result:'unchanged', problem:'',
-    history:[{id:'sample',when:now,files:3,changed:1,bytes:16384}],
+    history:[{id:'sample',when:now,files:4,changed:1,memory:true,bytes:16384},
+      {id:'earlier',when:runs[3].endedAt,files:3,changed:3,memory:false,bytes:12000}],
   },
   harnessModel: {
-    recovery: {enabled:true,attempt:'',outcome:''},
+    recovery: {enabled:true,attempt:latest.startedAt,outcome:'Expected model and context verified'},
     runtime: {
       profile: 'lenovo', sampled: now, checked: now, lastOk: now, lastBuild: 'b12774-171527522', build: 'b12774-171527522',
       total: 16384, available: 9200, resident: 940, peak: 1230, budget: 0, recordAt: now, recordError: false,
@@ -286,7 +304,9 @@ export const pages = {
   },
   desktop: {
     files: { enabled: true, previewOnly: false, dir: 'Desktop', loose: 5, folders: [], runs: [] },
-    mode: 'review', previewsRemaining: 0, lastPreviewAt: '', lastPreview: [], preview: [],
+    mode: 'review', previewsRemaining: 0, lastPreviewAt: latest.startedAt,
+    lastPreview: [{from:'Desktop/map.pdf',to:'Desktop/Walks/map.pdf',undone:false}],
+    preview: [{from:'Desktop/route.pdf',to:'Desktop/Walks/route.pdf',undone:false}],
   },
   downloads: {
     enabled: true, previewOnly: false,

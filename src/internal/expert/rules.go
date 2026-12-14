@@ -65,7 +65,7 @@ var Rules = []Rule{
 	{ID: "updates.waiting", Speaks: "updates_pending", Decide: updatesWaiting,
 		Knows: "Queued updates remain in Sensors for the next convenient maintenance window."},
 	{ID: "winget.outdated", Speaks: "winget_outdated", Decide: wingetOutdated,
-		Knows: "Outdated programs are a list for the operator, not a judgement."},
+		Knows: "At 15 or more known upgrades, Ghost sends a reminder. The count alone says nothing about urgency."},
 	{ID: "docker.stopped", Speaks: "docker_state", Decide: dockerStopped,
 		Knows: "Go starts Docker Desktop when the engine is stopped and the current memory reading allows it."},
 	{ID: "docker_desktop.paused_hung", Speaks: "docker_desktop", Decide: desktopPauseHung,
@@ -443,7 +443,7 @@ func wingetOutdated(f Facts) (Conclusion, bool) {
 		names = append(names, programName(p.Name))
 	}
 	return Conclusion{
-		Says:     fmt.Sprintf("%d programs have newer versions, among them %s. `winget upgrade` lists them all; the ghost installs nothing.", w.Count, list(names, 3)),
+		Says:     fmt.Sprintf("%d programs have newer versions, among them %s. Review `winget upgrade` and choose one app at a time. See Work → Runbooks → WinGet.", w.Count, list(names, 3)),
 		Because:  []string{fmt.Sprintf("winget_outdated: %d upgradable", w.Count)},
 		Response: "list_upgrades",
 	}, true

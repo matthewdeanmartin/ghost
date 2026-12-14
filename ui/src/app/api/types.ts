@@ -209,6 +209,8 @@ export interface GardenRequest {
 }
 
 export interface Status {
+  coverage: Coverage;
+  encrypted: boolean;
   volumes: Volume[];
   history: Snapshot[];
   enrolled: boolean;
@@ -225,6 +227,7 @@ export interface Status {
 export interface BackupRequest {
   action: string;
   device: string;
+  group: string;
 }
 
 export interface Picker {
@@ -338,6 +341,7 @@ export interface DockerPage {
 }
 
 export interface SensorDetail {
+  upgrades: Upgradable[];
   name: string;
   tier: string;
   rules: RuleInfo[];
@@ -603,6 +607,14 @@ export interface Garden {
   gift: boolean;
 }
 
+export interface Coverage {
+  excludeArchives: boolean;
+  groups: FileGroup[];
+  scanned: string;
+  limited: boolean;
+  problem: string;
+}
+
 export interface Volume {
   id: string;
   drive: string;
@@ -614,6 +626,7 @@ export interface Snapshot {
   when: string;
   files: number;
   changed: number;
+  memory: boolean;
   bytes: number;
 }
 
@@ -829,6 +842,14 @@ export interface DockerAction {
   evidence: string;
 }
 
+export interface Upgradable {
+  source: string;
+  name: string;
+  id: string;
+  installed: string;
+  available: string;
+}
+
 export interface RuleInfo {
   id: string;
   knows: string;
@@ -883,6 +904,19 @@ export interface Visit {
   receipt: string;
 }
 
+export interface FileGroup {
+  items: BackupItem[];
+  id: string;
+  folder: string;
+  kind: string;
+  count: number;
+  bytes: number;
+  saved: number;
+  oversize: number;
+  choice: string;
+  advice: string;
+}
+
 export interface RuntimeRecord {
   installed: string;
   configured: string;
@@ -913,4 +947,12 @@ export interface ContainerState {
   state: string;
   health: string;
   status: string;
+}
+
+export interface BackupItem {
+  id: string;
+  name: string;
+  bytes: number;
+  choice: string;
+  saved: boolean;
 }

@@ -38,7 +38,49 @@ export const shell: Shell = {
   canary: false,
   otherUrl: '',
 };
-export const sensors = ['docker_cpu', 'disk', 'model_gpu', 'immich'];
+// Authored examples only. No inventory or readings from a real installation.
+const samples: Record<string, [string, string]> = {
+  winget_outdated:['2','Three apps have known upgrades'],
+  identity_backup:['1','Readable USB connected. Two snapshots verified.'],
+  updates_pending:['2','One Windows update awaits a restart'],
+  battery:['0','84% charged on mains power'],
+  uptime:['0','Running for three days'],
+  memory:['0','6 GB available'],
+  cpu_load:['1','Processor utilization is 19%'],
+  thermal:['1','Processor temperature is 54 °C'],
+  smart:['2','No disk failure prediction reported'],
+  disk_usage:['0','The system drive is 93% full'],
+  disk_growth:['1','Median growth is 1 GB per day'],
+  process_list:['1','The thumbnail worker is the busiest process'],
+  startup_items:['2','No changes to startup programs'],
+  appx_inventory:['2','No new packaged apps'],
+  browser_novelty:['2','No new browser extensions'],
+  network_profiles:['1','One private connection'],
+  firewall:['1','All firewall profiles enabled'],
+  defender:['1','Real-time protection enabled'],
+  harness:['0','Reflection completed on the resident model'],
+  docker_state:['1','Four containers running'],
+  docker_desktop:['1','Engine responding'],
+  docker_disk:['1','6 GB of build cache'],
+  calibre_web:['1','Book library responding'],
+  calibre_inventory:['on demand','Book library service and database declared'],
+  immich_inventory:['on demand','Photo service and worker declared'],
+  linux_cpu:['every observation','Linux example · Processor utilization is 12%'],
+  linux_memory:['every observation','Linux example · 48% of memory available'],
+  linux_disk:['every observation','Linux example · 72 GB writable space remaining'],
+  linux_thermal:['every observation','Linux example · Processor temperature is 48 °C'],
+  immich_release:['1','Photo service version checked'],
+};
+const updates = [
+  {id:'7zip.7zip',name:'7-Zip',installed:'23.01',available:'24.09',source:'winget'},
+  {id:'Microsoft.WSL',name:'Windows Subsystem for Linux',installed:'2.2.4',available:'2.3.2',source:'winget'},
+  {id:'Example.Notebook',name:'Example Notebook',installed:'1.3',available:'1.4',source:'winget'},
+];
+export const sensors = ['docker_cpu', 'disk', 'model_gpu', 'immich', ...Object.keys(samples)];
+export function observed(name:string,index:number) {
+  if (samples[name]?.[0] === 'on demand') return index === 2;
+  return samples[name]?.[0] !== '2' || index % 4 === 0;
+}
 export const runs: Run[] = Array.from({ length: 29 }, (_, index) => ({
   runId: 'wakeup-' + (29 - index).toString().padStart(2, '0'),
   trigger: index === 2 ? 'manual' : 'schedule',
@@ -48,7 +90,7 @@ export const runs: Run[] = Array.from({ length: 29 }, (_, index) => ({
     'Routine watch',
   startedAt: time(index * 6),
   endedAt: time(index * 6, 150),
-  readings: sensors.length,
+  readings: sensors.filter(name => observed(name,index)).length,
   findings: index === 0 ? 2 : Number(index === 2 || index === 4),
   letters: index === 0 ? 2 : Number(index === 2),
   voids: 0,
@@ -358,9 +400,22 @@ export function series(name: string, days: number): HistorySeries[] {
 }
 export function sensorDetail(name: string): SensorDetail {
   const related = findings.filter((f) => f.sensor === name);
+  if (samples[name]) {
+    const [tier,summary] = samples[name];
+    const packages = name === 'winget_outdated' ? updates : [];
+    return {
+      name, tier, upgrades:packages, findings:related,
+      rules: packages.length ? [{id:'winget.outdated',knows:'Ghost reports known upgrades. Only the operator runs installers.'}] : [],
+      readings:runs.flatMap((r,i) => observed(name,i) ? [{
+        id:i+1, runId:r.runId, takenAt:r.startedAt, ok:true, err:'', severity:'info',
+        summary, payload:packages.length ? 'count: 3' : summary
+      }] : []),
+    };
+  }
   const [label, unit] = measurements[name];
   return {
     name,
+    upgrades: [],
     tier: name === 'docker_cpu' ? '1' : '0',
     rules:
       name === 'disk'

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
+
 	"testing"
 	"time"
 )
@@ -20,16 +22,16 @@ func TestAppendOnly(t *testing.T) {
 	write(v.local(names[0]), "secret charter")
 	write(v.local(names[1]), "secret diary")
 	same := Vault{d.root, v.list}
-	if same.Enroll(d.ID) == nil {
+	if same.Enroll(d.ID, true) == nil {
 		t.Fatal("key and backup share a drive")
 	}
-	if v.Enroll("../drive") == nil {
+	if v.Enroll("../drive", true) == nil {
 		t.Fatal("accepted arbitrary device")
 	}
-	if err := v.Enroll(d.ID); err != nil {
+	if err := v.Enroll(d.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	if v.Enroll(d.ID) == nil {
+	if v.Enroll(d.ID, true) == nil {
 		t.Fatal("replaced key")
 	}
 	run := func(want string) {
@@ -116,5 +118,35 @@ func TestAppendOnly(t *testing.T) {
 	run("failed")
 	if Recover(dir, v.local(keyFile), m.ID, out+"2") == nil {
 		t.Fatal("restored corruption")
+	}
+}
+
+func TestSecureSpellingAndNesting(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "MixedCase")
+	if err := os.Mkdir(path, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if !secure(path) || secure(filepath.Join(root, "mixedcase")) != (runtime.GOOS == "windows") {
+		t.Fatal("unexpected case behaviour")
+	}
+	nested := Vault{path, nil}
+	if nested.independent(Volume{root: root}) || nested.independent(Volume{root: path}) {
+		t.Fatal("accepted overlapping locations")
+	}
+}
+
+func TestSecureRejectsLinkedParent(t *testing.T) {
+	root := t.TempDir()
+	path := t.TempDir()
+	alias := filepath.Join(root, "alias")
+	if err := os.Symlink(path, alias); err != nil {
+		t.Skip(err)
+	}
+	if err := os.Mkdir(filepath.Join(path, "child"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if secure(alias) || secure(filepath.Join(alias, "child")) {
+		t.Fatal("accepted link")
 	}
 }

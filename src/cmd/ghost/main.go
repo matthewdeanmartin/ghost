@@ -63,7 +63,7 @@ func usage() {
   ghost photos file-reviewed --prod --item ID --folder ALBUM   file one reviewed image
   ghost photos curation-enabled --prod    print whether photo curation is on
   ghost books [--prod]        review the free reading shelf if due (default: canary mailbox)
-  ghost recover-self --repository DIR --key FILE --snapshot ID --out NEW_DIR
+  ghost recover-self --repository DIR [--key FILE] --snapshot ID --out NEW_DIR
   ghost run [--once] [--prod] [--early]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
                              --early: do not wait for the day (tidy, quiet jobs, backup push, reckoning).
                              --reckon also writes the weekly digest and letter now.

@@ -61,12 +61,12 @@ jobs:
   go:
     needs: changes
     if: needs.changes.outputs.go == 'true'
-    uses: ./.github/workflows/go.yml
+    uses: $/.github/workflows/go.yml
 
   build:
     needs: changes
     if: needs.changes.outputs.ui == 'true'
-    uses: ./.github/workflows/angular.yml
+    uses: $/.github/workflows/angular.yml
     with:
       browser: ${{ github.event_name != 'pull_request' }}
       upload: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}

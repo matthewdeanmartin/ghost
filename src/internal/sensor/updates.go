@@ -13,6 +13,7 @@ func init() {
 // ---------------------------------------------------------------- winget
 
 type Upgradable struct {
+	Source    string `json:"source"`
 	Name      string `json:"name"`
 	ID        string `json:"id"`
 	Installed string `json:"installed"`
@@ -31,46 +32,38 @@ func (WingetOutdated) Name() string { return "winget_outdated" }
 func (WingetOutdated) Tier() Tier   { return Tier2 }
 
 func (w WingetOutdated) Read(ctx context.Context) Reading {
-	// RECOMMEND ONLY. The operator performs all upgrades and uninstalls
-	// (CONTRIBUTING.md safety rule #4). This sensor exists to produce a sentence, and
-	// the upgrade command it names is a string in a letter -- never a call.
-	out, err := runLiteral(ctx, "winget", "upgrade",
-		"--include-unknown", "--disable-interactivity")
+	// No package or --all argument. This is only an inventory query.
+	out, err := runLiteral(ctx, "winget", "upgrade", "--disable-interactivity")
 	if err != nil {
 		return Fail(w.Name(), err)
 	}
-	p := WingetPayload{
-		Note: "recommendation only: the operator performs all upgrades. Any " +
-			"command in the letter is text for a human to run, never executed " +
-			"by the ghost.",
-	}
-	// winget's table output has no machine-readable mode that is stable across
-	// versions, so parse defensively and accept undercounting over inventing
-	// rows. A missed upgrade is a smaller error than a fabricated one.
-	for _, line := range strings.Split(out, "\n") {
-		line = strings.TrimRight(line, "\r")
-		fields := strings.Fields(line)
-		if len(fields) < 4 {
-			continue
-		}
-		if strings.HasPrefix(line, "Name") || strings.HasPrefix(line, "---") ||
-			strings.Contains(line, "upgrades available") {
-			continue
-		}
-		// Heuristic: the last two fields are versions, the second-to-last pair
-		// is id + installed. Anything that does not fit is skipped.
-		av, inst := fields[len(fields)-2], fields[len(fields)-3]
-		if !looksLikeVersion(av) || !looksLikeVersion(inst) {
-			continue
-		}
-		p.Packages = append(p.Packages, Upgradable{
-			Name:      strings.Join(fields[:len(fields)-3], " "),
-			Installed: inst, Available: av,
-		})
-	}
-	p.Count = len(p.Packages)
+	p := parseWinget(out)
 	sev, interesting := p.Classify()
 	return ok(w.Name(), p, sev, interesting)
+}
+
+// Work backwards from the version pair. Single-source tables may omit
+// Source. Do not treat an unknown installed version as a confirmed upgrade.
+func parseWinget(out string) WingetPayload {
+	p := WingetPayload{Note: "Advisory only. Check exact IDs and sources in WinGet before updating."}
+	for _, line := range strings.Split(out, "\n") {
+		f := strings.Fields(line)
+		n := len(f)
+		if n < 4 {
+			continue
+		}
+		source := ""
+		if !looksLikeVersion(f[n-1]) {
+			source = f[n-1]
+			n--
+		}
+		if n < 4 || !looksLikeVersion(f[n-2]) || !looksLikeVersion(f[n-1]) {
+			continue
+		}
+		p.Packages = append(p.Packages, Upgradable{Name: strings.Join(f[:n-3], " "), ID: f[n-3], Installed: f[n-2], Available: f[n-1], Source: source})
+	}
+	p.Count = len(p.Packages)
+	return p
 }
 
 func looksLikeVersion(s string) bool {

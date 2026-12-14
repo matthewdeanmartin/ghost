@@ -15,11 +15,12 @@ import (
 )
 
 type SensorDetail struct {
-	Name     string       `json:"name"`
-	Tier     string       `json:"tier"`
-	Rules    []RuleInfo   `json:"rules"`
-	Readings []ReadingRow `json:"readings"` // newest first
-	Findings []Finding    `json:"findings"` // its last 20
+	Upgrades []sensor.Upgradable `json:"upgrades"`
+	Name     string              `json:"name"`
+	Tier     string              `json:"tier"`
+	Rules    []RuleInfo          `json:"rules"`
+	Readings []ReadingRow        `json:"readings"` // newest first
+	Findings []Finding           `json:"findings"` // its last 20
 }
 
 type RuleInfo struct {
@@ -52,7 +53,7 @@ func (s *Server) v1Sensor(r *http.Request) (any, error) {
 	if !registered && len(rs) == 0 {
 		return nil, errNotFound{fmt.Sprintf("no sensor named %q", name)}
 	}
-	d := SensorDetail{Name: name, Tier: "unknown", Rules: []RuleInfo{}, Readings: []ReadingRow{}, Findings: []Finding{}}
+	d := SensorDetail{Upgrades: []sensor.Upgradable{}, Name: name, Tier: "unknown", Rules: []RuleInfo{}, Readings: []ReadingRow{}, Findings: []Finding{}}
 	if rule := observationRules[name]; rule != "" {
 		d.Tier = "every observation"
 		d.Rules = append(d.Rules, RuleInfo{ID: name, Knows: rule})
@@ -73,6 +74,17 @@ func (s *Server) v1Sensor(r *http.Request) (any, error) {
 				rd.OK = true
 				row.Severity = rd.Severity
 				row.Summary = expert.Brief(rd)
+				if p, ok := rd.Payload.(sensor.WingetPayload); ok && len(d.Readings) == 0 {
+					for _, pkg := range p.Packages {
+						// Older readings included the ID at the end of the display name.
+						if pkg.ID == "" {
+							if i := strings.LastIndexByte(pkg.Name, ' '); i > 0 && strings.Contains(pkg.Name[i+1:], ".") {
+								pkg.ID, pkg.Name = pkg.Name[i+1:], pkg.Name[:i]
+							}
+						}
+						d.Upgrades = append(d.Upgrades, pkg)
+					}
+				}
 				if p, ok := rd.Payload.(sensor.DockerCPUPayload); ok && len(p.Containers) > 0 {
 					var b strings.Builder
 					fmt.Fprintf(&b, "Three samples over %.0f seconds. 100%% is one core.\n", p.Ended.Sub(p.Started).Seconds())
