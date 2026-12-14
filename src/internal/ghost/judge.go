@@ -67,12 +67,10 @@ func (g *Ghost) judge(ctx context.Context, r sensor.Reading, gap time.Duration, 
 		evidence := p.Window.Evidence()
 		client := *g.Model
 		client.MaxTokens = 144
-		res, by, err := g.reviewBeforeMail(ctx, &client, r.Sensor, gpureview.Messages(evidence), gpureview.Grammar, 1, func(raw string) error { _, err := gpureview.Parse(raw); return err })
-		if err != nil {
-			return finding.Result{}, res.Usage, by, errors.Is(err, model.ErrVoid), err
-		}
-		note, err := gpureview.Parse(res.Content)
-		return finding.Result{Quiet: note == "", Sensor: r.Sensor, Severity: finding.SevInfo, Body: note, Because: strings.Join(p.Window.Signals(), " ")}, res.Usage, by, false, err
+		return g.reviewDecision(ctx, &client, r, gpureview.Messages(evidence), gpureview.Grammar, 1, func(raw string) (finding.Result, error) {
+			note, err := gpureview.Parse(raw)
+			return finding.Result{Quiet: note == "", Sensor: r.Sensor, Severity: finding.SevInfo, Body: note, Because: strings.Join(p.Window.Signals(), " ")}, err
+		})
 	}
 	if p, ok := r.Payload.(sensor.DockerCPUPayload); ok {
 		return g.reviewContainerCPU(ctx, p, look)
@@ -489,13 +487,9 @@ func (g *Ghost) sensorMail(ctx context.Context, r sensor.Reading, evidence strin
 		}
 	}
 	user, grammar := finding.MailRequest(r.Sensor, r.Severity, g.Cfg.Correspondent(), evidence, offered)
-	var decision finding.Result
-	res, by, err := g.reviewBeforeMail(ctx, g.Model, r.Sensor, []model.Message{{Role: "system", Content: g.speaking().Perception}, {Role: "user", Content: user}}, grammar, 2, func(raw string) error {
-		var err error
-		decision, err = finding.ParseMail(raw, r.Sensor, r.Severity, offered)
-		return err
+	return g.reviewDecision(ctx, g.Model, r, []model.Message{{Role: "system", Content: g.speaking().Perception}, {Role: "user", Content: user}}, grammar, 2, func(raw string) (finding.Result, error) {
+		return finding.ParseMail(raw, r.Sensor, r.Severity, offered)
 	})
-	return decision, res.Usage, by, errors.Is(err, model.ErrVoid), err
 }
 
 // S56 is available only in a live discretionary review, once Go has evidence.

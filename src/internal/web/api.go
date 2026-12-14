@@ -485,7 +485,7 @@ type WriteResult struct {
 func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
-		vault.Status{}, BackupRequest{}, chat.Picker{}, SwitchRequest{}, HarnessModel{}, HarnessStorage{}, DrivesPage{}, RecordedPage{}, ChatIndex{}, ChatDetail{}, ChatRequest{}, ChatRead{}, ChatNotice{}, BooksPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
+		GardenPage{}, GardenRequest{}, vault.Status{}, BackupRequest{}, chat.Picker{}, SwitchRequest{}, HarnessModel{}, HarnessStorage{}, DrivesPage{}, RecordedPage{}, ChatIndex{}, ChatDetail{}, ChatRequest{}, ChatRead{}, ChatNotice{}, BooksPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
 		Suggestion{}, DeclineRequest{}, PinRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}, features.Flag{}, FeatureRequest{}, ServiceWorkflow{}, RunbookRequest{}}
 }
 

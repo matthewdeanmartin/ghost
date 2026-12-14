@@ -1,0 +1,218 @@
+[
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 1,
+        "water": 1,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 0,
+        "water": 1,
+        "sun": true
+      },
+      {
+        "name": "daisy",
+        "stage": 1,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Friday",
+    "action": "water poppy",
+    "receipt": "poppy watered.",
+    "why": "Poppy needs moisture to thrive in the dry conditions, especially as it moves to stage 1.",
+    "score": 2
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 2,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "daisy",
+        "stage": 1,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Monday",
+    "action": "read",
+    "receipt": "Seeds can travel by wind.",
+    "why": "exploring new nature cards reveals unexpected growth patterns.",
+    "score": 2
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 3,
+        "water": 1,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "daisy",
+        "stage": 1,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Tuesday",
+    "action": "water poppy",
+    "receipt": "poppy watered.",
+    "why": "Poppy needs moisture to thrive in the dry conditions.",
+    "score": 3
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 3,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "daisy",
+        "stage": 1,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Wednesday",
+    "action": "read",
+    "receipt": "Flowers can close at dusk.",
+    "why": "the nature card reveals a serene scene of a blooming cherry blossom tree, reminding us to appreciate the simple beauty of growth and change.",
+    "score": 1
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 3,
+        "water": 1,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "daisy",
+        "stage": 1,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Thursday",
+    "action": "water poppy",
+    "receipt": "poppy watered.",
+    "why": "Poppy needs moisture to thrive in the dry conditions.",
+    "score": 1
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 3,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "daisy",
+        "stage": 1,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Friday 2",
+    "action": "read",
+    "receipt": "Some leaves fold when touched.",
+    "why": "the nature card reveals a serene scene of a gentle stream flowing through a shaded forest, inspiring a sense of tranquility and renewal.",
+    "score": 1
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 3,
+        "water": 1,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "daisy",
+        "stage": 1,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Monday 2",
+    "action": "water poppy",
+    "receipt": "poppy watered.",
+    "why": "Poppy, being in dry conditions, will benefit greatly from a thorough watering to prepare for its upcoming bloom stage.",
+    "score": 1
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 3,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "daisy",
+        "stage": 1,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Tuesday 2",
+    "action": "read",
+    "receipt": "Seeds can travel by wind.",
+    "why": "exploring new nature cards reveals unexpected growth patterns and hidden secrets.",
+    "score": 1
+  }
+]

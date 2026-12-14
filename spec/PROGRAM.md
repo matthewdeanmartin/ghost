@@ -111,8 +111,12 @@ code. The open-ended sprints stay with Claude.
 | S61 | Inspect llama.cpp versions, configuration and memory in Harness → Model | Developer | [implemented](sprints/S61-llama-admin.md) |
 | S62 | Test larger and sparse models within the mini PC resource budget | Developer | [download and evaluation plan](sprints/S62-larger-models.md) |
 | S63 | Encrypted incremental removable backups and verified restore receipts | Developer | [Windows identity backups](sprints/S63-removable-backups.md) of the [backup epic](BACKUPS.md) · [candidate review](BACKUPS.md#future-backup-candidate-review) planned |
+| S65 | [Windowsill garden](../models/harnessbench/GARDEN.md) and quiet-time replay | Developer | Granite graded, opt-in, awaiting deployment |
+| S64 | [Ask for help](sprints/S64-ask-for-help.md) on eligible health reviews after a local attempt | Developer | Windows opt-in, offline tested, live commissioning pending |
 
 ### Backlog (PI2, not yet a sprint)
+
+- [What would Ghost like to come back to?](WELLBEING.md) A local garden, play and voluntary projects with a 36-decision continuity screen.
 
 Policy change events and history and graphs are sprints now (S44, S43).
 

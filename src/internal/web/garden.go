@@ -1,0 +1,38 @@
+package web
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/matthewdeanmartin/ghost/internal/garden"
+)
+
+type GardenPage struct {
+	Enabled bool          `json:"enabled"`
+	State   garden.Garden `json:"state"`
+}
+type GardenRequest struct {
+	Action string `json:"action"`
+}
+
+func (s *Server) v1Garden(r *http.Request) (any, error) {
+	if !s.provider("garden") {
+		return nil, errors.New("garden unavailable")
+	}
+	enabled, err := s.Store.FeatureEnabled(r.Context(), garden.Feature, false)
+	if err != nil {
+		return nil, err
+	}
+	state, err := s.Store.Garden(r.Context())
+	return GardenPage{enabled, state}, err
+}
+func (s *Server) apiGarden(w http.ResponseWriter, r *http.Request) error {
+	a := r.FormValue("action")
+	if !s.provider("garden") || (a != "enable" && a != "disable") {
+		return errors.New("invalid garden setting")
+	}
+	if err := s.Store.SetFeatureEnabled(r.Context(), garden.Feature, a == "enable"); err != nil {
+		return err
+	}
+	return wrote(w)
+}

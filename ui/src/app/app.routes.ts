@@ -61,6 +61,7 @@ const lazyPages: Record<string, Route['loadComponent']> = {
   docker: () => import('./pages/docker').then(module => module.DockerPage),
   'system-info': () => import('./pages/system-info').then(module => module.SystemInfoPage),
   'harness/picker': () => import('./pages/picker').then(module => module.PickerPage),
+  'ghost/garden': () => import('./pages/garden').then(module => module.GardenPage),
   'harness/backups': () => import('./pages/backups').then(module => module.BackupsPage),
   'harness/model': () => import('./pages/harness').then(module => module.HarnessModelPage),
   'harness/storage': () => import('./pages/harness').then(module => module.HarnessStoragePage),

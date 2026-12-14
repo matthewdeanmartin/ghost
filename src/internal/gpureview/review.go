@@ -32,6 +32,15 @@ type Window struct {
 	Comparisons  int
 }
 
+const (
+	LowActivity     = "The intended GPU showed little activity across multiple samples while the endpoint was working."
+	OtherAdapter    = "The endpoint process kept an engine on another physical adapter near capacity."
+	Throttling      = "The driver reported thermal throttling."
+	HighTemperature = "High temperature and high GPU activity coincided repeatedly."
+	SlowReply       = "This reply was slower than comparable replies."
+	FullMemory      = "Dedicated memory was nearly full during the slower reply."
+)
+
 func (w Window) Signals() []string {
 	var signals []string
 	var low, other, full, hot int
@@ -57,21 +66,21 @@ func (w Window) Signals() []string {
 		}
 	}
 	if low >= 2 {
-		signals = append(signals, "The intended GPU showed little activity across multiple samples while the endpoint was working.")
+		signals = append(signals, LowActivity)
 	}
 	if other >= 2 {
-		signals = append(signals, "The endpoint process kept an engine on another physical adapter near capacity.")
+		signals = append(signals, OtherAdapter)
 	}
 	if limited {
-		signals = append(signals, "The driver reported thermal throttling.")
+		signals = append(signals, Throttling)
 	}
 	if hot >= 2 && !limited {
-		signals = append(signals, "High temperature and high GPU activity coincided repeatedly.")
+		signals = append(signals, HighTemperature)
 	}
 	if w.Comparisons >= 3 && w.Rate > 0 && w.Rate < w.Median*0.65 {
-		signals = append(signals, "This reply was slower than comparable replies.")
+		signals = append(signals, SlowReply)
 		if full > 0 {
-			signals = append(signals, "Dedicated memory was nearly full during the slower reply.")
+			signals = append(signals, FullMemory)
 		}
 	}
 	return signals

@@ -246,6 +246,7 @@ func (s *Server) routes() {
 	m.HandleFunc("/api/v1/chat/send", s.postOnly(s.sendChat, ChatRequest{}))
 	m.HandleFunc("/api/v1/chat/read", s.postOnly(s.markChatRead, ChatRead{}))
 	m.HandleFunc("/api/v1/memory/pin", s.postOnly(s.apiPin, PinRequest{}))
+	m.HandleFunc("/api/v1/ghost/garden/set", s.postOnly(s.apiGarden, GardenRequest{}))
 	m.HandleFunc("/api/v1/harness/backup", s.postOnly(s.apiBackup, BackupRequest{}))
 	m.HandleFunc("/api/v1/harness/switch", s.postOnly(s.apiSwitchModel, SwitchRequest{}))
 	m.HandleFunc("/api/v1/settings/set", s.postOnly(s.apiSetFeature, FeatureRequest{}))
@@ -283,6 +284,7 @@ func (s *Server) routes() {
 		"/api/v1/chat/notice":     s.v1ChatNotice,
 		"/api/v1/books":           s.v1Books,
 		"/api/v1/docker":          s.v1Docker,
+		"/api/v1/ghost/garden":    s.v1Garden,
 		"/api/v1/harness/backups": s.v1Backups,
 		"/api/v1/harness/picker":  s.v1Picker,
 		"/api/v1/harness/model":   s.v1HarnessModel,

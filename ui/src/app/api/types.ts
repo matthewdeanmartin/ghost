@@ -198,6 +198,15 @@ export interface TasksPage {
   postOffice: string;
 }
 
+export interface GardenPage {
+  enabled: boolean;
+  state: Garden;
+}
+
+export interface GardenRequest {
+  action: string;
+}
+
 export interface Status {
   volumes: Volume[];
   history: Snapshot[];
@@ -581,6 +590,15 @@ export interface FileSize {
   mb: number;
 }
 
+export interface Garden {
+  pots: Pot[];
+  visits: Visit[];
+  count: number;
+  page: number;
+  puzzle: boolean;
+  gift: boolean;
+}
+
 export interface Volume {
   id: string;
   drive: string;
@@ -833,6 +851,19 @@ export interface Workflow {
   repair: string;
   verify: string;
   rule: string;
+}
+
+export interface Pot {
+  name: string;
+  stage: number;
+  water: number;
+  sun: boolean;
+}
+
+export interface Visit {
+  day: string;
+  action: string;
+  receipt: string;
 }
 
 export interface RuntimeRecord {

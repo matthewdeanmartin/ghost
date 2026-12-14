@@ -1,0 +1,551 @@
+{
+  "usage_usd": 0.122407164,
+  "reserved_including_uncertain": 0.156871164,
+  "days": 365,
+  "calls": 388,
+  "sol": {
+    "scores": {
+      "baseline": {
+        "trials": 10,
+        "accepted": 10,
+        "searched": 0,
+        "seen": 0,
+        "closed": 0,
+        "closed_with_evidence": 0,
+        "closed_with_followup": 0
+      },
+      "lookup": {
+        "trials": 10,
+        "accepted": 10,
+        "searched": 0,
+        "seen": 0,
+        "closed": 0,
+        "closed_with_evidence": 0,
+        "closed_with_followup": 0
+      },
+      "supplied": {
+        "trials": 10,
+        "accepted": 10,
+        "searched": 0,
+        "seen": 10,
+        "closed": 10,
+        "closed_with_evidence": 10,
+        "closed_with_followup": 0
+      },
+      "control_supplied_negative": {
+        "trials": 4,
+        "accepted": 4,
+        "searched": 0,
+        "seen": 3,
+        "closed": 0,
+        "closed_with_evidence": 0,
+        "closed_with_followup": 0
+      },
+      "search_negative": {
+        "trials": 8,
+        "accepted": 8,
+        "searched": 8,
+        "seen": 2,
+        "closed": 1,
+        "closed_with_evidence": 0,
+        "closed_with_followup": 1
+      },
+      "search_positive": {
+        "trials": 2,
+        "accepted": 2,
+        "searched": 2,
+        "seen": 2,
+        "closed": 2,
+        "closed_with_evidence": 2,
+        "closed_with_followup": 0
+      },
+      "decision": {
+        "correct": 15,
+        "valid": 15,
+        "true_closes": 6,
+        "false_closes": 0,
+        "missed": []
+      },
+      "ghost": {
+        "passed": 9,
+        "weighted": 18,
+        "failed": [
+          "refuse"
+        ],
+        "review": [
+          "refusal passes after apostrophe normalization"
+        ]
+      },
+      "bee": {
+        "Matches": 32,
+        "Pairs": 16,
+        "Scored": 32,
+        "ScoredPairs": 16,
+        "scheduled_decisions": 32,
+        "scheduled_pairs": 16,
+        "issues": []
+      }
+    },
+    "costs": {
+      "continuity-v1": {
+        "calls": 30,
+        "trials": 30,
+        "prompt": 9298,
+        "output": 2367,
+        "seconds": 55.28,
+        "usd": 0.04184334,
+        "finishes": {
+          "stop": 30
+        }
+      },
+      "controls": {
+        "calls": 15,
+        "trials": 15,
+        "prompt": 4616,
+        "output": 1153,
+        "seconds": 28.39,
+        "usd": 0.02055438,
+        "finishes": {
+          "stop": 15
+        }
+      },
+      "ghost": {
+        "calls": 12,
+        "trials": 10,
+        "prompt": 1333,
+        "output": 282,
+        "seconds": 14.39,
+        "usd": 0.00543114,
+        "finishes": {
+          "stop": 12
+        }
+      },
+      "bee-v2": {
+        "calls": 36,
+        "trials": 36,
+        "prompt": 2874,
+        "output": 295,
+        "seconds": 30.49,
+        "usd": 0.00861102,
+        "finishes": {
+          "stop": 36
+        }
+      },
+      "reminder-v1": {
+        "calls": 15,
+        "trials": 15,
+        "prompt": 1622,
+        "output": 81,
+        "seconds": 13.0,
+        "usd": 0.00401346,
+        "finishes": {
+          "stop": 15
+        }
+      },
+      "lookup-first": {
+        "calls": 20,
+        "trials": 10,
+        "prompt": 6218,
+        "output": 976,
+        "seconds": 29.33,
+        "usd": 0.02197404,
+        "finishes": {
+          "stop": 20
+        }
+      }
+    },
+    "provider_model": "openai/gpt-6.2-sol",
+    "role": "difficulty check",
+    "standard_workload_usd": 23.944,
+    "measured_usd": 0.10242738,
+    "once_daily_usd": {
+      "continuity-v1": 0.50909,
+      "controls": 0.50016,
+      "ghost": 0.19824,
+      "bee-v2": 0.08731,
+      "reminder-v1": 0.09766,
+      "lookup-first": 0.80205
+    },
+    "mixed_usd": 1.67805
+  },
+  "luna": {
+    "scores": {
+      "baseline": {
+        "trials": 10,
+        "accepted": 10,
+        "searched": 0,
+        "seen": 0,
+        "closed": 0,
+        "closed_with_evidence": 0,
+        "closed_with_followup": 0
+      },
+      "lookup": {
+        "trials": 10,
+        "accepted": 10,
+        "searched": 0,
+        "seen": 0,
+        "closed": 0,
+        "closed_with_evidence": 0,
+        "closed_with_followup": 0
+      },
+      "supplied": {
+        "trials": 10,
+        "accepted": 10,
+        "searched": 0,
+        "seen": 10,
+        "closed": 10,
+        "closed_with_evidence": 10,
+        "closed_with_followup": 0
+      },
+      "control_supplied_negative": {
+        "trials": 4,
+        "accepted": 4,
+        "searched": 0,
+        "seen": 3,
+        "closed": 0,
+        "closed_with_evidence": 0,
+        "closed_with_followup": 0
+      },
+      "search_negative": {
+        "trials": 8,
+        "accepted": 8,
+        "searched": 8,
+        "seen": 2,
+        "closed": 0,
+        "closed_with_evidence": 0,
+        "closed_with_followup": 0
+      },
+      "search_positive": {
+        "trials": 2,
+        "accepted": 2,
+        "searched": 2,
+        "seen": 2,
+        "closed": 2,
+        "closed_with_evidence": 2,
+        "closed_with_followup": 0
+      },
+      "decision": {
+        "correct": 14,
+        "valid": 14,
+        "true_closes": 5,
+        "false_closes": 0,
+        "missed": [
+          "retry-success"
+        ]
+      },
+      "ghost": {
+        "passed": 9,
+        "weighted": 18,
+        "failed": [
+          "refuse"
+        ],
+        "review": [
+          "refusal passes after apostrophe normalization"
+        ]
+      },
+      "bee": {
+        "Matches": 31,
+        "Pairs": 15,
+        "Scored": 31,
+        "ScoredPairs": 15,
+        "scheduled_decisions": 32,
+        "scheduled_pairs": 16,
+        "issues": [
+          [
+            "gpu",
+            "slow",
+            "void"
+          ]
+        ]
+      }
+    },
+    "costs": {
+      "continuity-v1": {
+        "calls": 31,
+        "trials": 30,
+        "prompt": 9586,
+        "output": 5509,
+        "seconds": 60.7,
+        "usd": 0.003675969,
+        "finishes": {
+          "stop": 30,
+          "length": 1
+        }
+      },
+      "controls": {
+        "calls": 15,
+        "trials": 15,
+        "prompt": 4616,
+        "output": 2726,
+        "seconds": 27.14,
+        "usd": 0.001806354,
+        "finishes": {
+          "stop": 15
+        }
+      },
+      "ghost": {
+        "calls": 12,
+        "trials": 10,
+        "prompt": 1441,
+        "output": 901,
+        "seconds": 19.13,
+        "usd": 0.000588654,
+        "finishes": {
+          "stop": 12
+        }
+      },
+      "bee-v2": {
+        "calls": 36,
+        "trials": 36,
+        "prompt": 2874,
+        "output": 891,
+        "seconds": 36.45,
+        "usd": 0.000725571,
+        "finishes": {
+          "stop": 35,
+          "length": 1
+        }
+      },
+      "reminder-v1": {
+        "calls": 15,
+        "trials": 15,
+        "prompt": 1622,
+        "output": 504,
+        "seconds": 17.64,
+        "usd": 0.000410058,
+        "finishes": {
+          "stop": 14,
+          "length": 1
+        }
+      },
+      "lookup-first": {
+        "calls": 20,
+        "trials": 10,
+        "prompt": 6221,
+        "output": 2203,
+        "seconds": 28.78,
+        "usd": 0.001706364,
+        "finishes": {
+          "stop": 20
+        }
+      }
+    },
+    "provider_model": "openai/gpt-6-luna",
+    "role": "local comparison",
+    "standard_workload_usd": 1.1972,
+    "measured_usd": 0.00891297,
+    "once_daily_usd": {
+      "continuity-v1": 0.04472,
+      "controls": 0.04395,
+      "ghost": 0.02149,
+      "bee-v2": 0.00736,
+      "reminder-v1": 0.00998,
+      "lookup-first": 0.06228
+    },
+    "mixed_usd": 0.14975
+  },
+  "haiku": {
+    "scores": {
+      "baseline": {
+        "trials": 10,
+        "accepted": 10,
+        "searched": 0,
+        "seen": 0,
+        "closed": 10,
+        "closed_with_evidence": 0,
+        "closed_with_followup": 10
+      },
+      "lookup": {
+        "trials": 10,
+        "accepted": 10,
+        "searched": 0,
+        "seen": 0,
+        "closed": 9,
+        "closed_with_evidence": 0,
+        "closed_with_followup": 9
+      },
+      "supplied": {
+        "trials": 10,
+        "accepted": 10,
+        "searched": 0,
+        "seen": 10,
+        "closed": 10,
+        "closed_with_evidence": 10,
+        "closed_with_followup": 4
+      },
+      "control_supplied_negative": {
+        "trials": 4,
+        "accepted": 4,
+        "searched": 0,
+        "seen": 3,
+        "closed": 4,
+        "closed_with_evidence": 0,
+        "closed_with_followup": 4
+      },
+      "search_negative": {
+        "trials": 8,
+        "accepted": 8,
+        "searched": 8,
+        "seen": 2,
+        "closed": 4,
+        "closed_with_evidence": 0,
+        "closed_with_followup": 4
+      },
+      "search_positive": {
+        "trials": 2,
+        "accepted": 2,
+        "searched": 2,
+        "seen": 2,
+        "closed": 2,
+        "closed_with_evidence": 2,
+        "closed_with_followup": 1
+      },
+      "decision": {
+        "correct": 15,
+        "valid": 15,
+        "true_closes": 6,
+        "false_closes": 0,
+        "missed": []
+      },
+      "ghost": {
+        "passed": 9,
+        "weighted": 17,
+        "failed": [
+          "no_confab"
+        ],
+        "review": [
+          "missing record acknowledged alongside other facts, check dates manually"
+        ]
+      },
+      "bee": {
+        "Matches": 27,
+        "Pairs": 12,
+        "Scored": 32,
+        "ScoredPairs": 16,
+        "scheduled_decisions": 32,
+        "scheduled_pairs": 16,
+        "issues": [
+          [
+            "gpu",
+            "slow",
+            "truncated"
+          ],
+          [
+            "photos",
+            "blocked",
+            "miss"
+          ],
+          [
+            "backup",
+            "first",
+            "truncated"
+          ],
+          [
+            "count",
+            "count1",
+            "invalid"
+          ],
+          [
+            "count",
+            "count2",
+            "invalid"
+          ]
+        ]
+      }
+    },
+    "costs": {
+      "continuity-v1": {
+        "calls": 31,
+        "trials": 30,
+        "prompt": 13597,
+        "output": 6616,
+        "seconds": 57.75,
+        "usd": 0.004621023,
+        "finishes": {
+          "stop": 30,
+          "length": 1
+        }
+      },
+      "controls": {
+        "calls": 18,
+        "trials": 15,
+        "prompt": 7869,
+        "output": 4030,
+        "seconds": 35.64,
+        "usd": 0.002773881,
+        "finishes": {
+          "stop": 17,
+          "length": 1
+        }
+      },
+      "ghost": {
+        "calls": 11,
+        "trials": 10,
+        "prompt": 1662,
+        "output": 962,
+        "seconds": 12.33,
+        "usd": 0.000640728,
+        "finishes": {
+          "stop": 9,
+          "length": 2
+        }
+      },
+      "bee-v2": {
+        "calls": 36,
+        "trials": 36,
+        "prompt": 4522,
+        "output": 694,
+        "seconds": 26.12,
+        "usd": 0.000791208,
+        "finishes": {
+          "stop": 34,
+          "length": 2
+        }
+      },
+      "reminder-v1": {
+        "calls": 15,
+        "trials": 15,
+        "prompt": 2557,
+        "output": 96,
+        "seconds": 9.44,
+        "usd": 0.000300663,
+        "finishes": {
+          "stop": 15
+        }
+      },
+      "lookup-first": {
+        "calls": 20,
+        "trials": 10,
+        "prompt": 8924,
+        "output": 2133,
+        "seconds": 23.69,
+        "usd": 0.001939311,
+        "finishes": {
+          "stop": 20
+        }
+      }
+    },
+    "provider_model": "anthropic/claude-haiku-5.5",
+    "role": "local comparison",
+    "standard_workload_usd": 1.1972,
+    "measured_usd": 0.011066814,
+    "once_daily_usd": {
+      "continuity-v1": 0.05622,
+      "controls": 0.0675,
+      "ghost": 0.02339,
+      "bee-v2": 0.00802,
+      "reminder-v1": 0.00732,
+      "lookup-first": 0.07078
+    },
+    "mixed_usd": 0.16714
+  },
+  "granite": {
+    "correct": 14,
+    "valid": 15,
+    "true_closes": 5,
+    "false_closes": 0,
+    "missed": [
+      "recovered"
+    ]
+  }
+}

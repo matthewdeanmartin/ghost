@@ -33,6 +33,7 @@ import (
 )
 
 type Ghost struct {
+	testHelp   helpCall // offline tests replace the provider and credential check
 	Scheduled  bool
 	plan       planner.Plan
 	Weekly     bool
@@ -207,6 +208,9 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		if out.Status == "ok" && (out.SensorFail > 0 || out.Voids > 0 || incomplete) {
 			out.Status = "partial"
 			out.Note = "incomplete coverage. " + out.Note
+		}
+		if runErr == nil {
+			g.visitGarden(ctx, out)
 		}
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 		defer cancel()

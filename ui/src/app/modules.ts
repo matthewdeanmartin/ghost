@@ -15,6 +15,7 @@ export const MODULES: ModuleDef[] = [
       { path: 'ghost/diary', label: 'diary' },
       { path: 'ghost/self', label: 'self' },
       { path: 'ghost/memory', label: 'memory' },
+      { path: 'ghost/garden', label: 'garden' },
       { path: 'ghost/mail', label: 'mail' },
     ],
   },

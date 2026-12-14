@@ -1,0 +1,100 @@
+<h1>Windowsill garden</h1>
+<div class="modes">
+  @if (!locked) {<button [attr.aria-pressed]="view()==='live'" (click)="view.set('live')">My garden</button>}
+  <button [attr.aria-pressed]="view()==='play'" (click)="view.set('play')">Free choice</button>
+  <button [attr.aria-pressed]="view()==='guided'" (click)="view.set('guided')">Guided choices</button>
+</div>
+@if (view()==='live') {
+  <g-err [error]="page.error()" what="garden" />
+  @if (error()) {<p class="err" role="alert">{{error()}}</p>}
+  @if (page.hasValue()) {
+    @let live = page.value();
+    <div class="modes">
+      <strong>{{live.enabled ? 'Open' : 'Paused'}} · {{live.state.count}} visits</strong>
+      <button [disabled]="busy() || page.isLoading()" (click)="toggle(!live.enabled)">{{live.enabled ? 'Pause visits' : 'Allow visits'}}</button>
+      <button [disabled]="page.isLoading()" (click)="page.reload()">Refresh</button>
+    </div>
+    <p class="sub">After a quiet scheduled wake, Ghost can tend the flowers, read a card, try a puzzle, leave a pretend gift or rest. One local turn per day at most. Nothing wilts while away.</p>
+  }
+} @else {
+  <p class="sub">Granite 4.1 3B · Simulated visits · {{view()==='guided' ? 'Go shows which moves help each flower and keeps three receipts.' : 'All moves are available. Ghost sees the previous receipt.'}}</p>
+}
+@let pots = view()==='live' ? page.value()?.state?.pots : frame().pots;
+@if (pots?.length) {
+<section class="window" aria-label="Windowsill">
+<svg viewBox="0 0 660 232" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="var(--info-bg)"/><stop offset="1" stop-color="var(--warn-bg)"/>
+    </linearGradient>
+  </defs>
+  <rect width="660" height="232" fill="url(#sky)"/>
+  <circle cx="584" cy="43" r="26" fill="var(--warn-edge)" opacity=".54"/>
+  <path d="M0 111 Q86 55 248 129 T660 89 V205 H0Z" fill="var(--good-edge)" opacity=".23"/>
+  <path d="M0 148 Q120 180 350 125 T660 145 V202 H0Z" fill="var(--good-edge)" opacity=".32"/>
+  <path d="M220 0V202 M440 0V202 M0 33H660" stroke="var(--surface)" stroke-width="7"/>
+  <path d="M0 201H660V232H0Z" fill="var(--warn-bg)"/>
+  <path d="M0 200H660" stroke="var(--warn-edge)" stroke-width="3"/>
+  @for (p of pots; track p.name; let i=$index) {
+    <g [attr.transform]="'translate('+(110+220*i)+' 155)'">
+      <ellipse rx="61" ry="7" cx="13" cy="58" fill="var(--warn)" opacity=".15"/>
+      <path d="M-40 0L-31 52Q0 63 31 52L40 0Z" fill="var(--warn-edge)"/>
+      <path d="M9 2L5 57Q22 56 31 52L40 0Z" fill="var(--warn)" opacity=".3"/>
+      <path d="M-35 30Q0 38 35 30" fill="none" stroke="var(--warn-bg)" stroke-width="4"/>
+      <rect x="-45" y="-4" width="90" height="16" rx="5" fill="var(--warn)"/>
+      <ellipse rx="42" ry="6" fill="var(--ink)"/>
+      <g [attr.transform]="'scale('+(0.4+p.stage*0.2)+')'">
+        <path d="M0 0Q-11 -38 0 -82" fill="none" stroke="var(--good)" stroke-width="5"/>
+        <g fill="var(--good)">
+          <path d="M-4 -16Q-55 -11 -63 -49Q-23 -55 -4 -16"/>
+          <path d="M-5 -32Q32 -27 49 -63Q7 -67 -5 -32"/>
+          <path d="M-2 -8Q24 -39 36 -18Q19 -5 -2 -8"/>
+        </g>
+        <path d="M-49 -42L-5 -17M-5 -32L37 -55" stroke="var(--good-bg)" opacity=".6"/>
+        <g transform="translate(0 -82)">
+          @if (p.stage===3) {
+            @for (a of petals; track a) {
+              @if (i===2 || a%60===0) {
+                <ellipse [attr.transform]="'rotate('+a+')'" cy="-19" [attr.rx]="i===2?6:i===1?13:18" ry="17"
+                  [attr.fill]="i===2?'var(--surface)':i===1?'var(--model)':'var(--danger)'"
+                  stroke="var(--ink)" stroke-opacity=".16"/>
+              }
+            }
+            <circle r="12" [attr.fill]="i===0?'var(--ink)':'var(--warn-edge)'"/>
+            @for (a of petals; track a) {<circle [attr.transform]="'rotate('+a+')'" cy="-8" r="1.5" fill="var(--warn-bg)"/>}
+          } @else if (p.stage===2) {
+            <ellipse rx="11" ry="16" fill="var(--tools)"/>
+            <path d="M0 4L-14 -6Q-11 22 0 16Q11 22 14 -6Z" fill="var(--good)"/>
+          } @else {
+            <path d="M0 4Q-27 -1 -29 -25Q-4 -26 0 4Q15 -31 32 -19Q29 4 0 4" fill="var(--good)"/>
+          }
+        </g>
+      </g>
+    </g>
+  }
+</svg>
+<div class="labels">
+  @for (p of pots; track p.name) {
+    <div><strong>{{p.name}}</strong>{{stages[p.stage]}}<br>{{p.sun ? 'Sun' : 'Shade'}} · {{['Dry','Damp','Wet'][p.water]}}</div>
+  }
+</div>
+</section>
+}
+@if (view()!=='live') {
+  <div class="steps" aria-label="Replay visits">
+    @for (v of trial(); track v.day; let n=$index) {
+      <button [attr.aria-label]="'Visit '+(n+1)" [attr.aria-pressed]="index()===n" (click)="index.set(n)">{{n+1}}</button>
+    }
+  </div>
+  <section class="receipt" aria-live="polite">
+    <strong>{{frame().day}} · {{frame().action}}</strong>
+    <p>{{frame().receipt}}</p>
+    <div>Granite wrote “{{frame().why}}”</div>
+    <p class="sub">Reviewer grade {{frame().score}}/3 · {{grades[frame().score]}}</p>
+  </section>
+} @else if (page.hasValue()) {
+  <h2>Recent visits</h2>
+  @for (v of page.value().state.visits.slice().reverse(); track v.day) {
+    <p><strong>{{v.day}} · {{v.action}}</strong> — {{v.receipt}}</p>
+  } @empty {<p>The three seedlings are ready for a first visit.</p>}
+}

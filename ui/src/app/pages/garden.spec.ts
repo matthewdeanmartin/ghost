@@ -1,0 +1,31 @@
+import { finish, renderPage, settle } from '../testing';
+import { GardenPage } from './garden';
+import { WRITE_HEADER } from '../api/types';
+
+it('keeps replay separate from the operator switch', async () => {
+  const state = { pots:[], count:0, visits:[] };
+  const {el, f, http} = await renderPage(GardenPage, c =>
+    c.expectOne('/api/v1/ghost/garden').flush({enabled:false,state}));
+  const click = (label:string) => {
+    Array.from(el.querySelectorAll('button')).find(b => b.textContent?.trim()===label)!.click();
+    f.detectChanges();
+  };
+  click('Guided choices');
+  expect(el.textContent).toContain('In bloom');
+  expect(el.querySelectorAll('.labels strong').length).toBe(3);
+  click('Free choice');
+  click('1');
+  expect(el.textContent).toContain('poppy watered.');
+  http.verify();
+  click('My garden');
+  click('Allow visits');
+  const post = http.expectOne('/api/v1/ghost/garden/set');
+  expect(post.request.headers.get(WRITE_HEADER)).toBe('1');
+  expect(post.request.body).toEqual({action:'enable'});
+  post.flush({ok:true});
+  await settle(f);
+  http.expectOne('/api/v1/ghost/garden').flush({enabled:true,state});
+  await finish(f);
+  expect(el.textContent).toContain('Pause visits');
+  http.verify();
+});

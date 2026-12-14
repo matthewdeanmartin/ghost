@@ -1,0 +1,11 @@
+:host {display:block;max-width:780px}
+.modes,.steps {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:1rem 0}
+button[aria-pressed=true] {background:var(--nav-bg);color:var(--nav-ink);border-color:var(--nav-bg)}
+.window,.receipt {border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+svg {display:block;width:100%}
+.labels {display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:.85rem;padding:.8rem 0;color:var(--dim)}
+.labels strong {color:var(--ink);display:block;font-size:1rem;text-transform:capitalize;margin-bottom:.25rem}
+.steps {display:grid;grid-template-columns:repeat(8,1fr);gap:.25rem}
+.steps button {min-width:0;padding:.55rem 0}
+.receipt {padding:1rem;border-left:4px solid var(--good)}
+.receipt .sub {margin:.6rem 0 0}

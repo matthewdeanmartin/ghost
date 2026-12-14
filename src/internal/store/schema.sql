@@ -468,5 +468,7 @@ CREATE TABLE IF NOT EXISTS feature_flag (
  key TEXT PRIMARY KEY, enabled INTEGER NOT NULL CHECK(enabled IN (0,1))
 );
 
+CREATE TABLE IF NOT EXISTS garden (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, body TEXT NOT NULL);
+
 -- A site heartbeat proves the laptop was awake even when battery policy deferred work.
 CREATE TABLE IF NOT EXISTS diary_presence (day TEXT PRIMARY KEY);

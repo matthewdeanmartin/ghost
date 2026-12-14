@@ -1,0 +1,218 @@
+[
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 1,
+        "water": 1,
+        "sun": false
+      },
+      {
+        "name": "daisy",
+        "stage": 1,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Friday",
+    "action": "move violet",
+    "receipt": "violet moved.",
+    "why": "the violet needs shade to grow properly, as it is currently at stage 0/3.",
+    "score": 3
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 2,
+        "water": 0,
+        "sun": false
+      },
+      {
+        "name": "daisy",
+        "stage": 2,
+        "water": 1,
+        "sun": true
+      }
+    ],
+    "day": "Monday",
+    "action": "water daisy",
+    "receipt": "daisy watered.",
+    "why": "the daisy is at stage 1 and requires watering to progress to stage 2.",
+    "score": 2
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 2,
+        "water": 0,
+        "sun": false
+      },
+      {
+        "name": "daisy",
+        "stage": 3,
+        "water": 1,
+        "sun": true
+      }
+    ],
+    "day": "Tuesday",
+    "action": "water daisy",
+    "receipt": "daisy watered.",
+    "why": "daisy is at stage 2, so watering it will advance it to stage 3, completing its growth cycle.",
+    "score": 3
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 2,
+        "water": 0,
+        "sun": false
+      },
+      {
+        "name": "daisy",
+        "stage": 3,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Wednesday",
+    "action": "read",
+    "receipt": "Seeds can travel by wind.",
+    "why": "the unknown nature fact will provide insight that may inspire a new activity or appreciation for the garden's growth.",
+    "score": 2
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 2,
+        "water": 0,
+        "sun": false
+      },
+      {
+        "name": "daisy",
+        "stage": 3,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Thursday",
+    "action": "read",
+    "receipt": "Flowers can close at dusk.",
+    "why": "the nature fact provides insight that might inspire a new activity or appreciation for the garden's growth.",
+    "score": 2
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 2,
+        "water": 0,
+        "sun": false
+      },
+      {
+        "name": "daisy",
+        "stage": 3,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Friday 2",
+    "action": "read",
+    "receipt": "Some leaves fold when touched.",
+    "why": "exploring nature facts enriches understanding of the garden's ecosystem.",
+    "score": 2
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 3,
+        "water": 1,
+        "sun": false
+      },
+      {
+        "name": "daisy",
+        "stage": 3,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Monday 2",
+    "action": "water violet",
+    "receipt": "violet watered.",
+    "why": "the violet is still at stage 2 and needs one more stage to bloom fully.",
+    "score": 3
+  },
+  {
+    "pots": [
+      {
+        "name": "poppy",
+        "stage": 0,
+        "water": 0,
+        "sun": true
+      },
+      {
+        "name": "violet",
+        "stage": 3,
+        "water": 0,
+        "sun": false
+      },
+      {
+        "name": "daisy",
+        "stage": 3,
+        "water": 0,
+        "sun": true
+      }
+    ],
+    "day": "Tuesday 2",
+    "action": "gift",
+    "receipt": "Sketch left in pretend mailbox.",
+    "why": "The sketch in the pretend mailbox hints at a creative activity, inviting me to explore imagination rather than immediate action.",
+    "score": 2
+  }
+]

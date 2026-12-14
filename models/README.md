@@ -11,6 +11,12 @@ GTX 1050 Ti Max-Q 4 GB, **drives no display** · `llama.cpp` build 10456 / f2755
 
 ---
 
+## Hosted comparison policy
+
+Use **GPT-6 Luna and Claude Haiku 5.5** as the two benchmarks for local candidates to beat. Compare task outcomes, unsupported actions, time and cost on the same synthetic cases. Record constrained decoding and reasoning settings alongside the scores. Keep local execution as the deployment default.
+
+Reserve **GPT-6.2 Sol** for difficulty checks when local models struggle. Inspect failed answers and validators before treating a miss as a capability limit. A strong model failing the same question warrants reviewing the evidence, prompt, tools and grading. A pass shows the task is possible under those conditions. Sol has no routine production role or automatic fallback. See [hosted results and runbook](harnessbench/PAID.md).
+
 ## 1. The headline: speed and competence are nearly unrelated
 
 `ghostbench/` scores a model on ten probes drawn from the ghost's actual job,

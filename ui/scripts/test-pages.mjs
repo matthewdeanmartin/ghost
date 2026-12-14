@@ -74,6 +74,12 @@ try {
       assert.equal(await page.locator('main .err').count(), 0, view.path);
     }
   }
+  await goto('ghost/garden');
+  await page.getByText('Sketch left in pretend mailbox.').waitFor();
+  assert.equal(await page.locator('g-garden .labels strong').count(), 3);
+  await page.getByRole('button', {name:'Free choice', exact:true}).click();
+  await page.getByRole('button', {name:'Visit 1', exact:true}).click();
+  await page.getByText('poppy watered.', {exact:true}).waitFor();
   await goto('system-info');
   await page.getByText('Demo · hardware snapshots').waitFor();
   await page.getByText(hardware.processors[0].name, { exact: false }).first().waitFor();

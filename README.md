@@ -59,6 +59,8 @@ To build the public demo locally, run `npm ci` and `npm run build:pages` in `ui/
 
 ### Local administration
 
+[Ask for help](spec/sprints/S64-ask-for-help.md) is an optional Windows second opinion on two kinds of health review. It is off by default. Enabling it shares selected health categories with OpenRouter after the local model asks or fails. Production credentials use a separate Windows user key store.
+
 **Settings** lists the providers available on this machine. A local Calibre library can be discovered from the desktop application's preferences or the default library folder. Inspection leaves automated reading and container services disabled unless separately configured.
 
 Use **Harness → Model picker** for [reviewed model choices](models/MACHINES.md#maintaining-the-model-picker) and **Harness → Backups** for [encrypted identity snapshots and recovery](spec/sprints/S63-removable-backups.md#operator-flow-today). The demo uses example data. Production Windows exposes the controls when supported.

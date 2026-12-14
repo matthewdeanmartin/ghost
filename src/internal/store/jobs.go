@@ -21,6 +21,29 @@ func (s *Store) FinishJob(ctx context.Context, id int64, state, reason string) e
 	return err
 }
 
+// HelpAvailable avoids offering a tool after the daily opportunity was spent.
+// ReserveHelp is still authoritative if another attempt races the offer.
+func (s *Store) HelpAvailable(ctx context.Context, day string) bool {
+	var used bool
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM job_attempt WHERE period=? AND job='ask_for_help')`, day).Scan(&used)
+	return err == nil && !used
+}
+
+// ReserveHelp consumes one opportunity even on timeout, process loss or
+// provider rejection. A single SQLite statement arbitrates concurrent attempts.
+func (s *Store) ReserveHelp(ctx context.Context, run, day, reason string) (int64, error) {
+	result, err := s.db.ExecContext(ctx, `INSERT INTO job_attempt(run_id,job,period,state,reason,started_at)
+ SELECT ?,'ask_for_help',?,'running',?,?
+ WHERE NOT EXISTS(SELECT 1 FROM job_attempt WHERE period=? AND job='ask_for_help')`, run, day, reason, nowUTC(), day)
+	if err != nil {
+		return 0, err
+	}
+	if n, err := result.RowsAffected(); err != nil || n == 0 {
+		return 0, err
+	}
+	return result.LastInsertId()
+}
+
 // Called only by the next owner of the exclusive run lock.
 func (s *Store) RecoverJobs(ctx context.Context) error {
 	tx, e := s.db.BeginTx(ctx, nil)

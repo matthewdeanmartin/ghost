@@ -19,7 +19,15 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
+type HelpSettings struct {
+	Enabled bool   `json:"enabled"`
+	Model   string `json:"model"`
+}
+
 type Config struct {
+	// Opt-in is installation specific. A shared config cannot authorize egress.
+	Help HelpSettings `json:"-"`
+
 	Machine struct {
 		Profile   string `json:"profile"`
 		Avatar    string `json:"avatar"`
@@ -214,6 +222,7 @@ func (c *Config) TLSDir() string { return filepath.Join(c.ProdStateDir, "tls") }
 
 func Default() *Config {
 	var c Config
+	c.Help.Model = "luna"
 	c.Desktop.Mode = "off"
 	c.Tidy.MinAgeHours = 24
 	c.Tidy.MaxMoves = 200
@@ -280,6 +289,15 @@ func Load(dir string) (*Config, error) {
 		}
 		if addresses.Recipient == nil && addresses.Legacy != nil {
 			c.Recipient = *addresses.Legacy
+		}
+		if name == "config.local.json" {
+			local := struct {
+				Help HelpSettings `json:"ask_for_help"`
+			}{c.Help}
+			if err := json.Unmarshal(b, &local); err != nil {
+				return nil, fmt.Errorf("invalid local help settings")
+			}
+			c.Help = local.Help
 		}
 		if err := json.Unmarshal(b, c); err != nil {
 			return nil, fmt.Errorf("config: %s: %w", name, err)
@@ -352,6 +370,9 @@ func (c *Config) UsesSensor(name string) bool {
 	return true
 }
 func (c *Config) validate() error {
+	if c.Help.Model != "luna" && c.Help.Model != "haiku" {
+		return fmt.Errorf("ask_for_help.model must be luna or haiku")
+	}
 	if err := c.validateAvatar(); err != nil {
 		return err
 	}

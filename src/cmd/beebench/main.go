@@ -248,7 +248,20 @@ func main() {
 	pid := flag.Uint("server-pid", 0, "optional dedicated llama-server PID for Windows CPU cycles and peak working set")
 	name := flag.String("model", "", "expected model basename on the dedicated local bench server")
 	repeats := flag.Int("repeat", 3, "repetitions with alternating case order")
+	pipe := flag.Bool("synthetic-pipe", false, "exchange synthetic requests and responses over stdio instead of using llama.cpp")
+	skip := flag.Int("skip", 0, "skip completed synthetic continuity rows")
 	flag.Parse()
+	if *pipe && *name != "" && *skip >= 0 && *skip < 30 && (*suite != "controls" || *skip < 15) && *pid == 0 && flag.NArg() == 0 {
+		if err := syntheticPipe(*suite, *name, *skip); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	if *pipe || *skip != 0 {
+		flag.Usage()
+		os.Exit(2)
+	}
 	if *name == "" || *repeats < 1 || flag.NArg() != 0 || uint(uint32(*pid)) != *pid || (*suite != version && *suite != v2 && *suite != specialist) {
 		flag.Usage()
 		os.Exit(2)

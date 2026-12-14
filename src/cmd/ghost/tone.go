@@ -14,7 +14,7 @@ import (
 
 func cmdTone(ctx context.Context, cfg *config.Config, args []string) error {
 	fs := flag.NewFlagSet("tone", flag.ContinueOnError)
-	task := fs.String("suite", "reflection", "reflection (structured), reflection-v1/v2 (archived), workers, workers-v1, lab, continuity-v1, memory/memory-v1, or inventory/inventory-v1/inventory-v2 (archived)")
+	task := fs.String("suite", "reflection", "reflection (structured), reflection-v1/v2 (archived), workers, workers-v1, lab, garden-check, garden-reverse, garden-v1, garden-play, garden-guided, reminder-v1, continuity-v1, memory/memory-v1, or inventory/inventory-v1/inventory-v2 (archived)")
 	scenario := fs.String("case", "", "one fictional memory scenario")
 	limit := fs.Int("limit-trials", 0, "continuity-v1: stop after this many new rows (0 runs the rest)")
 	skip := fs.Int("skip-trials", 0, "continuity-v1: skip this many completed rows in the same run order")
@@ -32,6 +32,13 @@ func cmdTone(ctx context.Context, cfg *config.Config, args []string) error {
 		return errors.New("unexpected arguments")
 	}
 	client := model.New(cfg.Model.BaseURL, cfg.Model.Name, 96, 0, 150*time.Second)
+	if *task == "garden-check" || *task == "garden-reverse" || *task == "garden-v1" || *task == "garden-play" || *task == "garden-guided" {
+		client.MaxTokens = 192
+		return harnessbench.GardenRows(ctx, client, waitForBench(residentBench(cfg, client, cfg.Model.Name)), *task, os.Stdout)
+	}
+	if *task == "reminder-v1" {
+		return harnessbench.ReminderRows(ctx, client, waitForBench(residentBench(cfg, client, cfg.Model.Name)), 0, os.Stdout)
+	}
 	if *task == "continuity-v1" {
 		client.MaxTokens = 256
 		return harnessbench.ContinuityRows(ctx, client, waitForBench(residentBench(cfg, client, cfg.Model.Name)), *repeat, *scenario, *skip, *limit, os.Stdout)
