@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { Capabilities } from '../capabilities';
+import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
 import { AttemptRubric, attemptRubric } from '../shared/attempt-rubric';
@@ -31,7 +32,7 @@ const KIND: Record<string, string> = {
   <h1>waking {{ w.id }} · {{ w.sensor }}</h1>
   <p class="note">run <a [routerLink]="['/work/runs', w.runId]"><code>{{ w.runId }}</code></a> · model <code>{{ w.model }}</code>
     @if (w.configured && w.configured !== w.model) {<span class="tag sev-warn">config expected {{ w.configured }}</span>}
-    · <a routerLink="/chat" [queryParams]="{thread:'waking.' + w.id}">Continue in Chat</a>
+    @if (site.has('chat')) { · <a routerLink="/chat" [queryParams]="{thread:'waking.' + w.id}">Continue in Chat</a>}
     · voice <code>{{ w.voice || 'unrecorded' }}</code> · {{ w.started | shortTime }} · {{ w.attempts }} attempt(s)</p>
 
   @if (w.zombie) {
@@ -116,7 +117,7 @@ const KIND: Record<string, string> = {
 
   <h2 id="outcome">what came of it</h2>
   @for (line of w.outcome; track $index) {<p>{{ line }}</p>}
-  @if (w.readingLetterId) {<p><a routerLink="/books" [queryParams]="{letter:w.readingLetterId}">Read this letter</a></p>}
+  @if (site.has('books') && w.readingLetterId) {<p><a routerLink="/books" [queryParams]="{letter:w.readingLetterId}">Read this letter</a></p>}
   <p class="note">The whole run, every conversation in it, is on
     <a [routerLink]="['/work/runs', w.runId]">run {{ w.runId }}</a>.</p>
 
@@ -129,6 +130,7 @@ const KIND: Record<string, string> = {
 }`,
 })
 export class WakingPage {
+  protected site = inject(Capabilities);
   id = input.required<string>();
   protected r = read.waking(() => this.id());
 

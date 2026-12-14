@@ -32,6 +32,10 @@ screen. Qwen took more time than Granite and missed three more decisions.
 Keep the four-thread b12774 archive separate. No Ghost judgment benchmark
 or vision task was run for these two weights.
 
+## MiniCPM5 15B A2.5B follow-up
+
+With Granite paused, the [15B sparse model](../hp-mini/minicpm5-15b/README.md) extended the eight-thread quality frontier by one hit over GLM-Edge and solved two more complete pairs. Its median round took 2.58 times as long. Compared with the earlier isolated Granite screen it won three more decisions and three more pairs at a cost of 8.60 extra seconds. The four-thread check reduced CPU cycles by 39% while adding 12.84 seconds. These are separate server launches on the shared PC.
+
 ## Warm rounds
 
 Each name links to the measured requests and final answers. Results are
@@ -43,6 +47,8 @@ not all shared graphics memory. No estimate of watts or battery life.
 
 | Worker | Backend | Threads | Rounds | Hits /32 | Pairs /16 | Seconds | Decode tok/s | Gcycles | Peak GiB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [MiniCPM5 15B](results/v2/scale-cpm15-4-0-1-isolated.json) | CPU | 4 | 1 | 25 | 10 | 71.32 | 17.3 | 392.0 | 14.92 |
+| [MiniCPM5 15B](results/v2/scale-cpm15-8-0-3-isolated.json) | CPU | 8 | 3 | 25 | 10 | 58.48 | 18.1 | 642.6 | 14.93 |
 | [GLM-Edge](results/v2/scale-glm-4-0-3-base.json) | CPU | 4 | 3 | 24 | 8 | 27.94 | 28.2 | 153.7 | 1.30 |
 | [GLM-Edge](results/v2/scale-glm-8-0-3-base.json) | CPU | 8 | 3 | 24 | 8 | 22.65 | 29.2 | 249.5 | 1.31 |
 | [GLM-Edge](results/v2/scale-glm-12-0-3-base.json) | CPU | 12 | 3 | 24 | 8 | 22.90 | 29.0 | 378.0 | 1.31 |

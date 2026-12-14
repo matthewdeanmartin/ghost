@@ -52,7 +52,14 @@ func (s *Server) v1Chat(r *http.Request) (any, error) {
 		return nil, err
 	}
 	p, _ := chat.Resident(r.Context(), s.Cfg.Model.BaseURL)
-	return ChatIndex{chat.Profiles, p.ID, threads}, nil
+	profiles := chat.Profiles
+	if !s.Cfg.ManagedModel() {
+		profiles = []chat.Profile{}
+		if p.ID != "" {
+			profiles = append(profiles, p)
+		}
+	}
+	return ChatIndex{profiles, p.ID, threads}, nil
 }
 func (s *Server) v1ChatNotice(r *http.Request) (any, error) {
 	n, err := s.Store.ChatUnread(r.Context())

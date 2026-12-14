@@ -110,7 +110,7 @@ code. The open-ended sprints stay with Claude.
 | S60 | Database diagram in Help, after the substantive schema work settles | Developer | [future sprint](sprints/S60-help-erd.md) |
 | S61 | Inspect llama.cpp versions, configuration and memory in Harness → Model | Developer | [implemented](sprints/S61-llama-admin.md) |
 | S62 | Test larger and sparse models within the mini PC resource budget | Developer | [download and evaluation plan](sprints/S62-larger-models.md) |
-| S63 | Encrypted incremental removable backups and verified restore receipts | Developer | [proposed first sprint](sprints/S63-removable-backups.md) of the [backup epic](BACKUPS.md) |
+| S63 | Encrypted incremental removable backups and verified restore receipts | Developer | [Windows identity backups](sprints/S63-removable-backups.md) of the [backup epic](BACKUPS.md) · [candidate review](BACKUPS.md#future-backup-candidate-review) planned |
 
 ### Backlog (PI2, not yet a sprint)
 

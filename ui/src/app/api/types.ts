@@ -198,6 +198,37 @@ export interface TasksPage {
   postOffice: string;
 }
 
+export interface Status {
+  volumes: Volume[];
+  history: Snapshot[];
+  enrolled: boolean;
+  connected: boolean;
+  drive: string;
+  repository: string;
+  freeMiB: number;
+  automatic: boolean;
+  lastCheck: string;
+  result: string;
+  problem: string;
+}
+
+export interface BackupRequest {
+  action: string;
+  device: string;
+}
+
+export interface Picker {
+  machine: string;
+  resident: string;
+  choices: Candidate[];
+  unavailable: string;
+}
+
+export interface SwitchRequest {
+  id: string;
+  resident: string;
+}
+
 export interface HarnessModel {
   runtime: RuntimeView;
   shell: Shell;
@@ -548,6 +579,36 @@ export interface FileSize {
   name: string;
   exists: boolean;
   mb: number;
+}
+
+export interface Volume {
+  id: string;
+  drive: string;
+  freeMiB: number;
+}
+
+export interface Snapshot {
+  id: string;
+  when: string;
+  files: number;
+  changed: number;
+  bytes: number;
+}
+
+export interface Candidate {
+  id: string;
+  machine: string;
+  name: string;
+  tuning: string;
+  note: string;
+  recommended: boolean;
+  installed: boolean;
+  score: number;
+  rate: number;
+  trials: number;
+  bee: number;
+  pairs: number;
+  peak: number;
 }
 
 export interface RuntimeView {

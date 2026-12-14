@@ -33,12 +33,14 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/books"
+	"github.com/matthewdeanmartin/ghost/internal/chat"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/features"
 	"github.com/matthewdeanmartin/ghost/internal/md"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
+	"github.com/matthewdeanmartin/ghost/internal/vault"
 )
 
 // ---------------------------------------------------------------- shared types
@@ -483,7 +485,7 @@ type WriteResult struct {
 func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
-		HarnessModel{}, HarnessStorage{}, DrivesPage{}, RecordedPage{}, ChatIndex{}, ChatDetail{}, ChatRequest{}, ChatRead{}, ChatNotice{}, BooksPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
+		vault.Status{}, BackupRequest{}, chat.Picker{}, SwitchRequest{}, HarnessModel{}, HarnessStorage{}, DrivesPage{}, RecordedPage{}, ChatIndex{}, ChatDetail{}, ChatRequest{}, ChatRead{}, ChatNotice{}, BooksPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
 		Suggestion{}, DeclineRequest{}, PinRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}, features.Flag{}, FeatureRequest{}, ServiceWorkflow{}, RunbookRequest{}}
 }
 
@@ -650,7 +652,7 @@ func (s *Server) today(r *http.Request, o *Overview, runs []store.RunRow) error 
 		sort.SliceStable(o.News, func(i, j int) bool { return sevRank(o.News[i].Severity) > sevRank(o.News[j].Severity) })
 	}
 	if es, err := (diary.Diary{Path: s.Cfg.DiaryPath()}).Read(); err == nil && len(es) > 0 {
-		e := es[len(es)-1]
+		e := es[0] // Diary.Read returns newest first.
 		author, byline, words := splitByline(e.Body)
 		o.Diary = DiaryEntry{At: stamp(e.At), Author: author, Byline: byline, Body: e.Body, Html: string(md.Render(words))}
 	}

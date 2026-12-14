@@ -53,6 +53,10 @@ func (s *Server) v1Sensor(r *http.Request) (any, error) {
 		return nil, errNotFound{fmt.Sprintf("no sensor named %q", name)}
 	}
 	d := SensorDetail{Name: name, Tier: "unknown", Rules: []RuleInfo{}, Readings: []ReadingRow{}, Findings: []Finding{}}
+	if rule := observationRules[name]; rule != "" {
+		d.Tier = "every observation"
+		d.Rules = append(d.Rules, RuleInfo{ID: name, Knows: rule})
+	}
 	if registered {
 		d.Tier = tierName(live.Tier())
 	}
@@ -63,7 +67,9 @@ func (s *Server) v1Sensor(r *http.Request) (any, error) {
 		row := ReadingRow{ID: x.ID, RunID: x.RunID, TakenAt: x.TakenAt, OK: x.OK, Err: x.Err}
 		if x.OK {
 			row.Payload = flat.Flatten(string(x.Payload))
-			if rd, err := sensor.Revive(name, x.Payload); err == nil {
+			if observationRules[name] != "" {
+				row.Summary = observationSummary(name, x.Payload)
+			} else if rd, err := sensor.Revive(name, x.Payload); err == nil {
 				rd.OK = true
 				row.Severity = rd.Severity
 				row.Summary = expert.Brief(rd)

@@ -201,6 +201,9 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 				}
 			}
 		}
+		if runErr == nil {
+			g.identityBackup(ctx)
+		}
 		if out.Status == "ok" && (out.SensorFail > 0 || out.Voids > 0 || incomplete) {
 			out.Status = "partial"
 			out.Note = "incomplete coverage. " + out.Note

@@ -1,0 +1,80 @@
+[
+  {
+    "machine": "hp",
+    "id": "granite-4.1",
+    "file": "granite-4.1-3b-Q3_K_S.gguf",
+    "source": "granite-4.1-3b",
+    "beeSource": "scale-gran-8-0-1-isolated.json",
+    "tuning": "CPU · 4 threads · 5120 context · b12977",
+    "note": "Recommended for background work. Eight threads for short interactive trials.",
+    "recommended": true,
+    "score": 18,
+    "rate": 19.15,
+    "trials": 1,
+    "bee": 22,
+    "pairs": 7,
+    "peak": 1.67
+  },
+  {
+    "machine": "hp",
+    "id": "minicpm5-15b",
+    "file": "MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+    "source": "minicpm5-15b",
+    "beeSource": "scale-cpm15-8-0-3-isolated.json",
+    "tuning": "CPU · 8 threads · 2048 context · b12977",
+    "note": "Highest free score. Two retries in three runs. Short context limits diary work. Experimental.",
+    "score": 20,
+    "rate": 19.53,
+    "trials": 3,
+    "bee": 25,
+    "pairs": 10,
+    "peak": 14.93
+  },
+  {
+    "machine": "hp",
+    "id": "minicpm5",
+    "file": "MiniCPM5-2B-Q4_K_M.gguf",
+    "source": "minicpm5-2b",
+    "tuning": "CPU · 8 threads · 2048 context",
+    "note": "Fast free responses. Missed the percent probe. Short context.",
+    "score": 18,
+    "rate": 22.71,
+    "trials": 1
+  },
+  {
+    "machine": "lenovo",
+    "id": "granite-4.1",
+    "tuning": "Vulkan · 5120 context · Q8 KV",
+    "recommended": true,
+    "note": "Recommended resident model.",
+    "score": 18,
+    "rate": 16.9
+  },
+  {
+    "machine": "lenovo",
+    "id": "minicpm5",
+    "tuning": "Vulkan · 8192 context",
+    "recommended": false,
+    "note": "More room for history.",
+    "score": 18,
+    "rate": 36.5
+  },
+  {
+    "machine": "lenovo",
+    "id": "qwen3",
+    "tuning": "Vulkan · 4096 context",
+    "recommended": false,
+    "note": "Small interactive model.",
+    "score": 15,
+    "rate": 35.9
+  },
+  {
+    "machine": "lenovo",
+    "id": "granite-4.2",
+    "tuning": "Vulkan · 2048 context · Q8 KV",
+    "recommended": false,
+    "note": "Experimental short context.",
+    "score": 17,
+    "rate": 6.1
+  }
+]

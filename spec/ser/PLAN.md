@@ -1,12 +1,12 @@
 # SER delivery plan
 
-**Implemented on main locally.** See the [Docker and Linux runbook](../../deploy/linux/README.md).
-The Linux dispatcher uses a dedicated set of observations and rules. The
-old Windows live registry remains unavailable for Linux observation.
-User units are templates. The site is read-only with a separate Angular
-entry point and per-connection Linux socket ownership checks. Keep Ser
-Horse deployment, matched build overhead, physical sleep and the seven-day
-acceptance trial open. The original milestones below describe the design.
+**Native canary and production are running on Ser Horse.** See the
+[Granite runbook](../../deploy/linux/local/README.md) and the
+[Docker canary](../../deploy/linux/README.md). Go selects Linux sensors
+and Granite writes the diary. Both read-only sites verify socket ownership.
+Production gets four opportunities a day and canary gets one. Sleep,
+reboot and the seven-day trial remain open. The milestones below describe
+the original console rollout.
 
 [Return to the epic](EPIC.md) · [Contribution rules](../../CONTRIBUTING.md) · [Quality gates](../../AGENTS.md)
 
@@ -26,12 +26,12 @@ Collect a bounded sample as the ordinary user. Use Go file reads and system call
 
 | Question | Source and interpretation | Test |
 | --- | --- | --- |
-| Is useful work competing for resources? | Sample CPU deltas from `/proc/stat`, runnable load and optional pressure data. Compare with the machine's own idle and build samples. | Busy build with steady memory remains quiet. Handle counter resets and absent pressure files. |
+| Is useful work competing for resources? | Sample CPU deltas from `/proc/stat`, runnable load and optional pressure data. Keep the measurements independent of the workload. | Busy cores with steady memory remain quiet. Handle counter resets and absent pressure files. |
 | Is RAM running out? | Read MemAvailable and MemTotal from `/proc/meminfo` and swap deltas from `/proc/vmstat`. Keep Linux overcommit separate from [Windows commit rules](../../src/internal/sensor/memory.go). | Warm file cache, sustained low availability with paging, then recovery. Missing fields stay unknown. |
-| Can the next build write files? | Use Statfs on local root, home and state filesystems. Deduplicate by filesystem, use blocks available to this user and measure free inodes when meaningful. | One shared volume, separate home, reserved blocks, inode exhaustion, denied path. |
-| Is the machine hot or throttling? | Discover readable hwmon labels and units. Record temperature only where the source is identified. | Unlabelled and missing sensors produce no invented reading. |
+| How much writable space remains? | Use Statfs on local root, home and state filesystems. Deduplicate by filesystem, use blocks available to this user and measure free inodes when meaningful. | One shared volume, separate home, reserved blocks, inode exhaustion, denied path. |
+| What temperatures are available? | Discover readable hwmon labels and units. Record temperature only where the source is identified. | Unlabelled and missing sensors produce no invented reading. |
 
-Start with observation only. Compare elapsed build time and collector CPU, peak resident memory and I/O over three matched builds with and without collection. Publish sanitized medians and agree on a budget before enabling background work. Tune sustained warnings against these samples, keeping existing absolute free-space preferences. A single hot sample or full swap allocation alone should not generate mail.
+Use the [one-time overhead check](../../deploy/linux/README.md#build-cost) to assess collection cost. Keep routine monitoring independent of builds. Record labelled temperatures at each observation and keep individual samples in the history. A single hot sample or allocated swap alone does not warrant a warning.
 
 **Exit** — A manual canary persists actual Linux readings and a plain summary. Synthetic fixtures prove warning, deduplication and recovery. No changes to the machine being observed.
 
@@ -41,9 +41,9 @@ Provide reviewable systemd user service and timer templates. Use a single foregr
 
 Use a calendar timer with coalesced catch-up and the existing [run lock](../../src/internal/runlock/open_other.go), [planner](../../src/internal/planner/plan.go) and [job receipts](../sprints/S57-laptop.md). Verify scheduled selection in canary explicitly. Manual `run --once` bypasses it. If needed, add a tested scheduled canary entry point before enabling the timer. A missed night should produce one opportunity, with completed daily jobs deferred. Keep interrupted attempts retryable.
 
-Retain the independent five-minute availability witness and seven-minute continuity break from S57. Before the protected site exists, use a separate user sampler or report availability unknown. The scheduled job cannot witness its own absence. Require two full eligible intervals before warning about silence. Surface explicit service failures separately.
+Leave the availability pulse off on this mostly idle machine. The scheduled job cannot witness its own absence. Show the last measurement time and use systemd for explicit service failures. Keep the pulse available to other installations that require missed-schedule detection.
 
-**Exit** — Verify unit syntax, ordinary login, simultaneous manual run, interruption, logout, resume and two missed eligible intervals. Disabling the canary timer and sampler stops future work and preserves all state.
+**Exit** — Verify unit syntax, ordinary login, simultaneous manual run, interruption, logout, resume and duplicate suppression. Disabling the canary timer stops future observations and preserves all state.
 
 ## SER-5 · Protect the local site
 
@@ -56,8 +56,8 @@ Keep the listener on 127.0.0.1 and preserve existing request protections. Do not
 1. Land Linux-specific files and synthetic tests first. Coordinate small shared edits to build tags, dispatch and peer checks with the other branches. Avoid global renumbering and generated churn.
 2. Run targeted `make light-go` checks for changed packages and callers, root guards and `make types-check`. Extend portable CI for Linux providers and scheduling. Keep the Windows heavy Go job and verify same-user access to the existing site on Linux.
 3. Run the [acceptance trial](EPIC.md#acceptance) in isolated canary state. Keep a private log of expected versus observed events. Publish only aggregated results. On false alarms, excess load or uncertain ownership, stop the affected user units, retain evidence and return to manual observation.
-4. Document installation, status, disablement and recovery before proposing production. Keep Windows deployment instructions intact.
+4. Document installation, status, disablement and recovery for both realms. Keep Windows deployment instructions intact.
 
-## Optional experiment after acceptance
+## Native diary and site checks
 
-Only with a separately requested model experiment, evaluate an operator-managed loopback server under the existing `local` profile. Compare CPU and Radeon Vulkan on the same prompt and context, idle and during builds. Record latency, throughput, available memory, paging, build slowdown and failed generations. Follow the [measurement rules](../../CONTRIBUTING.md#benchmarks-and-measurement). Leave the Lenovo context and cache settings on the Lenovo. Retain `go-only` if the cost or stability is unacceptable.
+Verify the Granite byline, the note to the operator and the previous entry in the next canary prompt. Check that production starts with its own charter and history. Exercise model failure in an isolated test. Confirm the fallback is attributed to Go and a partial run remains retryable. Test both browser views and realm links after rebuilding the embedded UI.

@@ -39,6 +39,21 @@ func (c *Config) HardwareName() string {
 	return "computer"
 }
 
+// SwitchProfile selects reviewed local launch settings. The launcher also
+// verifies the live process, endpoint and files before it can stop anything.
+func (c *Config) SwitchProfile() string {
+	if !c.HasModel() || c.Model.BaseURL != "http://127.0.0.1:18800" {
+		return ""
+	}
+	if c.ManagedModel() && c.HardwareName() == "ThinkPad X1 Extreme" {
+		return "lenovo"
+	}
+	if c.Profile() == "local" && c.HardwareName() == "HP Pro Mini 400 G9" {
+		return "hp"
+	}
+	return ""
+}
+
 func (c *Config) validateAvatar() error {
 	for _, field := range []struct {
 		name, value string

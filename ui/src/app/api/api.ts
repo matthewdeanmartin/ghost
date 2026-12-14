@@ -7,12 +7,16 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  RecordedPage, ChatTurn, ChatIndex, ChatDetail, ChatRequest, ChatNotice, BooksPage, PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
+  Picker, SwitchRequest, Status, BackupRequest, RecordedPage, ChatTurn, ChatIndex, ChatDetail, ChatRequest, ChatNotice, BooksPage, PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
   Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
   FeatureRequest, Flag, HistorySeries, WRITE_HEADER, WriteResult, RunbookRequest, ServiceWorkflow,
 } from './types';
 
 export const v1 = '/api/v1';
+
+export function capabilities() {
+  return inject(HttpClient).get<Flag[]>(v1 + '/capabilities');
+}
 
 // Reads are signals-based resources. Call these in an injection context
 // (a component field initialiser). Parameterised reads take a signal-ish
@@ -52,6 +56,8 @@ export const read = {
   chatNotice: () => httpResource<ChatNotice>(() => v1 + '/chat/notice'),
   books: (letter: () => string = () => '') => httpResource<BooksPage>(() => v1+'/books'+(letter() ? '?letter='+encodeURIComponent(letter()) : '')),
   docker: () => httpResource<DockerPage>(() => `${v1}/docker`),
+  picker: () => httpResource<Picker>(() => v1 + '/harness/picker'),
+  backups: () => httpResource<Status>(() => v1 + '/harness/backups'),
   harnessModel: () => httpResource<HarnessModel>(() => `${v1}/harness/model`),
   harnessStorage: () => httpResource<HarnessStorage>(() => `${v1}/harness/storage`),
 };
@@ -83,6 +89,8 @@ export class Writes {
   decline(req: DeclineRequest): Observable<WriteResult> {
     return this.post(`${v1}/suggestions/decline`, req);
   }
+  backup(req: BackupRequest) { return this.post(v1 + '/harness/backup', req); }
+  switchModel(req: SwitchRequest) { return this.post(v1 + '/harness/switch', req); }
   setFeature(req: FeatureRequest): Observable<WriteResult> {
     return this.post(`${v1}/settings/set`, req);
   }

@@ -29,8 +29,11 @@ var Profiles = []Profile{
 	{"granite-4.2", "Granite 4.2 3B", "granite-4.2-3b-Q3_K_S.gguf", 6.1},
 }
 
+func knownProfiles() []Profile {
+	return append(append([]Profile{}, Profiles...), Profile{"minicpm5-15b", "MiniCPM5 15B A2.5B", "MiniCPM5-15B-A2.5B-Q4_K_M.gguf", 19.53})
+}
 func Find(id string) (Profile, bool) {
-	for _, p := range Profiles {
+	for _, p := range knownProfiles() {
 		if p.ID == id {
 			return p, true
 		}
@@ -43,7 +46,7 @@ func get(ctx context.Context, url string, v any) error {
 	if err != nil {
 		return err
 	}
-	resp, err := (&http.Client{Timeout: 3 * time.Second}).Do(req)
+	resp, err := (&http.Client{Timeout: 3 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
 	if err != nil {
 		return err
 	}
@@ -59,13 +62,19 @@ func Resident(ctx context.Context, base string) (Profile, error) {
 		return Profile{}, err
 	}
 	for _, m := range data.Data {
-		for _, p := range Profiles {
+		for _, p := range knownProfiles() {
 			if strings.EqualFold(filepath.Base(m.ID), p.File) {
 				return p, nil
 			}
 		}
 	}
 	return Profile{}, errors.New("shared endpoint is running an unrecognized model")
+}
+func SlotIdle(ctx context.Context, base string) bool {
+	var slots []struct {
+		Busy *bool `json:"is_processing"`
+	}
+	return get(ctx, base+"/slots", &slots) == nil && len(slots) == 1 && slots[0].Busy != nil && !*slots[0].Busy
 }
 func SlotSeed(ctx context.Context, base string) int64 {
 	var slots []struct {
@@ -82,11 +91,21 @@ func SlotSeed(ctx context.Context, base string) int64 {
 	return -1
 }
 func Switch(ctx context.Context, base string, p Profile) error {
+	if p.ID == "minicpm5-15b" {
+		return errors.New("unsupported chat switch")
+	}
+	return SwitchSession(ctx, base, p, false, "")
+}
+func SwitchSession(ctx context.Context, base string, p Profile, hp bool, previous string) error {
 	if _, ok := Find(p.ID); !ok || base != "http://127.0.0.1:18800" {
 		return errors.New("model switching needs the managed local endpoint")
 	}
 	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-File", "scripts/chat-model.ps1")
-	cmd.Env = append(os.Environ(), "GHOST_CHAT_PROFILE="+p.ID)
+	kind := "lenovo"
+	if hp {
+		kind = "hp"
+	}
+	cmd.Env = append(os.Environ(), "GHOST_CHAT_PROFILE="+p.ID, "GHOST_SWITCH_MACHINE="+kind, "GHOST_SWITCH_PREVIOUS="+previous)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("model switch failed: %s", strings.TrimSpace(string(out)))
 	}

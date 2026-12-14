@@ -34,6 +34,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/runlog"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
+	"github.com/matthewdeanmartin/ghost/internal/vault"
 )
 
 const (
@@ -61,6 +62,7 @@ func usage() {
   ghost photos file-reviewed --prod --item ID --folder ALBUM   file one reviewed image
   ghost photos curation-enabled --prod    print whether photo curation is on
   ghost books [--prod]        review the free reading shelf if due (default: canary mailbox)
+  ghost recover-self --repository DIR --key FILE --snapshot ID --out NEW_DIR
   ghost run [--once] [--prod] [--early]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
                              --early: do not wait for the day (tidy, quiet jobs, backup push, reckoning).
                              --reckon also writes the weekly digest and letter now.
@@ -86,6 +88,9 @@ func run() int {
 	if len(os.Args) < 2 {
 		usage()
 		return exitConfig
+	}
+	if os.Args[1] == "recover-self" {
+		return recoverSelf(os.Args[2:])
 	}
 	// Ctrl-C must leave the store readable and the run row marked incomplete,
 	// which the deferred EndRun in ghost.Run handles.
@@ -524,6 +529,9 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 	// sensor makes a fixture unreplayable on a machine configured differently
 	// -- which is exactly the class of bug that made a replay serve 4 of 16
 	// sensors earlier today.
+	if cfg.Realm == config.RealmProd && vault.Open(cfg.StateDir).Enrolled() {
+		sensor.Register(sensor.IdentityBackup{State: cfg.StateDir})
+	}
 	sensor.Register(sensor.Process{})
 	sensor.Register(sensor.Browser{
 		Enabled:      cfg.Quiet.Browser.Enabled,

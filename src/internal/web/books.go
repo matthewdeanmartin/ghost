@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/matthewdeanmartin/ghost/internal/books"
+	"github.com/matthewdeanmartin/ghost/internal/features"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
@@ -27,6 +28,7 @@ type BooksPage struct {
 func (s *Server) v1Books(r *http.Request) (any, error) {
 	ctx := r.Context()
 	cfg := s.Cfg.Books
+	cfg.Library = features.Library(s.Cfg)
 	p := BooksPage{Library: cfg.Library, Enabled: cfg.Enabled, Genre: cfg.Genre, LibraryStatus: "unconfigured"}
 	if cfg.Library != "" {
 		p.Database = filepath.Join(cfg.Library, "metadata.db")

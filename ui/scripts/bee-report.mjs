@@ -203,7 +203,7 @@ export async function renderBees(nav, group) {
   <link rel="stylesheet" href="bees.css"></head><body>${nav}<main>
   <header><small>BEE BENCH V2 &nbsp; / &nbsp; 13 DEC 2026</small><h1>${title}</h1>
   <p>Mini PC · Core i7-12700T · 4 CPU threads · llama.cpp b12774 · 512 tokens of context</p></header>
-  ${group === 'all' ? '<p><a href="scaling.html#eight">Eight-thread frontier · Gemma 4, Qwen3.5 4B and Granite</a></p>' : ''}
+  ${group === 'all' ? '<p><a href="scaling.html#eight">Eight-thread frontier · MiniCPM5 15B, Gemma 4, Qwen3.5 4B and Granite</a></p>' : ''}
   <section id="scores"><h2>Correct decisions vs. seconds per round</h2>
   <p><b>Upper right is better.</b> Time decreases from left to right. Each round contains 32 decisions and four drafts. A pair earns credit when the model gets both decisions right after the evidence changes. Read the drafts separately.</p>
   <div class="scroll chart">${chart(rows)}</div><aside><h3>Efficiency frontier</h3>
@@ -256,6 +256,8 @@ export async function renderScaling(nav) {
     'glm-12-0-3-base',
     'glm-20-0-1-test',
     'glm-8-99-3-vk',
+    'cpm15-8-0-3-isolated',
+    'cpm15-4-0-1-isolated',
     'gran-8-0-1-isolated',
     'gemma4-8-0-1-isolated',
     'qwen35-8-0-1-isolated',
@@ -270,7 +272,7 @@ export async function renderScaling(nav) {
     'lfm-12-0-1-brief',
     'lfm-8-99-1-brief',
   ];
-  const labels = { gemma4: 'Gemma 4 E2B', qwen35: 'Qwen3.5 4B', gran: 'Granite 4.1 3B', glm: 'GLM-Edge 1.5B', lfm: 'LFM2.5 8B A1B' };
+  const labels = { cpm15: 'MiniCPM5 15B A2.5B', gemma4: 'Gemma 4 E2B', qwen35: 'Qwen3.5 4B', gran: 'Granite 4.1 3B', glm: 'GLM-Edge 1.5B', lfm: 'LFM2.5 8B A1B' };
   const samples = await json('beebench/scaling-browser.json');
   const mid = (values) => {
     const ordered = values.toSorted((a, b) => a - b);
@@ -319,13 +321,14 @@ export async function renderScaling(nav) {
   <header><small>BEE BENCH V2 &nbsp; / &nbsp; 13 DEC 2026</small><h1>CPU threads and Intel graphics</h1>
   <p>Core i7-12700T · UHD 770 · llama.cpp b12977 · 512 tokens of context · one slot</p></header>
   <section id="eight"><h2>Eight-thread CPU frontier</h2>
-  <p>Higher and farther right is better. B-G9 was paused for the matched Granite, Gemma and Qwen screen. Earlier GLM and LFM runs provide context. Only complete rounds count. Select a point for its answers.</p>
+  <p>Higher and farther right is better. B-G9 was paused for the matched Granite, Gemma and Qwen screen. Granite was also paused for MiniCPM5 15B. Earlier GLM and LFM runs provide context. Only complete rounds count. Select a point for its answers.</p>
   <div class="scroll chart">${chart(eight)}</div>
   <ol>${eight.map((r) => `<li><a href="#${r.key}">${r.name}</a> · ${r.first.Matches}/32 · ${timing(r.times)} s${r.front ? ' ★ frontier' : ''}</li>`).join('')}</ol></section>
-  <section><h2>What changed?</h2><p>GLM-Edge took 27.94 seconds at four threads, 22.65 at eight and 22.90 at twelve. It scored 24/32 every time. Vulkan took 31.22 seconds but used 96% fewer server CPU cycles than eight CPU threads. That comparison excludes GPU work and does not measure energy.</p>
+  <section><h2>What changed?</h2><p>MiniCPM5 15B scored 25/32 and solved both sides of 10/16 pairs in all three eight-thread rounds. It took 58.48 seconds for one more hit than GLM-Edge at 22.65 seconds. It misread a backup warning in a separate draft.</p>
+  <p>GLM-Edge took 27.94 seconds at four threads, 22.65 at eight and 22.90 at twelve. It scored 24/32 every time. Vulkan took 31.22 seconds but used 96% fewer server CPU cycles than eight CPU threads. That comparison excludes GPU work and does not measure energy.</p>
   <p>LFM2.5 used the stock template first, then a closed thinking block before generation. The direct setting leaves the questions and grading unchanged. At eight threads the separate stock-template diagnostic without grammar took 300 seconds for the same tasks. Only 10 of 32 decisions finished with a usable label. All 10 were correct. That 256-token reasoning trial is outside this ranking.</p>
   <h3>Completed rounds</h3>
-  <p>Shorter bars mean less time. Select a configuration for individual rounds and answers. Scores exclude the four writing tasks. Three rounds per GLM-Edge setting except the single 20-thread check. Granite, Gemma, Qwen and LFM2.5 settings are single-round screens.</p>
+  <p>Shorter bars mean less time. Select a configuration for individual rounds and answers. Scores exclude the four writing tasks. Three rounds for MiniCPM5 15B at eight threads and each GLM-Edge setting except the single 20-thread check. The four-thread MiniCPM5 15B check and Granite, Gemma, Qwen and LFM2.5 settings are single-round screens.</p>
   <div class="scroll"><table><thead><tr><th>Model</th><th>Threads</th><th>Backend</th><th>Seconds / round</th><th>Hits /32</th><th>Pairs /16</th><th>Decode tok/s</th><th>Gcycles</th><th>Peak GiB</th></tr></thead>
   <tbody>${ranked
     .map(

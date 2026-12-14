@@ -10,7 +10,7 @@
 //
 //  2. Mutations require same-origin JSON POSTs with a custom header.
 //
-//  3. Only an explicit human chat request can select a model profile.
+//  3. Only an explicit human chat or picker request can select a model profile.
 //     Approving a proposal records an approval; running it is a
 //     separate concern owned by the ghost, which re-checks the allowlist.
 //     Approval is not execution -- see CONTRIBUTING.md.
@@ -202,7 +202,7 @@ func (s *Server) secure(next http.Handler) http.Handler {
 	})
 }
 
-// The Linux canary has no approvals, chat, file, mail or repair surface.
+// Observation sites expose local evidence only. Keep this independent of UI flags.
 func observationHandler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -211,9 +211,13 @@ func observationHandler(next http.Handler) http.Handler {
 		}
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			switch r.URL.Path {
-			case "/api/v1/shell", "/api/v1/overview", "/api/v1/sensors", "/api/v1/runs", "/api/v1/findings":
+			case "/api/v1/capabilities", "/api/v1/self", "/api/v1/memory", "/api/v1/wakings",
+				"/api/v1/harness/model", "/api/v1/harness/storage", "/api/v1/diary", "/api/v1/shell",
+				"/api/v1/overview", "/api/v1/sensors", "/api/v1/runs", "/api/v1/findings":
 			default:
-				if !strings.HasPrefix(r.URL.Path, "/api/v1/sensors/linux_") && !strings.HasPrefix(r.URL.Path, "/api/v1/runs/") {
+				if !strings.HasPrefix(r.URL.Path, "/api/v1/sensors/linux_") &&
+					!strings.HasPrefix(r.URL.Path, "/api/v1/runs/") &&
+					!strings.HasPrefix(r.URL.Path, "/api/v1/wakings/") {
 					http.NotFound(w, r)
 					return
 				}
@@ -242,29 +246,32 @@ func (s *Server) routes() {
 	m.HandleFunc("/api/v1/chat/send", s.postOnly(s.sendChat, ChatRequest{}))
 	m.HandleFunc("/api/v1/chat/read", s.postOnly(s.markChatRead, ChatRead{}))
 	m.HandleFunc("/api/v1/memory/pin", s.postOnly(s.apiPin, PinRequest{}))
+	m.HandleFunc("/api/v1/harness/backup", s.postOnly(s.apiBackup, BackupRequest{}))
+	m.HandleFunc("/api/v1/harness/switch", s.postOnly(s.apiSwitchModel, SwitchRequest{}))
 	m.HandleFunc("/api/v1/settings/set", s.postOnly(s.apiSetFeature, FeatureRequest{}))
 	m.HandleFunc("/api/v1/runbooks/request", s.postOnly(s.requestRunbook, RunbookRequest{}))
 	m.HandleFunc("/api/label", s.postOnly(s.apiLabel, LabelRequest{}))
 
 	// ---- the read API (S16): typed, versioned, GET only, every one.
 	for path, h := range map[string]func(*http.Request) (any, error){
-		"/api/v1/suggestions": s.v1Suggestions,
-		"/api/v1/shell":       s.v1Shell,
-		"/api/v1/overview":    s.v1Overview,
-		"/api/v1/runs":        s.v1Runs,
-		"/api/v1/runs/":       s.v1Run,
-		"/api/v1/findings":    s.v1Findings,
-		"/api/v1/approvals":   s.v1Approvals,
-		"/api/v1/sensors":     s.v1Sensors,
-		"/api/v1/wakings":     s.v1Wakings,
-		"/api/v1/wakings/":    s.v1Waking,
-		"/api/v1/self":        s.v1Self,
-		"/api/v1/diary":       s.v1Diary,
-		"/api/v1/mail":        s.v1Mail,
-		"/api/v1/memory":      s.v1Memory,
-		"/api/v1/tasks":       s.v1Tasks,
-		"/api/v1/settings":    s.v1Settings,
-		"/api/v1/runbooks":    s.v1Runbooks,
+		"/api/v1/suggestions":  s.v1Suggestions,
+		"/api/v1/shell":        s.v1Shell,
+		"/api/v1/overview":     s.v1Overview,
+		"/api/v1/runs":         s.v1Runs,
+		"/api/v1/runs/":        s.v1Run,
+		"/api/v1/findings":     s.v1Findings,
+		"/api/v1/approvals":    s.v1Approvals,
+		"/api/v1/sensors":      s.v1Sensors,
+		"/api/v1/wakings":      s.v1Wakings,
+		"/api/v1/wakings/":     s.v1Waking,
+		"/api/v1/self":         s.v1Self,
+		"/api/v1/diary":        s.v1Diary,
+		"/api/v1/mail":         s.v1Mail,
+		"/api/v1/memory":       s.v1Memory,
+		"/api/v1/tasks":        s.v1Tasks,
+		"/api/v1/settings":     s.v1Settings,
+		"/api/v1/capabilities": s.v1Capabilities,
+		"/api/v1/runbooks":     s.v1Runbooks,
 
 		"/api/v1/sensors/":        s.v1Sensor,
 		"/api/v1/files/drives":    s.v1Drives,
@@ -276,6 +283,8 @@ func (s *Server) routes() {
 		"/api/v1/chat/notice":     s.v1ChatNotice,
 		"/api/v1/books":           s.v1Books,
 		"/api/v1/docker":          s.v1Docker,
+		"/api/v1/harness/backups": s.v1Backups,
+		"/api/v1/harness/picker":  s.v1Picker,
 		"/api/v1/harness/model":   s.v1HarnessModel,
 		"/api/v1/harness/storage": s.v1HarnessStorage,
 	} {

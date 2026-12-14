@@ -1,3 +1,4 @@
+import { Capabilities } from '../capabilities';
 import { Component, inject, signal } from '@angular/core';
 import { READ_ONLY } from '../api/read-only';
 import { RouterLink } from '@angular/router';
@@ -71,12 +72,13 @@ export class DiaryPage {
         <p>{{ msg.body }}</p>@if (msg.runId) {<a [routerLink]="['/work/runs',msg.runId]">Source run →</a>}
       </article>
     } @empty {<p class="empty">No active messages.</p>}
+    @if (site.has('writes')) {
     <form (submit)="$event.preventDefault(); pin()">
       <label for="pin-body">Message from {{ m.person }}</label>
       <textarea id="pin-body" rows="2" maxlength="500" [value]="draft()" [disabled]="demo || busy()" (input)="draft.set($any($event.target).value)"></textarea>
       <button type="submit" [disabled]="demo || busy() || !draft().trim()">Pin for 24 hours</button>
       <span role="status">{{ feedback() }}</span>
-    </form>
+    </form>}
   </section>
   <section class="section-panel">
     <h2>What Ghost remembers</h2>
@@ -109,6 +111,7 @@ export class DiaryPage {
 }`,
 })
 export class MemoryPage {
+  protected site = inject(Capabilities);
   protected r = read.memory();
   protected demo = inject(READ_ONLY);
   protected draft = signal('');

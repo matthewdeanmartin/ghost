@@ -1,3 +1,4 @@
+import type { Capabilities } from './capabilities';
 import { Route, Routes } from '@angular/router';
 import { MODULES, OLD_PATHS, SETTINGS, titleOf } from './modules';
 import { NotFound } from './notfound';
@@ -8,7 +9,6 @@ import { GlossaryPage } from './pages/glossary';
 import { OverviewPage } from './pages/overview';
 import { ChatPage } from './pages/chat';
 import { BooksPage } from './pages/books';
-import { DockerPage } from './pages/docker';
 import { DesktopPage, DownloadsPage, DrivesPage } from './pages/files';
 import { SensorPage } from './pages/sensor';
 import { RunPage } from './pages/run';
@@ -45,7 +45,6 @@ const COMPONENTS: Record<string, Route['component']> = {
   'files/downloads': DownloadsPage,
   books: BooksPage,
   chat: ChatPage,
-  docker: DockerPage,
   'harness/tasks': TasksPage,
 };
 
@@ -59,7 +58,10 @@ const DETAILS: Routes = [
 ];
 
 const lazyPages: Record<string, Route['loadComponent']> = {
+  docker: () => import('./pages/docker').then(module => module.DockerPage),
   'system-info': () => import('./pages/system-info').then(module => module.SystemInfoPage),
+  'harness/picker': () => import('./pages/picker').then(module => module.PickerPage),
+  'harness/backups': () => import('./pages/backups').then(module => module.BackupsPage),
   'harness/model': () => import('./pages/harness').then(module => module.HarnessModelPage),
   'harness/storage': () => import('./pages/harness').then(module => module.HarnessStoragePage),
   'help/system-map': () => import('./pages/system-map').then(module => module.SystemMapPage),
@@ -70,9 +72,9 @@ function pageFor(path: string) {
   return lazyPages[path] ? { loadComponent: lazyPages[path] } : { component: COMPONENTS[path] };
 }
 
-function build(): Routes {
+export function routesFor(site?: Capabilities): Routes {
   const out: Routes = [];
-  for (const m of MODULES) {
+  for (const m of site?.modules ?? MODULES) {
     if (m.pages.length === 0) {
       out.push({ path: m.path, ...pageFor(m.path), title: titleOf(m), pathMatch: 'full' });
       continue;
@@ -82,12 +84,13 @@ function build(): Routes {
       out.push({ path: p.path, ...pageFor(p.path), title: titleOf(m, p.label) });
     }
   }
-  out.push(...DETAILS);
+  out.push(...DETAILS.filter(r => !site || site.allows(r.path!.split('/:')[0])));
   for (const [from, to] of Object.entries(OLD_PATHS)) {
+    if (site && !site.allows(to.split('/:')[0])) continue;
     out.push({ path: from, redirectTo: to, pathMatch: 'full' });
   }
   out.push({ path: '**', component: NotFound, title: 'ghost - not found' });
   return out;
 }
 
-export const routes: Routes = build();
+export const routes: Routes = routesFor();

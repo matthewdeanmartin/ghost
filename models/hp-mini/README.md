@@ -26,6 +26,8 @@ worked on the HP. Quality, speed, vision and Lenovo compatibility remain
 untested in this check. The [eight-thread screen](../beebench/SCALING.md)
 then measured text decisions on both models.
 
+[MiniCPM5 15B A2.5B · Bee Bench v2 and frozen Ghost Bench](minicpm5-15b/README.md)
+
 ## Residency estimate
 
 With B-G9's 5,120-context Granite server, the observed peak was 1,950 MiB.

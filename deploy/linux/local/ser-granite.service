@@ -1,0 +1,12 @@
+[Unit]
+Description=Ser Horse local Granite 4.1 3B (Vulkan)
+[Service]
+ExecStart=%h/.local/bin/llama-server -m %h/GhostBench/models/granite-4.1-3b-Q3_K_S.gguf --host 127.0.0.1 --port 18800 --offline --no-webui --ctx-size 5120 -ctk q8_0 -ctv q8_0 -fa on -np 1 --slot-save-path %h/.local/state/ser-granite/slots --cache-reuse 256 --cache-ram 1024 -b 512 -ub 128 --device Vulkan0 -ngl 99 --jinja --reasoning off
+UMask=0077
+NoNewPrivileges=yes
+Restart=on-failure
+RestartSec=30
+StandardOutput=null
+StandardError=append:%h/.local/state/ser-granite/server.log
+[Install]
+WantedBy=default.target

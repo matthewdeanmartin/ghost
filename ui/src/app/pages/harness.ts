@@ -1,4 +1,5 @@
-import { Component, computed } from '@angular/core';
+import { Capabilities } from '../capabilities';
+import { Component, inject, computed } from '@angular/core';
 import { LlamaRuntime } from './llama-runtime';
 import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
@@ -11,6 +12,7 @@ import { ShortTimePipe } from '../shared/pipes';
   imports: [Err, ShortTimePipe, RouterLink, LlamaRuntime],
   template: `
 <h1>model</h1>
+@if (site.has('picker')) {<a routerLink="/harness/picker">Compare and choose a model</a>}
 <p><a href="bench/bees.html">Bee Bench · mini PC</a> · <a href="bench/scaling.html">CPU and GPU</a> · <a href="bench/">Ghost Bench · Lenovo</a></p>
 <g-err [error]="r.error()" what="the model server" />
 @if (r.hasValue()) {
@@ -42,6 +44,7 @@ import { ShortTimePipe } from '../shared/pipes';
     }
 
   }
+  @if (site.has('hardware') || h.gpu.read) {
   <h2>Video memory</h2>
   @if (h.gpu.read) {
     <p class="vram-text">@if (h.gpu.totalMb) { {{ h.gpu.usedMb }} of {{ h.gpu.totalMb }} MB in use.}
@@ -51,7 +54,7 @@ import { ShortTimePipe } from '../shared/pipes';
       <rect x="0" y="0" width="720" height="18" rx="4" fill="var(--panel)" stroke="var(--line)" />
       <rect x="0" y="0" [attr.width]="vramW()" height="18" rx="4" fill="var(--accent)" />
     </svg>
-  } @else {<p class="empty">No GPU reading yet.</p>}
+  } @else {<p class="empty">No GPU reading yet.</p>}}
 
   @if (h.runtime.profile !== 'go-only') {
   <h2>The slot</h2>
@@ -60,10 +63,11 @@ import { ShortTimePipe } from '../shared/pipes';
   } @else {<p class="empty">The model server did not answer.</p>}
 
   }
+  @if (site.has('tasks') || h.warm.file) {
   <h2>Warm start</h2>
   @if (h.warm.file) {
     <p class="warm-text"><code>{{ h.warm.file }}</code>, {{ h.warm.sizeMb.toFixed(1) }} MB, saved {{ h.warm.savedAt | shortTime }}</p>
-  } @else {<p class="empty">No warm-start file yet: one is saved after the first successful reflection.</p>}
+  } @else {<p class="empty">No warm-start file yet: one is saved after the first successful reflection.</p>}}
 
   <h2>What the cache saved</h2>
   @if (h.cache.length) {
@@ -78,6 +82,7 @@ import { ShortTimePipe } from '../shared/pipes';
 }`,
 })
 export class HarnessModelPage {
+  protected site = inject(Capabilities);
   protected r = read.harnessModel();
   protected vramW = computed(() => {
     const g = this.r.hasValue() ? this.r.value().gpu : null;
@@ -89,9 +94,10 @@ export class HarnessModelPage {
 /** Where the ghost keeps itself, by size (S38). */
 @Component({
   selector: 'g-harness-storage',
-  imports: [Err, ShortTimePipe],
+  imports: [Err, ShortTimePipe, RouterLink],
   template: `
 <h1>storage</h1>
+@if (site.has('backups')) {<a routerLink="/harness/backups">Identity backups</a>}
 <p class="note">Where the ghost keeps itself. Sizes only; nothing here is read.</p>
 <g-err [error]="r.error()" what="the state folder" />
 @if (r.hasValue()) {
@@ -108,5 +114,6 @@ export class HarnessModelPage {
 }`,
 })
 export class HarnessStoragePage {
+  protected site = inject(Capabilities);
   protected r = read.harnessStorage();
 }

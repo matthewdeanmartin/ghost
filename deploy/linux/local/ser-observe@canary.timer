@@ -1,0 +1,10 @@
+[Unit]
+Description=Ser Horse daily canary diary
+
+[Timer]
+OnCalendar=*-*-* 15:30:00
+Persistent=yes
+WakeSystem=no
+
+[Install]
+WantedBy=timers.target

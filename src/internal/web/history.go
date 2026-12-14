@@ -38,7 +38,9 @@ func (s *Server) history(ctx context.Context, name string, days int) ([]HistoryS
 	switch name {
 	case "disk", "memory", "model_gpu", "battery":
 	default:
-		return out, nil
+		if observationRules[name] == "" {
+			return out, nil
+		}
 	}
 	rows, err := s.Store.PayloadsSince(ctx, name, days, 2000)
 	if err != nil {
@@ -53,6 +55,16 @@ func (s *Server) history(ctx context.Context, name string, days int) ([]HistoryS
 				charts[label] = h
 			}
 			h.Points = append(h.Points, SeriesPoint{At: stamp(row.At), Value: v})
+		}
+		if observationRules[name] != "" {
+			observationValues(name, row.Payload, func(label, unit string, v float64) {
+				if name == "linux_disk" {
+					point(label, unit, s.Cfg.Thresholds.DiskWarnFreeGB, "Low space below", v)
+				} else {
+					point(label, unit, 0, "", v)
+				}
+			})
+			continue
 		}
 		r, err := sensor.Revive(name, row.Payload)
 		if err != nil {

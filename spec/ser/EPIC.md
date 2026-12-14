@@ -2,9 +2,9 @@
 
 [Machine profile and benchmark results](../../models/ser/README.md)
 
-[Development and installation](../../deploy/linux/README.md) · Canary for AlmaLinux 10.1 on x86-64. [Delivery plan](PLAN.md) · [Existing machine profiles and receipts](../sprints/S57-laptop.md)
+[Development and installation](../../deploy/linux/README.md) · Canary and production for AlmaLinux 10.1 on x86-64. [Delivery plan](PLAN.md) · [Existing machine profiles and receipts](../sprints/S57-laptop.md)
 
-When I leave a build running, I want Ghost to catch sustained resource problems without slowing the build or sending mail about ordinary CPU load.
+Ser Horse starts with general machine monitoring. Sample CPU, memory, storage and available temperatures every six hours while awake. Leave specialized jobs for later. Do not track builds or poll between observations.
 
 ## What we know
 
@@ -12,25 +12,25 @@ Local observations on 2026-12-13. These describe one machine. Discover capabilit
 
 | Observation | Consequence |
 | --- | --- |
-| AZW SER, Ryzen 7 6800H, 8 cores and 16 threads | Measure Ghost alongside a build. Busy cores alone are weak grounds for a warning. |
+| AZW SER, Ryzen 7 6800H, 8 cores and 16 threads | Busy cores alone are weak grounds for a warning. |
 | Linux reports 28 GiB online and 26.9 GiB in MemTotal, with 13 GiB of swap | Use the current MemAvailable and swap activity. Installed DIMM capacity and comparisons with the other PCs remain unverified. |
 | Integrated Radeon 680M. The driver reports 4 GiB of VRAM backed by system memory. llama.cpp used Vulkan0 for the frontier trials. | Count shared memory once. Measure the model budget alongside normal work. |
 | User systemd timers are available. No battery is exposed. The pressure stall files under `/proc/pressure` are absent. | Start in the signed-in session. Missing optional telemetry should stay quiet. |
 
 ## What ships first
 
-Start with a manual canary using the existing `go-only` profile. It records local readings and reports persistent resource problems without a model, browser or network. Then schedule checks with a systemd user timer that coalesces missed runs after resume. Enable the existing admin site once Ghost can verify the connecting user's identity.
+The native canary proved the Linux sensors first. [Ser Horse now runs Granite](../../deploy/linux/local/README.md) for a diary and a note to the operator. Production runs every six hours and a separate daily canary exercises the same path. The signed-in user can read both sites.
 
 ## Boundaries
 
-- Keep the [existing identity and canary design](../../DESIGN.md). Each installation owns its private charter, diary, database, approvals and Maildir. Never import another machine's live history. Attribute measurements and summaries to Go. A missing model cannot write a diary entry.
+- Keep the [existing identity and canary design](../../DESIGN.md). Each installation owns its private charter, diary, database, approvals and Maildir. Never import another machine's live history. Attribute readings to Go and reflections to the loaded model. Mark fallback records explicitly.
 - Preserve Windows defaults, tasks, sensors and ownership checks. Linux gets no Windows repairs, drive letters, NVIDIA expectations, managed model, Docker jobs or desktop automation by default.
 - Observe power policy. Leave blanking, locking, suspend, wake alarms, inhibitors and login persistence under operator control. No root access, changes to SELinux or probes of lab workloads.
 - Keep all evidence local. No raw journal, process arguments, window titles, monitor identifiers, input capture or personal paths in fixtures or letters. No remote dashboard.
-- Treat inference as an optional follow-up. A useful machine with no model meets the goal.
+- Require a real model-written entry and a second waking with the previous entry in context. Keep the Go-only canary for sensor diagnostics.
 
 ## Acceptance
 
-Across a seven-day canary trial, include an ordinary build, a real suspend and resume, a reboot and a missed check. Record any unobserved case as outstanding. Require zero false missed-run letters attributable to sleep, zero duplicate daily receipts for the same successful job and period, and zero model requests. A deliberately missed schedule during proven availability must still be visible. Verify a resource warning and recovery with synthetic readings.
+Across a seven-day canary trial, include ordinary idle time, a real suspend and resume, a reboot and a missed check. Record any unobserved case as outstanding. Require zero false missed-run warnings attributable to sleep, zero duplicate observations for the same opportunity, and zero external model requests. Without an independent availability pulse, treat a gap as unknown and keep the last successful timestamp visible. Verify a resource warning and recovery with synthetic readings.
 
-A different local user cannot read the site. The existing Windows checks still pass. Promotion to production is a separate operator decision.
+A different local user cannot read the site. The existing Windows checks still pass. The operator requested production during the trial. Reboot, physical resume and the week-long trial remain open.

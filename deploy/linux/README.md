@@ -1,12 +1,14 @@
-# Linux canary
+# Ghost on Linux
 
 [Scope and acceptance](../../spec/ser/EPIC.md) · [Engineering plan](../../spec/ser/PLAN.md)
 
-Linux supports local Go observations only. The command boundary requires
-an explicit `go-only` profile with Docker checks disabled. Production,
-model calls, mail, repairs, Windows jobs and filing are unavailable.
-The canary retains its own SQLite record. No private Windows configuration
-belongs in the Linux build or its Docker context.
+For the native Ser Horse deployment, follow [Granite, canary and production](local/README.md).
+That installation uses the explicit `local` profile and separate user units.
+
+The console and Docker path below uses the `go-only` profile. It supports
+canary observations without model calls. Both paths require Docker checks
+off and exclude mail, repairs, Windows jobs and filing. Keep private
+configuration out of the Docker context.
 
 ## Develop from the repository root
 
@@ -48,7 +50,7 @@ of CPU, peaked at 14,860 KiB RSS and accounted for 0 input and 552 output
 blocks via wait4. These are short warm builds in a VM. Repeat with the
 real workload before choosing a host budget.
 
-## Native installation as the signed-in user
+## Native Go-only canary as the signed-in user
 
 From a Linux checkout with Go, Node and npm installed, build into a fresh
 private installation directory. Keep an existing private configuration.
@@ -75,7 +77,7 @@ shows the last observation, job receipts, sensor history and findings.
 Only the same Linux UID on IPv4 loopback is admitted. An unavailable socket
 diagnostic, uncertain identity or different UID denies access. Keep the
 browser in the same network namespace. There is no mail listener. The
-Angular observation build uses no chat polling. Stop the foreground site
+shared Angular app skips chat polling on observation sites. Stop the foreground site
 with Ctrl+C. The timers work without it.
 
 ## Scheduling, status and recovery
@@ -88,16 +90,25 @@ work disabled until the host build-cost comparison has been reviewed.
 sh deploy/linux/verify-units.sh "$app/ghost"
 cp deploy/linux/ghost-*.service deploy/linux/ghost-*.timer "$HOME/.config/systemd/user/"
 systemctl --user daemon-reload
-systemctl --user enable --now ghost-pulse.timer ghost-canary.timer
+systemctl --user enable --now ghost-canary.timer
 systemctl --user list-timers 'ghost-*'
 journalctl --user -u ghost-canary.service -u ghost-pulse.service -n 50
 ```
 
-The pulse is independent of the observer. Five-minute samples separated by
-over seven minutes break continuous availability. A late warning needs more
-than two eligible intervals without a scheduled observation. Login and
-calendar opportunities coalesce after success. A failed or partial run can
-retry. Completed daily thermal work is deferred. Manual runs bypass the
+The Go-only observer runs every six hours. Each observation records
+available labelled temperatures in °C alongside CPU, memory and storage.
+A missing thermometer is deferred. These snapshots can miss short peaks.
+
+The optional `ghost-pulse.timer` checks availability every five minutes.
+Leave it off on idle machines. If already enabled, stop it with
+`systemctl --user disable --now ghost-pulse.timer`. Without pulses, Ghost
+cannot establish continuous availability for a missed-schedule warning.
+On machines using the pulse, gaps over seven minutes break continuity.
+A late warning needs more than two eligible intervals without a scheduled
+observation.
+
+Login and calendar opportunities coalesce after success. A failed or
+partial run can retry. Manual runs bypass the
 opportunity check. No wake alarm or linger change. A failed unit is visible
 in `systemctl --user --failed`. Check `doctor`, correct the failing resource
 and start `ghost-canary.service` once for a scheduled retry.

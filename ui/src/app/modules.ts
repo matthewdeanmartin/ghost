@@ -45,6 +45,8 @@ export const MODULES: ModuleDef[] = [
   {
     path: 'harness', label: 'harness', pages: [
       { path: 'harness/model', label: 'model' },
+      { path: 'harness/picker', label: 'model picker' },
+      { path: 'harness/backups', label: 'backups' },
       { path: 'harness/tasks', label: 'tasks' },
       { path: 'harness/storage', label: 'storage' },
     ],
@@ -80,10 +82,10 @@ export const OLD_PATHS: Record<string, string> = {
 };
 
 /** The module a URL belongs to: the first path segment, '' for the overview. */
-export function moduleFor(url: string): ModuleDef {
+export function moduleFor(url: string, modules = MODULES): ModuleDef {
   const seg = url.replace(/^\//, '').split(/[/?#]/)[0];
   if (seg === SETTINGS.path) return SETTINGS;
-  return MODULES.find((m) => m.path !== '' && m.path === seg) ?? MODULES[0];
+  return modules.find((m) => m.path !== '' && m.path === seg) ?? modules[0];
 }
 
 /** The title of a page: ghost - module - page. */

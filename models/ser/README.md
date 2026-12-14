@@ -9,7 +9,7 @@ Ser Horse is the household name for the Ghost on the AZW SER workhorse. The bran
 - [Linux epic and hardware observations](../../spec/ser/EPIC.md) · [Linux delivery plan](../../spec/ser/PLAN.md)
 - [Household use cases](../../spec/household/EPIC.md) · [Pairing, check-ins, second opinions and remote viewing](../../spec/household/PLAN.md)
 
-The Linux and household features are proposals. The benchmark used a separate local server. It established that local inference works on this machine. It did not enable a resident Ghost.
+The benchmark used a separate local server. The subsequent [native Ghost deployment](../../deploy/linux/local/README.md) runs Granite for both realms. Household networking remains a proposal.
 
 ## Ghostbench · 13 December 2026
 

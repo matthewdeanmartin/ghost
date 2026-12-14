@@ -224,6 +224,20 @@ export const pages = {
     sameUser: true,
     postOffice: 'Local delivery ready',
   },
+  picker: {
+    machine: 'Demo laptop', resident: 'granite', unavailable: '',
+    choices: [
+      { id:'granite', name:'Granite 4.1 3B', machine:'demo', tuning:'Vulkan · 5120 context · Q8 KV', recommended:true, installed:true,
+        note:'Daily use', score:18, rate:16.9, trials:1, bee:0, pairs:0, peak:0 },
+      { id:'mini', name:'MiniCPM5 2B', machine:'demo', tuning:'Vulkan · 8192 context', recommended:false, installed:true,
+        note:'Longer history', score:18, rate:36.5, trials:1, bee:0, pairs:0, peak:0 },
+    ],
+  },
+  backups: {
+    volumes:[], enrolled:true, connected:true, drive:'USB', freeMiB:420, repository:'sample', automatic:true,
+    lastCheck:now, result:'unchanged', problem:'',
+    history:[{id:'sample',when:now,files:3,changed:1,bytes:16384}],
+  },
   harnessModel: {
     runtime: {
       profile: 'lenovo', sampled: now, checked: now, lastOk: now, lastBuild: 'b12774-171527522', build: 'b12774-171527522',

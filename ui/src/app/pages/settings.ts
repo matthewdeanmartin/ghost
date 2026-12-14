@@ -1,3 +1,4 @@
+import { Capabilities } from '../capabilities';
 import { Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { errorText, read, Writes } from '../api/api';
@@ -39,6 +40,11 @@ import { Err } from '../shared/parts';
       }
     }
   </div>
+  @if (site.providers.length) {
+    <h2>Available on this machine</h2>
+    <p class="note">These features come from the machine profile and installed services. Reload to check again.</p>
+    <p>{{ site.providers.join(' · ').replaceAll('_', ' ') }}</p>
+  }
 } @else if (flags.isLoading()) {
   <p role="status">Loading feature settings…</p>
 }
@@ -51,10 +57,13 @@ export class SettingsPage {
   protected readonly error = signal('');
   private readonly writes = inject(Writes);
 
+  protected readonly site = inject(Capabilities);
   protected readonly features: Record<string, { name: string; description: string }> = {
     desktop: { name: 'Desktop curation', description: 'Review loose Desktop files and file groups you approve.' },
     downloads: { name: 'Downloads curation', description: 'Review loose downloads and file groups you approve.' },
-    photos: { name: 'Photo curation', description: 'Caption and organize Pictures, and publish Ghost’s tags to Immich. New photos and videos still import when this is off.' },
+    photos: { name: 'Photo curation', description: this.site.has('immich')
+      ? 'Caption and organize Pictures, and publish Ghost’s tags to Immich. New photos and videos still import when this is off.'
+      : 'Caption and organize Pictures.' },
   };
 
   protected async toggle(flag: Flag) {

@@ -25,3 +25,12 @@ private machine profile controls Ghost. This record does not change it.
 Update this record after a matched test changes a recommendation. Record
 the prior result beside its replacement. See the [three-way plan](THREE-WAY.md)
 and [HP rollout](../spec/HP-ROLLOUT.md).
+
+## Maintaining the model picker
+
+**Harness → Model picker** reads the embedded [catalog](../src/internal/chat/catalog.json). It shows the reviewed launch policy separately from historical measurements. A recommendation balances context, latency, failure modes and machine load. A higher ten-question score alone cannot promote a model.
+
+- Preserve raw runs. For the HP, update `hp-mini/trials.json` or add scored `free*.json` files under `hp-mini/minicpm5-15b/`. Set `beeSource` to a completed Bee v2 result for the same weight file. Run `python -X utf8 models/update_picker.py` from the repository root and review the medians and peak working set. Use `--check` to detect stale generated values. The older Lenovo scores are curated from the [published table](../README.md).
+- Review tuning, notes and recommendation manually. Keep the catalog consistent with `start-model.sh` on Lenovo, the HP Granite logon task and `scripts/chat-model.ps1`. New launch choices need a reviewed profile and launcher support. Bench files cannot add executable commands. Rebuild the admin binary to publish changes.
+- Production switches require an installed target, recognized resident, idle single slot and shared lock. The launcher checks the process and attempts to restore the prior model after a failed load. Switching affects all users of the endpoint until another switch or launcher restart. It leaves the sign-in default intact. Short contexts can interrupt scheduled work. Return to Granite before long diary runs.
+- Future work could let Ghost request a trial and record subjective notes alongside measured costs and task outcomes. Today only the operator can initiate a switch.

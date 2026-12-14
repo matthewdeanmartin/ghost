@@ -2,7 +2,7 @@
 
 In progress. Independent of S61. [LFM2.5 screening](../../models/beebench/SCALING.md)
 is complete. [Gemma 4 and Qwen3.5 4B](../../models/hp-mini/README.md) passed
-offline loading and one short text request. Their [resident and isolated screens](../../models/beebench/SCALING.md) are recorded. The full three-round comparison is pending.
+offline loading and one short text request. Their [resident and isolated screens](../../models/beebench/SCALING.md) are recorded. The [MiniCPM5 15B trial](../../models/hp-mini/minicpm5-15b/README.md) includes three eight-thread Bee rounds and a separate four-thread screen. The full five-model comparison is pending.
 
 Keep the [26-model baseline](../../models/beebench/FLEET.md)
 and its original runtime intact. GPT-OSS 20B is an existing comparison at

@@ -39,7 +39,12 @@ export class ChatPage {
   protected title = computed(() => this.waking.hasValue() ? this.waking.value().sensor + ' · waking ' + this.waking.value().id :
     this.threads().find(t => t.id === this.thread())?.title || 'New conversation');
   protected choice = signal('');
-  protected selected = computed(() => this.choice() || this.stored().at(-1)?.model || (this.index.hasValue() ? this.index.value().resident : ''));
+  protected selected = computed(() => {
+    if (!this.index.hasValue()) return '';
+    const index = this.index.value();
+    const id = this.choice() || this.stored().at(-1)?.model;
+    return index.profiles.some(p => p.id === id) ? id! : index.resident;
+  });
   protected mode = signal('auto');
   protected thinking = signal(false);
   protected draft = signal('');

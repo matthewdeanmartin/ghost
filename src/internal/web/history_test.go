@@ -17,6 +17,10 @@ func TestSensorHistory(t *testing.T) {
 		name, payload, missing string
 		value                  float64
 	}{
+		{"linux_thermal", `{"CPU":52.5}`, `{"CPU":null}`, 52.5},
+		{"linux_cpu", `{"BusyPercent":0}`, `{}`, 0},
+		{"linux_memory", `{"AvailableKiB":1048576}`, `{}`, 1},
+		{"linux_disk", `[{"Role":"root","AvailableBytes":1073741824}]`, `[{"Role":"root"}]`, 1},
 		{"memory", `{"commit_pct":0}`, `{"used_pct":45}`, 0},
 		{"model_gpu", `{"vram_used_mb":1200}`, `{}`, 1200},
 		{"battery", `{"has_battery":true,"percent_left":82}`, `{"has_battery":true,"percent_left":-1}`, 82},
