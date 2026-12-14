@@ -10,7 +10,7 @@ import (
 func readable(t *testing.T) (Vault, Volume) {
 	t.Helper()
 	d := Volume{ID: "stick", root: t.TempDir(), FreeMiB: 512, serial: 12}
-	v := Vault{t.TempDir(), func() []Volume { return []Volume{d} }}
+	v := Vault{state: t.TempDir(), list: func() []Volume { return []Volume{d} }}
 	if err := v.Enroll(d.ID, false); err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestHousehold(t *testing.T) {
 
 func TestEncryptedNeverWritesReadableFiles(t *testing.T) {
 	d := Volume{ID: "stick", root: t.TempDir(), serial: 1, FreeMiB: 512}
-	v := Vault{t.TempDir(), func() []Volume { return []Volume{d} }}
+	v := Vault{state: t.TempDir(), list: func() []Volume { return []Volume{d} }}
 	if err := v.Enroll(d.ID, true); err != nil {
 		t.Fatal(err)
 	}
@@ -175,5 +175,56 @@ func TestArchivePolicyOverridesSavedChoices(t *testing.T) {
 	run(false)
 	if len(v.Coverage().Groups) != 3 {
 		t.Fatal("missing groups")
+	}
+}
+
+func TestCategoryScopeAndExclusion(t *testing.T) {
+	v, d := readable(t)
+	roots := []sourceRoot{{"Desktop", t.TempDir()}, {"Documents", t.TempDir()}, {"Downloads", t.TempDir()}}
+	for _, root := range roots {
+		must(t, create(filepath.Join(root.path, "letter.docx"), []byte("v1")))
+	}
+	run := func(write bool) { t.Helper(); must(t, v.household(context.Background(), write, false, nil, roots)) }
+	run(false)
+	first := v.Coverage()
+	if v.Category("Documents", "skip", "stale") == nil {
+		t.Fatal("accepted stale revision")
+	}
+	must(t, v.Choose(first.Revision, "approve-list"))
+	must(t, v.Category("Documents", "skip", v.Coverage().Revision))
+	must(t, v.Choose(v.Coverage().Revision, "approve-list"))
+	run(true)
+	for _, g := range v.Coverage().Groups {
+		if g.Saved != 0 || g.Policy != "skip" {
+			t.Fatal("category exclusion failed", g)
+		}
+		if v.Choose(g.Items[0].ID, "include-high") == nil {
+			t.Fatal("overrode exclusion")
+		}
+	}
+	must(t, v.Category("Documents", "review", v.Coverage().Revision))
+	run(true)
+	for _, g := range v.Coverage().Groups {
+		if (g.Saved == 1) != (g.Folder != "Downloads") {
+			t.Fatal("lost previous rules", g)
+		}
+	}
+	for _, root := range roots {
+		must(t, create(filepath.Join(root.path, "later.docx"), []byte("v2")))
+	}
+	must(t, v.Category("Documents", "high", v.Coverage().Revision))
+	run(true)
+	for _, g := range v.Coverage().Groups {
+		if g.Folder == "Downloads" && g.Saved != 0 || g.Folder != "Downloads" && g.Saved != 2 {
+			t.Fatal("wrong category scope", g)
+		}
+	}
+	must(t, v.Category("Documents", "skip", v.Coverage().Revision))
+	must(t, os.WriteFile(filepath.Join(roots[0].path, "letter.docx"), []byte("changed"), 0600))
+	run(true)
+	copies, e := filepath.Glob(filepath.Join(d.root, "GhostBackup", "*", "Files", "*", "Desktop", "letter.docx"))
+	must(t, e)
+	if len(copies) != 1 {
+		t.Fatal("expected exactly the earlier version")
 	}
 }

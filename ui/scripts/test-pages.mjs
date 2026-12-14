@@ -95,16 +95,23 @@ try {
   await page.getByText('7zip.7zip',{exact:true}).waitFor();
   assert.equal(await page.locator('main details tbody tr').count(),3);
   await goto('harness/backups');
+  for (const theme of ['workspace','mainframe','workspace']) {
+    await page.getByRole('combobox').first().selectOption(theme);
+    await page.getByRole('heading',{name:'Destinations'}).waitFor();
+    assert(await page.getByRole('button',{name:'Desk',exact:true}).isDisabled());
+    assert(await page.locator('g-backups').evaluate(el => el.scrollWidth <= el.clientWidth + 2));
+  }
   await page.getByText('Includes memory',{exact:true}).waitFor();
   await page.getByText('Documents only',{exact:true}).waitFor();
   await page.getByText(/Archives and likely account exports excluded/).waitFor();
-  assert(await page.getByRole('button',{name:'Copy next batch'}).isDisabled());
-  await page.locator('main details summary').last().click();
+  assert(await page.getByRole('button',{name:'Back up now'}).isDisabled());
+  await page.getByRole('heading',{name:'Categories'}).waitFor();
+  assert.equal(await page.locator('g-backups select').count(),0);
   await page.getByText('Orchard plan.pdf',{exact:true}).waitFor();
-  assert(await page.getByLabel('Backup choice for Orchard plan.pdf').isDisabled());
+  assert(await page.getByRole('button',{name:'Orchard plan.pdf'}).isDisabled());
   await page.getByRole('button',{name:'Encrypted example'}).click();
   await page.getByText('identity-recovery.key',{exact:true}).waitFor();
-  assert.equal(await page.getByRole('button',{name:'Copy next batch'}).count(),0);
+  assert(await page.getByRole('button',{name:'Back up now'}).isDisabled());
   await goto('harness/picker');
   await page.getByRole('heading',{name:'Granite 4.1 3B'}).waitFor();
   await goto('ghost/memory');

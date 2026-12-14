@@ -12,3 +12,6 @@ func volumes() []Volume                  { return []Volume{} }
 
 func householdRoots() []sourceRoot  { return nil }
 func available(st os.FileInfo) bool { return st.Mode()&os.ModeSymlink == 0 }
+
+func protect([]byte) ([]byte, error)   { return nil, os.ErrPermission }
+func unprotect([]byte) ([]byte, error) { return nil, os.ErrPermission }

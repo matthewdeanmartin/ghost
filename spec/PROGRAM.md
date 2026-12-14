@@ -112,6 +112,7 @@ code. The open-ended sprints stay with Claude.
 | S62 | Test larger and sparse models within the mini PC resource budget | Developer | [download and evaluation plan](sprints/S62-larger-models.md) |
 | S63 | Readable household backups and optional identity encryption | Developer | [Windows identity backups](sprints/S63-removable-backups.md) of the [backup epic](BACKUPS.md) · [candidate review](BACKUPS.md#backup-candidate-review) implemented |
 | S70 | [Continuity restore](sprints/S70-continuity-restore.md) | Developer | Offline USB drill passed with fictional data, independent key custody pending |
+| S71–S74 | [Multiple destinations, priority and password restore](sprints/S71-backup-destinations.md) | Developer | Implemented · local fixture drills, independent replacement-PC rehearsal pending |
 | S69 | [Release dependability](sprints/S69-release-dependability.md) | Developer | Local gates passed, hosted runs and live follow-up pending |
 | S68 | [Resident recovery](MODEL-RECOVERY.md) and [temperature screen](../models/harnessbench/CURIOSITY.md#sampling-temperature) | Developer | Managed restart verified, first generation pending |
 | S67 | [Calendar and voluntary collecting](../models/harnessbench/CURIOSITY.md) | Developer | Quiet visits default on in canary and production, release pending |

@@ -45,6 +45,7 @@ type Server struct {
 	shellC          shellCache
 	slotC           slotCache
 	chat            chatWorker
+	backups         backupWorker
 
 	// Serve describes how the site is served (for the tasks page).
 	Serve   ServeInfo
@@ -104,6 +105,7 @@ func SameUserCheck() (func(local, remote net.Addr) error, error) { return sameUs
 
 // Listen binds loopback and serves until ctx is done.
 func (s *Server) Listen(ctx context.Context, o Options) error {
+	s.backups.ctx = ctx
 	addr := Addr(o.Port)
 	if o.ObservationOnly && !o.SameUser {
 		return errors.New("observation requires a checked peer")

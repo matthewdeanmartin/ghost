@@ -209,6 +209,14 @@ export interface GardenRequest {
 }
 
 export interface Status {
+  contents: Contents;
+  remembered: boolean;
+  manual: ManualStatus;
+  keyPath: string;
+  destinations: Destination[];
+  password: boolean;
+  highOnly: boolean;
+  reserve: number;
   coverage: Coverage;
   encrypted: boolean;
   volumes: Volume[];
@@ -225,6 +233,14 @@ export interface Status {
 }
 
 export interface BackupRequest {
+  remember: boolean;
+  revision: string;
+  newPassword: string;
+  repository: string;
+  password: string;
+  priority: string;
+  name: string;
+  reserve: number;
   action: string;
   device: string;
   group: string;
@@ -607,7 +623,43 @@ export interface Garden {
   gift: boolean;
 }
 
+export interface Contents {
+  bytes: number;
+  files: number;
+  versions: number;
+  lastFiles: string;
+  partial: boolean;
+}
+
+export interface ManualStatus {
+  finished: string;
+  running: boolean;
+  message: string;
+  copied: number;
+  remaining: number;
+  limited: boolean;
+  failed: boolean;
+}
+
+export interface Destination {
+  lastSeen: string;
+  lastDrill: string;
+  name: string;
+  id: string;
+  connected: boolean;
+  protection: string;
+  priority: string;
+  lastCheck: string;
+  result: string;
+  automatic: boolean;
+  problem: string;
+}
+
 export interface Coverage {
+  revision: string;
+  skipped: number;
+  skippedBytes: number;
+  nextBytes: number;
   excludeArchives: boolean;
   groups: FileGroup[];
   scanned: string;
@@ -616,6 +668,9 @@ export interface Coverage {
 }
 
 export interface Volume {
+  suggestion: string;
+  protection: string;
+  priority: string;
   id: string;
   drive: string;
   freeMiB: number;
@@ -905,6 +960,8 @@ export interface Visit {
 }
 
 export interface FileGroup {
+  policy: string;
+  priority: string;
   items: BackupItem[];
   id: string;
   folder: string;
@@ -950,6 +1007,11 @@ export interface ContainerState {
 }
 
 export interface BackupItem {
+  modified: number;
+  copies: number;
+  priority: string;
+  proposed: boolean;
+  reason: string;
   id: string;
   name: string;
   bytes: number;

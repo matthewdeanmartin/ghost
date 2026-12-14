@@ -12,7 +12,7 @@ import (
 
 func TestAppendOnly(t *testing.T) {
 	d := Volume{ID: "usb", root: t.TempDir(), serial: 111}
-	v := Vault{t.TempDir(), func() []Volume { return []Volume{d} }}
+	v := Vault{state: t.TempDir(), list: func() []Volume { return []Volume{d} }}
 	write := func(path, s string) {
 		t.Helper()
 		if err := os.WriteFile(path, []byte(s), 0600); err != nil {
@@ -21,7 +21,7 @@ func TestAppendOnly(t *testing.T) {
 	}
 	write(v.local(names[0]), "secret charter")
 	write(v.local(names[1]), "secret diary")
-	same := Vault{d.root, v.list}
+	same := Vault{state: d.root, list: v.list}
 	if same.Enroll(d.ID, true) == nil {
 		t.Fatal("key and backup share a drive")
 	}
@@ -130,7 +130,7 @@ func TestSecureSpellingAndNesting(t *testing.T) {
 	if !secure(path) || secure(filepath.Join(root, "mixedcase")) != (runtime.GOOS == "windows") {
 		t.Fatal("unexpected case behaviour")
 	}
-	nested := Vault{path, nil}
+	nested := Vault{state: path}
 	if nested.independent(Volume{root: root}) || nested.independent(Volume{root: path}) {
 		t.Fatal("accepted overlapping locations")
 	}

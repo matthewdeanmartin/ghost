@@ -20,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/marker"
 	"github.com/matthewdeanmartin/ghost/internal/runlock"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
@@ -34,11 +35,16 @@ const driveFile = "identity-drive.json"
 const keyFile = "identity-recovery.key"
 
 type Volume struct {
-	ID      string `json:"id"`
-	Drive   string `json:"drive"`
-	FreeMiB int    `json:"freeMiB"`
-	root    string
-	serial  uint32
+	Suggestion string `json:"suggestion"`
+	Protection string `json:"protection"`
+	Priority   string `json:"priority"`
+	capacity   uint64
+	reserve    int
+	ID         string `json:"id"`
+	Drive      string `json:"drive"`
+	FreeMiB    int    `json:"freeMiB"`
+	root       string
+	serial     uint32
 }
 type Snapshot struct {
 	ID      string `json:"id"`
@@ -49,6 +55,15 @@ type Snapshot struct {
 	Bytes   int64  `json:"bytes"`
 }
 type Status struct {
+	Contents     Contents      `json:"contents"`
+	Remembered   bool          `json:"remembered"`
+	Manual       ManualStatus  `json:"manual"`
+	KeyPath      string        `json:"keyPath"`
+	Destinations []Destination `json:"destinations"`
+	Password     bool          `json:"password"`
+	HighOnly     bool          `json:"highOnly"`
+	Reserve      int           `json:"reserve"`
+
 	Coverage   Coverage   `json:"coverage"`
 	Encrypted  bool       `json:"encrypted"`
 	Volumes    []Volume   `json:"volumes"`
@@ -76,13 +91,31 @@ type manifest struct {
 }
 type receipt struct{ When, Result, ID string }
 type Vault struct {
+	profile  profile
+	password string
+
 	state string
 	list  func() []Volume
 }
 
-func Open(state string) Vault            { return Vault{state, volumes} }
-func (v Vault) local(name string) string { return filepath.Join(v.state, name) }
+func Open(state string) Vault { return Vault{state: state, list: volumes} }
+func (v Vault) local(name string) string {
+	if v.profile.Repo != "" && !v.profile.Legacy {
+		return filepath.Join(v.state, "destinations", v.profile.Repo, name)
+	}
+	return filepath.Join(v.state, name)
+}
 func (v Vault) Enrolled() bool {
+	if v.profile.Repo != "" {
+		return true
+	}
+	if _, e := os.Stat(v.local(registryFile)); e == nil {
+		r, e := v.registry()
+		return e == nil && len(r.Drives) > 0
+	}
+	return v.legacy()
+}
+func (v Vault) legacy() bool {
 	for _, name := range []string{keyFile, driveFile} {
 		if _, err := os.Lstat(v.local(name)); !os.IsNotExist(err) {
 			return true
@@ -224,14 +257,17 @@ func (v Vault) Enroll(id string, encrypted bool) error {
 		return e
 	}
 	defer lock.Release()
-	if v.Enrolled() {
+	if v.legacy() {
 		return errors.New("already enrolled")
 	}
 	for _, d := range v.list() {
-		if d.ID != id || !v.independent(d) {
+		if d.ID != id || v.profile.Repo != "" && (d.serial != v.profile.Serial || d.capacity != v.profile.Capacity) || !v.independent(d) {
 			continue
 		}
-		k := binding{Serial: d.serial, Repo: randomID()}
+		k := binding{Serial: d.serial, Repo: v.profile.Repo}
+		if k.Repo == "" {
+			k.Repo = randomID()
+		}
 		registration := driveFile
 		if encrypted {
 			k.Key = randomID() + randomID()
@@ -260,7 +296,20 @@ func (v Vault) Enroll(id string, encrypted bool) error {
 	return errors.New("removable device unavailable")
 }
 func (v Vault) device(k binding) (Volume, string, error) {
-	for _, d := range v.list() {
+	devices := v.list()
+	count := 0
+	for _, d := range devices {
+		if d.serial == k.Serial {
+			count++
+		}
+	}
+	if count != 1 || v.profile.Repo != "" && (v.profile.Repo != k.Repo || v.profile.Serial != k.Serial) {
+		return Volume{}, "", errors.New("ambiguous or missing device")
+	}
+	for _, d := range devices {
+		if v.profile.Capacity != 0 && d.capacity != v.profile.Capacity {
+			continue
+		}
 		if d.serial != k.Serial || !v.independent(d) {
 			continue
 		}
@@ -377,7 +426,7 @@ func (v Vault) Due(now time.Time) bool {
 	return e != nil || r.Result == "failed" || last.In(now.Location()).Format(time.DateOnly) != now.Format(time.DateOnly)
 }
 func (v Vault) Status() Status {
-	s := Status{Volumes: v.list(), History: []Snapshot{}, Enrolled: v.Enrolled()}
+	s := Status{Remembered: len(v.profile.Protected) > 0, Password: v.profile.Protection == "password", HighOnly: v.profile.Priority == "high", Reserve: v.reserve(), Automatic: v.profile.Automatic, Volumes: v.list(), History: []Snapshot{}, Enrolled: v.profile.Repo != "" || v.legacy()}
 	if !s.Enrolled {
 		return s
 	}
@@ -389,8 +438,11 @@ func (v Vault) Status() Status {
 		s.Problem = "Drive registration or recovery key unreadable."
 		return s
 	}
-	s.Encrypted = k.Key != ""
+	s.Encrypted = k.Key != "" || s.Password
 	s.Repository = k.Repo
+	if k.Key != "" {
+		s.KeyPath, _ = filepath.Rel(v.state, v.local(keyFile))
+	}
 	d, dir, e := v.device(k)
 	if e != nil {
 		s.Problem = "Connect the enrolled drive. Check its identity marker if already attached."
@@ -399,6 +451,14 @@ func (v Vault) Status() Status {
 	s.Connected = true
 	s.Drive = d.Drive
 	s.FreeMiB = d.FreeMiB
+	if s.Password {
+		s.Encrypted = true
+		s.History, e = v.archiveHistory(dir)
+		if e != nil {
+			s.Problem = "Incomplete archive history."
+		}
+		return s
+	}
 	s.History, e = history(dir, k)
 	if e != nil {
 		s.Problem = "Snapshot history failed verification."
@@ -411,7 +471,7 @@ func (v Vault) sources(prev manifest) (map[string][]byte, error) {
 	data := map[string][]byte{}
 	for i, name := range names {
 		if name == memory {
-			path := v.local("ghost.db")
+			path := filepath.Join(v.state, "ghost.db")
 			st, err := os.Lstat(path)
 			if os.IsNotExist(err) && prev.Objects[name] == "" {
 				continue
@@ -431,7 +491,7 @@ func (v Vault) sources(prev manifest) (map[string][]byte, error) {
 			data[name] = b
 			continue
 		}
-		b, e := read(v.local(name), maxFile)
+		b, e := read(filepath.Join(v.state, name), maxFile)
 		if os.IsNotExist(e) && i >= 2 && prev.Objects[name] == "" {
 			continue
 		}
@@ -443,11 +503,19 @@ func (v Vault) sources(prev manifest) (map[string][]byte, error) {
 	return data, nil
 }
 func (v Vault) Run() (string, error) {
+	writer, err := v.writer()
+	if err != nil {
+		return "", err
+	}
+	defer writer.Release()
 	lock, e := runlock.Acquire(v.local("vault-lock"))
 	if e != nil {
 		return "", e
 	}
 	defer lock.Release()
+	return v.runLocked()
+}
+func (v Vault) runLocked() (string, error) {
 	result, id, e := v.copy()
 	r := v.last()
 	if e != nil {
@@ -471,9 +539,15 @@ func (v Vault) copy() (string, string, error) {
 	if e != nil {
 		return "", "", e
 	}
-	_, dir, e := v.device(k)
+	drive, dir, e := v.device(k)
 	if e != nil {
 		return "", "", e
+	}
+	if v.profile.Repo != "" {
+		_ = marker.Write(v.local("last-seen.json"), time.Now().UTC().Format(time.RFC3339))
+	}
+	if v.profile.Protection == "password" {
+		return v.copyPassword(k, drive, dir)
 	}
 	rows, e := history(dir, k)
 	if e != nil {
@@ -504,6 +578,17 @@ func (v Vault) copy() (string, string, error) {
 	if k.Key == "" {
 		m.Checksums = map[string]string{}
 	}
+	if v.profile.Repo != "" {
+		need := int64(2 << 20)
+		for name, b := range data {
+			if !bytes.Equal(b, old[name]) {
+				need += int64(len(b)) + 128<<10
+			}
+		}
+		if need > 2<<20 && !v.fits(k, dir, need) {
+			return "", "", errors.New("insufficient space for complete identity")
+		}
+	}
 	for name, b := range data {
 		if k.Key == "" {
 			m.Checksums[name] = fmt.Sprintf("%x", sha256.Sum256(b))
@@ -517,6 +602,9 @@ func (v Vault) copy() (string, string, error) {
 		obj := randomID()
 		if e = v.checkDevice(k, dir); e != nil {
 			return "", "", e
+		}
+		if v.profile.Repo != "" && !v.fits(k, dir, int64(len(b))+2<<20) {
+			return "", "", errors.New("insufficient space")
 		}
 		if k.Key == "" {
 			obj = m.ID
@@ -593,7 +681,10 @@ func Recover(dir, key, id, out string) error {
 	if e != nil {
 		return e
 	}
-	out, e = filepath.Abs(out)
+	return restoreIdentity(files, out)
+}
+func restoreIdentity(files map[string][]byte, out string) error {
+	out, e := filepath.Abs(out)
 	if e != nil || !secure(filepath.Dir(out)) {
 		return errors.New("unsafe restore parent")
 	}

@@ -26,7 +26,7 @@ func drill(t *testing.T, root string) {
 		}
 	}
 	d := Volume{ID: "test", root: root, serial: 111}
-	v := Vault{t.TempDir(), func() []Volume { return []Volume{d} }}
+	v := Vault{state: t.TempDir(), list: func() []Volume { return []Volume{d} }}
 	check(os.WriteFile(v.local(names[0]), []byte("test charter"), 0600))
 	check(os.WriteFile(v.local(names[1]), []byte("I planted a poppy."), 0600))
 	check(v.Enroll(d.ID, true))

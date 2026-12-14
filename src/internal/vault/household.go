@@ -17,13 +17,20 @@ import (
 // Only the local admin page can display names. The model gets totals. The local ledger remembers
 // which source revision was successfully copied and read back.
 type BackupItem struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Bytes  int64  `json:"bytes"`
-	Choice string `json:"choice"`
-	Saved  bool   `json:"saved"`
+	Modified int64  `json:"modified"`
+	Copies   int    `json:"copies"`
+	Priority string `json:"priority"`
+	Proposed bool   `json:"proposed"`
+	Reason   string `json:"reason"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Bytes    int64  `json:"bytes"`
+	Choice   string `json:"choice"`
+	Saved    bool   `json:"saved"`
 }
 type FileGroup struct {
+	Policy   string       `json:"policy"`
+	Priority string       `json:"priority"`
 	Items    []BackupItem `json:"items"`
 	ID       string       `json:"id"`
 	Folder   string       `json:"folder"`
@@ -36,6 +43,10 @@ type FileGroup struct {
 	Advice   string       `json:"advice"`
 }
 type Coverage struct {
+	Revision        string      `json:"revision"`
+	Skipped         int         `json:"skipped"`
+	SkippedBytes    int64       `json:"skippedBytes"`
+	NextBytes       int64       `json:"nextBytes"`
 	ExcludeArchives bool        `json:"excludeArchives"`
 	Groups          []FileGroup `json:"groups"`
 	Scanned         string      `json:"scanned"`
@@ -43,11 +54,14 @@ type Coverage struct {
 	Problem         string      `json:"problem"`
 }
 type savedFile struct {
+	Epoch          int
+	ArchiveSize    int64
 	Size, Modified int64
 	Version        string
 }
 type ledger struct {
 	Coverage
+	Priorities   map[string]string
 	Choices      map[string]string
 	Saved        map[string]savedFile
 	Fingerprints map[string]string
@@ -87,6 +101,9 @@ func (v Vault) ledger() (ledger, error) {
 	if os.IsNotExist(err) {
 		err = nil
 	}
+	if l.Priorities == nil {
+		l.Priorities = map[string]string{}
+	}
 	if l.Choices == nil || l.Saved == nil || l.Fingerprints == nil {
 		return l, errors.New("invalid coverage ledger")
 	}
@@ -102,6 +119,60 @@ func (v Vault) Coverage() Coverage {
 	}
 	return l.Coverage
 }
+
+// Exclusion masks every file override without destroying it. Including a
+// category only applies to folders that allow approval of future files.
+func (g FileGroup) bulkAllowed() bool {
+	return g.Folder != "Downloads" && g.Kind != "Likely personal archives"
+}
+func (g FileGroup) effective(choice string) string {
+	if g.Policy == "skip" {
+		return "skip"
+	}
+	if choice != "" && choice != "review" {
+		return choice
+	}
+	if g.bulkAllowed() && (g.Policy == "high" || g.Policy == "include") {
+		return "include"
+	}
+	return g.Choice
+}
+
+func (v Vault) Category(kind, policy, revision string) error {
+	lock, e := runlock.Acquire(v.local("vault-lock"))
+	if e != nil {
+		return e
+	}
+	defer lock.Release()
+	l, e := v.ledger()
+	if e != nil {
+		return e
+	}
+	if revision == "" || l.Revision != revision {
+		return errors.New("refresh the category list")
+	}
+	k, e := v.binding()
+	if e != nil || k.Key != "" {
+		return errors.New("no household destination")
+	}
+	allowed := false
+	for i := range l.Groups {
+		g := &l.Groups[i]
+		if g.Kind != kind {
+			continue
+		}
+		if policy == "skip" || policy == "review" || g.bulkAllowed() && (policy == "include" || policy == "high") {
+			allowed = true
+		}
+		g.Policy = policy
+	}
+	if !allowed {
+		return errors.New("invalid category policy")
+	}
+	l.Choices["category:"+kind] = policy
+	l.Revision = randomID()
+	return marker.Write(v.local(ledgerFile), l)
+}
 func (v Vault) Choose(id, choice string) error {
 	lock, err := runlock.Acquire(v.local("vault-lock"))
 	if err != nil {
@@ -112,23 +183,60 @@ func (v Vault) Choose(id, choice string) error {
 	if err != nil {
 		return err
 	}
-	if choice == "include" {
+	includeFile := choice == "include-high" || choice == "include-normal"
+	if choice == "include" || includeFile || choice == "approve-list" || choice == "reset-file" {
 		k, e := v.binding()
 		if e != nil || k.Key != "" {
-			return errors.New("household files need a readable repository")
+			return errors.New("household files require readable or password storage")
 		}
-	} else if choice != "skip" && choice != "review" {
+	} else if choice != "high" && choice != "normal" && choice != "inherit" && choice != "skip" && choice != "review" {
 		return errors.New("unknown choice")
 	}
 	if id == "archive-policy" && (choice == "skip" || choice == "review") {
 		l.ExcludeArchives = choice == "skip"
 		return marker.Write(v.local(ledgerFile), l)
 	}
+	if choice == "approve-list" {
+		if id == "" || id != l.Revision {
+			return errors.New("refresh the proposed list")
+		}
+		l.Revision = randomID()
+		for i, g := range l.Groups {
+			for j, item := range g.Items {
+				if item.Proposed && item.Bytes <= householdLimit && g.bulkAllowed() && g.effective(item.Choice) == "review" {
+					l.Choices[item.ID] = "include"
+					l.Priorities[item.ID] = "high"
+					f := &l.Groups[i].Items[j]
+					f.Choice = "include"
+					f.Priority = "high"
+				}
+			}
+		}
+		return marker.Write(v.local(ledgerFile), l)
+	}
+	l.Revision = randomID()
+	priority := choice == "high" || choice == "normal" || choice == "inherit"
 	for i, g := range l.Groups {
 		for j, item := range g.Items {
 			if item.ID == id {
-				if choice == "include" && item.Bytes > householdLimit {
-					return errors.New("file too large")
+				if priority {
+					l.Priorities[id] = choice
+					l.Groups[i].Items[j].Priority = choice
+					return marker.Write(v.local(ledgerFile), l)
+				}
+				if (choice == "include" || includeFile) && (g.Policy == "skip" || item.Bytes > householdLimit) {
+					return errors.New("file too large or category excluded")
+				}
+				if includeFile || choice == "reset-file" {
+					value := "inherit"
+					if includeFile {
+						value = strings.TrimPrefix(choice, "include-")
+						choice = "include"
+					} else {
+						choice = "review"
+					}
+					l.Priorities[id] = value
+					l.Groups[i].Items[j].Priority = value
 				}
 				l.Choices[id] = choice
 				l.Groups[i].Items[j].Choice = choice
@@ -136,7 +244,12 @@ func (v Vault) Choose(id, choice string) error {
 			}
 		}
 		if g.ID == id {
-			if choice == "include" && (g.Folder == "Downloads" || g.Kind == "Likely personal archives") {
+			if priority {
+				l.Priorities[id] = choice
+				l.Groups[i].Priority = choice
+				return marker.Write(v.local(ledgerFile), l)
+			}
+			if includeFile || choice == "reset-file" || choice == "include" && !g.bulkAllowed() {
 				return errors.New("choose individual downloads and archives")
 			}
 			l.Choices[id] = choice
@@ -165,6 +278,11 @@ func archivePath(rel string) bool {
 
 func category(rel string) string {
 	name := strings.ToLower(filepath.Base(rel))
+	for _, word := range []string{"installer", "-setup", "_setup", "readme.", "changelog.", "license.", "release-notes", "user manual", "datasheet", "tutorial", "ebook", "-manual", "sample data", "example."} {
+		if strings.Contains(name, word) {
+			return ""
+		}
+	}
 	for _, word := range []string{"password", "credential", "secret", "recovery-key", "private-key", "private_key", "token", "wallet"} {
 		if strings.Contains(name, word) {
 			return ""
@@ -218,7 +336,12 @@ func inventory(ctx context.Context, root sourceRoot) ([]candidate, bool) {
 	}
 	queue := []string{""}
 	var files []candidate
+	depth := 2
 	remaining := 2048
+	if root.name == "Documents" || root.name == "Desktop" {
+		depth = 7
+		remaining = 32768
+	}
 	limited := false
 	for len(queue) > 0 {
 		if ctx.Err() != nil || remaining <= 0 {
@@ -229,6 +352,9 @@ func inventory(ctx context.Context, root sourceRoot) ([]candidate, bool) {
 		path := filepath.Join(root.path, rel)
 		if !secure(path) {
 			limited = true
+			continue
+		}
+		if repositoryPath(path) {
 			continue
 		}
 		f, err := os.Open(path)
@@ -262,10 +388,10 @@ func inventory(ctx context.Context, root sourceRoot) ([]candidate, bool) {
 			child := filepath.Join(rel, name)
 			if info.IsDir() {
 				lower := strings.ToLower(name)
-				if root.name == "Downloads" || lower == "node_modules" || lower == "__pycache__" || strings.HasSuffix(lower, "_files") {
+				if ignoredFolder(lower) || root.name == "Downloads" || lower == "node_modules" || lower == "__pycache__" || strings.HasSuffix(lower, "_files") {
 					continue
 				}
-				if strings.Count(child, string(filepath.Separator)) >= 2 {
+				if strings.Count(child, string(filepath.Separator)) >= depth {
 					limited = true
 					continue
 				}
@@ -300,10 +426,10 @@ func (c candidate) covered(dir string, s savedFile) bool {
 
 // Give each changed batch a fresh tree that opens directly in a file manager.
 // A failed or interrupted copy cannot replace an older version.
-func (c candidate) copy(ctx context.Context, dir, version string) error {
+func (c candidate) copy(ctx context.Context, dir, version string, check func() error) error {
 	src := filepath.Join(c.root.path, c.rel)
 	st, err := os.Lstat(src)
-	if err != nil || !c.matches(st) || !secure(src) {
+	if err != nil || !c.matches(st) || !secure(src) || repositoryPath(filepath.Dir(src)) {
 		return errors.New("source changed")
 	}
 	in, err := os.Open(src)
@@ -348,6 +474,9 @@ func (c candidate) copy(ctx context.Context, dir, version string) error {
 	if !bytes.Equal(hash.Sum(nil), verify.Sum(nil)) {
 		return errors.New("read-back failed")
 	}
+	if e := check(); e != nil {
+		return e
+	}
 	return publish(pending, dest)
 }
 
@@ -361,4 +490,56 @@ func (r cancelReader) Read(p []byte) (int, error) {
 		return 0, err
 	}
 	return r.r.Read(p)
+}
+
+// .git may be a file in a linked worktree or submodule. Treat unreadable
+// markers as exclusion and check ancestors of redirected known folders.
+func repositoryPath(dir string) bool {
+	for {
+		if _, e := os.Lstat(filepath.Join(dir, ".git")); !os.IsNotExist(e) {
+			return true
+		}
+		if _, e := os.Lstat(filepath.Join(dir, "HEAD")); e == nil {
+			if _, e := os.Lstat(filepath.Join(dir, "objects")); e == nil {
+				return true
+			}
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return false
+		}
+		dir = parent
+	}
+}
+func ignoredFolder(name string) bool {
+	switch name {
+	case "vendor", "dist", "venv", "site-packages", "build", "target", "packages", "cache", "__macosx", "installers", "drivers", "third_party", "bower_components", "windows kits", "steamapps", "sdk", "obj", "bin":
+		return true
+	}
+	return strings.HasSuffix(name, ".git")
+}
+func (c candidate) proposed() bool {
+	if c.root.name != "Documents" && c.root.name != "Desktop" || c.size > householdLimit || archivePath(c.rel) {
+		return false
+	}
+	// Material from courses, downloads and examples needs individual review,
+	// even when it happens to be in an editable format.
+	path := strings.ToLower(filepath.ToSlash(c.rel))
+	for _, word := range []string{"sample", "template", "example", "demo", "guide", "github", "setup", "download", "training", "course", "workshop", "tutorial", "manual", "handbook", "reference", "copy of", "arxiv", "lesson", "syllabus", "textbook", "library", "third-party", "third_party", "dataset", "exercise", "starter"} {
+		if strings.Contains(path, word) {
+			return false
+		}
+	}
+	switch category(c.rel) {
+	case "Likely personal records", "Editable artwork":
+		return true
+	case "Documents":
+		return !strings.EqualFold(filepath.Ext(c.rel), ".pdf")
+	case "Notes and data":
+		switch strings.ToLower(filepath.Ext(c.rel)) {
+		case ".md", ".tex", ".opml", ".apkg":
+			return true
+		}
+	}
+	return false
 }

@@ -42,10 +42,14 @@ help:
 # Stops the SITE only, never `taskkill /IM ghost.exe`: that would also kill a
 # production run in flight. If a run is in progress the build fails on the
 # locked exe -- wait for it and try again.
-build: ui site-stop
+build: ui restore-tool site-stop
 	cd src && go build -o ../ghost.exe ./cmd/ghost
 	schtasks /Run /TN $(SITE)
 	-schtasks /Run /TN $(CANARY_SITE)
+
+.PHONY: restore-tool
+restore-tool:
+	cd src && go build -o ../ghost-restore.exe ./cmd/ghost-restore
 
 ifeq ($(strip $(GATES)),)
 check:

@@ -58,7 +58,7 @@ export const read = {
   docker: () => httpResource<DockerPage>(() => `${v1}/docker`),
   picker: () => httpResource<Picker>(() => v1 + '/harness/picker'),
   garden: () => httpResource<GardenPage>(() => v1 + '/ghost/garden'),
-  backups: () => httpResource<Status>(() => v1 + '/harness/backups'),
+  backups: (id = () => '') => httpResource<Status>(() => v1 + '/harness/backups' + (id() ? '?repository=' + encodeURIComponent(id()) : '')),
   harnessModel: () => httpResource<HarnessModel>(() => `${v1}/harness/model`),
   harnessStorage: () => httpResource<HarnessStorage>(() => `${v1}/harness/storage`),
 };
@@ -91,7 +91,7 @@ export class Writes {
     return this.post(`${v1}/suggestions/decline`, req);
   }
   garden(req: GardenRequest) { return this.post(v1 + '/ghost/garden/set', req); }
-  backup(req: BackupRequest) { return this.post(v1 + '/harness/backup', req); }
+  backup(req: Partial<BackupRequest> & Pick<BackupRequest, 'action' | 'device' | 'group'>) { return this.post(v1 + '/harness/backup', req); }
   switchModel(req: SwitchRequest) { return this.post(v1 + '/harness/switch', req); }
   setFeature(req: FeatureRequest): Observable<WriteResult> {
     return this.post(`${v1}/settings/set`, req);

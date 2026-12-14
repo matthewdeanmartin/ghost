@@ -247,11 +247,12 @@ export const pages = {
     }
   },
   backups: {
-    encrypted:false, coverage:{excludeArchives:true,scanned:now,problem:'',limited:false,groups:[
-      {id:'sample-photos',folder:'Pictures',kind:'Images',count:1,saved:1,bytes:3145728,oversize:0,choice:'include',advice:'protect',
-       items:[{id:'sample-image',name:'Summer garden.jpg',bytes:3145728,saved:true,choice:''}]},
-      {id:'sample-records',folder:'Downloads',kind:'Documents',count:1,saved:0,bytes:524288,oversize:0,choice:'review',advice:'ask',
-       items:[{id:'sample-document',name:'Orchard plan.pdf',bytes:524288,saved:false,choice:''}]}
+    contents:{files:1,versions:1,lastFiles:now,bytes:3162112,partial:false},remembered:false,manual:{finished:'',running:false,message:'',copied:0,remaining:0,limited:false,failed:false},keyPath:'',destinations:[{lastSeen:now,lastDrill:'',id:'sample',name:'Desk',protection:'readable',priority:'all',automatic:true,lastCheck:now,connected:true,result:'unchanged',problem:''}],
+    password:false,highOnly:false,reserve:16,encrypted:false, coverage:{revision:'sample',nextBytes:0,skipped:0,skippedBytes:0,excludeArchives:true,scanned:now,problem:'',limited:false,groups:[
+      {policy:'',priority:'normal',id:'sample-photos',folder:'Pictures',kind:'Images',count:1,saved:1,bytes:3145728,oversize:0,choice:'include',advice:'protect',
+       items:[{modified:0,priority:'inherit',reason:'',proposed:false,copies:1,id:'sample-image',name:'Summer garden.jpg',bytes:3145728,saved:true,choice:''}]},
+      {policy:'',priority:'normal',id:'sample-records',folder:'Downloads',kind:'Documents',count:1,saved:0,bytes:524288,oversize:0,choice:'review',advice:'ask',
+       items:[{modified:0,priority:'inherit',reason:'',proposed:false,copies:0,id:'sample-document',name:'Orchard plan.pdf',bytes:524288,saved:false,choice:''}]}
     ]}, volumes:[], enrolled:true, connected:true, drive:'USB', freeMiB:420, repository:'sample', automatic:true,
     lastCheck:now, result:'unchanged', problem:'',
     history:[{id:'sample',when:now,files:4,changed:1,memory:true,bytes:16384},

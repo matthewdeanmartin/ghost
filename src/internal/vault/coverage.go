@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -22,11 +23,30 @@ func (v Vault) Household(ctx context.Context, copyFiles, scheduled bool, advise 
 	return v.household(ctx, copyFiles, scheduled, advise, householdRoots())
 }
 func (v Vault) household(ctx context.Context, copyFiles, scheduled bool, advise Adviser, roots []sourceRoot) error {
+	if copyFiles {
+		writer, e := v.writer()
+		if e != nil {
+			return e
+		}
+		defer writer.Release()
+	}
 	lock, err := runlock.Acquire(v.local("vault-lock"))
 	if err != nil {
 		return err
 	}
 	defer lock.Release()
+	return v.batch(ctx, copyFiles, scheduled, advise, roots, &workset{})
+}
+
+type workset struct {
+	files                  []candidate
+	scanned, limited, more bool
+	copied, remaining      int
+}
+
+// A manual run scans once. Recheck the source and destination for each
+// transfer, and commit receipts after every bounded set of writes.
+func (v Vault) batch(ctx context.Context, copyFiles, scheduled bool, advise Adviser, roots []sourceRoot, work *workset) error {
 	l, err := v.ledger()
 	if err != nil {
 		return err
@@ -40,39 +60,86 @@ func (v Vault) household(ctx context.Context, copyFiles, scheduled bool, advise 
 	for _, g := range l.Groups {
 		old[g.ID] = g
 	}
-	l.Coverage = Coverage{Scanned: now.Format(time.RFC3339), ExcludeArchives: l.ExcludeArchives}
+	l.Coverage = Coverage{Revision: randomID(), Scanned: now.Format(time.RFC3339), ExcludeArchives: l.ExcludeArchives}
 	groups := map[string]*FileGroup{}
-	var files []candidate
-	for _, root := range roots {
-		list, limited := inventory(ctx, root)
-		if ctx.Err() != nil {
-			return ctx.Err()
+	if !work.scanned {
+		for _, root := range roots {
+			list, limited := inventory(ctx, root)
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			work.limited = work.limited || limited
+			work.files = append(work.files, list...)
 		}
-		l.Limited = l.Limited || limited
-		files = append(files, list...)
+		sort.Slice(work.files, func(i, j int) bool { return work.files[i].name() < work.files[j].name() })
 	}
-	sort.Slice(files, func(i, j int) bool { return files[i].name() < files[j].name() })
+	l.Limited = work.limited
+	work.more = false
+	files := work.files
 	var dir string
 	var drive Volume
 	k, registration := v.binding()
 	if registration == nil && k.Key == "" {
 		drive, dir, _ = v.device(k)
 	}
+	if copyFiles && dir != "" && v.profile.Repo != "" {
+		if s := v.Status(); s.Problem != "" || s.LastCheck == "" || s.Result == "failed" {
+			return errors.New("verify identity before household files")
+		}
+	}
 	if copyFiles && dir == "" && !scheduled {
-		return errors.New("connect the enrolled readable drive")
+		return errors.New("connect the enrolled drive")
 	}
 	version := now.Format("2006-01-02_150405") + "-" + randomID()[:8]
 	budget := int64(32 << 20)
-	space := int64(drive.FreeMiB-16) << 20
+	encrypted := v.profile.Protection == "password"
+	if encrypted && copyFiles && dir != "" && v.password == "" {
+		return invalidArchive
+	}
+	high := func(c candidate) bool {
+		id := fmt.Sprintf("%x", sha256.Sum256([]byte(c.name())))
+		value := l.Priorities[id]
+		if value == "" || value == "inherit" {
+			if c.root.name != "Downloads" && l.Choices["category:"+category(c.rel)] == "high" {
+				return true
+			}
+			value = l.Priorities[c.group]
+		}
+		return value == "high"
+	}
+	if !work.scanned {
+		sort.SliceStable(files, func(i, j int) bool {
+			a, b := files[i], files[j]
+			if high(a) != high(b) {
+				return high(a)
+			}
+			return a.modified < b.modified
+		})
+		work.scanned = true
+	}
+	var batch []candidate
+	type position struct {
+		group *FileGroup
+		index int
+	}
+	var positions []position
+	blocked := false
+
+	space := int64(drive.FreeMiB-v.reserve()) << 20
+	if encrypted {
+		space -= 2 << 20
+	}
 	copied := 0
 	signatures := map[string]*strings.Builder{}
+	// Do not read the same USB directory entry for every member of a batch.
+	archives := map[string]int64{}
 	for _, c := range files {
 		if l.ExcludeArchives && archivePath(c.rel) {
 			continue
 		}
 		g := groups[c.group]
 		if g == nil {
-			g = &FileGroup{ID: c.group, Folder: c.root.name, Kind: category(c.rel), Choice: l.Choices[c.group]}
+			g = &FileGroup{Policy: l.Choices["category:"+category(c.rel)], Priority: l.Priorities[c.group], ID: c.group, Folder: c.root.name, Kind: category(c.rel), Choice: l.Choices[c.group]}
 			if g.Choice == "" {
 				g.Choice = "review"
 			}
@@ -84,43 +151,124 @@ func (v Vault) household(ctx context.Context, copyFiles, scheduled bool, advise 
 		g.Bytes += c.size
 		id := fmt.Sprintf("%x", sha256.Sum256([]byte(c.name())))
 		choice := l.Choices[id]
-		g.Items = append(g.Items, BackupItem{ID: id, Name: c.rel, Bytes: c.size, Choice: choice})
+		g.Items = append(g.Items, BackupItem{Modified: c.modified, Priority: l.Priorities[id], Proposed: c.proposed(), ID: id, Name: c.rel, Bytes: c.size, Choice: choice})
 		item := &g.Items[len(g.Items)-1]
-		if choice == "" || choice == "review" {
-			choice = g.Choice
+		choice = g.effective(choice)
+		saved := l.Saved[c.name()]
+		covered := c.covered("", saved)
+		if covered && dir != "" {
+			if encrypted {
+				size, known := archives[saved.Version]
+				if !known {
+					path := filepath.Join(dir, saved.Version)
+					st, err := os.Lstat(path)
+					if err == nil && st.Mode().IsRegular() && secure(path) {
+						size = st.Size()
+					}
+					archives[saved.Version] = size
+				}
+				covered = size > 0 && size == saved.ArchiveSize
+			} else {
+				covered = c.covered(dir, saved)
+			}
 		}
-		if c.size > householdLimit {
-			g.Oversize++
-			continue
-		}
-		if c.covered(dir, l.Saved[c.name()]) {
+		if covered && saved.Epoch == v.profile.Epoch {
 			item.Saved = true
 			g.Saved++
 			continue
 		}
-		if !copyFiles || choice != "include" || dir == "" || copied >= 24 || copied > 0 && c.size > budget || ctx.Err() != nil {
+		if saved.Version != "" {
+			item.Reason = "Older or missing copy"
+		}
+		if c.size > householdLimit {
+			g.Oversize++
+		}
+		if choice != "include" {
 			continue
 		}
-		if space < c.size {
-			l.Problem = "Insufficient space with 16 MiB reserved. Older copies are retained."
+		isHigh := high(c)
+		if !isHigh && v.profile.Priority == "high" {
+			item.Reason = "Outside priority limit"
 			continue
 		}
-		if !filepath.IsAbs(c.root.path) || !(Vault{state: c.root.path}).independent(drive) || v.checkDevice(k, dir) != nil {
-			l.Problem = "Source overlaps the backup or the drive changed."
+		cost := c.size + 128<<10
+		if c.size > householdLimit {
+			item.Reason = "Over file limit"
+		} else if !isHigh && blocked {
+			item.Reason = "Waiting for high priority"
+		} else if dir == "" {
+			item.Reason = "Drive unavailable"
+		} else if cost > space {
+			item.Reason = "Insufficient space"
+		} else if copied >= 24 || copied > 0 && c.size > budget {
+			work.more = true
+			item.Reason = "Next batch"
+		}
+		if item.Reason != "" && item.Reason != "Older or missing copy" {
+			if isHigh {
+				blocked = true
+			}
+			l.Skipped++
+			l.SkippedBytes += c.size
+			continue
+		}
+		budget -= c.size
+		space -= cost
+		copied++
+		l.NextBytes += cost
+		if !copyFiles {
+			item.Reason = "Ready"
+			continue
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if !filepath.IsAbs(c.root.path) || !(Vault{state: c.root.path}).independent(drive) || !v.fits(k, dir, cost) {
+			l.Problem = "Source overlap, low space or changed drive."
 			dir = ""
 			continue
 		}
-		// Charge attempts too, including a failed verification.
-		budget -= c.size
-		space -= c.size
-		copied++
-		if err := c.copy(ctx, dir, version); err != nil {
-			l.Problem = "Some copies failed or changed during transfer. They remain pending."
+		if encrypted {
+			batch = append(batch, c)
+			positions = append(positions, position{g, len(g.Items) - 1})
 			continue
 		}
+		if err := c.copy(ctx, dir, version, func() error { return v.checkDevice(k, dir) }); err != nil {
+			item.Reason = "Copy failed"
+			l.Problem = "Some copies failed or changed during transfer."
+			if isHigh {
+				blocked = true
+			}
+			continue
+		}
+		work.copied++
 		item.Saved = true
-		l.Saved[c.name()] = savedFile{c.size, c.modified, version}
+		item.Reason = ""
 		g.Saved++
+		l.Saved[c.name()] = savedFile{Size: c.size, Modified: c.modified, Version: version}
+	}
+	if len(batch) > 0 {
+		name, err := v.encryptedBatch(ctx, k, dir, batch)
+		if err != nil {
+			l.Problem = "Encrypted batch could not be verified."
+		} else {
+			st, e := os.Stat(filepath.Join(dir, name))
+			if e != nil {
+				return e
+			}
+			for i, c := range batch {
+				pos := positions[i]
+				item := &pos.group.Items[pos.index]
+				work.copied++
+				item.Saved = true
+				item.Reason = ""
+				pos.group.Saved++
+				l.Saved[c.name()] = savedFile{Size: c.size, Modified: c.modified, Version: name, Epoch: v.profile.Epoch, ArchiveSize: st.Size()}
+			}
+		}
+	}
+	if encrypted && l.NextBytes > 0 {
+		l.NextBytes += 2 << 20
 	}
 	for id, g := range groups {
 		fingerprint := fmt.Sprintf("%x", sha256.Sum256([]byte(signatures[id].String())))
@@ -148,7 +296,7 @@ func (v Vault) household(ctx context.Context, copyFiles, scheduled bool, advise 
 	sort.SliceStable(order, func(i, j int) bool { return score(l.Groups[order[i]]) > score(l.Groups[order[j]]) })
 	for _, i := range order {
 		g := l.Groups[i]
-		if advise != nil && g.Choice == "review" && g.Saved < g.Count && g.Advice == "" && ctx.Err() == nil {
+		if advise != nil && g.effective("") == "review" && g.Saved < g.Count && g.Advice == "" && ctx.Err() == nil {
 			g.Items = nil
 			switch a := advise(ctx, g); a {
 			case "protect", "ask", "replaceable":
@@ -160,6 +308,7 @@ func (v Vault) household(ctx context.Context, copyFiles, scheduled bool, advise 
 	if err := marker.Write(v.local(ledgerFile), l); err != nil {
 		return err
 	}
+	work.remaining = l.Skipped
 	if l.Problem != "" {
 		return errors.New(l.Problem)
 	}
