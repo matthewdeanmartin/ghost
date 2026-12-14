@@ -15,8 +15,18 @@ import (
 // Windows may return the on-disk spelling of a temp directory.
 // Reject reparse points even when the target differs only by case.
 func samePath(resolved, path string) bool {
+	// EvalSymlinks also expands Windows short names. Require the same
+	// file identity for aliases, then still check every component of the
+	// original path for junctions and other redirections.
 	if !strings.EqualFold(resolved, path) {
-		return false
+		original, err := os.Lstat(path)
+		if err != nil {
+			return false
+		}
+		target, err := os.Lstat(resolved)
+		if err != nil || !os.SameFile(original, target) {
+			return false
+		}
 	}
 	for {
 		p, err := windows.UTF16PtrFromString(path)

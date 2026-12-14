@@ -110,8 +110,13 @@ func randomID() string {
 }
 func valid(s string, n int) bool { _, e := hex.DecodeString(s); return e == nil && len(s) == n }
 func secure(path string) bool {
+	_, ok := checkedPath(path)
+	return ok
+}
+
+func checkedPath(path string) (string, bool) {
 	resolved, err := filepath.EvalSymlinks(path)
-	return err == nil && samePath(filepath.Clean(resolved), filepath.Clean(path))
+	return resolved, err == nil && samePath(filepath.Clean(resolved), filepath.Clean(path))
 }
 func read(path string, limit int64) ([]byte, error) {
 	st, e := os.Lstat(path)
@@ -199,10 +204,13 @@ func (k binding) get(dir, file string) ([]byte, error) {
 	return a.Open(nil, raw[:n], raw[n:], []byte(k.Repo+"/"+file))
 }
 func (v Vault) independent(d Volume) bool {
-	if !filepath.IsAbs(v.state) || !secure(v.state) || !secure(d.root) {
+	// Compare canonical spellings so an 8.3 alias cannot hide nesting.
+	state, ok := checkedPath(v.state)
+	root, safe := checkedPath(d.root)
+	if !ok || !safe || !filepath.IsAbs(state) || !filepath.IsAbs(root) {
 		return false
 	}
-	for _, pair := range [][2]string{{d.root, v.state}, {v.state, d.root}} {
+	for _, pair := range [][2]string{{root, state}, {state, root}} {
 		rel, err := filepath.Rel(pair[0], pair[1])
 		if err == nil && filepath.IsLocal(rel) {
 			return false
