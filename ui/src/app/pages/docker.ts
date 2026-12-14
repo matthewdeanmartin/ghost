@@ -1,3 +1,4 @@
+import { Capabilities } from '../capabilities';
 import { Component, inject } from '@angular/core';
 import { READ_ONLY } from '../api/read-only';
 import { RouterLink } from '@angular/router';
@@ -72,7 +73,7 @@ const sigWords: Record<string, string> = {
     }
   </section>
 
-  @if (p.immich.configured) {
+  @if (site.has('immich') && p.immich.configured) {
     @let i = p.immich;
     <section class="immich">
       <h2>Immich @if (i.takenAt) {<span class="asof">as of {{ i.takenAt | shortTime }}</span>}</h2>
@@ -118,6 +119,7 @@ const sigWords: Record<string, string> = {
 }`,
 })
 export class DockerPage {
+  protected site = inject(Capabilities);
   protected readOnly = inject(READ_ONLY);
   protected r = read.docker();
   protected engine(e: string, err: string): string {

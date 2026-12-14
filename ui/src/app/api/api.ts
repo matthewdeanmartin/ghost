@@ -14,6 +14,10 @@ import {
 
 export const v1 = '/api/v1';
 
+export function capabilities() {
+  return inject(HttpClient).get<Flag[]>(v1 + '/capabilities');
+}
+
 // Reads are signals-based resources. Call these in an injection context
 // (a component field initialiser). Parameterised reads take a signal-ish
 // getter, so the resource refetches when the route changes.

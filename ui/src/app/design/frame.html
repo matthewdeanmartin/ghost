@@ -48,24 +48,30 @@
       @if (page(); as p) {<g-icon name="chevron" /><b>{{ p.label }}</b>}
     </div>
     <div class="toolbar-actions">
+      @if (shell() && !site.has('writes')) {
+        <span class="dim">{{ shell()?.canary ? 'Canary' : 'Production' }} · Read only</span>
+      }
       <label class="appearance"><span>Theme</span>
         <select #choice (change)="select(choice.value)">
           @for (t of themes; track t.id) {<option [value]="t.id" [selected]="t.id === theme()">{{ t.name }}</option>}
         </select>
       </label>
-      <a class="settings-link" routerLink="/settings" routerLinkActive="on" ariaCurrentWhenActive="page"
-        aria-label="Settings" title="Settings"><g-icon name="settings" /></a>
+      @if (site.has('writes')) {
+        <a class="settings-link" routerLink="/settings" routerLinkActive="on" ariaCurrentWhenActive="page"
+          aria-label="Settings" title="Settings"><g-icon name="settings" /></a>
+      }
     </div>
   </header>
   @if (readOnly) {
     <div class="demo-notice"><b>{{ current().path === 'system-info' ? 'Demo · hardware snapshots' : 'Demo · simulated data' }}</b> <a href="bench/">Model benchmarks ↗</a></div>
   }
+  @if (site.failed) {<p class="err">Could not load this machine’s features. Reload to try again.</p>}
   @if (shell(); as s) {
     @if (s.canary) {
-      <div class="canary">CANARY: a test avatar. Its record, diary and mail are disposable and
-        never reach production. No promises about stability.
+      <div class="canary">CANARY: a test avatar. Its records are disposable and never reach production. No promises about stability.
         @if (s.otherUrl) {The production ghost is at <a [href]="s.otherUrl">{{ s.otherUrl }}</a>.}</div>
     }
+    @if (site.has('model')) {
     <details class="shell">
       <summary><i class="status-light" [class.down]="!s.up"></i> In the shell
         @if (s.up) {<b>{{ s.loaded }}</b>} @else {<b class="bad">model server not answering</b>}
@@ -87,6 +93,7 @@
         <span>reflection <b>{{ s.reflection ? 'on' : 'off' }}</b></span>
       </div>
     </details>
+    }
   }
   <main #content id="page-content" tabindex="-1"><ng-content /></main>
   <footer class="build-footer">

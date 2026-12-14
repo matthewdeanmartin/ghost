@@ -30,8 +30,8 @@ func (s *Store) JobActivity(ctx context.Context, from, to time.Time) ([]Activity
 	 UNION ALL SELECT sensor,'checks failed' FROM reading WHERE ok=0 AND taken_at BETWEEN ?1 AND ?2
 	), events(job, activity, quantity) AS (
 	 SELECT job,activity,quantity FROM job_activity WHERE at BETWEEN ?1 AND ?2
-	 UNION ALL SELECT 'health','checks',COUNT(DISTINCT run_id) FROM reading WHERE sensor IN ('uptime','memory','model_gpu','battery') AND ok=1 AND taken_at BETWEEN ?1 AND ?2
-	 UNION ALL SELECT 'storage','checks',COUNT(DISTINCT run_id) FROM reading WHERE sensor='disk' AND ok=1 AND taken_at BETWEEN ?1 AND ?2
+	 UNION ALL SELECT 'health','checks',COUNT(DISTINCT run_id) FROM reading WHERE sensor IN ('uptime','memory','model_gpu','battery','linux_cpu','linux_memory','linux_thermal') AND ok=1 AND taken_at BETWEEN ?1 AND ?2
+	 UNION ALL SELECT 'storage','checks',COUNT(DISTINCT run_id) FROM reading WHERE sensor IN ('disk','linux_disk') AND ok=1 AND taken_at BETWEEN ?1 AND ?2
 	 UNION ALL SELECT 'services','checks',COUNT(DISTINCT run_id) FROM reading WHERE sensor IN ('immich','calibre_web','docker_state') AND ok=1 AND taken_at BETWEEN ?1 AND ?2
 	 UNION ALL SELECT CASE sensor WHEN 'curate_desktop' THEN 'desktop' ELSE 'downloads' END,'reviews',COUNT(DISTINCT run_id) FROM waking WHERE sensor IN ('curate_desktop','curate_downloads') AND started_at BETWEEN ?1 AND ?2 GROUP BY sensor
 	 UNION ALL SELECT 'books','reviews',COUNT(DISTINCT run_id) FROM book_review WHERE reviewed_at BETWEEN ?1 AND ?2
@@ -47,7 +47,7 @@ func (s *Store) JobActivity(ctx context.Context, from, to time.Time) ([]Activity
 	 UNION ALL SELECT 'correspondence','notes',1 FROM day_note WHERE written_at BETWEEN ?1 AND ?2
 	 UNION ALL SELECT 'correspondence','replies received',1 FROM reply WHERE accepted=1 AND received_at BETWEEN ?1 AND ?2
 	 UNION ALL SELECT CASE WHEN sensor IN ('immich','immich_release','calibre_web','docker_state','docker_desktop','docker_cpu','docker_disk') THEN 'services'
-	 WHEN sensor IN ('disk','disk_usage','disk_growth') THEN 'storage' ELSE 'health' END,activity,1 FROM observed
+	 WHEN sensor IN ('disk','linux_disk','disk_usage','disk_growth') THEN 'storage' ELSE 'health' END,activity,1 FROM observed
 	 UNION ALL SELECT 'storage','volumes scanned',json_array_length(payload,'$.scans') FROM reading
 	  WHERE sensor='disk_usage' AND ok=1 AND taken_at BETWEEN ?1 AND ?2
 	 UNION ALL SELECT 'services',CASE verdict WHEN 'worked' THEN 'repairs verified' WHEN 'failed' THEN 'repairs failed' ELSE 'repairs unverified' END,1

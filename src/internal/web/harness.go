@@ -155,6 +155,9 @@ func (s *Server) v1HarnessStorage(r *http.Request) (any, error) {
 	for _, n := range []string{"ghost.db", "ghost.db-wal", "days.md", "buddha_nature.md", "digest.md", "digests.md"} {
 		out.Files = append(out.Files, statOne(n, filepath.Join(dir, n)))
 	}
+	if s.observationOnly {
+		return out, nil
+	}
 	mail := folderSize("mail", s.Cfg.MaildirPath(), "new", "cur")
 	out.Files = append(out.Files, mail, folderSize("model slots", s.slotDir(), ""))
 	// The logs the tasks page lists.

@@ -34,3 +34,9 @@ func (s *Server) apiSetFeature(w http.ResponseWriter, r *http.Request) error {
 	}
 	return wrote(w)
 }
+
+// Provider capabilities follow the running platform and private machine
+// configuration. They never grant access to a handler.
+func (s *Server) v1Capabilities(*http.Request) (any, error) {
+	return features.Admin(s.Cfg, s.observationOnly), nil
+}

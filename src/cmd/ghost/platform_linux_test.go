@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestLinuxBoundary(t *testing.T) {
@@ -101,5 +102,47 @@ func TestLinuxWarnings(t *testing.T) {
 	zero := uint64(0)
 	if s, _ := linuxVerdict(c, []sensor.LinuxVolume{{Role: "root", AvailableBytes: 60 << 30, FreeInodes: &zero}}, nil); s != "critical" {
 		t.Fatal("inodes")
+	}
+}
+
+func TestLinuxThermalEveryOpportunity(t *testing.T) {
+	ctx := context.Background()
+	home := t.TempDir()
+	cfg := config.Default()
+	cfg.ProdStateDir = filepath.Join(home, "state")
+	cfg.UseCanary()
+	h := sensor.LinuxHost{Home: home, State: cfg.StateDir, Proc: "/proc", Hwmon: home}
+	chip := filepath.Join(home, "hwmon0")
+	if err := os.Mkdir(chip, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for name, value := range map[string]string{"name": "k10temp", "temp1_label": "Tctl", "temp1_input": "41750"} {
+		if err := os.WriteFile(filepath.Join(chip, name), []byte(value), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st, err := store.Open(cfg.DBPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	// An earlier daily receipt must not hide the next temperature sample.
+	if err := st.StartRun(ctx, "prior", "manual"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.StartJob(ctx, "prior", "sensor/linux_thermal", time.Now().Format(time.DateOnly), "done", "observed"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.EndRun(ctx, "prior", "ok", ""); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if code, err := observeLinux(ctx, cfg, h, true); code != exitOK || err != nil {
+			t.Fatal(code, err)
+		}
+	}
+	rows, err := st.SensorReadings(ctx, "linux_thermal", 10)
+	if err != nil || len(rows) != 1 || string(rows[0].Payload) != `{"k10temp Tctl":41.75}` {
+		t.Fatalf("expected one fresh reading and no duplicate, got %v, %v", rows, err)
 	}
 }

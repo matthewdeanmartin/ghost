@@ -1,0 +1,16 @@
+[Unit]
+Description=Ser Horse %i observation and diary
+After=ser-granite.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/lib/ghost
+Environment=GHOST_REALM=%i GHOST_STATE=%h/.local/state/ghost
+# A persistent calendar can catch up during login while Granite is loading.
+# If it stays unavailable, let Ghost record the observations and attribution.
+ExecStartPre=-/usr/bin/curl --noproxy '*' -fsS --max-time 3 --retry 6 --retry-delay 3 --retry-connrefused -o /dev/null http://127.0.0.1:18800/health
+ExecStart=%h/.local/lib/ghost/ghost run --%i --opportunity
+UMask=0077
+NoNewPrivileges=yes
+TimeoutStartSec=17min
+Nice=10

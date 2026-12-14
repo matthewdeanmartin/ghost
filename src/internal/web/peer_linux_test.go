@@ -47,7 +47,10 @@ func TestLinuxPeerTuple(t *testing.T) {
 }
 func TestObservationRoutes(t *testing.T) {
 	h := observationHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
-	for path, want := range map[string]int{"/api/v1/chat": 404, "/api/v1/runs": 200, "/api/v1/sensors/linux_disk": 200, "/api/v1/tasks": 404, "/api/v1/docker": 404} {
+	for path, want := range map[string]int{"/api/v1/diary": 200, "/api/v1/self": 200, "/api/v1/memory": 200,
+		"/api/v1/wakings": 200, "/api/v1/wakings/1": 200, "/api/v1/capabilities": 200,
+		"/api/v1/harness/model": 200, "/api/v1/harness/storage": 200, "/api/v1/settings/set": 404,
+		"/api/v1/mail": 404, "/api/v1/chat/notice": 404, "/api/v1/chat": 404, "/api/v1/runs": 200, "/api/v1/sensors/linux_disk": 200, "/api/v1/tasks": 404, "/api/v1/docker": 404} {
 		for _, method := range []string{"GET", "POST"} {
 			w := httptest.NewRecorder()
 			h.ServeHTTP(w, httptest.NewRequest(method, path, nil))

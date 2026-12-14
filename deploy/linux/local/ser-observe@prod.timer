@@ -1,0 +1,10 @@
+[Unit]
+Description=Ser Horse production diary every six hours
+
+[Timer]
+OnCalendar=*-*-* 03,09,15,21:00:00
+Persistent=yes
+WakeSystem=no
+
+[Install]
+WantedBy=timers.target

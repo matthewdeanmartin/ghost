@@ -5,7 +5,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map, tap } from 'rxjs';
 import { Shell } from '../api/types';
-import { ModuleDef, MODULES, moduleFor } from '../modules';
+import { Capabilities } from '../capabilities';
+import { ModuleDef, moduleFor } from '../modules';
 import { Icon } from './icon';
 import { DEFAULT_THEME, Theme, THEMES, themeFrom } from './themes';
 
@@ -23,7 +24,8 @@ export class Frame {
   shell = input<Shell>();
   theme = model<Theme>(DEFAULT_THEME);
   protected themes = THEMES;
-  protected modules = MODULES;
+  protected site = inject(Capabilities);
+  protected modules = this.site.modules;
   protected menuOpen = signal(false);
   protected compact = signal(false);
   private folders = signal<Record<string, boolean>>({});
@@ -36,12 +38,12 @@ export class Frame {
     filter(e => e instanceof NavigationEnd),
     tap(e => {
       this.menuOpen.set(false);
-      const path = moduleFor(e.urlAfterRedirects).path;
+      const path = moduleFor(e.urlAfterRedirects, this.modules).path;
       if (this.folders()[path] === false) this.folders.update(folders => ({ ...folders, [path]: true }));
     }),
     map(e => e.urlAfterRedirects),
   ), { initialValue: this.router.url });
-  protected current = computed(() => moduleFor(this.url()));
+  protected current = computed(() => moduleFor(this.url(), this.modules));
   protected page = computed(() => {
     const path = this.url().split(/[?#]/)[0];
     return this.current().pages.find(p => path === '/' + p.path || path.startsWith('/' + p.path + '/'));

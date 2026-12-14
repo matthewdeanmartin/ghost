@@ -650,7 +650,7 @@ func (s *Server) today(r *http.Request, o *Overview, runs []store.RunRow) error 
 		sort.SliceStable(o.News, func(i, j int) bool { return sevRank(o.News[i].Severity) > sevRank(o.News[j].Severity) })
 	}
 	if es, err := (diary.Diary{Path: s.Cfg.DiaryPath()}).Read(); err == nil && len(es) > 0 {
-		e := es[len(es)-1]
+		e := es[0] // Diary.Read returns newest first.
 		author, byline, words := splitByline(e.Body)
 		o.Diary = DiaryEntry{At: stamp(e.At), Author: author, Byline: byline, Body: e.Body, Html: string(md.Render(words))}
 	}

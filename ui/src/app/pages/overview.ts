@@ -1,4 +1,5 @@
-import { Component, computed } from '@angular/core';
+import { Capabilities } from '../capabilities';
+import { Component, inject, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText, read } from '../api/api';
 import type { ActivityCount, DailyCounts } from '../api/types';
@@ -17,8 +18,11 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
   @let v = o.value();
   <p class="sub last-run">Last run · {{ v.lastRunAgoH < 0 ? 'never' : v.lastRunAgoH.toFixed(1) + ' hours ago' }}</p>
   @if (v.stale) {<div class="warn"><b>Schedule overdue.</b> Two intervals of {{ v.everyHours }} hours passed while available without a completed scheduled run.
-    <code>ghost schedule status</code></div>}
+    @if (site.has('tasks')) {<code>ghost schedule status</code>}</div>}
 
+  @if (v.recentRuns.at(0); as last) {
+    @if (last.outcome === 'partial') {<p class="warn">Partial run · {{ last.note }}</p>}
+  }
   <details class="section-panel">
     <summary>Latest job plan · {{ v.profile }} · {{ v.plan.length }} decisions</summary>
     @if (v.plan.length) {
@@ -57,8 +61,10 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
   <nav class="metric-strip" aria-label="Lifetime totals and new records today">
     <span class="dim">Totals <small>+ today</small></span>
     @for (m of metrics; track m.key) {
-      <a [routerLink]="m.link">{{ m.label }} <b>{{ m.key === 'findings' ? v.findingsTotal : v[m.key] }}</b>
-        <small [attr.aria-label]="v.todayCounts[m.key] + ' new today'">+{{ v.todayCounts[m.key] }}</small></a>
+      @if (site.allows(m.link)) {
+        <a [routerLink]="m.link">{{ m.label }} <b>{{ m.key === 'findings' ? v.findingsTotal : v[m.key] }}</b>
+          <small [attr.aria-label]="v.todayCounts[m.key] + ' new today'">+{{ v.todayCounts[m.key] }}</small></a>
+      }
     }
   </nav>
   <div class="section-grid">
@@ -70,9 +76,10 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
   } @else {
     <p class="empty">No note yet. The ghost writes one when its reflection succeeds; on days it falls back to the Go record there is none.</p>
   }
-  <p class="sub">@if (v.note.runId) {<a [routerLink]="['/work/runs',v.note.runId]">This run’s evidence →</a> · }<a routerLink="/ghost/mail">Read the letters →</a></p>
+  <p class="sub">@if (v.note.runId) {<a [routerLink]="['/work/runs',v.note.runId]">This run’s evidence →</a> }@if (site.has('mail')) { <a routerLink="/ghost/mail">Read the letters →</a>}</p>
   </section>
 
+  @if (site.has('automation')) {
   <section class="section-panel">
   <h2><g-icon name="work" />Needs you</h2>
   @if (v.needsYou.length) {
@@ -98,6 +105,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
   } @else {<p class="empty">No completed actions in the last 24 hours.</p>}
   </section>
 
+  }
   <section class="section-panel wide">
   <h2><g-icon name="observe" />News</h2>
   @if (v.news.length) {
@@ -122,6 +130,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
 }`,
 })
 export class OverviewPage {
+  protected site = inject(Capabilities);
   protected o = read.overview();
   private readonly singular: Record<string, string> = {
     checks: 'check', 'checks failed': 'check failed', reviews: 'review', findings: 'finding', notes: 'note', letters: 'letter',
@@ -143,17 +152,19 @@ export class OverviewPage {
   private readonly jobs = computed(() => {
     const activity = this.o.hasValue() ? this.o.value().activity : [];
     return [
-      { key: 'health', name: 'Laptop health', link: '/observe/findings' },
-      { key: 'storage', name: 'Drive space', link: '/files/drives' },
+      { key: 'health', name: 'Machine health', link: '/observe/findings' },
+      { key: 'storage', name: 'Drive space', link: this.site.has('files') ? '/files/drives' : '/observe/sensors' },
       { key: 'services', name: 'Local services', link: '/docker' },
       { key: 'downloads', name: 'Downloads', link: '/files/downloads' },
       { key: 'desktop', name: 'Desktop', link: '/files/desktop' },
       { key: 'pictures', name: 'Pictures', link: '/harness/tasks' },
       { key: 'books', name: 'Reading recommendations', link: '/books' },
       { key: 'ideas', name: 'Lab suggestions', link: '/work/suggestions' },
-      { key: 'correspondence', name: 'Diary and mail', link: '/ghost/diary' },
+      { key: 'correspondence', name: this.site.has('mail') ? 'Diary and mail' : 'Diary', link: '/ghost/diary' },
       { key: 'backup', name: 'Continuity backup', link: '/ghost/memory' },
-    ].map(job => {
+    ].filter(job => this.site.allows(job.link) &&
+      (job.key !== 'backup' || this.site.has('automation')) &&
+      (job.key !== 'pictures' || this.site.has('immich'))).map(job => {
       const recorded = activity.filter(row => row.job === job.key);
       const changes = recorded.filter(row => row.activity !== 'checks' && row.activity !== 'reviews');
       return { ...job, active: changes.length > 0, activity: changes.length ? changes : recorded };

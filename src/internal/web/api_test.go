@@ -300,3 +300,16 @@ func TestOverviewToday(t *testing.T) {
 		t.Errorf("did from the future: %+v %v", got, err)
 	}
 }
+
+func TestOverviewShowsLatestDiaryEntry(t *testing.T) {
+	s, _ := newTestServer(t)
+	s.Cfg.StateDir = t.TempDir()
+	body := "## days.md — 2026-01-01T00:00Z\nFirst\n\n## days.md — 2026-01-02T00:00Z\nLatest\n"
+	if err := os.WriteFile(s.Cfg.DiaryPath(), []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var o Overview
+	if status := getJSON(t, s, "/api/v1/overview", &o); status != 200 || o.Diary.Body != "Latest" {
+		t.Fatalf("overview %d, diary %q", status, o.Diary.Body)
+	}
+}
