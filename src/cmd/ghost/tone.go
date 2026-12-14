@@ -16,6 +16,8 @@ func cmdTone(ctx context.Context, cfg *config.Config, args []string) error {
 	fs := flag.NewFlagSet("tone", flag.ContinueOnError)
 	task := fs.String("suite", "reflection", "reflection (structured), reflection-v1/v2 (archived), workers, workers-v1, lab, continuity-v1, memory/memory-v1, or inventory/inventory-v1/inventory-v2 (archived)")
 	scenario := fs.String("case", "", "one fictional memory scenario")
+	limit := fs.Int("limit-trials", 0, "continuity-v1: stop after this many new rows (0 runs the rest)")
+	skip := fs.Int("skip-trials", 0, "continuity-v1: skip this many completed rows in the same run order")
 	repeat := fs.Int("repeat", 2, "matched replicates in opposite order")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -23,13 +25,16 @@ func cmdTone(ctx context.Context, cfg *config.Config, args []string) error {
 		}
 		return err
 	}
+	if *limit < 0 || *skip < 0 || ((*skip != 0 || *limit != 0) && *task != "continuity-v1") {
+		return errors.New("trial limits require continuity-v1 and nonnegative counts")
+	}
 	if fs.NArg() != 0 {
 		return errors.New("unexpected arguments")
 	}
 	client := model.New(cfg.Model.BaseURL, cfg.Model.Name, 96, 0, 150*time.Second)
 	if *task == "continuity-v1" {
 		client.MaxTokens = 256
-		return harnessbench.ContinuityRows(ctx, client, waitForBench(residentBench(cfg, client, cfg.Model.Name)), *repeat, *scenario, os.Stdout)
+		return harnessbench.ContinuityRows(ctx, client, waitForBench(residentBench(cfg, client, cfg.Model.Name)), *repeat, *scenario, *skip, *limit, os.Stdout)
 	}
 	if *task == "memory" || *task == "memory-v1" {
 		return harnessbench.MemoryRows(ctx, client, waitForBench(residentBench(cfg, client, cfg.Model.Name)), *repeat, *scenario, *task, os.Stdout)

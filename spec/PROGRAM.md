@@ -106,10 +106,11 @@ code. The open-ended sprints stay with Claude.
 | S56 | **Memory during a job**. Expiring messages, occasional job-related recollections and optional lookup, remembering and forgetting. | — | [implemented for problem mail](sprints/S56-workflow-memory.md) |
 | S57 | Laptop schedule, durable job records, delivery recovery and machine profiles | — | [implementation and rollout](sprints/S57-laptop.md) |
 | S58 | Two weeks of intermittent use, including recovery and missed opportunities | — | [offline trace and integration checks](sprints/S58-fortnight.md) |
-| S59 | Ghost remembers an unfinished import across the weekend | Astra 6.2 | [harness ready, Lenovo measurements pending](sprints/S59-continuity.md) |
+| S59 | Ghost remembers an unfinished import across the weekend | Astra 6.2 | [resumable panel and HP pilot, Lenovo measurements pending](sprints/S59-continuity.md) |
 | S60 | Database diagram in Help, after the substantive schema work settles | Developer | [future sprint](sprints/S60-help-erd.md) |
 | S61 | Inspect llama.cpp versions, configuration and memory in Harness → Model | Developer | [implemented](sprints/S61-llama-admin.md) |
 | S62 | Test larger and sparse models within the mini PC resource budget | Developer | [download and evaluation plan](sprints/S62-larger-models.md) |
+| S63 | Encrypted incremental removable backups and verified restore receipts | Developer | [proposed first sprint](sprints/S63-removable-backups.md) of the [backup epic](BACKUPS.md) |
 
 ### Backlog (PI2, not yet a sprint)
 
@@ -119,7 +120,7 @@ Policy change events and history and graphs are sprints now (S44, S43).
 
 [Machine profiles and tuning](../models/MACHINES.md) · [Three-way comparison](../models/THREE-WAY.md)
 · [B-G9 production policy](HP-ROLLOUT.md) · [AlmaLinux plan](ser/PLAN.md)
-· [Household plan](household/PLAN.md). Linux support and pairing are proposed.
+· [Household plan](household/PLAN.md). The [Linux canary](../deploy/linux/README.md) is available. Ser Horse acceptance, pairing and [peer backup custody](BACKUPS.md) are pending.
 
 ## PI3 — specialist models
 

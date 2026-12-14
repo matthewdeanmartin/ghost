@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -44,6 +45,9 @@ func cmdPhotos(ctx context.Context, cfg *config.Config) (code int) {
 	fs := flag.NewFlagSet("photos", flag.ContinueOnError)
 	prod := fs.Bool("prod", false, "operate on the signed-in user's Pictures and Immich")
 	limit := fs.Int("limit", 40, "maximum images per caption or curation batch")
+	vision := fs.String("vision", "qwen", "local review model: qwen or smol")
+	item := fs.Int64("item", 0, "reviewed picture ID")
+	folder := fs.String("folder", "", "operator-selected album")
 	batch := fs.String("run", "", "curation batch to undo")
 	if fs.Parse(os.Args[3:]) != nil || fs.NArg() != 0 || *limit < 1 {
 		return exitConfig
@@ -55,7 +59,7 @@ func cmdPhotos(ctx context.Context, cfg *config.Config) (code int) {
 	activity := map[string]int{}
 	op := os.Args[2]
 	switch op {
-	case "curation-enabled", "caption", "preview", "curate":
+	case "curation-enabled", "caption", "preview", "curate", "review", "file-reviewed":
 		enabled, err := photoCurationEnabled(ctx, cfg)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -75,7 +79,7 @@ func cmdPhotos(ctx context.Context, cfg *config.Config) (code int) {
 		}
 	}
 	switch op {
-	case "import", "caption", "curate", "undo":
+	case "import", "caption", "curate", "undo", "file-reviewed":
 		defer func() {
 			if code != exitOK {
 				activity[op+" incomplete"]++
@@ -107,13 +111,33 @@ func cmdPhotos(ctx context.Context, cfg *config.Config) (code int) {
 		return exitFailed
 	}
 	defer lock.Release()
-	lib, err := photos.Open(root, cfg.StateDir, cfg.Immich.URL, photosKey())
+	var key, endpoint string
+	switch op {
+	case "import", "pending", "caption", "preview", "curate":
+		key, endpoint = photosKey(), cfg.Immich.URL
+	}
+	lib, err := photos.Open(root, cfg.StateDir, endpoint, key)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return exitFailed
 	}
 	defer lib.DB.Close()
 	switch os.Args[2] {
+	case "review", "reviews":
+		enc := json.NewEncoder(os.Stdout)
+		emit := func(r photos.Review) error { return enc.Encode(r) }
+		if op == "review" {
+			err = lib.ReviewLocal(ctx, *vision, *limit, emit)
+		} else {
+			err = lib.Reviews(ctx, *limit, emit)
+		}
+	case "file-reviewed":
+		var id string
+		id, err = lib.FileReviewed(ctx, *item, *folder)
+		if err == nil {
+			activity["filed"]++
+			fmt.Printf("Filed one picture. Undo batch %s\n", id)
+		}
 	case "status":
 		err = lib.Status(ctx, os.Stdout)
 	case "import":

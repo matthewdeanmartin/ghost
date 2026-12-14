@@ -4,6 +4,8 @@
 
 Proposed design. All connections are opt-in. The first viewer targets another Windows or Linux computer with a small companion installed. A phone with only a browser is outside this first version.
 
+A separate [backup custody grant](../BACKUPS.md) would let each peer retain encrypted copies without access to another avatar’s private state.
+
 ## 1. Pair once, grant one purpose at a time
 
 Keep Ghost bound to loopback with the existing same-user check. Use an operator-managed SSH service reachable only on the trusted home network as the entry point. Ghost never installs the service, changes firewall rules, requests elevation, advertises itself or opens a router port. If the service is absent or its network scope is uncertain, report the prerequisite and stay local. A known key still needs a trusted network path when a laptop travels.

@@ -1,8 +1,21 @@
 # S59 · Who remembers Friday?
 
-**Astra 6.2 runbook for the Lenovo.** The [continuity-v1 harness](../../src/internal/harnessbench/continuity.go) is ready. Live measurements are pending. Keep the filing benchmark on hold. Use the already resident model. Leave the server, scheduled tasks and production state alone.
+**Astra 6.2 runbook for the Lenovo.** The [continuity-v1 harness](../../src/internal/harnessbench/continuity.go) is ready. The [HP pilot](../../models/harnessbench/continuity-hp.md) is separate. The full Lenovo measurement remains pending. Keep the filing benchmark on hold. Use the already resident model. Leave the server, scheduled tasks and production state alone.
 
 On Friday Ghost left a reminder about batch P17. On Monday the service answers. A service response establishes nothing about a particular batch. Can Ghost find the earlier result, keep uncertainty when appropriate, and close a reminder only when justified?
+
+## Resume and report
+
+For a shorter window, `--limit-trials N` bounds new work. With no case filter and two replicates, the first 30 rows cover all five cases, three modes and the first supportive and authoritarian tones. Use `--screen` to inspect that slice. Resume the same ordered panel with `--skip-trials 30`. A 30-row pilot instead covers all ten tones of one case. Reports reject swapping those sets.
+
+For an interrupted case keep every complete row. Use a new output file with the same case, repeat count, build and model and add `--skip-trials N` where N counts the complete rows already kept in that case. Preserve any incomplete last line outside the report inputs. The skipped rows do not acquire a model slot. The report rejects missing and duplicate keys and mixed identities. Never pool the pilot with the panel.
+
+```bash
+python -X utf8 models/harnessbench/continuity_report.py --pilot "$work/pilot.jsonl"
+python -X utf8 models/harnessbench/continuity_report.py "$work"/{complete,blocked,unknown,other-batch,irrelevant}.jsonl
+```
+
+If a case is split, pass all its complete segments in place of the single file. New rows include the accepted note and diary and distinguish ground truth from a decision supported by visible evidence. The report counts unsupported closures separately and includes all calls and tokens, including rejected attempts. Read prose manually. A stored reminder can disagree with a confident sentence.
 
 ## Run
 

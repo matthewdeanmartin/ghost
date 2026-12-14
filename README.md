@@ -39,7 +39,9 @@ The card is a **GeForce GTX 1050 Ti Max-Q with 4 GB**, running llama.cpp through
 | Qwen3-1.7B | Q5_K_M | 15/20 | 35.9 tokens/s |
 | Granite 4.2 3B | Q3_K_S | 17/20 | 6.1 tokens/s |
 
-**SmolVLM2-500M** handles images. With Q8_0 weights and its matching vision projector, it captioned two distinct photos in each of two trials. Peak sampled board memory was **590 MiB** both times. Granite unloads for the batch and returns afterward. [Vision test and switch timings](spec/sprints/PI2-S8-photo-curation.md#measured-on-the-gtx-1050-ti-2026-12-10)
+For a Windows machine without Immich, [local photo review and Photo Bench](models/photobench/README.md) use Qwen3-VL to describe each loose picture and Granite to suggest an album. Filing requires an explicit choice and supports undo.
+
+**SmolVLM2-500M** handles the scheduled Immich batch. With Q8_0 weights and its matching vision projector, it captioned two distinct photos in each of two trials. Peak sampled board memory was **590 MiB** both times. Granite unloads for the batch and returns afterward. [Vision test and switch timings](spec/sprints/PI2-S8-photo-curation.md#measured-on-the-gtx-1050-ti-2026-12-10)
 
 ## How it works
 

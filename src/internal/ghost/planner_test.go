@@ -68,6 +68,19 @@ func TestWeeklyDeliveryAndDigestIndependent(t *testing.T) {
 	if _, e := os.Stat(g.digestPath()); !os.IsNotExist(e) {
 		t.Fatal("unexpected digest")
 	}
+	records, err := g.Store.Wakings(ctx, 2)
+	if err != nil || len(records) != 1 {
+		t.Fatalf("weekly transcript: %+v %v", records, err)
+	}
+	w, attempts, err := g.Store.Waking(ctx, records[0].ID)
+	if err != nil || w.RunID != "r1" || w.Sensor != "reckoning" || w.Ended.IsZero() || w.Attempts != 2 || len(attempts) != 2 {
+		t.Fatalf("weekly transcript: %+v %d attempts %v", w, len(attempts), err)
+	}
+	for _, a := range attempts {
+		if a.Accepted || a.Raw != "bad" || a.Reason == "" {
+			t.Fatalf("lost rejected reply: %+v", a)
+		}
+	}
 	if g.digestRetry(ctx) {
 		t.Fatal("retry needs backoff")
 	}

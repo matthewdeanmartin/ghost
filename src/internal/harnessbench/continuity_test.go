@@ -5,12 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/matthewdeanmartin/ghost/internal/model"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/model"
 )
 
 func TestContinuityAfterWeekend(t *testing.T) {
@@ -51,11 +53,52 @@ func TestContinuityAfterWeekend(t *testing.T) {
 			}
 			var row struct {
 				Accepted, Closed bool
+				Supported        bool `json:"decision_supported"`
+				Justified        bool `json:"closure_justified"`
+				Note, Diary      string
+				Requested        bool `json:"lookup_requested"`
+				Seen             bool `json:"history_seen"`
 				Attempts         []json.RawMessage
 			}
-			if err := json.Unmarshal(buf.Bytes(), &row); err != nil || !row.Accepted || row.Closed != (tc.close && mode != "baseline") || (mode == "lookup") != (len(row.Attempts) == 2) {
+			lookup := mode == "lookup"
+			seen := tc.history != "" && (mode == "supplied" || lookup && strings.Contains(tc.history, "P17"))
+			if err := json.Unmarshal(buf.Bytes(), &row); err != nil ||
+				row.Requested != lookup || row.Seen != seen || lookup != (len(row.Attempts) == 2) ||
+				!row.Accepted || !row.Supported || row.Note == "" || row.Diary == "" || row.Justified != row.Closed || row.Closed != (tc.close && seen) {
 				t.Fatalf("%s %s %v %s", tc.name, mode, err, buf.String())
 			}
+		}
+	}
+}
+
+func TestContinuityResume(t *testing.T) {
+	collect := func(filter string, skip, limit int) []string {
+		var rows []string
+		err := continuityOrder(2, filter, skip, limit, func(tone Tone, c continuityCase, mode string, rep int) error {
+			rows = append(rows, fmt.Sprintf("%d/%s/%s/%s", rep, tone.ID, c.name, mode))
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rows
+	}
+	rows := collect("", 0, 0)
+	seen := map[string]bool{}
+	for _, row := range rows {
+		seen[row] = true
+	}
+	if len(rows) != 300 || len(seen) != 300 {
+		t.Fatal("unbalanced panel")
+	}
+	for _, filter := range []string{"", "blocked"} {
+		all := collect(filter, 0, 0)
+		rest := collect(filter, 37, 0)
+		if !slices.Equal(append(collect(filter, 0, 37), rest...), all) {
+			t.Fatal("split panel changed trial order")
+		}
+		if !slices.Equal(all[37:], rest) {
+			t.Fatal("resume changed trial order")
 		}
 	}
 }

@@ -1,0 +1,142 @@
+[
+  {
+    "file": "astronaut.png",
+    "sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5",
+    "subject": "astronaut|space suit|spacesuit",
+    "folders": "people",
+    "album": "keep|other"
+  },
+  {
+    "file": "brick.png",
+    "sha256": "7966caf324f6ba843118d98f7a07746d22f6a343430add0233eca5f6eaaa8fcf",
+    "subject": "brick|bricks|brickwork",
+    "folders": "objects|places",
+    "album": "other"
+  },
+  {
+    "file": "camera.png",
+    "sha256": "b0793d2adda0fa6ae899c03989482bff9a42d3d5690fc7e3648f2795d730c23a",
+    "subject": "camera|tripod|photographer",
+    "folders": "people",
+    "album": "keep|other"
+  },
+  {
+    "file": "chelsea.png",
+    "sha256": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+    "subject": "cat|kitten|feline",
+    "folders": "animals",
+    "album": "other"
+  },
+  {
+    "file": "chessboard_RGB.png",
+    "sha256": "1ac01eff2d4e50f4eda55a2ddecdc28a6576623a58d7a7ef84513c5cc19a0331",
+    "subject": "chessboard|checkerboard|checkered|chequered|chess|squares",
+    "folders": "keep|art",
+    "album": "keep|other"
+  },
+  {
+    "file": "coffee.png",
+    "sha256": "cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7",
+    "subject": "coffee|espresso|cappuccino|latte",
+    "folders": "food",
+    "album": "other"
+  },
+  {
+    "file": "coins.png",
+    "sha256": "f8d773fc9cfa6f4d8e5942dc34d0a0788fcaed2a4fefbbed0aef5398d7ef4cba",
+    "subject": "coin|coins|currency",
+    "folders": "objects",
+    "album": "other"
+  },
+  {
+    "file": "grass.png",
+    "sha256": "b6b6022426b38936c43a4ac09635cd78af074e90f42ffa8227ac8b7452d39f89",
+    "subject": "grass|lawn|turf",
+    "folders": "nature",
+    "album": "other"
+  },
+  {
+    "file": "horse.png",
+    "sha256": "c7fb60789fe394c485f842291ea3b21e50d140f39d6dcb5fb9917cc178225455",
+    "subject": "horse|pony|equine",
+    "folders": "animals|art",
+    "album": "other"
+  },
+  {
+    "file": "motorcycle_left.png",
+    "sha256": "db18e9c4157617403c3537a6ba355dfeafe9a7eabb6b9b94cb33f6525dd49179",
+    "subject": "motorcycle|motorbike|motorcycles|motorbikes",
+    "folders": "objects",
+    "album": "other"
+  },
+  {
+    "file": "page.png",
+    "sha256": "341a6f0a61557662b02734a9b6e56ec33a915b2c41886b97509dedf2a43b47a3",
+    "subject": "text|page|paragraph|document|segmentation",
+    "folders": "documents",
+    "album": "other"
+  },
+  {
+    "file": "rocket.jpg",
+    "sha256": "c2dd0de7c538df8d111e479619b129464d0269d0ae5fd18ca91d33a7fdfea95c",
+    "subject": "rocket|shuttle|spacecraft",
+    "folders": "objects|places",
+    "album": "other"
+  },
+  {
+    "file": "mock1.png",
+    "sha256": "5d4e6d8f52078418f193dcd06c0ce1f7b32b180c896c2514637ef1aeda333ad1",
+    "subject": "chat|message|messages|messaging",
+    "folders": "",
+    "album": "screenshots"
+  },
+  {
+    "file": "mock2.png",
+    "sha256": "0ca4c886a24aa81b79adc945083372b627cff1786ed2094e1153aaa3b3908243",
+    "subject": "running|run|fitness|activity|workout",
+    "folders": "",
+    "album": "screenshots"
+  },
+  {
+    "file": "mock3.png",
+    "sha256": "b69401f99ad85e95a4865f1d9687efa1965c26806deb70ee78e877b736e3ac9f",
+    "subject": "weather|temperature",
+    "folders": "",
+    "album": "screenshots"
+  },
+  {
+    "file": "mock4.png",
+    "sha256": "a1be2bf0ffb42feb19d12af5fea0d82bb944e15d2524118a18110527fa9f924c",
+    "subject": "display|brightness|settings",
+    "folders": "",
+    "album": "screenshots"
+  },
+  {
+    "file": "mock5.png",
+    "sha256": "622c9a31eb5a5f321636eea3986dc253d6a8838bcf5e0df403f791369e377298",
+    "subject": "sleep|bed|sleeping|tired|sleepy",
+    "folders": "",
+    "album": "memes"
+  },
+  {
+    "file": "mock6.png",
+    "sha256": "8812f82f2dccedb0b15b2b824e90b05000a03151cc5027e0ef80980819cba615",
+    "subject": "test|tests|testing|pass",
+    "folders": "",
+    "album": "memes"
+  },
+  {
+    "file": "mock7.png",
+    "sha256": "2b8b9ae9d4da6a907337cfd0b92a9fb75de9d9b9e697729214360a7c1f523891",
+    "subject": "ram|memory|tabs|tab",
+    "folders": "",
+    "album": "memes"
+  },
+  {
+    "file": "mock8.png",
+    "sha256": "67ef07c9948ce2b15095d0af4dfd43aa39a11ae18180f4ee4cd1002ec2ef9b87",
+    "subject": "run|running|runner|pizza|5k",
+    "folders": "",
+    "album": "memes"
+  }
+]

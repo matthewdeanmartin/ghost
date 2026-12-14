@@ -50,6 +50,10 @@ func Open(root, state, immich, key string) (*Library, error) {
 	_, err = db.Exec(`PRAGMA busy_timeout=10000;
  CREATE TABLE IF NOT EXISTS photo(hash TEXT PRIMARY KEY,caption TEXT NOT NULL DEFAULT '',category TEXT NOT NULL DEFAULT '',tags TEXT NOT NULL DEFAULT '[]');
  CREATE TABLE IF NOT EXISTS published_tags(asset TEXT PRIMARY KEY, labels TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS album_review(
+ id INTEGER PRIMARY KEY, root TEXT NOT NULL, name TEXT NOT NULL, hash TEXT NOT NULL, model TEXT NOT NULL,
+ recipe TEXT NOT NULL, caption TEXT NOT NULL, album TEXT NOT NULL, suggestion TEXT NOT NULL,
+ UNIQUE(root,name,hash,model,recipe));
  CREATE TABLE IF NOT EXISTS move(id INTEGER PRIMARY KEY, root TEXT NOT NULL, name TEXT NOT NULL, hash TEXT NOT NULL, category TEXT NOT NULL, batch TEXT NOT NULL, status TEXT NOT NULL, UNIQUE(root,name,hash));`)
 	if err != nil {
 		db.Close()

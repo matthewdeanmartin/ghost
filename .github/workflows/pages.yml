@@ -18,6 +18,9 @@ on:
       - 'docs/frontier.html'
       - 'docs/report.html'
       - 'models/beebench/results/**/*.json'
+      - 'models/photobench/**'
+      - 'models/harnessbench/*continuity*'
+      - 'scripts/review-photos.ps1'
       - 'models/beebench/scaling-browser.json'
       - 'models/hp-mini/hardware.json'
       - 'models/ghostbench/results/*.free.json'
@@ -46,6 +49,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Verify synthetic benchmark reports
+        run: |
+          python3 -X utf8 models/harnessbench/test_continuity_report.py
+          python3 -X utf8 models/photobench/score.py
       - id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

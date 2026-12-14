@@ -56,7 +56,7 @@ func reckonGhost(t *testing.T, replies ...string) (*Ghost, *config.Config) {
 			t.Fatal(err)
 		}
 	}
-	g := &Ghost{Cfg: cfg, Store: st, Mail: mail.New(cfg.MaildirPath()), Log: t.Logf,
+	g := &Ghost{currentRun: "r1", Cfg: cfg, Store: st, Mail: mail.New(cfg.MaildirPath()), Log: t.Logf,
 		Model: model.New(cfg.Model.BaseURL, cfg.Model.Name, cfg.Model.MaxTokens, 0, time.Minute)}
 	if err := st.StartRun(context.Background(), "r1", "schedule"); err != nil {
 		t.Fatal(err)

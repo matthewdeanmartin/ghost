@@ -22,6 +22,7 @@ services:
       - ./deploy/linux/build-cost.py:/work/build-cost.py:ro
       - ./BUDDHA_NATURE.template.md:/work/BUDDHA_NATURE.template.md:ro
       - ./ui/src:/work/ui/src:ro
+      - ./models/photobench:/work/models/photobench:ro
       - ./models/beebench/results:/work/models/beebench/results:ro
       - ./models/harnessbench:/work/models/harnessbench:ro
       - ./spec/catalogue.json:/work/spec/catalogue.json:ro

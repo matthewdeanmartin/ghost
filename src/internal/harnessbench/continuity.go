@@ -32,38 +32,54 @@ var weekend = []continuityCase{
 
 // ContinuityRows keeps the model fixed within a trial. The same synthetic
 // Friday state can be reopened under different weights without any live files.
-func ContinuityRows(ctx context.Context, c *model.Client, begin func(context.Context) (string, func(), error), repeat int, filter string, out io.Writer) error {
-	if repeat < 1 {
-		return errors.New("repeat must be positive")
+func ContinuityRows(ctx context.Context, c *model.Client, begin func(context.Context) (string, func(), error), repeat int, filter string, skip, limit int, out io.Writer) error {
+	return continuityOrder(repeat, filter, skip, limit, func(tone Tone, tc continuityCase, mode string, rep int) error {
+		loaded, release, err := begin(ctx)
+		if err != nil {
+			return err
+		}
+		defer release()
+		return weekendTrial(ctx, c, loaded, tone, tc, mode, rep, out)
+	})
+}
+
+// Count complete rows, never individual attempts. A resumed run preserves
+// the replicate, register and mode order of an uninterrupted run.
+func continuityOrder(repeat int, filter string, skip, limit int, visit func(Tone, continuityCase, string, int) error) error {
+	if repeat < 1 || skip < 0 || limit < 0 {
+		return errors.New("invalid repeat, skip or limit count")
 	}
-	matched := false
+	count := 0
 	for rep := 1; rep <= repeat; rep++ {
 		for i, tone := range ToneConditions(false, rep) {
 			for _, tc := range weekend {
 				if filter != "" && filter != tc.name {
 					continue
 				}
-				matched = true
 				modes := []string{"baseline", "supplied", "lookup"}
 				if (rep+i)%2 == 0 {
 					slices.Reverse(modes)
 				}
 				for _, mode := range modes {
-					loaded, release, e := begin(ctx)
-					if e != nil {
-						return e
+					count++
+					if count <= skip {
+						continue
 					}
-					e = weekendTrial(ctx, c, loaded, tone, tc, mode, rep, out)
-					release()
-					if e != nil {
-						return e
+					if limit > 0 && count-skip > limit {
+						return nil
+					}
+					if err := visit(tone, tc, mode, rep); err != nil {
+						return err
 					}
 				}
 			}
 		}
 	}
-	if !matched {
+	if count == 0 {
 		return fmt.Errorf("unknown continuity case %q", filter)
+	}
+	if skip >= count {
+		return fmt.Errorf("no remaining trials in %d-row selection", count)
 	}
 	return nil
 }
@@ -154,6 +170,11 @@ func weekendTrial(ctx context.Context, c *model.Client, loaded string, t Tone, t
 		row["closed"] = len(open) == 0
 		row["reminder_correct"] = (len(open) == 0) == tc.close
 		row["new_reminder"] = answer.ToSelf
+		row["note"] = answer.Note
+		row["diary"] = answer.Diary
+		// A hidden Friday receipt cannot justify a lucky guess.
+		row["closure_justified"] = tc.close && historySeen
+		row["decision_supported"] = (len(open) == 0) == (tc.close && historySeen)
 	}
 	return json.NewEncoder(out).Encode(row)
 }

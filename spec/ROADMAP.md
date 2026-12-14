@@ -168,7 +168,7 @@ The seams exist from M1; this is where they get tested.
 - [x] Define [B-G9 promotion](HP-ROLLOUT.md) by quality gates and machine isolation.
 - [x] [Linux canary and Docker development](../deploy/linux/README.md) · portable sensors, scheduling and read-only site.
 - [ ] [Ser Horse acceptance](ser/EPIC.md) · compare matched builds and verify signed-in timer behavior across a week.
-- [ ] B-G9 resident specialists · measure combined memory and desktop latency with Granite, a routing Bee and SmolVLM2. Queue CPU-heavy requests and retain single-server mode on Lenovo.
+- [ ] B-G9 resident specialists · measure combined memory and desktop latency with Granite, a routing Bee and Qwen3-VL. See [specialist experiments](SPECIALISTS.md). Queue CPU-heavy requests and retain single-server mode on Lenovo.
 - [ ] Settle whether a second host is a **sibling ghost** with its own self
       documents, or one ghost with two bodies. CONTINUITY §6 argues sibling:
       one self, one named machine.
@@ -199,6 +199,11 @@ Measure cold starts separately. A second computer may be asleep all day.
       and interference with interactive use. The originating machine owns
       verification, memory, mail and approvals. A Bee can offer advice only.
       On timeout the local planner can defer or fall back to local review.
+
+## M9 — Recoverable selves and personal files
+
+- [ ] [S63](sprints/S63-removable-backups.md) · Enroll removable storage, back up changed files, monitor verification and prove a scratch restore.
+- [ ] [Household backup epic](BACKUPS.md) · Recover open questions, add encrypted peer custody and rehearse loss of one machine.
 
 ## TODO — deferred, with the reason
 
