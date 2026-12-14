@@ -18,16 +18,18 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/model"
+	"github.com/matthewdeanmartin/ghost/internal/resident"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 )
 
 type HarnessModel struct {
-	Runtime RuntimeView `json:"runtime"`
-	Shell   Shell       `json:"shell"`
-	GPU     GPUState    `json:"gpu"`   // Read false: no reading yet
-	Slot    SlotState   `json:"slot"`  // Up false: the server did not answer
-	Cache   []CacheRow  `json:"cache"` // the last 7 days, as on the wakings page
-	Warm    WarmState   `json:"warm"`  // File "": none yet
+	Recovery resident.RecoveryStatus `json:"recovery"`
+	Runtime  RuntimeView             `json:"runtime"`
+	Shell    Shell                   `json:"shell"`
+	GPU      GPUState                `json:"gpu"`   // Read false: no reading yet
+	Slot     SlotState               `json:"slot"`  // Up false: the server did not answer
+	Cache    []CacheRow              `json:"cache"` // the last 7 days, as on the wakings page
+	Warm     WarmState               `json:"warm"`  // File "": none yet
 }
 
 type GPUState struct {
@@ -108,7 +110,7 @@ func (s *Server) v1HarnessModel(r *http.Request) (any, error) {
 	probe, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
 	defer cancel()
 	v := s.shell(probe)
-	h := HarnessModel{Shell: s.shellResponse(v), Slot: s.slot(probe), Runtime: s.runtimeView(v)}
+	h := HarnessModel{Recovery: resident.Status(s.Cfg), Shell: s.shellResponse(v), Slot: s.slot(probe), Runtime: s.runtimeView(v)}
 	raw, at, err := s.Store.LatestPayloadAt(ctx, "model_gpu")
 	switch {
 	case errors.Is(err, sql.ErrNoRows):

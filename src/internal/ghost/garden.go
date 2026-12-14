@@ -11,7 +11,8 @@ import (
 )
 
 func (g *Ghost) visitGarden(ctx context.Context, out Outcome) {
-	if !g.Scheduled || g.AllTiers || g.Weekly || g.IsSimulated() || g.Cfg.Realm != config.RealmProd {
+	scheduled := g.Scheduled && !g.AllTiers && g.Cfg.Realm == config.RealmProd
+	if (!scheduled && !g.Cfg.IsCanary()) || g.Weekly || g.IsSimulated() {
 		return
 	}
 	if !g.Cfg.HasModel() || g.Model == nil || out.Status != "ok" || out.Letters != 0 || out.Findings != 0 {
@@ -20,7 +21,7 @@ func (g *Ghost) visitGarden(ctx context.Context, out Outcome) {
 	if ctx.Err() != nil || g.plan.Optional(time.Now(), 23*time.Second) != "" {
 		return
 	}
-	on, err := g.Store.FeatureEnabled(ctx, garden.Feature, false)
+	on, err := g.Store.FeatureEnabled(ctx, garden.Feature, true)
 	if err != nil || !on {
 		return
 	}
@@ -43,8 +44,9 @@ func (g *Ghost) visitGarden(ctx context.Context, out Outcome) {
 		g.decision(ctx, "garden", "deferred", "no idle slot")
 		return
 	}
-	prompt, grammar := state.Prompt()
-	result, err := client.Complete(turn, []model.Message{{Role: "user", Content: prompt}}, grammar)
+	prompt, grammar := state.Prompt(g.wakingTime())
+
+	result, err := client.Complete(turn, []model.Message{{Role: "system", Content: g.Cfg.Character() + " You keep a garden across wakings."}, {Role: "user", Content: prompt}}, grammar)
 	if err != nil || state.Apply(day, strings.TrimSpace(result.Content)) != nil {
 		g.decision(ctx, "garden", "deferred", "no valid move")
 		return

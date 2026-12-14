@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -39,6 +40,9 @@ func TestGardenQuietWake(t *testing.T) {
 		t.Fatal(err)
 	}
 	ok := Outcome{Status: "ok"}
+	if err = db.SetFeatureEnabled(ctx, "garden", false); err != nil {
+		t.Fatal(err)
+	}
 	g.visitGarden(ctx, ok)
 	if err = db.SetFeatureEnabled(ctx, "garden", true); err != nil {
 		t.Fatal(err)
@@ -75,5 +79,39 @@ func TestGardenQuietWake(t *testing.T) {
 	}
 	if state.Apply("9999-01-01", "pass") != nil || db.SaveGarden(ctx, state) == nil {
 		t.Fatal("late save")
+	}
+}
+
+func TestGardenAtEndOfRealRun(t *testing.T) {
+	for _, realm := range []string{config.RealmProd, config.RealmCanary} {
+		t.Run(realm, func(t *testing.T) {
+			ctx := context.Background()
+			var asked []string
+			g, st := noteGhost(t, "pass", &asked)
+			g.Cfg.Realm = realm
+			g.Scheduled = realm == config.RealmProd
+			g.AllTiers = !g.Scheduled
+			trigger := "manual"
+			if g.Scheduled {
+				trigger = "schedule"
+			}
+			g.Cfg.Reflection.Enabled = false
+			if err := st.StartRun(ctx, "before", "manual"); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := st.InsertLetter(ctx, store.Letter{RunID: "before", MessageID: "recent", Path: "recent"}); err != nil {
+				t.Fatal(err)
+			}
+			for range 2 {
+				out, err := g.Run(ctx, trigger)
+				if err != nil || out.Status != "ok" {
+					t.Fatal(out, err)
+				}
+			}
+			state, err := st.Garden(ctx)
+			if err != nil || state.Count != 1 || state.Visits[0].Action != "pass" || len(asked) != 1 || !strings.Contains(asked[0], "Today is ") {
+				t.Fatal(state, err, asked)
+			}
+		})
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/calendar"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/model"
@@ -177,7 +178,7 @@ func (g *Ghost) weekSoFar(ctx context.Context, since time.Time) (reflect.Week, [
 	var entries []string
 	for i := len(all) - 1; i >= 0; i-- { // Read gives newest first
 		if !all[i].At.IsZero() && all[i].At.After(since) {
-			entries = append(entries, all[i].At.Format("2006-01-02 15:04Z")+" "+all[i].Body)
+			entries = append(entries, calendar.Stamp(g.wakingTime(), all[i].At)+" "+all[i].Body)
 		}
 	}
 	w.Entries = len(entries)
@@ -216,6 +217,7 @@ func (g *Ghost) reckonPrompted(ctx context.Context, self string, entries []strin
 	if structured {
 		grammar = reflect.WeeklyGrammar
 	}
+	system = g.datedSystem(system)
 	msgs := []model.Message{{Role: "system", Content: system}, {Role: "user"}}
 	// Fit: drop the OLDEST entries first. What survives is the most recent
 	// part of the week, and the prompt says how many were left out.

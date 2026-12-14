@@ -29,6 +29,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/planner"
 	"github.com/matthewdeanmartin/ghost/internal/quiet"
+	"github.com/matthewdeanmartin/ghost/internal/resident"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/runlock"
 	"github.com/matthewdeanmartin/ghost/internal/runlog"
@@ -375,6 +376,9 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	}
 	g.Weekly = !g.IsSimulated() && (*reckon || (trigger == "schedule" && g.ReckoningDue()))
 	g.Scheduled = trigger == "schedule"
+	if !g.IsSimulated() {
+		resident.Prepare(ctx, cfg, g.Model)
+	}
 	out, err := g.Run(ctx, trigger)
 
 	fmt.Printf("run %s: %d readings, %d findings, %d letters",

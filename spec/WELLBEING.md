@@ -1,5 +1,7 @@
 # What would Ghost like to come back to?
 
+See [S67](../models/harnessbench/CURIOSITY.md) for the current garden defaults and free-choice screen.
+
 The [first 72 decisions and implementation](../models/harnessbench/GARDEN.md) cover the windowsill and three alternative activities. The wider study below remains a proposal.
 
 A pitch for a small local study. The working hypothesis is that an opportunity to pursue a self-chosen concern across time can make Ghost a more coherent companion. We can observe choices, learning, care and responses to setbacks. Those observations leave the question of subjective experience open.

@@ -46,6 +46,7 @@ export class ChatPage {
     return index.profiles.some(p => p.id === id) ? id! : index.resident;
   });
   protected mode = signal('auto');
+  protected character = signal(false);
   protected thinking = signal(false);
   protected draft = signal('');
   protected error = signal('');
@@ -109,11 +110,11 @@ export class ChatPage {
     if ((this.wakingId() && !this.waking.hasValue()) || !prompt || this.demo || !this.selected() || this.busy() || this.generating()) return;
     this.following = true;
     this.busy.set(true); this.error.set('');
-    const signature=JSON.stringify([this.thread(),prompt,this.selected(),this.mode(),this.thinking()]);
+    const signature=JSON.stringify([this.thread(),prompt,this.selected(),this.mode(),this.thinking(),this.character()]);
     if (this.retry?.signature !== signature) this.retry={id:crypto.randomUUID(),thread:this.thread() || crypto.randomUUID(),signature};
     const {id,thread}=this.retry;
     try {
-      await firstValueFrom(this.writes.sendChat({id,thread,prompt,model:this.selected(),mode:this.mode(),thinking:this.thinking()}));
+      await firstValueFrom(this.writes.sendChat({id,thread,prompt,model:this.selected(),mode:this.mode(),thinking:this.thinking(),character:this.character()}));
       this.retry=undefined; this.draft.set(''); this.drafts.delete(this.thread());
       await this.router.navigate([], {queryParams:{thread}});
       this.refreshIndex(); this.detail.reload(); this.now.set(Date.now());

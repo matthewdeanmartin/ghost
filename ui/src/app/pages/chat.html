@@ -85,10 +85,12 @@
           <label>Delivery<select #delivery [value]="mode()" (change)="mode.set(delivery.value)">
             <option value="auto">Automatic</option><option value="stream">Stream reply</option><option value="background">Background</option>
           </select></label>
+          <label class="check"><input type="checkbox" [checked]="character()" (change)="character.set(!character())"> Ghost voice</label>
           <label class="check"><input type="checkbox" [checked]="thinking()" (change)="thinking.set(!thinking())"> Reasoning</label>
           <button class="send" type="submit" [disabled]="(wakingId() && !waking.hasValue()) || !draft().trim() || !selected() || busy() || generating()">Send</button>
         </div>
         @if (index.hasValue() && index.value().resident && selected() !== index.value().resident) {<small>Sending loads {{ name(selected()) }} on the shared GPU. Ghost returns to {{ name(index.value().resident) }} after the reply.</small>}
+        @if (character()) {<small>Uses the local character card and any enabled garden pin. Type /facts wind to look up collected slips. Start a new chat for a clean comparison.</small>}
         @if (background()) {<small>Ghost will collect the reply and mark Chat with a dot when it’s ready.</small>}
         @if (error()) {<p class="warn" role="alert">{{ error() }}</p>}
       </form>

@@ -61,7 +61,10 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 		"internal/sensor/docker.go": {
 			"exec.CommandContext(cctx, name, args...)",
 		},
-		// Only a laptop user's typed chat model selection reaches this fixed script.
+		// Production recovery asks Windows for one existing task by its literal name.
+        // Neither the destination nor the command accepts model or config text.
+        "internal/resident/recovery.go": {`exec.CommandContext(ctx, "schtasks.exe", "/Run", "/TN", "Ghost model server")`},
+        // Only a laptop user's typed chat model selection reaches this fixed script.
 		// The enum is passed as data in the environment and validated on both sides.
 		"internal/chat/resident.go": {`exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-File", "scripts/chat-model.ps1")`},
 		// Resolve only the installed managed project. Arguments are fixed, and

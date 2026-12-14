@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/calendar"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
@@ -190,7 +191,7 @@ func (g *Ghost) reflectMissedDay(ctx context.Context, date, summary string, obse
 		return "", err
 	}
 	system := g.Cfg.RenderCharter(string(self))
-	prompt := "Looking back on " + date + ", write your diary entry for that day using its surviving records. " + summary + "\n" + strings.Join(observations, "\n")
+	prompt := "Looking back on " + calendar.Date(g.wakingTime(), date) + ", write your diary entry for that day using its surviving records. " + summary + "\n" + strings.Join(observations, "\n")
 	messages := []model.Message{{Role: "system", Content: system}, {Role: "user", Content: prompt}}
 	var entry reflect.Result
 	_, by, err := g.completeWaking(ctx, "diary-backfill", messages, reflect.BackfillGrammar, 1, func(raw string) error {

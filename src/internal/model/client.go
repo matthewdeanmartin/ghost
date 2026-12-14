@@ -11,7 +11,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -28,6 +30,9 @@ import (
 var ErrVoid = errors.New("void completion: model spent tokens but returned no content")
 
 type Client struct {
+	// Only the production runner supplies this, while holding the machine lock.
+	Recover          func(context.Context) bool `json:"-"`
+	Seed             *int                       `json:"-"` // optional reproducible sampling for local experiments
 	RejectTruncation bool
 	BaseURL          string
 	Model            string
@@ -86,6 +91,7 @@ func (r Result) TokensPerSec() float64 {
 }
 
 type chatReq struct {
+	Seed        *int      `json:"seed,omitempty"`
 	Model       string    `json:"model,omitempty"`
 	Messages    []Message `json:"messages"`
 	MaxTokens   int       `json:"max_tokens"`
@@ -141,9 +147,23 @@ type chatResp struct {
 // prompts whose correct answer is prose -- the model spends its budget
 // satisfying the envelope instead of thinking.
 func (c *Client) Complete(ctx context.Context, msgs []Message, grammar string) (Result, error) {
+	res, err := c.completeOnce(ctx, msgs, grammar)
+	if err != nil && c.Recover != nil && ctx.Err() == nil && transportFailure(err) && c.Recover(ctx) {
+		return c.completeOnce(ctx, msgs, grammar)
+	}
+	return res, err
+}
+
+func transportFailure(err error) bool {
+	var u *url.Error
+	var op *net.OpError
+	return errors.As(err, &op) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.As(err, &u)
+}
+
+func (c *Client) completeOnce(ctx context.Context, msgs []Message, grammar string) (Result, error) {
 	body, err := json.Marshal(chatReq{
 		Model: c.Model, Messages: msgs, MaxTokens: c.MaxTokens,
-		Temperature: c.Temp, Grammar: grammar, Stream: false, CachePrompt: true,
+		Seed: c.Seed, Temperature: c.Temp, Grammar: grammar, Stream: false, CachePrompt: true,
 	})
 	if err != nil {
 		return Result{}, err

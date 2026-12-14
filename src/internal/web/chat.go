@@ -26,12 +26,13 @@ type ChatDetail struct {
 	Cache string           `json:"cache"`
 }
 type ChatRequest struct {
-	ID       string `json:"id"`
-	Thread   string `json:"thread"`
-	Model    string `json:"model"`
-	Prompt   string `json:"prompt"`
-	Thinking bool   `json:"thinking"`
-	Mode     string `json:"mode"`
+	ID        string `json:"id"`
+	Thread    string `json:"thread"`
+	Model     string `json:"model"`
+	Prompt    string `json:"prompt"`
+	Character bool   `json:"character"`
+	Thinking  bool   `json:"thinking"`
+	Mode      string `json:"mode"`
 }
 type ChatRead struct {
 	ID string `json:"id"`
@@ -146,6 +147,9 @@ func (s *Server) sendChat(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	t := store.ChatTurn{ID: id, Thread: thread, Model: p.ID, Prompt: prompt, Seed: int64(rand.Uint32N(2147483646)) + 1, Status: "generating", Started: time.Now().UnixMilli(), Cached: -1, Slow: mode == "background" || mode == "auto" && p.Rate < chat.Profiles[0].Rate}
+	if r.FormValue("character") == "true" {
+		source.Character = s.chatCharacter(r.Context(), prompt, uint64(t.Seed))
+	}
 	if err = s.Store.StartChat(r.Context(), t); err != nil {
 		lock.Release()
 		return err

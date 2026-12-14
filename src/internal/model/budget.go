@@ -55,6 +55,19 @@ func (c *Client) readBudget(ctx context.Context, method, path string, body io.Re
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := c.HTTP.Do(req)
+	// Only replay read-only context queries. Saving or restoring a slot has effects.
+	if err != nil && (path == "/props" || path == "/v1/chat/completions/input_tokens") && c.Recover != nil && ctx.Err() == nil && transportFailure(err) && c.Recover(ctx) {
+		retry := req.Clone(ctx)
+		if req.GetBody != nil {
+			retry.Body, err = req.GetBody()
+			if err != nil {
+				return err
+			}
+		} else if req.Body != nil {
+			return err
+		}
+		resp, err = c.HTTP.Do(retry)
+	}
 	if err != nil {
 		return err
 	}

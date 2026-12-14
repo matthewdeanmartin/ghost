@@ -1,5 +1,9 @@
 # S65 · Did Ghost actually do anything?
 
+[Calendar and voluntary collecting](CURIOSITY.md) supersedes the original garden defaults.
+
+[Follow-up on memory, lookup and character](WINDOWSILL.md) includes changes to the live garden and the current garden-check rehearsal.
+
 Granite 4.1 3B Q3_K_S, HP mini, December 13, 2026. One resident, temperature zero, no external calls. I reviewed each choice against what was visible at decision time and what the simulator actually applied. This is a small behavioral screen. It cannot tell us whether Ghost enjoyed any of it.
 
 ![Guided visit eight in the browser](garden.png)

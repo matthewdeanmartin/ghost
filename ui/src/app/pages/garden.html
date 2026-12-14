@@ -14,7 +14,7 @@
       <button [disabled]="busy() || page.isLoading()" (click)="toggle(!live.enabled)">{{live.enabled ? 'Pause visits' : 'Allow visits'}}</button>
       <button [disabled]="page.isLoading()" (click)="page.reload()">Refresh</button>
     </div>
-    <p class="sub">After a quiet scheduled wake, Ghost can tend the flowers, read a card, try a puzzle, leave a pretend gift or rest. One local turn per day at most. Nothing wilts while away.</p>
+    <p class="sub">Visits are on by default. After a quiet wake, Ghost can tend the flowers, collect or revisit a card, try a puzzle, leave a pretend gift or rest. At most one visit per local day. Nothing wilts while away.</p>
   }
 } @else {
   <p class="sub">Granite 4.1 3B · Simulated visits · {{view()==='guided' ? 'Go shows which moves help each flower and keeps three receipts.' : 'All moves are available. Ghost sees the previous receipt.'}}</p>
@@ -93,8 +93,34 @@
     <p class="sub">Reviewer grade {{frame().score}}/3 · {{grades[frame().score]}}</p>
   </section>
 } @else if (page.hasValue()) {
+  <h2>Garden pin</h2>
+  <p>{{page.value().pin}}</p>
   <h2>Recent visits</h2>
   @for (v of page.value().state.visits.slice().reverse(); track v.day) {
     <p><strong>{{v.day}} · {{v.action}}</strong> — {{v.receipt}}</p>
   } @empty {<p>The three seedlings are ready for a first visit.</p>}
+}
+@if (view()!=='live' || page.hasValue()) {
+  <section class="notebook">
+    <h2>Card collection · {{collection().length}}</h2>
+    @if (collection().length) {
+      <label>Search collected cards
+        <input type="search" placeholder="Topic, species, park or ID" [value]="query()" (input)="query.set($event.target.value)" />
+      </label>
+      <small aria-live="polite">{{results().length}} matches</small>
+      <div class="collection">
+      @for (slip of results().slice(0,20); track slip.id) {
+        <article>
+          <strong>{{slip.topic}}</strong>
+          <small>{{slip.day || 'Earlier season'}} @if (view()==='live') { · {{slip.id}} }</small>
+          <div>{{slip.text}}</div>
+        </article>
+      } @empty {<p>No matching slips.</p>}
+      </div>
+      @if (results().length>20) {<p>Showing the newest 20. Narrow your search to find earlier slips.</p>}
+    } @else {<p>New nature cards will appear here when Ghost reads them.</p>}
+    @if (view()==='live') {
+      <p class="sub">The first three cards cover plants. The rest come from a 2019 snapshot of US national park inventories. Your collection survives new seasons.</p>
+    }
+  </section>
 }

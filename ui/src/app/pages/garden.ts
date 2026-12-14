@@ -16,6 +16,23 @@ export class GardenPage {
   protected readonly page = read.garden();
   protected readonly locked = inject(READ_ONLY);
   private readonly writes = inject(Writes);
+  protected readonly query = signal('');
+  protected readonly collection = computed(() => {
+    if (this.view()==='live') return this.page.value()?.state.slips ?? [];
+    const seen = new Set<string>();
+    return this.trial().slice(0,this.index()+1).filter(v => {
+      if (v.action !== 'read' || seen.has(v.receipt)) return false;
+      seen.add(v.receipt);
+      return true;
+    }).map(v => ({id:v.day, day:v.day, topic:'nature', text:v.receipt}));
+  });
+  protected readonly results = computed(() => {
+    const terms = this.query().toLowerCase().trim().split(/\s+/);
+    return this.collection().filter(c => {
+      const text = [c.id,c.topic,c.day,c.text].join(' ').toLowerCase();
+      return terms.every(word => text.includes(word));
+    }).reverse();
+  });
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly view = signal<'live' | 'guided' | 'play'>(this.locked ? 'guided' : 'live');

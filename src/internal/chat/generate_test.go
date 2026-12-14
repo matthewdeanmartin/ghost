@@ -32,7 +32,7 @@ func TestFitKeepsWakingAndFollowups(t *testing.T) {
 	defer srv.Close()
 	c := model.New(srv.URL, "test", 100, 0, time.Second)
 	history := []store.ChatTurn{{Status: "complete", Prompt: "follow up", Answer: "prior answer"}}
-	for _, src := range []Source{{"job instructions", "source reply"}, {strings.Repeat("large task ", 600), "source reply"}, {"task with no reply", ""}} {
+	for _, src := range []Source{{"job instructions", "source reply", ""}, {strings.Repeat("large task ", 600), "source reply", ""}, {"task with no reply", "", ""}} {
 		messages, _, _, shortened, err := fit(context.Background(), c, history, src, "current question")
 		if err != nil {
 			t.Fatal(err)

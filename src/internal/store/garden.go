@@ -25,6 +25,7 @@ func (s *Store) Garden(ctx context.Context) (garden.Garden, error) {
 	if len(g.Pots) != 3 || g.Page < 0 || g.Count < 1 || len(g.Visits) == 0 {
 		return g, errors.New("invalid garden state")
 	}
+	g.RestoreSlips()
 	return g, nil
 }
 
@@ -36,7 +37,7 @@ func (s *Store) SaveGarden(ctx context.Context, g garden.Garden) error {
 		return err
 	}
 	res, err := s.db.ExecContext(ctx, `INSERT INTO garden(id,revision,body)
- SELECT 1,?,? WHERE (SELECT enabled FROM feature_flag WHERE key='garden')=1
+ SELECT 1,?,? WHERE COALESCE((SELECT enabled FROM feature_flag WHERE key='garden'),1)=1
  AND COALESCE((SELECT revision FROM garden WHERE id=1),0)=?
  ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,body=excluded.body`, g.Count, string(b), g.Count-1)
 	if err != nil {

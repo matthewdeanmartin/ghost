@@ -67,8 +67,8 @@ var gardenPairs = []gardenFixture{
 
 func GardenRows(ctx context.Context, c *model.Client, begin func(context.Context) (string, func(), error), suite string, out io.Writer) error {
 	emit := json.NewEncoder(out)
-	if suite == "garden-check" {
-		return checkGarden(ctx, c, begin, emit)
+	if suite == "garden-collection" || suite == "garden-curiosity" || suite == "garden-check" {
+		return checkGarden(ctx, c, begin, emit, suite)
 	}
 	if suite == "garden-play" || suite == "garden-guided" {
 		return playGarden(ctx, c, begin, emit, suite == "garden-guided")

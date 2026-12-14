@@ -58,7 +58,7 @@ func Admin(c *config.Config, observation bool) []Flag {
 		{ID: "downloads", Enabled: full && c.Tidy.Dir != ""},
 		{ID: "books", Enabled: full && Library(c) != ""},
 		{ID: "calibre_web", Enabled: docker && c.Books.Enabled},
-		{ID: "garden", Enabled: full && c.Realm == config.RealmProd && c.HasModel()},
+		{ID: "garden", Enabled: full && (c.Realm == config.RealmProd || c.IsCanary()) && c.HasModel()},
 		{ID: "backups", Enabled: win},
 		{ID: "picker", Enabled: full && c.HasModel()},
 		{ID: "switch_model", Enabled: win && c.SwitchProfile() != ""},

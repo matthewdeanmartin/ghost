@@ -91,8 +91,7 @@ comments cite them as "safety rule #N", so **keep the numbering**.
    "fix" them.
 
 Also enforced in code: **quiet-time jobs may never delete**
-(`TestNothingInThisPackageCanDelete`), and **the ghost never starts or stops the
-model server** (DESIGN.md, "One model, resident").
+(`TestNothingInThisPackageCanDelete`), and automatic model recovery may only request the fixed Windows task after confirmed connection refusals. See DESIGN.md, “One model, resident”.
 
 ## Tests
 

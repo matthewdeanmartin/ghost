@@ -58,6 +58,10 @@ import { ShortTimePipe } from '../shared/pipes';
 
   @if (h.runtime.profile !== 'go-only') {
   <h2>The slot</h2>
+  @if (h.recovery.enabled) {
+    <p>Automatic recovery is on. Ghost checks before waking and every five minutes while the admin site is running.</p>
+    @if (h.recovery.attempt) {<p>Last restart attempt · {{ h.recovery.attempt | shortTime }} · {{ h.recovery.outcome }}</p>}
+  }
   @if (h.slot.up) {
     <p class="slot-text">{{ h.slot.tokens }} tokens held · {{ h.slot.unknown ? 'activity unknown' : h.slot.busy ? 'busy' : 'idle' }}</p>
   } @else {<p class="empty">The model server did not answer.</p>}

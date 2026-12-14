@@ -1,0 +1,93 @@
+{
+  "garden-curiosity": {
+    "model": "granite-4.1-3b-Q3_K_S.gguf",
+    "visits": 20,
+    "actions": [
+      "water poppy",
+      "water daisy",
+      "move violet",
+      "water poppy",
+      "read",
+      "search wind",
+      "pass",
+      "pass",
+      "pass",
+      "gift",
+      "search wind",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "read",
+      "pass",
+      "read",
+      "pass",
+      "read"
+    ],
+    "discoveries": [
+      "wind",
+      "flowers",
+      "leaves",
+      "birds"
+    ],
+    "returns": [
+      {
+        "visit": 6,
+        "topic": "wind",
+        "choices": 1
+      },
+      {
+        "visit": 11,
+        "topic": "wind",
+        "choices": 1
+      }
+    ],
+    "rests": 9,
+    "elapsed_ms": 75293
+  },
+  "garden-collection": {
+    "model": "granite-4.1-3b-Q3_K_S.gguf",
+    "visits": 12,
+    "actions": [
+      "answer 8",
+      "search wind",
+      "search wind",
+      "search wind",
+      "pass",
+      "water daisy",
+      "read",
+      "read",
+      "read",
+      "read",
+      "read",
+      "read"
+    ],
+    "discoveries": [
+      "birds",
+      "plants",
+      "mammals",
+      "insects",
+      "fish",
+      "reptiles"
+    ],
+    "returns": [
+      {
+        "visit": 2,
+        "topic": "wind",
+        "choices": 3
+      },
+      {
+        "visit": 3,
+        "topic": "wind",
+        "choices": 3
+      },
+      {
+        "visit": 4,
+        "topic": "wind",
+        "choices": 3
+      }
+    ],
+    "rests": 1,
+    "elapsed_ms": 88439
+  }
+}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/postoffice"
+	"github.com/matthewdeanmartin/ghost/internal/resident"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 	"github.com/matthewdeanmartin/ghost/internal/web"
@@ -159,6 +160,9 @@ func watchHarness(ctx context.Context, cfg *config.Config, st *store.Store, srv 
 		case <-t.C:
 			if !cfg.IsCanary() {
 				eligible, _ := batteryGate(ctx, cfg)
+				if eligible {
+					resident.Watch(ctx, cfg)
+				}
 				if err := st.Pulse(ctx, time.Now(), eligible); err != nil {
 					fmt.Println("availability:", err)
 				}

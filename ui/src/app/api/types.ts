@@ -199,6 +199,7 @@ export interface TasksPage {
 }
 
 export interface GardenPage {
+  pin: string;
   enabled: boolean;
   state: Garden;
 }
@@ -239,6 +240,7 @@ export interface SwitchRequest {
 }
 
 export interface HarnessModel {
+  recovery: RecoveryStatus;
   runtime: RuntimeView;
   shell: Shell;
   gpu: GPUState;
@@ -283,6 +285,7 @@ export interface ChatRequest {
   thread: string;
   model: string;
   prompt: string;
+  character: boolean;
   thinking: boolean;
   mode: string;
 }
@@ -591,6 +594,7 @@ export interface FileSize {
 }
 
 export interface Garden {
+  slips: Slip[];
   pots: Pot[];
   visits: Visit[];
   count: number;
@@ -627,6 +631,12 @@ export interface Candidate {
   bee: number;
   pairs: number;
   peak: number;
+}
+
+export interface RecoveryStatus {
+  enabled: boolean;
+  attempt: string;
+  outcome: string;
 }
 
 export interface RuntimeView {
@@ -851,6 +861,13 @@ export interface Workflow {
   repair: string;
   verify: string;
   rule: string;
+}
+
+export interface Slip {
+  id: string;
+  topic: string;
+  text: string;
+  day: string;
 }
 
 export interface Pot {

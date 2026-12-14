@@ -12,15 +12,21 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/calendar"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
 // Source is an archived job exchange. Its original system instructions are
 // presented as historical evidence, and its final reply retains its assistant role.
-type Source struct{ Prompt, Answer string }
+type Source struct{ Prompt, Answer, Character string }
 
 func (s Source) prefix(msgs []model.Message) []model.Message {
+	if s.Character != "" {
+		card := s.Character
+		s.Character = ""
+		return append([]model.Message{{Role: "system", Content: card}}, s.prefix(msgs)...)
+	}
 	if s.Prompt == "" {
 		return msgs
 	}
@@ -49,7 +55,11 @@ func fit(ctx context.Context, c *model.Client, history []store.ChatTurn, source 
 	msgs := []model.Message{}
 	for _, t := range history {
 		if t.Status == "complete" && t.Answer != "" {
-			msgs = append(msgs, model.Message{Role: "user", Content: t.Prompt}, model.Message{Role: "assistant", Content: t.Answer})
+			prior := t.Prompt
+			if source.Character != "" && t.Started > 0 {
+				prior = "Earlier message, " + calendar.Stamp(time.Now(), time.UnixMilli(t.Started)) + ": " + prior
+			}
+			msgs = append(msgs, model.Message{Role: "user", Content: prior}, model.Message{Role: "assistant", Content: t.Answer})
 		}
 	}
 	msgs = append(msgs, model.Message{Role: "user", Content: prompt})
@@ -75,7 +85,7 @@ func fit(ctx context.Context, c *model.Client, history []store.ChatTurn, source 
 			}
 			limit = max(96, limit/2)
 			clipped = true
-			source = Source{Prompt: excerpt(originalSource.Prompt, limit), Answer: excerpt(originalSource.Answer, limit)}
+			source = Source{Character: originalSource.Character, Prompt: excerpt(originalSource.Prompt, limit), Answer: excerpt(originalSource.Answer, limit)}
 		}
 	}
 	// Binary search the oldest complete turn that fits, reserving room for the answer.

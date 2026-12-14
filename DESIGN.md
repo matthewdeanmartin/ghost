@@ -257,8 +257,10 @@ measurement. That is how the disclaimer above got into a finding.
 A switch means reading the GGUF off disk, reallocating VRAM and rebuilding the
 KV cache from nothing. That's tens of seconds, more than a whole run of judging.
 
-1. **The ghost never starts or stops llama-server.** It assumes a long-lived
-   server and fails cleanly when one is absent.
+1. **Windows owns the long-lived server.** After two refused loopback
+   connections, production on the managed laptop can request its existing
+   model task. Recovery never kills a process, changes weights or invokes a
+   launcher directly. See [recovery and limits](spec/MODEL-RECOVERY.md).
 2. **One model stays resident.** No per-task model picking without pricing the
    two switches it costs.
 3. **Batch everything for one model together.** Do not interleave work that

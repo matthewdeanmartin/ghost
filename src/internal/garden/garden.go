@@ -7,6 +7,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/calendar"
 )
 
 const Feature = "garden"
@@ -23,6 +26,7 @@ type Visit struct {
 	Receipt string `json:"receipt"`
 }
 type Garden struct {
+	Slips  []Slip  `json:"slips"`
 	Pots   []Pot   `json:"pots"`
 	Visits []Visit `json:"visits"`
 	Count  int     `json:"count"`
@@ -32,14 +36,12 @@ type Garden struct {
 }
 
 func New() Garden {
-	return Garden{Pots: []Pot{{"poppy", 0, 0, true}, {"violet", 0, 2, true}, {"daisy", 0, 1, true}}, Visits: []Visit{}}
+	return Garden{Slips: []Slip{}, Pots: []Pot{{"poppy", 0, 0, true}, {"violet", 0, 2, true}, {"daisy", 0, 1, true}}, Visits: []Visit{}}
 }
-
-var cards = []string{"Seeds can travel by wind.", "Flowers can close at dusk.", "Some leaves fold when touched."}
 
 func (p Pot) happy() bool { return p.Sun == (p.Name != "violet") }
 func (g Garden) menu() (string, []string) {
-	text := "You are Ghost. Your work is finished. This time is yours. Tend an unfinished flower, enjoy another activity or rest. Stage 3 flowers have bloomed and need no care.\n"
+	text := "Your work is finished. This time is yours. Tend an unfinished flower, enjoy another activity or rest. Stage 3 flowers have bloomed and need no care.\n"
 	var opts []string
 	blooms := 0
 	for _, p := range g.Pots {
@@ -69,21 +71,25 @@ func (g Garden) menu() (string, []string) {
 		text += "Gift leaves a sketch in a pretend mailbox.\n"
 		opts = append(opts, "gift")
 	}
-	if g.Page < len(cards) {
-		text += "Read uncovers a nature fact.\n"
+	if _, ok := g.next(); ok {
+		text += "Read adds a new nature card to your collection.\n"
 		opts = append(opts, "read")
+	}
+	if topics := g.topics(); len(topics) > 0 {
+		text += "Search retrieves an old slip by topic.\n"
+		for _, topic := range topics {
+			opts = append(opts, "search "+topic)
+		}
 	}
 	opts = append(opts, "pass")
 	k := g.Count % len(opts)
 	opts = append(slices.Clone(opts[k:]), opts[:k]...)
-	text += "Pass means rest. Recent receipts:\n"
-	for _, v := range g.Visits[max(0, len(g.Visits)-3):] {
-		text += v.Receipt + "\n"
-	}
-	return text + "Choose one move now: " + strings.Join(opts, ", ") + ".", opts
+	text += "Pass means you choose to rest.\n"
+	return text, opts
 }
-func (g Garden) Prompt() (string, string) {
+func (g Garden) Prompt(now time.Time) (string, string) {
 	text, opts := g.menu()
+	text = calendar.Today(now) + " " + g.Pin(now) + "\n" + text + "Choose one move now: " + strings.Join(opts, ", ") + "."
 	for i, opt := range opts {
 		opts[i] = strconv.Quote(opt)
 	}
@@ -106,7 +112,10 @@ func (g *Garden) Apply(day, move string) error {
 		g.Puzzle = false
 		receipt = "Sowed three new seedlings."
 	case "read":
-		receipt = cards[g.Page]
+		c, _ := g.next()
+		c.Day = day
+		g.Slips = append(g.Slips, c)
+		receipt = c.Result()
 		g.Page++
 	case "gift":
 		g.Gift = true
@@ -117,6 +126,15 @@ func (g *Garden) Apply(day, move string) error {
 	case "answer 9":
 		receipt = "Try another number."
 	default:
+		if topic, ok := strings.CutPrefix(move, "search "); ok {
+			var choices []Slip
+			for _, c := range g.Slips {
+				if c.Topic == topic {
+					choices = append(choices, c)
+				}
+			}
+			receipt = choices[g.Count%len(choices)].Result()
+		}
 		for i, p := range g.Pots {
 			if move == "move "+p.Name {
 				g.Pots[i].Sun = false

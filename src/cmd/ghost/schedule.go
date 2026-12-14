@@ -25,8 +25,8 @@ import (
 // the same availability, different promises about stability.
 //
 // The tasks run as the operator, unelevated (safety rule #2), only while they
-// are logged on. The ghost process itself still never starts or stops the
-// model server: Windows does, at logon, because the operator registered it.
+// are logged on. Windows owns the server. Production recovery can request
+// this same registered task after two confirmed refusals.
 //
 // The XML templates are LITERAL. The only substitutions are paths this program
 // produced (its own executable and directory, Git's bash), the operator's

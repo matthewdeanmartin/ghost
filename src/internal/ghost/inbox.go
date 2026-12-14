@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/calendar"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
 	"github.com/matthewdeanmartin/ghost/internal/store"
@@ -133,7 +134,7 @@ func (g *Ghost) incomingLetters(ctx context.Context) []reflect.IncomingLetter {
 			when = r.SentAt
 		}
 		if t, err := time.Parse(time.RFC3339, when); err == nil {
-			when = t.Local().Format("Jan 2 15:04")
+			when = calendar.Stamp(g.wakingTime(), t)
 		}
 		out = append(out, reflect.IncomingLetter{When: when, Subject: r.Subject, Body: r.Body})
 	}

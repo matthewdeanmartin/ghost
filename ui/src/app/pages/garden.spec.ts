@@ -13,6 +13,12 @@ it('keeps replay separate from the operator switch', async () => {
   click('Guided choices');
   expect(el.textContent).toContain('In bloom');
   expect(el.querySelectorAll('.labels strong').length).toBe(3);
+  const search = el.querySelector<HTMLInputElement>('input[type=search]')!;
+  search.value='wind';
+  search.dispatchEvent(new Event('input'));
+  f.detectChanges();
+  expect(el.querySelectorAll('.notebook article').length).toBe(1);
+  expect(el.textContent).toContain('Seeds can travel by wind.');
   click('Free choice');
   click('1');
   expect(el.textContent).toContain('poppy watered.');

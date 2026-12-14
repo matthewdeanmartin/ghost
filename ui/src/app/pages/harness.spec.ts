@@ -9,6 +9,7 @@ const shell: HarnessModel['shell'] = {
   reflection: true, lastRunModel: 'granite', lastRunVoice: 'v3', realm: 'prod', canary: false, otherUrl: '',
 };
 const empty: HarnessModel = {
+  recovery: {enabled:false,attempt:'',outcome:''},
   shell, cache: [],
   runtime: {
     profile: 'lenovo', sampled: '2026-12-13T12:00:00Z', checked: '', lastOk: '', lastBuild: '', build: '',
@@ -113,4 +114,12 @@ describe('Harness storage page', () => {
     const rows = [...el.querySelectorAll('table.storage tr')].slice(1).map((r) => r.querySelectorAll('td')[1].textContent?.trim());
     expect(rows).toEqual(['20.0 MB', '1.0 MB\u00a0in 12 file(s)', 'none']);
   });
+});
+
+it('shows the last recovery result even when the model is offline', async () => {
+  const { el } = await renderPage(HarnessModelPage, c => c.expectOne('/api/v1/harness/model').flush({
+    ...empty, recovery:{enabled:true,attempt:'2026-12-14T12:00:00Z',outcome:'Model readiness was not confirmed'}
+  }));
+  expect(el.textContent).toContain('Automatic recovery is on');
+  expect(el.textContent).toContain('Model readiness was not confirmed');
 });

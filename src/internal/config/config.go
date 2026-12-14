@@ -65,11 +65,12 @@ type Config struct {
 	} `json:"immich"`
 	// Public settings.
 	Model struct {
-		BaseURL   string  `json:"base_url"`
-		Name      string  `json:"name"`
-		MaxTokens int     `json:"max_tokens"`
-		Temp      float64 `json:"temperature"`
-		TimeoutS  int     `json:"timeout_seconds"`
+		DisableRecovery bool    `json:"disable_recovery"`
+		BaseURL         string  `json:"base_url"`
+		Name            string  `json:"name"`
+		MaxTokens       int     `json:"max_tokens"`
+		Temp            float64 `json:"temperature"`
+		TimeoutS        int     `json:"timeout_seconds"`
 		// Voice is the id of the prompt register (internal/voice). Recorded on
 		// every waking, so a finding can be traced to the exact words that
 		// produced it. Unknown ids are refused, never silently defaulted.

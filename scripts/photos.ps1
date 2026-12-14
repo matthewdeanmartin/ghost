@@ -70,7 +70,8 @@ function Invoke-CaptionWindow {
     if ($owner.Name -ne 'llama-server.exe' -or $owner.CommandLine -notmatch 'granite-4\.1-3b-Q3_K_S\.gguf' -or $owner.CommandLine -notmatch '--port\s+18800\b') {throw 'Unexpected Granite endpoint owner'}
     if (Get-NetTCPConnection -State Listen -LocalPort 18802 -ErrorAction SilentlyContinue) {throw 'Vision port already in use'}
     if (!$ServerExe) {$ServerExe=$owner.ExecutablePath}
-    $bash=(Get-Command bash.exe).Source
+    $bash=Join-Path $env:ProgramFiles 'Git/usr/bin/bash.exe'
+    if (!(Test-Path -LiteralPath $bash -PathType Leaf)) {throw 'Git Bash is required to restore the resident model'}
     $weights='SmolVLM2-500M-Video-Instruct-Q8_0.gguf'
     $model=(Get-Item -LiteralPath (Join-Path $VisionDir $weights)).FullName
     $projector=(Get-Item -LiteralPath (Join-Path $VisionDir "mmproj-$weights")).FullName

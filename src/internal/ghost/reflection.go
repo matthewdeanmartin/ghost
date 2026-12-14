@@ -8,7 +8,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/calendar"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/garden"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
 	"github.com/matthewdeanmartin/ghost/internal/store"
@@ -79,7 +81,8 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 	if strings.TrimSpace(string(self)) == "" {
 		return answer, by, fmt.Errorf("empty charter")
 	}
-	past := reflect.Past{Self: g.Cfg.RenderCharter(string(self)), Notes: asPromptNotes(notes)}
+	now := g.wakingTime()
+	past := reflect.Past{Self: g.Cfg.RenderCharter(string(self)), Notes: asPromptNotes(notes, now)}
 	if !g.IsSimulated() {
 		digest, err := os.ReadFile(filepath.Join(g.Cfg.StateDir, "digest.md"))
 		if err != nil && !os.IsNotExist(err) {
@@ -100,7 +103,7 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 				if duplicate {
 					continue
 				}
-				facts.Messages = append(facts.Messages, fmt.Sprintf("%s (%s, expires %s): %q", pin.Sender, pin.Arrived, pin.Expires, pin.Body))
+				facts.Messages = append(facts.Messages, fmt.Sprintf("%s (%s, expires %s): %q", pin.Sender, calendar.Date(now, pin.Arrived), calendar.Date(now, pin.Expires), pin.Body))
 			}
 		}
 	}
@@ -119,7 +122,14 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 		if strings.HasPrefix(body, "Woke, read ") {
 			body = "Go record: " + body
 		}
-		past.Recent = append(past.Recent, entry.At.Format("2006-01-02 15:04Z")+" "+body)
+		past.Recent = append(past.Recent, calendar.Stamp(now, entry.At)+" "+body)
+	}
+	if !g.IsSimulated() {
+		if on, _ := g.Store.FeatureEnabled(ctx, garden.Feature, true); on {
+			if state, e := g.Store.Garden(ctx); e == nil && state.Count > 0 {
+				past.Ledger = append(past.Ledger, state.Pin(now))
+			}
+		}
 	}
 	runs, err := g.Store.Runs(ctx, 11, "")
 	if err != nil {
@@ -127,7 +137,7 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 	}
 	for _, r := range runs {
 		if r.EndedAt != "" && (r.Trigger == "sim") == g.IsSimulated() {
-			past.Ledger = append(past.Ledger, fmt.Sprintf("%s %s: %d readings, %d findings", r.StartedAt, r.Outcome, r.Readings, r.Findings))
+			past.Ledger = append(past.Ledger, fmt.Sprintf("%s %s: %d readings, %d findings", calendar.Date(now, r.StartedAt), r.Outcome, r.Readings, r.Findings))
 		}
 	}
 	size, err := g.Model.ContextSize(ctx)
@@ -143,6 +153,7 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 		grammar = reflect.DocumentGrammar(past.Notes)
 		system += " Your correspondent is " + g.Cfg.Correspondent() + "."
 	}
+	system = g.datedSystem(system)
 	// Each attempt gets its own waking record. The current voice uses a
 	// second plain question on retry. Earlier voices draw another form.
 	for attempt := 1; attempt <= 2; attempt++ {

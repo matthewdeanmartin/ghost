@@ -233,13 +233,14 @@ export const pages = {
         note:'Longer history', score:18, rate:36.5, trials:1, bee:0, pairs:0, peak:0 },
     ],
   },
-  garden: { enabled:false, state:{ pots:[], visits:[], count:0, page:0, puzzle:false, gift:false } },
+  garden: { enabled:false, pin:'', state:{ slips:[], pots:[], visits:[], count:0, page:0, puzzle:false, gift:false } },
   backups: {
     volumes:[], enrolled:true, connected:true, drive:'USB', freeMiB:420, repository:'sample', automatic:true,
     lastCheck:now, result:'unchanged', problem:'',
     history:[{id:'sample',when:now,files:3,changed:1,bytes:16384}],
   },
   harnessModel: {
+    recovery: {enabled:true,attempt:'',outcome:''},
     runtime: {
       profile: 'lenovo', sampled: now, checked: now, lastOk: now, lastBuild: 'b12774-171527522', build: 'b12774-171527522',
       total: 16384, available: 9200, resident: 940, peak: 1230, budget: 0, recordAt: now, recordError: false,

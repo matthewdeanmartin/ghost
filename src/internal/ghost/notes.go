@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/calendar"
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 	"github.com/matthewdeanmartin/ghost/internal/voice"
@@ -54,13 +55,10 @@ func (g *Ghost) retireNotes(ctx context.Context, now time.Time) ([]store.NoteToS
 	return keep[:min(len(keep), 3)], nil
 }
 
-func asPromptNotes(ns []store.NoteToSelf) []reflect.Note {
+func asPromptNotes(ns []store.NoteToSelf, now time.Time) []reflect.Note {
 	var out []reflect.Note
 	for _, n := range ns {
-		when := n.WrittenAt
-		if len(when) >= 10 {
-			when = when[:10]
-		}
+		when := calendar.Date(now, n.WrittenAt)
 		out = append(out, reflect.Note{ID: n.ID, When: when, Body: n.Body})
 	}
 	return out
