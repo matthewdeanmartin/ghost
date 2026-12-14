@@ -75,7 +75,7 @@ try {
     }
   }
   await goto('settings');
-  await page.getByRole('heading', {name:'Simulated capabilities'}).waitFor();
+  await page.getByRole('heading', {name:'Available services'}).waitFor();
   assert.equal(await page.locator('.feature button:disabled').count(),3);
   await goto('observe/sensors');
   await page.getByRole('link',{name:'winget_outdated'}).waitFor();
@@ -106,16 +106,24 @@ try {
   await page.getByText('identity-recovery.key',{exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Copy next batch'}).count(),0);
   await goto('harness/picker');
-  await page.getByText('Model selection is read-only here.').waitFor();
+  await page.getByRole('heading',{name:'Granite 4.1 3B'}).waitFor();
+  await goto('ghost/memory');
+  const note = page.locator('g-memory article.entry p').first();
+  await note.waitFor();
+  assert(await note.evaluate(p => p.getBoundingClientRect().left - p.parentElement.getBoundingClientRect().left >= 12));
+  await page.getByRole('link',{name:'Help with memory'}).click();
+  await page.locator('g-guide details[open]').getByText(/Pin a short message/).waitFor();
   await goto('chat?thread=reading');
   await page.getByText(/After each story/).waitFor();
   await goto('ghost/garden');
-  await page.getByText('Sketch left in pretend mailbox.').waitFor();
+  await page.getByRole('heading',{name:'Garden pin'}).waitFor();
+  await page.getByRole('button',{name:'Replay Granite’s garden experiments'}).click();
+  await page.getByText('A flower sketch for you',{exact:true}).waitFor();
   assert.equal(await page.locator('g-garden .labels strong').count(), 3);
-  await page.getByRole('button', {name:'Free choice', exact:true}).click();
+  await page.getByRole('button', {name:'All moves', exact:true}).click();
   await page.getByRole('button', {name:'Visit 1', exact:true}).click();
   await page.getByText('poppy watered.', {exact:true}).waitFor();
-  await page.getByRole('button',{name:'Sample garden'}).click();
+  await page.getByRole('button',{name:'Back to garden'}).click();
   await page.getByRole('heading',{name:'Garden pin'}).waitFor();
   assert(await page.getByRole('button',{name:'Pause visits'}).isDisabled());
   await page.getByLabel('Search collected cards').fill('leaf-1');

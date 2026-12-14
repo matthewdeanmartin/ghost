@@ -102,7 +102,6 @@ export class HarnessModelPage {
   template: `
 <h1>storage</h1>
 @if (site.has('backups')) {<a routerLink="/harness/backups">Identity backups</a>}
-<p class="note">Where the ghost keeps itself. Sizes only; nothing here is read.</p>
 <g-err [error]="r.error()" what="the state folder" />
 @if (r.hasValue()) {
   @let s = r.value();

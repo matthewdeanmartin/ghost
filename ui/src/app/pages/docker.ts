@@ -37,7 +37,7 @@ const sigWords: Record<string, string> = {
     @if (!d.takenAt) {<p class="empty">No reading yet.</p>} @else {
       <p>app: {{ d.appRunning ? 'running' : 'not running' }} · engine: {{ engine(d.engine, d.engineErr) }}</p>
       <p>version {{ d.desktopVersion }} · Resource Saver: {{ d.resourceSaver ? 'on' : 'off' }}</p>
-      @if (d.resourceSaver) {<p class="warn saver">Resource Saver paused and hung Docker's VM on 2026-12-10; the ghost watches for it.</p>}
+      @if (d.resourceSaver) {<p class="warn saver">Resource Saver is on. Docker may pause when idle.</p>}
       <p>docker on PATH: {{ d.clientVersion }} at <code>{{ d.clientPath }}</code></p>
       @if (d.cliShadowed) {<p class="warn shadowed">Older than the {{ d.bundledCli }} Docker Desktop ships.</p>}
       <h3>Known failures in its log (two days)</h3>

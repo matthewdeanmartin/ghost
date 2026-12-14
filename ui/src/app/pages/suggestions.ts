@@ -11,7 +11,6 @@ import { Err } from '../shared/parts';
   imports: [ShortTimePipe, Err],
   template: `
 <h1>Suggestions</h1>
-@if (readOnly) {<p class="note">Decisions are read-only in this demo.</p>}
 <g-err [error]="items.error()" what="the suggestions" />
 @if (error()) {<p class="err">{{ error() }}</p>}
 @if (items.hasValue()) {

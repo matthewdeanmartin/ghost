@@ -17,7 +17,7 @@ func TestCollection(t *testing.T) {
 			t.Fatal(i, err)
 		}
 	}
-	if len(g.Slips) != len(deck) || g.Apply("90001", "read") == nil {
+	if len(g.Slips) != len(deck) || g.Apply("90001", "read") != nil || len(g.Slips) != len(deck) || !strings.Contains(g.Pin(time.Now()), "collection is complete") {
 		t.Fatal("repeat")
 	}
 	if err := g.Apply("90002", "search wind"); err != nil || !strings.Contains(g.Pin(time.Now()), "Slip ID: leaf-1") {
@@ -56,7 +56,7 @@ func TestGardenPinOnly(t *testing.T) {
 	}
 	now := time.Date(2030, 2, 4, 10, 0, 0, 0, time.UTC)
 	prompt, _ := g.Prompt(now)
-	if !strings.Contains(prompt, "3 days ago") || !strings.Contains(prompt, "chose to rest") || !strings.Contains(prompt, "search wind") || strings.Contains(prompt, "Seeds can travel") {
+	if !strings.Contains(prompt, "3 days ago") || !strings.Contains(prompt, "chose to rest") || !strings.Contains(prompt, "Collection topics: wind") || strings.Contains(prompt, "Seeds can travel") {
 		t.Fatal(prompt)
 	}
 }

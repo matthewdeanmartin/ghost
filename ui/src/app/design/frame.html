@@ -68,8 +68,8 @@
   @if (site.failed) {<p class="err">Could not load this machine’s features. Reload to try again.</p>}
   @if (shell(); as s) {
     @if (s.canary) {
-      <div class="canary">CANARY: a test avatar. Its records are disposable and never reach production. No promises about stability.
-        @if (s.otherUrl) {The production ghost is at <a [href]="s.otherUrl">{{ s.otherUrl }}</a>.}</div>
+      <div class="canary"><b>CANARY · test data</b>
+        @if (s.otherUrl) { · <a [href]="s.otherUrl">Open production →</a>}</div>
     }
     @if (site.has('model')) {
     <details class="shell">

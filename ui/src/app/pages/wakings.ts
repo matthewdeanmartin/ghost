@@ -1,3 +1,4 @@
+import { Info } from '../shared/info';
 import { Component } from '@angular/core';
 import { KeyValuePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -8,34 +9,13 @@ import { ShortTimePipe } from '../shared/pipes';
 
 @Component({
   selector: 'g-wakings',
-  imports: [RouterLink, AttemptRubric, Err, ShortTimePipe, KeyValuePipe],
+  imports: [Info, RouterLink, AttemptRubric, Err, ShortTimePipe, KeyValuePipe],
   template: `
-<h1>wakings</h1>
+<div class="page-title"><h1>wakings</h1><g-info topic="wakings" /></div>
 <g-err [error]="r.error()" what="the wakings" />
 @if (r.hasValue()) {
   @let v = r.value();
-  <p class="note">Each waking records a conversation. Open a <b>reflection</b> to read what Ghost
-    knew and what it wrote. A quiet run can have a diary entry and send no mail.
-    A <span class="tag zombie-tag">zombie</span> reviews the evidence for one task. Ghost’s personal history stays in its continuing conversations.
-    <br>Showing {{ v.wakings.length }} recent wakings across a history of {{ v.runCount }} recent runs.</p>
-  @if ((v.stats | keyvalue).length) {
-    <p class="note">last 7 days, by outcome:
-      @for (s of v.stats | keyvalue; track s.key) {
-        <code><g-attempt-rubric [reason]="s.key" [label]="s.key + '×' + s.value" /></code>{{ ' ' }}
-      }
-      <br>A rejected reply can trigger another generation. Its prompt can reuse the model’s cache.</p>
-  }
-  @if (v.cache.length) {
-    <p class="note">what the prompt cache did, last 7 days. "saved" prices the cached tokens at
-      this machine's own measured reading speed for that kind of waking.</p>
-    <table class="cache">
-      <tr><th>waking</th><th>attempts</th><th>from cache</th><th>read fresh</th><th>share</th><th>saved</th></tr>
-      @for (c of v.cache; track c.kind) {<tr>
-        <td>{{ c.kind }}</td><td>{{ c.attempts }}</td><td>{{ c.cached }}</td><td>{{ c.fresh }}</td>
-        <td>{{ c.sharePct }}%</td><td>@if (c.savedS) {{{ c.savedS }} s} @else {<span class="dim">—</span>}</td>
-      </tr>}
-    </table>
-  }
+  <p>A waking is one conversation with the model.</p>
   <table>
     <tr><th>when</th><th>sensor</th><th>model</th><th>voice</th><th>run</th><th>prompt</th><th>attempts</th><th>took</th></tr>
     @for (w of v.wakings; track w.id) {<tr>
@@ -55,8 +35,28 @@ import { ShortTimePipe } from '../shared/pipes';
       <td class="dim">{{ w.duration }}</td>
     </tr>}
   </table>
-  @if (!v.wakings.length) {<p class="note">No wakings recorded. Either nothing has needed
-    judging, or this is a fresh database.</p>}
+  @if (!v.wakings.length) {<p class="note">No wakings yet.</p>}
+  @if (v.cache.length || (v.stats | keyvalue).length) {
+    <details><summary>Last 7 days · outcomes and performance</summary>
+      @if ((v.stats | keyvalue).length) {
+        <p class="note">Outcomes
+          @for (s of v.stats | keyvalue; track s.key) {
+            <code><g-attempt-rubric [reason]="s.key" [label]="s.key + '×' + s.value" /></code>{{ ' ' }}
+          }
+        </p>
+      }
+      @if (v.cache.length) {
+        <p class="note">Prompt cache</p>
+        <table class="cache">
+          <tr><th>waking</th><th>attempts</th><th>from cache</th><th>read fresh</th><th>share</th><th>saved</th></tr>
+          @for (c of v.cache; track c.kind) {<tr>
+            <td>{{ c.kind }}</td><td>{{ c.attempts }}</td><td>{{ c.cached }}</td><td>{{ c.fresh }}</td>
+            <td>{{ c.sharePct }}%</td><td>@if (c.savedS) {{{ c.savedS }} s} @else {<span class="dim">—</span>}</td>
+          </tr>}
+        </table>
+      }
+    </details>
+  }
 }`,
 })
 export class WakingsPage {

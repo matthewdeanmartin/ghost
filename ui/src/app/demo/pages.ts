@@ -38,7 +38,7 @@ const completed = proposals[1];
 const readingText = 'The Time Machine — H. G. Wells\nA traveller sees how the divisions of his own century might shape a distant future.\nProject Gutenberg · https://www.gutenberg.org/ebooks/35';
 
 export const pages = {
-  runbooks: workflows.map(workflow => ({workflow, unavailable: 'The public demo is read-only.'})),
+  runbooks: workflows.map(workflow => ({workflow, unavailable: ''})),
   settings: [
     { id: 'desktop', enabled: true, unavailable: '' },
     { id: 'downloads', enabled: true, unavailable: '' },

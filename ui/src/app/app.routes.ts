@@ -65,6 +65,7 @@ const lazyPages: Record<string, Route['loadComponent']> = {
   'harness/backups': () => import('./pages/backups').then(module => module.BackupsPage),
   'harness/model': () => import('./pages/harness').then(module => module.HarnessModelPage),
   'harness/storage': () => import('./pages/harness').then(module => module.HarnessStoragePage),
+  'help/guide': () => import('./pages/guide').then(module => module.GuidePage),
   'help/system-map': () => import('./pages/system-map').then(module => module.SystemMapPage),
   'work/runbooks': () => import('./pages/runbooks').then(module => module.RunbooksPage),
 };

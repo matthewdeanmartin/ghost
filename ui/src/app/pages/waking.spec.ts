@@ -72,7 +72,7 @@ describe('Waking page', () => {
 
   it('calls a bot with no self a zombie', async () => {
     const { el } = await render({ ...w, zombie: true });
-    expect(el.querySelector('.zombie')?.textContent).toContain('This worker saw the evidence for this task');
+    expect(el.querySelector('.zombie')?.textContent).toContain('without Ghost’s diary');
   });
 
   it('shows raw text as text, in the diagnostic popup', async () => {

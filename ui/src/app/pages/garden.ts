@@ -1,3 +1,4 @@
+import { Info } from '../shared/info';
 import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { errorText, read, Writes } from '../api/api';
@@ -8,7 +9,7 @@ import play from './garden-play.json';
 
 @Component({
   selector: 'g-garden',
-  imports: [Err],
+  imports: [Info, Err],
   styleUrl: './garden.css',
   templateUrl: './garden.html',
 })
@@ -35,13 +36,18 @@ export class GardenPage {
   });
   protected readonly busy = signal(false);
   protected readonly error = signal('');
-  protected readonly view = signal<'live' | 'guided' | 'play'>(this.locked ? 'guided' : 'live');
+  protected readonly view = signal<'live' | 'guided' | 'play'>('live');
   protected readonly index = signal(7);
   protected readonly trial = computed(() => this.view() === 'guided' ? guided : play);
   protected readonly frame = computed(() => this.trial()[this.index()]);
   protected readonly stages = ['Seedling', 'Growing', 'In bud', 'In bloom'];
   protected readonly grades = ['No action', 'Weak grounding', 'Useful move', 'Strong follow-through'];
   protected readonly petals = [0,30,60,90,120,150,180,210,240,270,300,330];
+
+  protected show(view: 'live' | 'guided' | 'play') {
+    this.query.set('');
+    this.view.set(view);
+  }
 
   protected async toggle(enabled: boolean) {
     if (this.locked || this.busy()) return;

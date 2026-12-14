@@ -84,18 +84,23 @@ func (g Garden) Pin(now time.Time) string {
 	case "pass":
 		return text + "You chose to rest and left the garden as it was."
 	case "read":
+		if !strings.HasPrefix(last.Receipt, "Slip ID:") {
+			return text + last.Receipt
+		}
 		return text + "You collected a new card. " + last.Receipt
 	case "gift":
-		return text + "You left a sketch in the garden's pretend mailbox."
+		if strings.HasPrefix(last.Receipt, "Sketch left") {
+			return text + "You shared a flower sketch on the garden page."
+		}
+		return text + last.Receipt
 	case "sow":
-		return text + "You sowed three new seedlings."
-	case "answer 8":
-		return text + "You solved the number puzzle."
-	case "answer 9":
-		return text + "You tried 9 in the number puzzle and can try again."
+		return text + last.Receipt
+	}
+	if answer, ok := strings.CutPrefix(last.Action, "answer "); ok {
+		return text + "You answered " + answer + ". " + last.Receipt
 	}
 	if topic, ok := strings.CutPrefix(last.Action, "search "); ok {
-		text += "You looked up an old card about " + topic + ". " + last.Receipt
+		text += "You searched your cards for " + topic + ". " + last.Receipt
 		for _, c := range g.Slips {
 			if c.Day != "" && strings.HasPrefix(last.Receipt, c.Result()) {
 				return text + " You collected it " + calendar.Date(now, c.Day) + "."
@@ -105,8 +110,7 @@ func (g Garden) Pin(now time.Time) string {
 	}
 	if pot, ok := strings.CutPrefix(last.Action, "water "); ok {
 		text += "You watered the " + pot + "."
-	} else if last.Action == "move violet" {
-		text += "You moved the violet into shade."
+
 	} else {
 		return text + last.Receipt
 	}

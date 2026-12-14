@@ -72,8 +72,7 @@
         @if (!thread()) {<p class="welcome">What would you like to ask?</p>}
       }
     </div>
-    @if (demo) {<p class="muted">The demo includes a saved conversation. Open it from the list to read it.</p>}
-    @else {
+    @if (!demo) {
       <form (submit)="$event.preventDefault(); send()">
         <label class="message-label" for="chat-message">Message</label>
         <textarea id="chat-message" #message rows="3" placeholder="Write a message…" [value]="draft()" (input)="draft.set(message.value)"
@@ -90,7 +89,7 @@
           <button class="send" type="submit" [disabled]="(wakingId() && !waking.hasValue()) || !draft().trim() || !selected() || busy() || generating()">Send</button>
         </div>
         @if (index.hasValue() && index.value().resident && selected() !== index.value().resident) {<small>Sending loads {{ name(selected()) }} on the shared GPU. Ghost returns to {{ name(index.value().resident) }} after the reply.</small>}
-        @if (character()) {<small>Uses the local character card and any enabled garden pin. Type /facts wind to look up collected slips. Start a new chat for a clean comparison.</small>}
+        @if (character()) {<small>Try /facts wind to search garden cards.</small>}
         @if (background()) {<small>Ghost will collect the reply and mark Chat with a dot when it’s ready.</small>}
         @if (error()) {<p class="warn" role="alert">{{ error() }}</p>}
       </form>

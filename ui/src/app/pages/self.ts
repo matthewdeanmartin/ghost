@@ -1,3 +1,4 @@
+import { Info } from '../shared/info';
 import { Capabilities } from '../capabilities';
 import { Component, inject, signal } from '@angular/core';
 import { READ_ONLY } from '../api/read-only';
@@ -31,18 +32,13 @@ export class SelfPage {
 
 @Component({
   selector: 'g-diary',
-  imports: [RouterLink, Err, Raw, ShortTimePipe],
+  imports: [Info, RouterLink, Err, Raw, ShortTimePipe],
   template: `
-<h1>diary</h1>
+<div class="page-title"><h1>diary</h1><g-info topic="diary" /></div>
 <g-err [error]="r.error()" what="the diary" />
 @if (r.hasValue()) {
   @let d = r.value();
-  <p class="note"><code>{{ d.path }}</code> · append-only, never trimmed.<br>
-    Ghost writes for its next waking, including on quiet days. <b>Bold</b> words, with a
-    coloured rule, are the ghost's own, written by the model named in the byline during
-    reflection. Plain grey words are a Go record, written by code when reflection was
-    unavailable or disabled. A byline of just "Ghost" predates bylines.
-    Read the context and reply in <a routerLink="/work/wakings">wakings</a>.</p>
+  <details><summary>Diary details</summary><code>{{ d.path }}</code> · <a routerLink="/work/wakings">Wakings</a></details>
   @if (!d.entries.length) {<p class="note">Nothing recorded yet.</p>}
   @for (e of d.entries; track $index) {
     <div class="day" [class.by-ghost]="e.author === 'ghost'" [class.by-go]="e.author === 'go'">
@@ -59,9 +55,19 @@ export class DiaryPage {
 
 @Component({
   selector: 'g-memory',
-  imports: [RouterLink, Err, ShortTimePipe],
+  imports: [Info, RouterLink, Err, ShortTimePipe],
+  styles: `
+    .section-panel {margin-bottom:1rem; min-width:0}
+    .entry {padding:0 1rem .9rem; overflow-wrap:anywhere}
+    .entry-h {margin:0 -1rem .8rem; padding:.55rem 1rem}
+    .entry p {margin:0; line-height:1.55; white-space:pre-wrap}
+    .entry p:not(:last-child) {margin-bottom:.6rem}
+    form {display:grid; gap:.6rem; margin-top:1rem}
+    textarea {box-sizing:border-box; width:100%; min-width:0}
+    button {justify-self:start}
+  `,
   template: `
-<h1>Memory</h1>
+<div class="page-title"><h1>Memory</h1><g-info topic="memory" /></div>
 <g-err [error]="r.error()" what="memory" />
 @if (r.hasValue()) {
   @let m = r.value();
@@ -138,8 +144,7 @@ export class MemoryPage {
 <g-err [error]="r.error()" what="the mail" />
 @if (r.hasValue()) {
   @let m = r.value();
-  <p class="note"><code>{{ m.dir }}</code> · read-only, newest first, no threading and no search.
-    <a routerLink="/help/thunderbird">Reading these in Thunderbird</a>.</p>
+  <details><summary>Mailbox details</summary><code>{{ m.dir }}</code> · <a routerLink="/help/thunderbird">Read in Thunderbird</a></details>
   @if (m.replies.length) {
     <h2>From you</h2>
     @for (x of m.replies; track $index) {
@@ -160,8 +165,7 @@ export class MemoryPage {
       <div class="md"><g-raw [text]="l.body" /><div [innerHTML]="l.html"></div></div>
     </div>
   }
-  @if (!m.letters.length) {<p class="note">No letters. Either nothing has needed saying, or the
-    Maildir is elsewhere.</p>}
+  @if (!m.letters.length) {<p class="note">No letters yet.</p>}
 }`,
 })
 export class MailPage {

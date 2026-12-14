@@ -3,15 +3,15 @@ import { renderPage } from '../testing';
 import { SensorPage } from './sensor';
 
 describe('Sensor page', () => {
-  it('says so, verbatim, when there is nothing', async () => {
+  it('links to sensor help even before the first reading', async () => {
     const d: SensorDetail = { upgrades: [], name: 'cpu_load', tier: '0: every wake-up', rules: [], readings: [], findings: [] };
     const { el } = await render(d);
     const t = el.textContent ?? '';
-    expect(t).toContain('No rule speaks for this sensor: when it is interesting, a small model judges it.');
+    expect(el.querySelector('g-info a')?.getAttribute('href')).toContain('/help/guide?topic=sensors');
     expect(t).toContain('No readings yet.');
-    expect(t).toContain('It has never produced a finding.');
+    expect(t).toContain('No findings yet.');
     expect([...el.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(
-      ['How the ghost reads it', 'Recent readings', 'Its findings']);
+      ['Recent readings', 'Its findings']);
   });
 
   it('shows its rules and readings, flattened', async () => {

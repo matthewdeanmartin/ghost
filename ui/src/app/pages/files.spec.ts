@@ -27,7 +27,9 @@ describe('Drives page', () => {
     ]);
     expect([...el.querySelectorAll('.day')].map((x) => x.textContent?.trim())).toContain('Since yesterday: +2.0 GB');
     expect(el.querySelector('.skipped')?.textContent?.trim()).toBe('Z:: not measured (known dead)');
-    expect(el.textContent).toContain("Low means under 20 GB free; above that it only speaks when a drive's ordinary day fills it within 30 days, or once when a day takes 20 GB.");
+    expect(el.textContent).toContain('Less than 20 GB free');
+    expect(el.textContent).toContain('within 30 days');
+    expect(el.textContent).toContain('20 GB used in one day');
   });
 
   it('says when there is no reading', async () => {

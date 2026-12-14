@@ -64,7 +64,7 @@ func TestGardenSimulator(t *testing.T) {
 			rows = append(rows, r)
 		}
 		if suite == "garden-curiosity" || suite == "garden-collection" {
-			if suite == "garden-curiosity" && len(rows) != 20 || suite == "garden-collection" && (len(rows) != 12 || !strings.Contains(rows[0].Prompt, "search flowers") || strings.Contains(rows[0].Prompt, "Seeds can travel")) {
+			if suite == "garden-curiosity" && len(rows) != 20 || suite == "garden-collection" && (len(rows) != 12 || !strings.Contains(rows[0].Prompt, "Collection topics: wind, flowers, leaves") || strings.Contains(rows[0].Prompt, "Seeds can travel")) {
 				t.Fatal("free choice")
 			}
 		} else if suite == "garden-guided" || suite == "garden-check" {

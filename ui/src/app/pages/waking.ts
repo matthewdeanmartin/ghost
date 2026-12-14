@@ -1,3 +1,4 @@
+import { Info } from '../shared/info';
 import { Capabilities } from '../capabilities';
 import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -24,19 +25,19 @@ const KIND: Record<string, string> = {
  */
 @Component({
   selector: 'g-waking',
-  imports: [RouterLink, AttemptRubric, Err, Raw, ShortTimePipe],
+  imports: [Info, RouterLink, AttemptRubric, Err, Raw, ShortTimePipe],
   template: `
 <g-err [error]="r.error()" what="this waking" />
 @if (r.hasValue()) {
   @let w = r.value();
-  <h1>waking {{ w.id }} · {{ w.sensor }}</h1>
+  <div class="page-title"><h1>waking {{ w.id }} · {{ w.sensor }}</h1><g-info topic="wakings" /></div>
   <p class="note">run <a [routerLink]="['/work/runs', w.runId]"><code>{{ w.runId }}</code></a> · model <code>{{ w.model }}</code>
     @if (w.configured && w.configured !== w.model) {<span class="tag sev-warn">config expected {{ w.configured }}</span>}
     @if (site.has('chat')) { · <a routerLink="/chat" [queryParams]="{thread:'waking.' + w.id}">Continue in Chat</a>}
     · voice <code>{{ w.voice || 'unrecorded' }}</code> · {{ w.started | shortTime }} · {{ w.attempts }} attempt(s)</p>
 
   @if (w.zombie) {
-    <div class="zombie"><b>Zombie.</b> This worker saw the evidence for this task. Ghost’s personal history belongs to its continuing conversations.</div>
+    <div class="zombie"><b>Zombie.</b> This worker reviewed the task without Ghost’s diary.</div>
   }
 
   <div class="convo" role="navigation" aria-label="conversation map">
@@ -83,10 +84,7 @@ const KIND: Record<string, string> = {
     Widths are bytes. Labels are Go's; no model text is drawn here.</p>
 
   <h2>what the bot was told</h2>
-  <p class="note">The prompt <b>as sent</b>, already scrubbed and summarised, split into the parts
-    Go built it from. The system prompt and the charter are the same waking after waking, so they
-    start folded. Nothing is cut: open a part to read all of it.
-    <g-raw [text]="w.prompt" summary="the whole prompt, raw" [inline]="true" /></p>
+  <p class="note"><g-raw [text]="w.prompt" summary="the whole prompt, raw" [inline]="true" /></p>
   <!-- Tracked by object, so each waking starts from its own defaults. Open
        state is the browser's: [open] only sets where a part starts. -->
   @for (p of w.parts; track p) {
@@ -98,7 +96,6 @@ const KIND: Record<string, string> = {
   }
 
   <h2>what the bot said</h2>
-  <p class="note">Each attempt shows the original reply and the harness’s validation result.</p>
   @for (u of w.utterances; track u.attempt) {
     <div class="utt" [id]="'att-' + u.attempt" [class.ok]="u.accepted" [class.bad]="!u.accepted">
       <div class="utt-h">attempt {{ u.attempt }} · t={{ u.temp.toFixed(2) }} ·
@@ -118,13 +115,9 @@ const KIND: Record<string, string> = {
   <h2 id="outcome">what came of it</h2>
   @for (line of w.outcome; track $index) {<p>{{ line }}</p>}
   @if (site.has('books') && w.readingLetterId) {<p><a routerLink="/books" [queryParams]="{letter:w.readingLetterId}">Read this letter</a></p>}
-  <p class="note">The whole run, every conversation in it, is on
-    <a [routerLink]="['/work/runs', w.runId]">run {{ w.runId }}</a>.</p>
 
   @if (w.grammar) {
     <h2>the grammar in force</h2>
-    <p class="note">The grammar is half of what constrains the answer, so a transcript without it
-      cannot explain why the answer looks as it does.</p>
     <g-raw [text]="w.grammar" summary="show the grammar" note="GBNF, as sent to the model server." [inline]="true" />
   }
 }`,

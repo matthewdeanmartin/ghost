@@ -1,3 +1,4 @@
+import { Info } from '../shared/info';
 import { READ_ONLY } from '../api/read-only';
 import { Capabilities } from '../capabilities';
 import { Component, inject, input, signal } from '@angular/core';
@@ -9,18 +10,9 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
 
 @Component({
   selector: 'g-findings',
-  imports: [By, Err, RouterLink, SevClassPipe, ShortTimePipe],
+  imports: [Info, By, Err, RouterLink, SevClassPipe, ShortTimePipe],
   template: `
-<h1>Findings</h1>
-@if (readOnly) {<p class="note">Decisions are read-only in this demo.</p>}
-@if (site.has('writes')) {
-<p class="sub">Was it worth telling you? Your answer is the ground truth <code>ghost signal report</code>
-  uses: the ghost cannot grade itself.</p>}
-<p class="sub"><span class="llm">model</span> marks words a model wrote, with the temperature it was
-  sampled at; open it to read the whole conversation. <span class="go">go</span> marks what code
-  decided: <b>every severity</b>, stance and count is Go's, even on a row whose words are the model's.
-  <span class="go">go</span> rule marks a finding the expert rules concluded on their own: the words are Go's,
-  and the grey line under them is the facts it rested on.</p>
+<div class="page-title"><h1>Findings</h1><g-info topic="findings" /></div>
 @if (refused()) {<div class="err">Not recorded: {{ refused() }}</div>}
 <g-err [error]="r.error()" what="the findings" />
 @if (r.hasValue()) {
@@ -31,7 +23,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
         <td class="dim">{{ f.createdAt | shortTime }}</td>
         <td class="mono"><a [routerLink]="['/observe/sensors', f.sensor]">{{ f.sensor }}</a></td>
         <td><span class="tag" [class]="f.severity | sevClass">{{ f.severity }}</span>
-          @if (f.trigger === 'sim') { <span class="tag sim">sim</span>}
+          @if (f.trigger === 'sim') { <span class="tag sim">Replay</span>}
           @if (f.voided) { <span class="tag void">void</span>}</td>
         <td class="mono dim">{{ f.stance }}</td>
         <td class="mono dim">{{ f.response }}</td>

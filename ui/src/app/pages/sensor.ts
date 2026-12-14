@@ -1,3 +1,4 @@
+import { Info } from '../shared/info';
 import { Capabilities } from '../capabilities';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -9,19 +10,19 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
 /** One sensor: how the ghost reads it, what it read, what it concluded (S41). */
 @Component({
   selector: 'g-sensor',
-  imports: [RouterLink, By, Err, Spark, SevClassPipe, ShortTimePipe],
+  imports: [Info, RouterLink, By, Err, Spark, SevClassPipe, ShortTimePipe],
   template: `
-<h1>{{ name() }}</h1>
+<div class="page-title"><h1>{{ name() }}</h1><g-info topic="sensors" /></div>
 <p class="sub"><a routerLink="/observe/sensors">all sensors</a></p>
 <g-err [error]="r.error()" what="this sensor" />
 @if (r.hasValue()) {
   @let d = r.value();
-  <h2>How the ghost reads it</h2>
   @if (site.has('automation')) {<p><a routerLink="/work/runbooks" [queryParams]="{sensor: name()}">{{name() === 'winget_outdated' ? 'How to review and update apps →' : 'Find runbooks for this sensor →'}}</a></p>}
   <p>tier {{ d.tier }}</p>
   @if (d.rules.length) {
+    <h2>Rules</h2>
     <ul class="rules">@for (ru of d.rules; track ru.id) {<li><code>{{ ru.id }}</code>: {{ ru.knows }}</li>}</ul>
-  } @else {<p class="empty">No rule speaks for this sensor: when it is interesting, a small model judges it.</p>}
+  }
 
   @if (name() === 'winget_outdated') {
     <h2>WinGet review</h2>
@@ -75,7 +76,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
         <td><g-by [model]="f.model" [wakingId]="f.wakingId" [temp]="f.temp" [attempt]="f.attempt" [voice]="f.voice" [rule]="f.rule" /></td>
       </tr>}
     </table>
-  } @else {<p class="empty">It has never produced a finding.</p>}
+  } @else {<p class="empty">No findings yet.</p>}
 }`,
 })
 export class SensorPage {

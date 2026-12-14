@@ -19,7 +19,6 @@ import { Err } from '../shared/parts';
   `,
   template: `
 <h1>Settings</h1>
-@if (readOnly) {<p class="note">Feature switches are read-only in this demo.</p>}
 <g-err [error]="flags.error()" what="feature settings" />
 @if (error()) {<p class="err" role="alert">{{ error() }}</p>}
 @if (flags.hasValue()) {
@@ -41,8 +40,7 @@ import { Err } from '../shared/parts';
     }
   </div>
   @if (site.providers.length) {
-    <h2>{{readOnly ? 'Simulated capabilities' : 'Available on this machine'}}</h2>
-    <p class="note">{{readOnly ? 'This example includes all service profiles. Changes are disabled.' : 'These features come from the machine profile and installed services. Reload to check again.'}}</p>
+    <h2>Available services</h2>
     <p>{{ site.providers.join(' · ').replaceAll('_', ' ') }}</p>
   }
 } @else if (flags.isLoading()) {

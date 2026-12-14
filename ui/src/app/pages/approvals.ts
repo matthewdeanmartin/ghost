@@ -12,10 +12,7 @@ import { SevClassPipe, ShortPipe, ShortTimePipe } from '../shared/pipes';
   imports: [RouterLink, Err, SevClassPipe, ShortPipe, ShortTimePipe],
   template: `
 <h1>Approvals</h1>
-@if (readOnly) {<p class="note">Decisions are read-only in this demo.</p>}
-<p class="sub">Approving records a decision. It does <b>not</b> run anything: the ghost re-checks its
-  compiled-in allowlist at execution time, so an action that is permanently yours stays yours even
-  when approved here.</p>
+<p class="sub">Ghost checks again before carrying out an approved action.</p>
 <p class="sub">@if (all()) {<a routerLink="/work/approvals">show pending only</a>}
   @else {<a routerLink="/work/approvals" [queryParams]="{ state: 'all' }">show all, including decided</a>}</p>
 @if (refused()) {<div class="err">Not recorded: {{ refused() }}</div>}

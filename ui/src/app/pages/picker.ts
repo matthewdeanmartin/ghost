@@ -1,3 +1,4 @@
+import { Info } from '../shared/info';
 import { Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { errorText, read, Writes } from '../api/api';
@@ -7,11 +8,11 @@ import { Capabilities } from '../capabilities';
 
 @Component({
   selector: 'g-picker',
-  imports: [Err],
+  imports: [Info, Err],
   styles: `
     :host {display:block; max-width: 64rem;}
     .row {display:flex; flex-wrap:wrap; gap:.6rem 1.2rem; align-items:center;}
-    .row h2, .row h1 {margin:0 auto 0 0;}
+    .row h2, .row .page-title {margin:0 auto 0 0;}
     section {border-top:1px solid var(--line); padding:1.1rem 0;}
     p {margin:.6rem 0; line-height:1.5;}
     code {overflow-wrap:anywhere;}
@@ -20,7 +21,7 @@ import { Capabilities } from '../capabilities';
     .tag {border:1px solid var(--line); padding:.25rem .6rem; border-radius:1rem;}
   `,
   template: `
-<div class="row"><h1>Model picker</h1>
+<div class="row"><div class="page-title"><h1>Model picker</h1><g-info topic="models" /></div>
   <button (click)="pending.set(''); page.reload()" [disabled]="busy() || page.isLoading()">Refresh</button>
 </div>
 <g-err [error]="page.error()" what="model profiles" />
@@ -31,7 +32,6 @@ import { Capabilities } from '../capabilities';
   @let p = page.value();
   <p>{{p.machine}} · A switch affects Chat and scheduled work until another switch or a launcher restart.</p>
   @if (p.unavailable) {<p class="note">{{p.unavailable}}</p>}
-  @if (locked) {<p class="note">Model selection is read-only here.</p>}
   @for (c of p.choices; track c.id) {
     <section>
       <div class="row">
@@ -62,7 +62,6 @@ import { Capabilities } from '../capabilities';
       }
     </section>
   }
-  <p class="note">Scores and speed come from saved Ghost Bench runs. Bee Bench measures decisions, pairs and peak server memory separately. Test settings and runtime versions vary. The launch settings above reflect the current recommendation for each model.</p>
 }
 `,
 })

@@ -15,3 +15,6 @@ svg {display:block;width:100%}
 .notebook article {padding:1rem;border:1px solid var(--line);border-top:4px solid var(--good);border-radius:var(--radius);background:var(--surface)}
 .notebook article strong {display:block;text-transform:capitalize}
 .notebook article div {margin-top:.55rem;line-height:1.45}
+.sketch {display:flex;align-items:center;gap:1rem;margin:1rem 0;padding:1rem;border:1px solid var(--line);background:var(--warn-bg);border-radius:var(--radius)}
+.sketch svg {width:clamp(80px,30%,140px);color:var(--good)}
+.sketch figcaption {font:italic 1.2rem Georgia,serif}

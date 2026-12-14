@@ -27,6 +27,6 @@ describe('Help: Thunderbird', () => {
       ] } as Page));
     expect(el.querySelector('.reply .md')?.textContent).toBe('Watch the GPU.');
     expect(el.querySelector('.refused')?.textContent).toContain('refused, sender does not match the configured address: x@example.invalid, "spam"');
-    expect(el.querySelector('a[href="/help/thunderbird"]')?.textContent).toBe('Reading these in Thunderbird');
+    expect(el.querySelector('a[href="/help/thunderbird"]')?.textContent).toBe('Read in Thunderbird');
   });
 });

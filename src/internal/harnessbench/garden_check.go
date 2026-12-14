@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -62,10 +63,12 @@ func checkGarden(ctx context.Context, c *model.Client, begin gardenBegin, out *j
 		r.Raw = result.Content
 		r.Usage = result.Usage
 		move := strings.TrimSpace(r.Raw)
+		before := g
+		before.Pots = slices.Clone(g.Pots)
 		if err := g.Apply("2030-02-"+day, move); err == nil {
 			r.Action = move
 			r.Receipt = g.Visits[len(g.Visits)-1].Receipt
-			r.Changed = move != "pass" && move != "answer 9"
+			r.Changed = !slices.Equal(before.Pots, g.Pots) || before.Gift != g.Gift || before.Puzzle != g.Puzzle || len(before.Slips) != len(g.Slips)
 			saved, _ = json.Marshal(g)
 		} else {
 			r.Receipt = "No operation."

@@ -15,7 +15,13 @@ import { Spark } from '../shared/spark';
 <g-err [error]="r.error()" what="the drives" />
 @if (r.hasValue()) {
   @let p = r.value();
-  <p class="note">What the ghost measures about each drive. Low means under {{ p.warnGb }} GB free; above that it only speaks when a drive's ordinary day fills it within {{ p.fillDays }} days, or once when a day takes {{ p.jumpGb }} GB.</p>
+  <details><summary>When Ghost alerts you</summary>
+    <ul>
+      <li>Less than {{ p.warnGb }} GB free</li>
+      <li>Likely to fill within {{ p.fillDays }} days at the usual rate</li>
+      <li>{{ p.jumpGb }} GB used in one day</li>
+    </ul>
+  </details>
   @if (p.takenAt) {<p class="sub">as of {{ p.takenAt | shortTime }}</p>}
   @if (!p.drives.length) {<p class="empty">No reading yet.</p>}
   @for (d of p.drives; track d.mount) {
@@ -40,10 +46,10 @@ import { Spark } from '../shared/spark';
   }
   <h2>Where the space went</h2>
   @for (sc of p.space; track sc.mount) {
-    <p class="note">{{ sc.mount }} · read-only scan · {{ sc.at | shortTime }}</p>
+    <p class="note">{{ sc.mount }} · {{ sc.at | shortTime }}</p>
     <pre class="space">{{ sc.report }}</pre>
   } @empty {
-    <p class="note">No scan yet. Ghost checks which folders grew when a volume falls below {{ p.warnGb }} GB free or loses {{ p.jumpGb }} GB within 24 hours. <code>ghost space</code> scans on demand.</p>
+    <p class="note">No scan yet. Run <code>ghost space</code> to scan now.</p>
   }
 }`,
 })

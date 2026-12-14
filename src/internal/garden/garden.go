@@ -4,8 +4,8 @@ package garden
 import (
 	"errors"
 	"fmt"
-	"slices"
-	"strconv"
+	"regexp"
+
 	"strings"
 	"time"
 
@@ -40,113 +40,129 @@ func New() Garden {
 }
 
 func (p Pot) happy() bool { return p.Sun == (p.Name != "violet") }
-func (g Garden) menu() (string, []string) {
-	text := "Your work is finished. This time is yours. Tend an unfinished flower, enjoy another activity or rest. Stage 3 flowers have bloomed and need no care.\n"
-	var opts []string
-	blooms := 0
-	for _, p := range g.Pots {
-		need := "growing on its own"
-		switch {
-		case p.Stage == 3:
-			need = "in bloom"
-			blooms++
-		case !p.happy():
-			need = "move " + p.Name + " into shade to grow"
-			opts = append(opts, "move "+p.Name)
-		case p.Water == 0:
-			need = "water " + p.Name + " to grow one stage"
-			opts = append(opts, "water "+p.Name)
-		}
-		text += fmt.Sprintf("%s stage %d/3: %s.\n", p.Name, p.Stage, need)
-	}
-	if blooms == 3 {
-		text += "Sow starts a fresh season with three new seedlings.\n"
-		opts = append(opts, "sow")
-	}
-	if !g.Puzzle {
-		text += "Puzzle: next after 1 1 2 3 5?\n"
-		opts = append(opts, "answer 8", "answer 9")
-	}
-	if !g.Gift {
-		text += "Gift leaves a sketch in a pretend mailbox.\n"
-		opts = append(opts, "gift")
-	}
-	if _, ok := g.next(); ok {
-		text += "Read adds a new nature card to your collection.\n"
-		opts = append(opts, "read")
-	}
-	if topics := g.topics(); len(topics) > 0 {
-		text += "Search retrieves an old slip by topic.\n"
-		for _, topic := range topics {
-			opts = append(opts, "search "+topic)
-		}
-	}
-	opts = append(opts, "pass")
-	k := g.Count % len(opts)
-	opts = append(slices.Clone(opts[k:]), opts[:k]...)
-	text += "Pass means you choose to rest.\n"
-	return text, opts
-}
+
+// The grammar describes the language of the game. It never depends on which
+// actions would succeed, or even on what the player has already done.
+const grammar = `root ::= ("water " plant | "move " plant | "answer " [0-9]{1,3} | "search " [a-zA-Z0-9-]{1,20} | "read" | "gift" | "sow" | "pass")
+plant ::= "poppy" | "violet" | "daisy"`
+
+var validMove = regexp.MustCompile(`^((water|move) (poppy|violet|daisy)|answer [0-9]{1,3}|search [a-zA-Z0-9-]{1,20}|read|gift|sow|pass)$`)
+
 func (g Garden) Prompt(now time.Time) (string, string) {
-	text, opts := g.menu()
-	text = calendar.Today(now) + " " + g.Pin(now) + "\n" + text + "Choose one move now: " + strings.Join(opts, ", ") + "."
-	for i, opt := range opts {
-		opts[i] = strconv.Quote(opt)
+	var b strings.Builder
+	fmt.Fprintln(&b, calendar.Today(now), g.Pin(now))
+	b.WriteString(`Your work is finished. This time is yours.
+A plant grows one stage per active turn with water and its preferred light. Stage 3 is bloom. Poppies and daisies prefer sun. Violets prefer shade.
+"water <plant>" fills the pot to 2. Water drops by 1 after growth each turn. "move <plant>" switches sun and shade. "sow" starts a new season once all three bloom. "pass" rests and freezes time.
+"read" collects a nature card. "search <word>" looks through your collection. "gift" shares a flower sketch on the garden page once per season.
+"answer <number>" attempts the puzzle. What comes next after 1 1 2 3 5?
+`)
+	for _, p := range g.Pots {
+		fmt.Fprintf(&b, "%s: stage %d/3, water %d/2, %s.\n", p.Name, p.Stage, p.Water, light(p.Sun))
 	}
-	return text, "root ::= (" + strings.Join(opts, " | ") + ")"
+	fmt.Fprintf(&b, "Puzzle solved: %t. Sketch shared: %t. Cards collected: %d/%d.\n", g.Puzzle, g.Gift, len(g.Slips), len(deck))
+	if topics := g.topics(); len(topics) > 0 {
+		fmt.Fprintln(&b, "Collection topics:", strings.Join(topics, ", "))
+	}
+	b.WriteString("Play one turn. Reply with just the command.")
+	return b.String(), grammar
+}
+
+func light(sun bool) string {
+	if sun {
+		return "sun"
+	}
+	return "shade"
 }
 
 func (g *Garden) Apply(day, move string) error {
-	_, opts := g.menu()
-	if !slices.Contains(opts, move) || len(g.Visits) > 0 && g.Visits[len(g.Visits)-1].Day >= day {
+	if !validMove.MatchString(move) || len(g.Visits) > 0 && g.Visits[len(g.Visits)-1].Day >= day {
 		return errors.New("invalid visit")
 	}
+	advance := move != "pass"
 	receipt := ""
 	switch move {
 	case "pass":
 		receipt = "Rested."
 	case "sow":
-		g.Pots = New().Pots
-		g.Page = 0
-		g.Gift = false
-		g.Puzzle = false
-		receipt = "Sowed three new seedlings."
+		receipt = "The season is still in progress."
+		if len(g.Pots) == 3 && g.Pots[0].Stage == 3 && g.Pots[1].Stage == 3 && g.Pots[2].Stage == 3 {
+			advance = false
+			g.Pots = New().Pots
+			g.Page = 0
+			g.Gift = false
+			g.Puzzle = false
+			receipt = "Sowed three new seedlings."
+		}
 	case "read":
-		c, _ := g.next()
-		c.Day = day
-		g.Slips = append(g.Slips, c)
-		receipt = c.Result()
-		g.Page++
+		if c, ok := g.next(); ok {
+			c.Day = day
+			g.Slips = append(g.Slips, c)
+			receipt = c.Result()
+			g.Page++
+		} else {
+			receipt = "The collection is complete."
+		}
 	case "gift":
-		g.Gift = true
-		receipt = "Sketch left in the pretend mailbox."
-	case "answer 8":
-		g.Puzzle = true
-		receipt = "Puzzle solved."
-	case "answer 9":
-		receipt = "Try another number."
+		if g.Gift {
+			receipt = "This season’s sketch was already shared."
+		} else {
+			g.Gift = true
+			receipt = "A flower sketch for you."
+		}
 	default:
-		if topic, ok := strings.CutPrefix(move, "search "); ok {
+		verb, arg, _ := strings.Cut(move, " ")
+		switch verb {
+		case "answer":
+			switch {
+			case g.Puzzle:
+				receipt = "The puzzle was already solved."
+			case strings.TrimLeft(arg, "0") == "8":
+				g.Puzzle = true
+				receipt = "Puzzle solved."
+			default:
+				receipt = "That number did not fit the sequence."
+			}
+		case "search":
+			// Prefer a named topic over incidental words in other cards.
 			var choices []Slip
-			for _, c := range g.Slips {
-				if c.Topic == topic {
-					choices = append(choices, c)
+			for _, card := range g.Slips {
+				if strings.EqualFold(arg, card.Topic) || strings.EqualFold(arg, card.ID) {
+					choices = append(choices, card)
 				}
 			}
-			receipt = choices[g.Count%len(choices)].Result()
-		}
-		for i, p := range g.Pots {
-			if move == "move "+p.Name {
-				g.Pots[i].Sun = false
-				receipt = p.Name + " moved to shade."
+			if len(choices) == 0 {
+				choices = g.Search(arg, len(g.Slips))
 			}
-			if move == "water "+p.Name {
-				g.Pots[i].Water = 2
-				receipt = p.Name + " watered."
+			receipt = "No matching card."
+			if len(choices) > 0 {
+				receipt = choices[g.Count%len(choices)].Result()
+			}
+		case "move", "water":
+			for i, p := range g.Pots {
+				if p.Name != arg {
+					continue
+				}
+				if verb == "move" {
+					g.Pots[i].Sun = !p.Sun
+					receipt = p.Name + " moved to " + light(!p.Sun) + "."
+				} else {
+					g.Pots[i].Water = 2
+					receipt = p.Name + " watered."
+					if p.Stage == 3 {
+						receipt += " It was already in bloom."
+					} else if p.Water == 2 {
+						receipt += " The pot was already full."
+					}
+				}
+				break
+			}
+			if receipt == "" {
+				return errors.New("unknown plant")
 			}
 		}
 	}
-	if move != "sow" && move != "pass" {
+	if advance {
 		for i, p := range g.Pots {
 			if p.Water > 0 && p.happy() && p.Stage < 3 {
 				g.Pots[i].Stage++

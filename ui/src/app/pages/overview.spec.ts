@@ -21,7 +21,7 @@ describe('Overview', () => {
   it('says so, verbatim, when each section is empty', async () => {
     const { el } = await render(empty);
     const t = el.textContent ?? '';
-    expect(t).toContain('No note yet. The ghost writes one when its reflection succeeds; on days it falls back to the Go record there is none.');
+    expect(t).toContain('No reflection yet.');
     expect(t).toContain('Nothing waits for you.');
     expect(t).toContain('No completed actions in the last 24 hours.');
     expect(t).toContain('The last wake-up found nothing to say.');

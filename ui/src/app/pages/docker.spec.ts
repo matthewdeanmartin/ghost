@@ -37,7 +37,7 @@ describe('Docker page', () => {
     });
     const t = el.textContent ?? '';
     expect(t).toContain('engine: not answering (the app is up)');
-    expect(el.querySelector('.saver')?.textContent).toBe("Resource Saver paused and hung Docker's VM on 2026-12-10; the ghost watches for it.");
+    expect(el.querySelector('.saver')?.textContent).toBe("Resource Saver is on. Docker may pause when idle.");
     expect(el.querySelector('.shadowed')?.textContent).toBe('Older than the 29.9.3 Docker Desktop ships.');
     expect(el.querySelector('.sigs')?.textContent).toContain('Resource Saver pause failed');
     expect(el.querySelector('.unknown-none')?.textContent).toBe('None.');

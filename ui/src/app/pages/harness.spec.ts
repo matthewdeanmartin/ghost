@@ -110,7 +110,7 @@ describe('Harness storage page', () => {
       ],
     };
     const { el } = await renderPage(HarnessStoragePage, (c) => c.expectOne('/api/v1/harness/storage').flush(p));
-    expect(el.textContent).toContain('Where the ghost keeps itself. Sizes only; nothing here is read.');
+    expect(el.textContent).toContain(p.stateDir);
     const rows = [...el.querySelectorAll('table.storage tr')].slice(1).map((r) => r.querySelectorAll('td')[1].textContent?.trim());
     expect(rows).toEqual(['20.0 MB', '1.0 MB\u00a0in 12 file(s)', 'none']);
   });

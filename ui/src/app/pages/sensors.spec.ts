@@ -6,7 +6,7 @@ describe('Sensors page', () => {
     const { el } = await renderPage(SensorsPage, (c) => c.expectOne('/api/v1/sensors').flush({
       sensors: [{ sensor: 'disk', readings: 4, failures: 0, lastSeen: '2026-12-09T15:20:36Z', lastOk: true }],
     }));
-    expect(el.textContent).toContain('Every sensor the ghost reads, whether its last reading worked, and how often it fails.');
+    expect(el.querySelector('g-info a')?.getAttribute('href')).toBe('/help/guide?topic=sensors');
     expect(el.querySelector('td a')?.getAttribute('href')).toBe('/observe/sensors/disk');
   });
 });

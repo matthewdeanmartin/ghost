@@ -1,3 +1,4 @@
+import { Info } from '../shared/info';
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
@@ -6,10 +7,9 @@ import { ShortTimePipe } from '../shared/pipes';
 
 @Component({
   selector: 'g-sensors',
-  imports: [Err, RouterLink, ShortTimePipe],
+  imports: [Info, Err, RouterLink, ShortTimePipe],
   template: `
-<h1>Sensors</h1>
-<p class="note">Every sensor the ghost reads, whether its last reading worked, and how often it fails.</p>
+<div class="page-title"><h1>Sensors</h1><g-info topic="sensors" /></div>
 <g-err [error]="r.error()" what="the sensors" />
 @if (r.hasValue()) {
   @let v = r.value();

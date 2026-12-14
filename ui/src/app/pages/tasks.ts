@@ -1,3 +1,4 @@
+import { Info } from '../shared/info';
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
@@ -8,16 +9,13 @@ const okVerdicts = new Set(['ok', 'running', 'ok (partial run)']);
 
 @Component({
   selector: 'g-tasks',
-  imports: [Err, RouterLink, ShortTimePipe],
+  imports: [Info, Err, RouterLink, ShortTimePipe],
   template: `
-<h1>tasks</h1>
-<p class="note">Windows tasks for the active machine profile.</p>
+<div class="page-title"><h1>tasks</h1><g-info topic="tasks" /></div>
 <g-err [error]="r.error()" what="the harness reading" />
 @if (r.hasValue()) {
   @let t = r.value();
-  <p class="sub">The ghost's own service. Every value here was read by Go
-    @if (t.read) {at {{ t.takenAt | shortTime }}, and is re-read every 5 minutes}.
-    Nothing on this page was written by a model.</p>
+  @if (t.read) {<p class="sub">Checked {{ t.takenAt | shortTime }} · Scheduled every {{ t.everyHours }} hours</p>}
   @if (!t.read) {<div class="empty">Not read yet: the first check runs a few seconds after the site starts.</div>}
   @else if (!t.readOk) {<div class="empty">The harness check failed: {{ t.readErr }}</div>}
   @else {
@@ -39,13 +37,6 @@ const okVerdicts = new Set(['ok', 'running', 'ok (partial run)']);
         <td class="dim">{{ x.nextRun }}</td>
       </tr>}
     </table>
-    <p class="note"><b>Ghost</b> wakes the production ghost every {{ t.everyHours }} hours
-      (<code>ghost run --prod</code>). <b>Ghost admin site</b> starts this site at logon and re-checks
-      every 5 minutes, starting it again if it has died. <b>Ghost model server</b> starts llama-server
-      at logon only on the Lenovo profile. Local profiles use a separately managed server. <b>Ghost canary site</b> serves the canary's record the same way,
-      always up, with no promises about stability. Ghost tasks run as you, unelevated, only while you are logged on.
-      Install, inspect or remove them with <code>ghost schedule install|status|remove</code>; read the
-      exact XML first with <code>ghost schedule xml</code>.</p>
 
     <h2>Record and logs</h2>
     <table><tr><th>what</th><th>size</th><th></th></tr>

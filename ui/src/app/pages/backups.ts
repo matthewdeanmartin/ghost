@@ -1,3 +1,4 @@
+import { Info } from '../shared/info';
 import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { errorText, read, Writes } from '../api/api';
@@ -7,11 +8,11 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 
 @Component({
   selector: 'g-backups',
-  imports: [Err, DatePipe, DecimalPipe],
+  imports: [Info, Err, DatePipe, DecimalPipe],
   styles: `
     :host {display:block; max-width: 64rem;}
     .row {display:flex; flex-wrap:wrap; gap:.6rem 1.2rem; align-items:center;}
-    .row h2, .row h1 {margin:0 auto 0 0;}
+    .row h2, .row .page-title {margin:0 auto 0 0;}
     section {border-top:1px solid var(--line); padding:1.1rem 0;}
     p {margin:.6rem 0; line-height:1.5;}
     code {overflow-wrap:anywhere;}
@@ -24,12 +25,11 @@ import { DatePipe, DecimalPipe } from '@angular/common';
     .tag {border:1px solid var(--line); padding:.25rem .6rem; border-radius:1rem;}
   `,
   template: `
-<div class="row"><h1>Backups</h1>
+<div class="row"><div class="page-title"><h1>Backups</h1><g-info topic="backups" /></div>
   <button [disabled]="busy() || page.isLoading()" (click)="pending.set(''); page.reload()">Refresh</button>
 </div>
-<p>Ghost’s identity snapshots include the charter, diary, available digests and, when present, garden history, collected cards and open notes to self. Every previous snapshot stays on the drive.</p>
 <g-err [error]="page.error()" what="backup status" />
-@if (locked) {<p class="note">Read-only examples. Choose a backup format to preview its recovery instructions.</p>
+@if (locked) {
   <div class="row">
     <button [attr.aria-pressed]="!previewEncrypted()" (click)="previewEncrypted.set(false)">Readable example</button>
     <button [attr.aria-pressed]="previewEncrypted()" (click)="previewEncrypted.set(true)">Encrypted example</button>
@@ -104,12 +104,11 @@ import { DatePipe, DecimalPipe } from '@angular/common';
         <button [disabled]="busy() || locked || !b.connected || !!b.problem" (click)="act('copy')">Copy next batch</button>
       }
     </div>
-    <p>Check local file names, dates and sizes in Desktop, Pictures and Documents up to two folders deep, plus loose files in Downloads. Installers, disk images and generic archives are excluded.</p>
     <div class="row">
       <strong>{{c.excludeArchives ? 'Archives and likely account exports excluded on this machine' : 'Likely personal archives available for review'}}</strong>
       <button [disabled]="busy() || locked" (click)="act(c.excludeArchives ? 'review-archives' : 'exclude-archives')">{{c.excludeArchives ? 'Restore previous archive choices' : 'Exclude archives and exports'}}</button>
     </div>
-    <p>Ghost reviews group totals on scheduled runs. Only your selections authorize copying. Downloads and personal archives require individual selection.</p>
+    <p>Choose which files to copy. Downloads and personal archives require individual selection.</p>
     @if (!b.enrolled || b.encrypted) {<p class="note">File copying requires a readable drive enrollment.</p>}
     @if (c.problem) {<p class="err" role="alert">{{c.problem}}</p>}
     @if (c.scanned) {

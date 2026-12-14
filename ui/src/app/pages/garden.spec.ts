@@ -10,7 +10,8 @@ it('keeps replay separate from the operator switch', async () => {
     Array.from(el.querySelectorAll('button')).find(b => b.textContent?.trim()===label)!.click();
     f.detectChanges();
   };
-  click('Guided choices');
+  click('Replay Granite’s garden experiments');
+  expect(el.querySelector('figcaption')?.textContent).toContain('flower sketch');
   expect(el.textContent).toContain('In bloom');
   expect(el.querySelectorAll('.labels strong').length).toBe(3);
   const search = el.querySelector<HTMLInputElement>('input[type=search]')!;
@@ -19,11 +20,12 @@ it('keeps replay separate from the operator switch', async () => {
   f.detectChanges();
   expect(el.querySelectorAll('.notebook article').length).toBe(1);
   expect(el.textContent).toContain('Seeds can travel by wind.');
-  click('Free choice');
+  click('All moves');
+  expect(el.querySelector<HTMLInputElement>('input[type=search]')?.value).toBe('');
   click('1');
   expect(el.textContent).toContain('poppy watered.');
   http.verify();
-  click('My garden');
+  click('Back to garden');
   click('Allow visits');
   const post = http.expectOne('/api/v1/ghost/garden/set');
   expect(post.request.headers.get(WRITE_HEADER)).toBe('1');

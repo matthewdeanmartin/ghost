@@ -74,7 +74,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
     <div class="day by-ghost today-note"><div class="md day-words"><p>{{ v.note.body }}</p></div>
       <div class="day-h">{{ v.note.model }} · {{ v.note.voice }} · {{ v.note.writtenAt | shortTime }}</div></div>
   } @else {
-    <p class="empty">No note yet. The ghost writes one when its reflection succeeds; on days it falls back to the Go record there is none.</p>
+    <p class="empty">No reflection yet.</p>
   }
   <p class="sub">@if (v.note.runId) {<a [routerLink]="['/work/runs',v.note.runId]">This run’s evidence →</a> }@if (site.has('mail')) { <a routerLink="/ghost/mail">Read the letters →</a>}</p>
   </section>
@@ -124,8 +124,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
 
   </div>
   @if (v.canaryUrl) {
-    <p class="sub canary-link">The canary ghost, a test avatar with no promises about stability, is at
-      <a [href]="v.canaryUrl">{{ v.canaryUrl }}</a>.</p>
+    <p class="sub canary-link"><a [href]="v.canaryUrl">Open canary site →</a></p>
   }
 }`,
 })
