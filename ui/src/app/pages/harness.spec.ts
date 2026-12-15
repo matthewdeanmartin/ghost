@@ -6,9 +6,10 @@ const shell: HarnessModel['shell'] = {
   avatar: 'Lenovo Ghost', shortName: 'Ghost', machineModel: 'ThinkPad X1 Extreme',
   up: true, loaded: 'granite', ctx: 5120, configured: 'granite', mismatch: false,
   voice: 'v3', probeError: '', voiceOk: true, ladder: '0.00 -> 0.35', maxTokens: 400,
-  reflection: true, lastRunModel: 'granite', lastRunVoice: 'v3', realm: 'prod', canary: false, otherUrl: '',
+  reflection: true, cloud: '', lastRunModel: 'granite', lastRunVoice: 'v3', realm: 'prod', canary: false, otherUrl: '',
 };
 const empty: HarnessModel = {
+    assistance: {model:'openai/gpt-6-luna', mode:'local-first', status:'Off', usage:{attempts:0,decisions:0,unpriced:0,cost:0,usedToday:false}},
   recovery: {enabled:false,attempt:'',outcome:''},
   shell, cache: [],
   runtime: {

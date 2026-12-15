@@ -23,7 +23,7 @@ const args = {
   mail: [],
   memory: [],
   tasks: [],
-  settings: [],
+  settings: [], cloud: [],
   runbooks: [],
   sensor: [() => 'disk'],
   history: [() => 'disk'],

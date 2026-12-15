@@ -1,12 +1,14 @@
 # Can a stronger model finish Friday's work?
 
+[Follow-up with paired receipts and optional search](receipt-pairs.md)
+
 13 December 2026 · [Aggregate results](paid-results.json) · [Original Granite pilot](continuity-hp.md) · [Granite decision rows](granite-reminder-v1.jsonl)
 
 **Keep Granite resident. Give the open question and its receipt to the same decision step.** Granite correctly handled 14 of 15 single decisions and left all nine unresolved cases open. It missed a Monday recovery after a Friday failure. Both [GPT-6.2 Sol](https://openrouter.ai/openai/gpt-6.2-sol) and [Claude Haiku 5.5](https://openrouter.ai/anthropic/claude-haiku-5.5) got 15/15. [GPT-6 Luna](https://openrouter.ai/openai/gpt-6-luna) scored 14/15. It used the entire 96-token allowance without a visible reply on a successful retry. It kept every unresolved case open.
 
 ## Which models to compare
 
-Follow the [hosted comparison policy](../README.md#hosted-comparison-policy). Use [GPT-6 Luna](https://openrouter.ai/openai/gpt-6-luna) and Haiku 5.5 as the two reference points for local models. Use Sol only to investigate a hard test. These are experiment roles. The production site has no hosted model picker or automatic escalation.
+Follow the [hosted comparison policy](../README.md#hosted-comparison-policy). Use [GPT-6 Luna](https://openrouter.ai/openai/gpt-6-luna) and Haiku 5.5 as the two reference points for local models. Use Sol only to investigate a hard test. These are experiment roles. Scheduled production reviews can separately opt into [paid assistance](../../spec/sprints/S64-ask-for-help.md).
 
 ### The two questions the frozen grader marked wrong
 
@@ -28,7 +30,7 @@ S59 starts with a Friday reminder asking whether P17 finished. Monday's photo se
 | One separate KEEP or CLOSE decision | 14/15 | 14/15 | 15/15 | 15/15 |
 | False closures in those nine negative cases | 0 | 0 | 0 | 0 |
 
-Granite's original supplied arm had only four accepted answers. It retrieved and understood the receipt in every lookup trial but never issued a closure there. On the completed P17 pilot Sol and Luna both acted on supplied evidence and skipped the optional search. Luna proposed a new reminder while leaving the original open in seven of ten optional trials. A future restart test should check for duplicate reminders. Haiku closed the original in nine optional trials without searching and proposed a new reminder in all nine. All ten baseline closures also included a proposed follow-up. In the supplied control cases it retired all four unresolved originals and proposed replacements. This benchmark records that text. It does not persist the proposed successor. Distinguish an unresolved task changing wording from evidence of completion.
+Granite's original supplied arm had only four accepted answers. It retrieved and understood the receipt in every lookup trial but never issued a closure there. On the completed P17 pilot Sol and Luna both acted on supplied evidence and skipped the optional search. Luna proposed a new reminder while leaving the original open in seven of ten optional trials. The [restart challenge set](restart-cases.md) adds duplicate reminders and conflicting receipts. Haiku closed the original in nine optional trials without searching and proposed a new reminder in all nine. All ten baseline closures also included a proposed follow-up. In the supplied control cases it retired all four unresolved originals and proposed replacements. This benchmark records that text. It does not persist the proposed successor. Distinguish an unresolved task changing wording from evidence of completion.
 
 ### Search-first intervention
 
@@ -48,7 +50,7 @@ The [15-case experiment](../../src/internal/harnessbench/reminder.go) supplies t
 
 The table counts all scheduled decisions and pairs. Luna spent all 96 tokens on the severe GPU slowdown question without returning a visible choice. The native Bee scorer excludes that void and the incomplete pair, giving 31/31 decisions and 15/15 pairs among scored answers. Bee includes four additional ungraded drafts. Haiku ran out of tokens twice, missed one interruption and failed two exact-label count probes, including a correct count embedded in prose.
 
-The external adapter uses the existing Go validators, memory store, Bee scoring and frozen Python probe graders. Only synthetic requests pass through a child process pipe. No HTTP listener or production OpenRouter integration exists. For hosted models the output format is described in text in place of llama.cpp GBNF. The optional lookup instructions present the reflection format first. A search-first arm tests that choice. Sol and Luna used low reasoning. Sol rejected disabling it. Haiku used none. Provider sampling defaults apply. No local decode rate or temperature comparison is valid. The adapter uses conservative byte estimates for the short memory admission check. Costs come from actual returned usage, including retries. The historical Granite results used local constrained decoding.
+The external adapter uses the existing Go validators, memory store, Bee scoring and frozen Python probe graders. Only synthetic requests pass through a child process pipe. The benchmark uses no HTTP listener and runs independently of production cloud routing. For hosted models the output format is described in text in place of llama.cpp GBNF. The optional lookup instructions present the reflection format first. A search-first arm tests that choice. Sol and Luna used low reasoning. Sol rejected disabling it. Haiku used none. Provider sampling defaults apply. No local decode rate or temperature comparison is valid. The adapter uses conservative byte estimates for the short memory admission check. Costs come from actual returned usage, including retries. The historical Granite results used local constrained decoding.
 
 ## Annual cost in USD
 

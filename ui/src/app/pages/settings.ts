@@ -4,11 +4,12 @@ import { firstValueFrom } from 'rxjs';
 import { errorText, read, Writes } from '../api/api';
 import { READ_ONLY } from '../api/read-only';
 import { Flag } from '../api/types';
+import { CloudSettings } from './cloud-settings';
 import { Err } from '../shared/parts';
 
 @Component({
   selector: 'g-settings',
-  imports: [Err],
+  imports: [Err, CloudSettings],
   styles: `
     .features { max-width: 720px; }
     .feature { display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -46,6 +47,7 @@ import { Err } from '../shared/parts';
 } @else if (flags.isLoading()) {
   <p role="status">Loading feature settings…</p>
 }
+@if (site.has('model')) {<g-cloud-settings />}
 `,
 })
 export class SettingsPage {

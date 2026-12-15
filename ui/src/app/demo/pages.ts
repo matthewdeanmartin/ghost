@@ -258,7 +258,9 @@ export const pages = {
     history:[{id:'sample',when:now,files:4,changed:1,memory:true,bytes:16384},
       {id:'earlier',when:runs[3].endedAt,files:3,changed:3,memory:false,bytes:12000}],
   },
+  cloud: {available:true,ready:false,mode:'local',provider:'luna',expenses:{calls:21,unknown:1,input:22600,output:1560,total:0.00305,month:0.00231,help:1}},
   harnessModel: {
+    assistance: {model:'openai/gpt-6-luna', mode:'local', status:'Off', usage:{attempts:0,decisions:0,unpriced:0,cost:0,usedToday:false}},
     recovery: {enabled:true,attempt:latest.startedAt,outcome:'Expected model and context verified'},
     runtime: {
       profile: 'lenovo', sampled: now, checked: now, lastOk: now, lastBuild: 'b12774-171527522', build: 'b12774-171527522',

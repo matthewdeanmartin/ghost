@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -82,5 +83,25 @@ func TestRuntimeLauncher(t *testing.T) {
 	cpu.launch(strings.NewReader("ghost-launch 2026-12-12T12:34:00Z CPU 0\nn_threads = 6\n"))
 	if cpu.Requested != "0" || cpu.Threads != 6 || cpu.Offloaded != "" {
 		t.Fatal(cpu)
+	}
+}
+
+func TestAssistanceView(t *testing.T) {
+	s, _ := newTestServer(t)
+	s.Cfg.Help.Model = "haiku"
+	s.Cfg.Help.Mode = "hosted-first"
+	day := time.Now().Format(time.DateOnly)
+	id, err := s.Store.ReserveHelp(context.Background(), "test", day, "private fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cost := 0.0003
+	if err = s.Store.FinishHelp(context.Background(), id, "done", "private fixture", &cost); err != nil {
+		t.Fatal(err)
+	}
+	a, err := s.assistance(context.Background())
+	raw, _ := json.Marshal(a)
+	if err != nil || !strings.Contains(a.Model, "haiku") || a.Mode != "local" || !a.Usage.UsedToday || a.Usage.Cost != cost || strings.Contains(string(raw), "private fixture") {
+		t.Fatal(a, err)
 	}
 }

@@ -14,7 +14,7 @@ import (
 
 func TestUserSecret(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
-	if Ready() {
+	if legacyReady() {
 		t.Fatal("unexpected key")
 	}
 	fake := []byte("sk-or-" + "dummy-example")
@@ -30,14 +30,14 @@ func TestUserSecret(t *testing.T) {
 	if err := os.WriteFile(secretPath(), unsafe.Slice(blob.Data, blob.Size), 0600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := credential()
+	got, err := legacy()
 	if err != nil || !bytes.Equal(got, fake) {
 		t.Fatal("DPAPI round trip failed")
 	}
 	if err = os.WriteFile(secretPath(), fake, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = credential(); err == nil {
+	if _, err = legacy(); err == nil {
 		t.Fatal("accepted plaintext")
 	}
 }

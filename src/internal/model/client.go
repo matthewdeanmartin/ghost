@@ -30,6 +30,7 @@ import (
 var ErrVoid = errors.New("void completion: model spent tokens but returned no content")
 
 type Client struct {
+	Cloud func(context.Context, *Client, []Message, string) (Result, error) `json:"-"`
 	// Only the production runner supplies this, while holding the machine lock.
 	Recover          func(context.Context) bool `json:"-"`
 	Seed             *int                       `json:"-"` // optional reproducible sampling for local experiments
@@ -147,6 +148,9 @@ type chatResp struct {
 // prompts whose correct answer is prose -- the model spends its budget
 // satisfying the envelope instead of thinking.
 func (c *Client) Complete(ctx context.Context, msgs []Message, grammar string) (Result, error) {
+	if c.Cloud != nil {
+		return c.Cloud(ctx, c, msgs, grammar)
+	}
 	res, err := c.completeOnce(ctx, msgs, grammar)
 	if err != nil && c.Recover != nil && ctx.Err() == nil && transportFailure(err) && c.Recover(ctx) {
 		return c.completeOnce(ctx, msgs, grammar)
@@ -440,6 +444,9 @@ func min(a, b int) int {
 // So the run records what the SERVER said was loaded, not what the config
 // hoped for. Config is an intention; this is an observation.
 func (c *Client) LoadedModel(ctx context.Context) (string, error) {
+	if c.Cloud != nil {
+		return c.Model, nil
+	}
 	req, err := http.NewRequestWithContext(ctx, "GET", c.BaseURL+"/v1/models", nil)
 	if err != nil {
 		return "", err

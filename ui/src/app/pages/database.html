@@ -1,0 +1,67 @@
+<h1>Database</h1>
+<div class="toolbar">
+  <label for="entity">Explore {{tables.length}} tables</label>
+  <select id="entity" (change)="selected.set($any($event.target).value)">
+    @for (group of groups; track group[0]) {
+      <optgroup [label]="group[0]">
+        @for (name of group.slice(1); track name) {<option [value]="name" [selected]="name === selected()">{{name}}</option>}
+      </optgroup>
+    }
+  </select>
+  <span><i></i> Foreign key</span><span><i class="logical"></i> Application link</span>
+</div>
+<section aria-label="Entity relationship diagram" class="diagram">
+  <div class="branch incoming">
+    @for (e of incoming(); track $index) {
+      <div class="arm">
+        <button (click)="selected.set(e.source)">{{e.source}}<small>{{e.From}} → {{e.To}}</small></button>
+        <i [class.logical]="e.Logical"></i>
+      </div>
+    }
+  </div>
+  <div class="focus" aria-live="polite">
+    <h2>{{selected()}}</h2>
+    @for (c of table().Columns; track c.Name) {
+      @if (c.PK || keyColumns().has(c.Name)) {
+        <div>{{c.Name}} <small>{{c.PK ? 'PK ' + c.PK : ''}}</small></div>
+      }
+    }
+    <small>{{table().Columns.length}} columns · {{table().Indexes.length}} {{table().Indexes.length === 1 ? 'index' : 'indexes'}}</small>
+  </div>
+  <div class="branch outgoing">
+    @for (e of outgoing(); track $index) {
+      <div class="arm">
+        <i [class.logical]="e.Logical"></i>
+        <button (click)="selected.set(e.Target)">{{e.Target}}<small>{{e.From}} → {{e.To}}</small></button>
+      </div>
+    }
+  </div>
+</section>
+@if (links().length) {
+  <details>
+    <summary>Relationships ({{links().length}})</summary>
+    <div class="scroll"><table>
+      <thead><tr><th>From</th><th>References</th><th>Type</th></tr></thead>
+      <tbody>@for (e of links(); track $index) {
+        <tr><td>{{e.source}}.{{e.From}}</td><td>{{e.Target}}.{{e.To}}</td>
+          <td>{{e.Logical ? 'Application link' : 'Foreign key'}}</td></tr>
+      }</tbody>
+    </table></div>
+  </details>
+} @else {<p>No recorded relationships.</p>}
+<h2>{{selected()}} columns</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Column</th><th>Type</th><th>Primary key position</th><th>NOT NULL</th></tr></thead>
+  <tbody>@for (col of table().Columns; track col.Name) {
+    <tr><td>{{col.Name}}</td><td>{{col.Type}}</td><td>{{col.PK || '—'}}</td><td>{{col.Required ? 'Yes' : '—'}}</td></tr>
+  }</tbody>
+</table></div>
+@if (table().Indexes.length) {
+  <h2>Indexes</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Name</th><th>Columns</th><th>Unique</th></tr></thead>
+    <tbody>@for (idx of table().Indexes; track idx.Name) {
+      <tr><td>{{idx.Name}}</td><td>{{idx.Columns.join(', ')}}</td><td>{{idx.Unique ? 'Yes' : '—'}}</td></tr>
+    }</tbody>
+  </table></div>
+}

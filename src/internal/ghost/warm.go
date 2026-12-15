@@ -24,6 +24,9 @@ import (
 // warmName is the slot file for the loaded model and this state folder, or
 // "" when the loaded model is unverified.
 func (g *Ghost) warmName(model string) string {
+	if g.Model != nil && g.Model.Cloud != nil {
+		return ""
+	}
 	if model == "" || g.Cfg.Model.Name+" (unverified)" == model {
 		return ""
 	}

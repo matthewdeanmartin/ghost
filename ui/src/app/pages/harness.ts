@@ -20,6 +20,23 @@ import { ShortTimePipe } from '../shared/pipes';
   <g-llama-runtime [model]="h">
     <button type="button" (click)="r.reload()" [disabled]="r.isLoading()">Check again</button>
   </g-llama-runtime>
+  @let a = h.assistance;
+  <details class="section-panel">
+    <summary>Paid assistance · {{a.status}}</summary>
+    @if (a.mode==='cloud') {
+      <p>{{a.model}} handles Ghost’s text work. {{a.model.includes('luna') ? 'Sol' : 'Sonnet'}} can help with one health review per day.</p>
+    } @else if (a.mode!=='local') {
+      <p>{{a.model}} · {{a.mode === 'hosted-first' ? 'Hosted first' : 'Local first'}} · One health review per day</p>
+    }
+    <p><a routerLink="/settings">Routing, credentials and estimated expenses →</a></p>
+    <table class="kv">
+      <caption>Health assistance · last 30 days · estimated charges</caption>
+      <tr><th>Attempts</th><td>{{a.usage.attempts}}</td></tr>
+      <tr><th>Decisions</th><td>{{a.usage.decisions}}</td></tr>
+      <tr><th>Reported charges</th><td>USD {{a.usage.cost.toFixed(6)}}</td></tr>
+      @if (a.usage.unpriced) {<tr><th>Missing prices</th><td>{{a.usage.unpriced}}</td></tr>}
+    </table>
+  </details>
   <h2>In the shell</h2>
   <table class="kv">
     <tr><th>avatar</th><td>{{ h.shell.avatar }} · {{ h.shell.machineModel }}</td></tr>

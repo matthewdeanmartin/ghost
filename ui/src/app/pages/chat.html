@@ -32,7 +32,7 @@
   <section class="section-panel conversation">
     <header class="conversation-head"><g-icon name="chat" /><div><h2>{{ title() }}</h2>
       @if (thread() && detail.hasValue()) {<small>{{ detail.value().cache }}</small>}
-      @else if (index.hasValue()) {<small>Resident model · {{ name(index.value().resident) }}</small>}
+      @else if (index.hasValue()) {<small>{{index.value().resident.startsWith('cloud-') ? 'OpenRouter' : 'Resident model'}} · {{ name(index.value().resident) }}</small>}
     </div></header>
     <g-err [error]="waking.error()" what="the recorded waking" />
     <g-err [error]="detail.error()" what="this conversation" />
@@ -81,14 +81,15 @@
           <label>Model<select #model [value]="selected()" (change)="choice.set(model.value)">
             @for (p of profiles(); track p.id) {<option [value]="p.id" [selected]="p.id===selected()">{{ p.name }}</option>}
           </select></label>
-          <label>Delivery<select #delivery [value]="mode()" (change)="mode.set(delivery.value)">
+          @if (!selected().startsWith('cloud-')) {<label>Delivery<select #delivery [value]="mode()" (change)="mode.set(delivery.value)">
             <option value="auto">Automatic</option><option value="stream">Stream reply</option><option value="background">Background</option>
-          </select></label>
+          </select></label>}
           <label class="check"><input type="checkbox" [checked]="character()" (change)="character.set(!character())"> Ghost voice</label>
-          <label class="check"><input type="checkbox" [checked]="thinking()" (change)="thinking.set(!thinking())"> Reasoning</label>
+          @if (!selected().startsWith('cloud-')) {<label class="check"><input type="checkbox" [checked]="thinking()" (change)="thinking.set(!thinking())"> Reasoning</label>}
           <button class="send" type="submit" [disabled]="(wakingId() && !waking.hasValue()) || !draft().trim() || !selected() || busy() || generating()">Send</button>
         </div>
         @if (index.hasValue() && index.value().resident && selected() !== index.value().resident) {<small>Sending loads {{ name(selected()) }} on the shared GPU. Ghost returns to {{ name(index.value().resident) }} after the reply.</small>}
+        @if (selected().startsWith('cloud-')) {<small>OpenRouter receives this conversation and any selected waking. Replies appear when complete.</small>}
         @if (character()) {<small>Try /facts wind to search garden cards.</small>}
         @if (background()) {<small>Ghost will collect the reply and mark Chat with a dot when it’s ready.</small>}
         @if (error()) {<p class="warn" role="alert">{{ error() }}</p>}

@@ -2,6 +2,7 @@ package vault
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -294,5 +295,25 @@ func TestBackUpNow(t *testing.T) {
 		if _, e = v.Unlock(""); e == nil || v.Status().Remembered {
 			t.Fatal("credential still usable")
 		}
+	}
+}
+
+func TestOutboundBackupSecrets(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("DPAPI")
+	}
+	a := Volume{ID: "a", Drive: "A:", serial: 10, capacity: 8000000000, FreeMiB: 128, root: t.TempDir()}
+	root := Vault{state: t.TempDir(), list: func() []Volume { return []Volume{a} }}
+	pass := `a "fictional" <backup> phrase`
+	must(t, root.Register("a", "test", "password", "high", pass, 16, false, true))
+	root.list = nil // Preflight must work with the drive unplugged.
+	prompt, err := json.Marshal("chat: " + pass + " here")
+	must(t, err)
+	if root.AllowsOutbound(prompt) || root.AllowsOutbound([]byte(pass)) || !root.AllowsOutbound([]byte("ordinary text")) {
+		t.Fatal("password preflight")
+	}
+	must(t, os.WriteFile(root.local(registryFile), []byte("{"), 0600))
+	if root.AllowsOutbound([]byte("ordinary text")) {
+		t.Fatal("failed open")
 	}
 }

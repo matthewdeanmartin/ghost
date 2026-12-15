@@ -27,8 +27,16 @@ const out = "../ui/src/app/api/types.ts"
 func main() {
 	check := flag.Bool("check", false, "fail if "+out+" is stale")
 	flag.Parse()
-	want := Generate()
-	if *check {
+	schema, err := diagram()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	emit(out, Generate(), *check)
+	emit("../ui/src/app/pages/schema.json", append(schema, '\n'), *check)
+}
+func emit(out string, want []byte, check bool) {
+	if check {
 		got, err := os.ReadFile(out)
 		if err != nil || !bytes.Equal(bytes.ReplaceAll(got, []byte("\r\n"), []byte("\n")), want) {
 			fmt.Fprintf(os.Stderr, "tsgen: %s is stale; run: cd src && go run ./cmd/tsgen\n", out)

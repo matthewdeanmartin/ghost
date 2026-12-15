@@ -1,8 +1,8 @@
 package web
 
 // THE HARNESS MODULE (S38): the ghost's own machinery. The model server it
-// thinks with, and where it keeps itself. Read-only, stat-only: nothing here
-// opens a file the ghost wrote, let alone the slot file.
+// thinks with, paid assistance usage and local storage. The status check
+// checks key availability locally without calling OpenRouter.
 
 import (
 	"context"
@@ -12,24 +12,66 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/advisor"
+	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/resident"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
+	"github.com/matthewdeanmartin/ghost/internal/store"
+	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
+type Assistance struct {
+	Mode   string          `json:"mode"`
+	Model  string          `json:"model"`
+	Status string          `json:"status"`
+	Usage  store.HelpUsage `json:"usage"`
+}
+
+func (s *Server) assistance(ctx context.Context) (Assistance, error) {
+	cfg := s.Cfg
+	policy, err := advisor.Policy(ctx, cfg, s.Store)
+	if err != nil {
+		return Assistance{}, err
+	}
+	usage, err := s.Store.HelpUsage(ctx, time.Now())
+	a := Assistance{Mode: policy.Mode, Model: advisor.Model(policy.Model), Usage: usage}
+	switch {
+	case runtime.GOOS != "windows" || s.observationOnly:
+		a.Status = "Windows only"
+	case cfg.Realm != config.RealmProd:
+		a.Status = "Production only"
+	case !policy.Enabled:
+		a.Status = "Off"
+	case !cfg.HasModel() || cfg.Model.Voice != voice.V4.ID && cfg.Model.Voice != "":
+		a.Status = "Requires a local model and v4 voice"
+	case !advisor.Ready():
+		a.Status = "Credential missing"
+	case policy.Mode == "cloud":
+		a.Status = "Whole Ghost cloud"
+	case usage.UsedToday:
+		a.Status = "Daily limit reached"
+	default:
+		a.Status = "Configured"
+	}
+	return a, err
+}
+
 type HarnessModel struct {
-	Recovery resident.RecoveryStatus `json:"recovery"`
-	Runtime  RuntimeView             `json:"runtime"`
-	Shell    Shell                   `json:"shell"`
-	GPU      GPUState                `json:"gpu"`   // Read false: no reading yet
-	Slot     SlotState               `json:"slot"`  // Up false: the server did not answer
-	Cache    []CacheRow              `json:"cache"` // the last 7 days, as on the wakings page
-	Warm     WarmState               `json:"warm"`  // File "": none yet
+	Assistance Assistance              `json:"assistance"`
+	Recovery   resident.RecoveryStatus `json:"recovery"`
+	Runtime    RuntimeView             `json:"runtime"`
+	Shell      Shell                   `json:"shell"`
+	GPU        GPUState                `json:"gpu"`   // Read false: no reading yet
+	Slot       SlotState               `json:"slot"`  // Up false: the server did not answer
+	Cache      []CacheRow              `json:"cache"` // the last 7 days, as on the wakings page
+	Warm       WarmState               `json:"warm"`  // File "": none yet
 }
 
 type GPUState struct {
@@ -138,7 +180,8 @@ func (s *Server) v1HarnessModel(r *http.Request) (any, error) {
 			h.Warm = WarmState{File: name, SizeMB: mb(fi.Size()), SavedAt: stamp(fi.ModTime())}
 		}
 	}
-	return h, nil
+	h.Assistance, err = s.assistance(ctx)
+	return h, err
 }
 
 // slotDir is the model server's --slot-save-path: production's state folder,

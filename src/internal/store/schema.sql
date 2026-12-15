@@ -472,3 +472,15 @@ CREATE TABLE IF NOT EXISTS garden (id INTEGER PRIMARY KEY CHECK(id=1), revision 
 
 -- A site heartbeat proves the laptop was awake even when battery policy deferred work.
 CREATE TABLE IF NOT EXISTS diary_presence (day TEXT PRIMARY KEY);
+
+-- Cloud routing is scoped to this installation. Neither table is part of identity recovery.
+CREATE TABLE IF NOT EXISTS cloud_policy (
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ mode TEXT NOT NULL CHECK(mode IN ('local','local-first','hosted-first','cloud')),
+ provider TEXT NOT NULL CHECK(provider IN ('luna','haiku'))
+);
+CREATE TABLE IF NOT EXISTS cloud_call (
+ id INTEGER PRIMARY KEY, started_at TEXT NOT NULL, model TEXT NOT NULL, purpose TEXT NOT NULL,
+ status TEXT NOT NULL, input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL
+);
+CREATE INDEX IF NOT EXISTS cloud_time ON cloud_call(started_at);

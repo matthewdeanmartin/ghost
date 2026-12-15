@@ -251,30 +251,32 @@ func (s *Server) routes() {
 	m.HandleFunc("/api/v1/ghost/garden/set", s.postOnly(s.apiGarden, GardenRequest{}))
 	m.HandleFunc("/api/v1/harness/backup", s.postOnly(s.apiBackup, BackupRequest{}))
 	m.HandleFunc("/api/v1/harness/switch", s.postOnly(s.apiSwitchModel, SwitchRequest{}))
+	m.HandleFunc("/api/v1/settings/cloud/set", s.postOnly(s.saveCloud, CloudRequest{}))
 	m.HandleFunc("/api/v1/settings/set", s.postOnly(s.apiSetFeature, FeatureRequest{}))
 	m.HandleFunc("/api/v1/runbooks/request", s.postOnly(s.requestRunbook, RunbookRequest{}))
 	m.HandleFunc("/api/label", s.postOnly(s.apiLabel, LabelRequest{}))
 
 	// ---- the read API (S16): typed, versioned, GET only, every one.
 	for path, h := range map[string]func(*http.Request) (any, error){
-		"/api/v1/suggestions":  s.v1Suggestions,
-		"/api/v1/shell":        s.v1Shell,
-		"/api/v1/overview":     s.v1Overview,
-		"/api/v1/runs":         s.v1Runs,
-		"/api/v1/runs/":        s.v1Run,
-		"/api/v1/findings":     s.v1Findings,
-		"/api/v1/approvals":    s.v1Approvals,
-		"/api/v1/sensors":      s.v1Sensors,
-		"/api/v1/wakings":      s.v1Wakings,
-		"/api/v1/wakings/":     s.v1Waking,
-		"/api/v1/self":         s.v1Self,
-		"/api/v1/diary":        s.v1Diary,
-		"/api/v1/mail":         s.v1Mail,
-		"/api/v1/memory":       s.v1Memory,
-		"/api/v1/tasks":        s.v1Tasks,
-		"/api/v1/settings":     s.v1Settings,
-		"/api/v1/capabilities": s.v1Capabilities,
-		"/api/v1/runbooks":     s.v1Runbooks,
+		"/api/v1/suggestions":    s.v1Suggestions,
+		"/api/v1/shell":          s.v1Shell,
+		"/api/v1/overview":       s.v1Overview,
+		"/api/v1/runs":           s.v1Runs,
+		"/api/v1/runs/":          s.v1Run,
+		"/api/v1/findings":       s.v1Findings,
+		"/api/v1/approvals":      s.v1Approvals,
+		"/api/v1/sensors":        s.v1Sensors,
+		"/api/v1/wakings":        s.v1Wakings,
+		"/api/v1/wakings/":       s.v1Waking,
+		"/api/v1/self":           s.v1Self,
+		"/api/v1/diary":          s.v1Diary,
+		"/api/v1/mail":           s.v1Mail,
+		"/api/v1/memory":         s.v1Memory,
+		"/api/v1/tasks":          s.v1Tasks,
+		"/api/v1/settings":       s.v1Settings,
+		"/api/v1/settings/cloud": s.v1Cloud,
+		"/api/v1/capabilities":   s.v1Capabilities,
+		"/api/v1/runbooks":       s.v1Runbooks,
 
 		"/api/v1/sensors/":        s.v1Sensor,
 		"/api/v1/files/drives":    s.v1Drives,
@@ -320,6 +322,9 @@ func (s *Server) postOnly(h func(http.ResponseWriter, *http.Request) error, req 
 			return
 		}
 		if err := jsonToForm(r, req); err != nil {
+			if _, sensitive := req.(CloudRequest); sensitive {
+				err = errors.New("invalid cloud settings request")
+			}
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			s.logf("write refused (400): %v", err)
 			return

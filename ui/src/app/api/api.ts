@@ -9,7 +9,7 @@ import { Observable } from 'rxjs';
 import {
   GardenPage, GardenRequest, Picker, SwitchRequest, Status, BackupRequest, RecordedPage, ChatTurn, ChatIndex, ChatDetail, ChatRequest, ChatNotice, BooksPage, PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
   Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
-  FeatureRequest, Flag, HistorySeries, WRITE_HEADER, WriteResult, RunbookRequest, ServiceWorkflow,
+  CloudView, CloudRequest, FeatureRequest, Flag, HistorySeries, WRITE_HEADER, WriteResult, RunbookRequest, ServiceWorkflow,
 } from './types';
 
 export const v1 = '/api/v1';
@@ -44,6 +44,7 @@ export const read = {
   mail: () => httpResource<MailPage>(() => `${v1}/mail`),
   memory: () => httpResource<MemoryPage>(() => `${v1}/memory`),
   tasks: () => httpResource<TasksPage>(() => `${v1}/tasks`),
+  cloud: () => httpResource<CloudView>(() => `${v1}/settings/cloud`),
   settings: () => httpResource<Flag[]>(() => `${v1}/settings`),
   runbooks: () => httpResource<ServiceWorkflow[]>(() => v1 + '/runbooks'),
   sensor: (name: () => string) => httpResource<SensorDetail>(() => `${v1}/sensors/${encodeURIComponent(name())}`),
@@ -93,6 +94,7 @@ export class Writes {
   garden(req: GardenRequest) { return this.post(v1 + '/ghost/garden/set', req); }
   backup(req: Partial<BackupRequest> & Pick<BackupRequest, 'action' | 'device' | 'group'>) { return this.post(v1 + '/harness/backup', req); }
   switchModel(req: SwitchRequest) { return this.post(v1 + '/harness/switch', req); }
+  saveCloud(req: CloudRequest) { return this.post(v1 + '/settings/cloud/set',req); }
   setFeature(req: FeatureRequest): Observable<WriteResult> {
     return this.post(`${v1}/settings/set`, req);
   }

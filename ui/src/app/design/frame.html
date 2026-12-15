@@ -73,17 +73,19 @@
     }
     @if (site.has('model')) {
     <details class="shell">
-      <summary><i class="status-light" [class.down]="!s.up"></i> In the shell
+      <summary>@if (s.cloud) {Cloud · <b>{{s.cloud}}</b>} @else {<i class="status-light" [class.down]="!s.up"></i> In the shell
         @if (s.up) {<b>{{ s.loaded }}</b>} @else {<b class="bad">model server not answering</b>}
         @if (s.mismatch) {<span class="bad">model mismatch</span>}
         @if (!s.voiceOk) {<span class="bad">unknown voice</span>}
         @if (s.lastRunModel && (s.lastRunModel !== s.loaded || s.lastRunVoice !== s.voice)) {
           <span class="bad">last run used {{ s.lastRunModel }} / {{ s.lastRunVoice }}</span>
         }
+        }
         <span class="disclosure" aria-hidden="true">⌄</span>
       </summary>
       <div class="shell-info">
         <div><b>{{ s.avatar }}</b> · {{ s.machineModel }}</div>
+        @if (s.cloud && s.up) {<span>Local server · {{s.loaded}}</span>}
         @if (!s.up) {<a routerLink="/harness/model">Diagnose and recover the model server</a>}
         @if (s.ctx) {<span>context <b>{{ s.ctx }}</b></span>}
         @if (s.mismatch) {<span class="bad">config expects {{ s.configured }}: findings are labelled with what is actually loaded</span>}

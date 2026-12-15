@@ -77,6 +77,9 @@ try {
   await goto('settings');
   await page.getByRole('heading', {name:'Available services'}).waitFor();
   assert.equal(await page.locator('.feature button:disabled').count(),3);
+  await page.getByRole('heading',{name:'OpenRouter expenses'}).waitFor();
+  assert(await page.getByRole('button',{name:'Apply routing'}).isDisabled());
+  assert(await page.getByLabel('OpenRouter key').isDisabled());
   await goto('observe/sensors');
   await page.getByRole('link',{name:'winget_outdated'}).waitFor();
   const sensors = await page.locator('main td.mono a').allTextContents();
@@ -167,6 +170,23 @@ try {
   await page.getByText('Demo · simulated data').waitFor();
   for (const theme of ['workspace', 'mainframe']) {
     await page.getByRole('combobox').selectOption(theme);
+    await goto('help/database');
+    const diagram = page.locator('g-database');
+    const chooser = diagram.getByLabel(/Explore .* tables/);
+    assert.equal(await chooser.inputValue(), 'finding');
+    await diagram.locator('.outgoing button').filter({hasText:'reading'}).click();
+    await diagram.locator('.focus').getByRole('heading',{name:'reading',exact:true}).waitFor();
+    assert.equal(await chooser.inputValue(), 'reading');
+    await chooser.selectOption('finding');
+    await diagram.getByText(/Relationships \(/).click();
+    await diagram.getByRole('cell',{name:'finding.waking_id',exact:true}).waitFor();
+    await diagram.getByRole('cell',{name:'reading.id',exact:true}).waitFor();
+    await page.setViewportSize({width:390,height:844});
+    await chooser.selectOption('run');
+    await diagram.locator('.focus').getByRole('heading',{name:'run',exact:true}).waitFor();
+    assert(await diagram.locator('.diagram').evaluate(el => el.scrollWidth <= el.clientWidth));
+    await page.setViewportSize({width:1280,height:720});
+    await goto('');
     const plan = page.locator('details').filter({ hasText: 'Latest job plan' });
     await plan.locator('summary').click();
     await plan.getByText('already observed today').waitFor();
@@ -220,6 +240,8 @@ try {
   await page.getByText('No findings yet.').waitFor();
   await goto('harness/model');
   await page.getByText(/Expected model and context verified/).waitFor();
+  await page.getByText('Paid assistance · Off').click();
+  await page.getByText('Reported charges').waitFor();
   const runtime = page.getByRole('region', { name: 'llama.cpp runtime' });
   await runtime.getByText('b12774-171527522', { exact: true }).waitFor();
   await runtime.getByText(/Last launcher settings/).click();

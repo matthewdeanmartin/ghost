@@ -1,7 +1,12 @@
 # S60 · Database diagram in Help
 
-**Future sprint.** Start after the substantive database changes have settled. This is a developer task. Ghost should never maintain its own documentation during a waking.
+Open **Help → Database** and choose a table by workflow. Follow the arrows from a referencing column to its target. A solid line is a SQLite foreign key. A dashed line is an application link. Expand Relationships for the same references as a table. The column list includes primary key order and explicit NOT NULL constraints. Indexes include SQLite’s automatic indexes.
 
-Generate from an empty temporary database opened with the production schema and migrations. Read table names, columns, primary keys, foreign keys and indexes from SQLite metadata. Keep a small reviewed list of logical references that SQLite does not declare. Draw those differently from enforced relationships. Group by workflow and provide an accessible table alongside the diagram in Help.
+## Refresh after a schema change
 
-Read no production rows, paths, prompts or private configuration. Generate a deterministic artifact during development, include it in the offline UI and add a drift check to the existing schema or type gate. Recreate twice and compare bytes. Test an added table and foreign key, small screens, Workspace and Big Blue. If generation proves impractical, document the exact refresh and verification procedure for a developer agent and link it from the schema migration guide.
+1. Follow [the migration guidance](../../CONTRIBUTING.md). Run `make types` at the repository root. This also regenerates the API contract.
+2. Review [the generated metadata](../../ui/src/app/pages/schema.json). Check new tables in [the workflow groups](../../ui/src/app/pages/database.ts). Ungrouped tables appear under Other. Review references without SQL constraints in [the generator](../../src/cmd/tsgen/schema.go).
+3. Run `make types-check` and `cd src && go test ./cmd/tsgen`. The former runs in the existing contract gate. The latter compares two independent generations and checks discovery of a new foreign key and index. Use `make heavy-ui` for diagram or navigation changes.
+4. Include the generated changes with the migration. The admin and demo builds bundle the same metadata offline.
+
+Generation opens a new temporary database with the production schema and migrations. Only SQLite metadata is exported. No live database, Ghost configuration or network access is needed.

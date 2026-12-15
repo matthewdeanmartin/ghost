@@ -5,6 +5,7 @@
 export const WRITE_HEADER = "X-Ghost-Write";
 
 export interface Shell {
+  cloud: string;
   avatar: string;
   shortName: string;
   machineModel: string;
@@ -259,6 +260,7 @@ export interface SwitchRequest {
 }
 
 export interface HarnessModel {
+  assistance: Assistance;
   recovery: RecoveryStatus;
   runtime: RuntimeView;
   shell: Shell;
@@ -417,6 +419,21 @@ export interface Flag {
   id: string;
   enabled: boolean;
   unavailable: string;
+}
+
+export interface CloudRequest {
+  action: string;
+  key: string;
+  mode: string;
+  provider: string;
+}
+
+export interface CloudView {
+  available: boolean;
+  ready: boolean;
+  mode: string;
+  provider: string;
+  expenses: Expenses;
 }
 
 export interface FeatureRequest {
@@ -701,6 +718,13 @@ export interface Candidate {
   peak: number;
 }
 
+export interface Assistance {
+  mode: string;
+  model: string;
+  status: string;
+  usage: HelpUsage;
+}
+
 export interface RecoveryStatus {
   enabled: boolean;
   attempt: string;
@@ -926,6 +950,16 @@ export interface SeriesPoint {
   value: number;
 }
 
+export interface Expenses {
+  calls: number;
+  unknown: number;
+  input: number;
+  output: number;
+  total: number;
+  month: number;
+  help: number;
+}
+
 export interface Workflow {
   action: string;
   title: string;
@@ -972,6 +1006,14 @@ export interface FileGroup {
   oversize: number;
   choice: string;
   advice: string;
+}
+
+export interface HelpUsage {
+  attempts: number;
+  decisions: number;
+  unpriced: number;
+  cost: number;
+  usedToday: boolean;
 }
 
 export interface RuntimeRecord {

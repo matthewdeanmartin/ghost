@@ -11,6 +11,14 @@ import (
 
 // llama-server counts the templated conversation, including role delimiters.
 func (c *Client) InputTokens(ctx context.Context, msgs []Message) (int, error) {
+	if c.Cloud != nil {
+		// Estimate locally. No remote tokenization or slot probes.
+		n := 16
+		for _, m := range msgs {
+			n += 8 + (len(m.Content)+2)/3
+		}
+		return n, nil
+	}
 	raw, err := json.Marshal(chatReq{Model: c.Model, Messages: msgs, MaxTokens: c.MaxTokens, CachePrompt: true})
 	if err != nil {
 		return 0, err
@@ -27,6 +35,9 @@ func (c *Client) InputTokens(ctx context.Context, msgs []Message) (int, error) {
 
 // The slot size can change when the operator restarts the resident server.
 func (c *Client) ContextSize(ctx context.Context) (int, error) {
+	if c.Cloud != nil {
+		return 16384, nil
+	}
 	props, err := c.Properties(ctx)
 	if err == nil && props.Defaults.Size <= 0 {
 		err = fmt.Errorf("model reported no context size")

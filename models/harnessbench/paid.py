@@ -67,6 +67,17 @@ class Experiment:
                            "reasoning": {"effort": "low" if self.args.model in ("sol", "luna") else "none"}, "stream": False,
                            "provider": {"allow_fallbacks": False, "data_collection": "deny",
                                         "max_price": {"prompt": self.pin, "completion": self.pout}}}).encode()
+        if self.args.suite == "receipt-verify-v2":
+            fields = json.loads(body)
+            options = re.findall(r'"([A-Z]+)"', req["grammar"])
+            if options not in (["YES","NO"],["LOOKUP","KEEP","CLOSE"]):
+                raise ValueError("Unknown receipt protocol")
+            fields["messages"][-1]["content"] += "\nThe harness executes your selection. Return it in the choice field."
+            fields["response_format"] = {"type":"json_schema","json_schema":{"name":"decision","strict":True,
+                "schema":{"type":"object","properties":{"choice":{"type":"string","enum":options}},
+                          "required":["choice"],"additionalProperties":False}}}
+            fields["provider"]["require_parameters"] = True
+            body = json.dumps(fields).encode()
         # Over-reserve one input token per JSON byte plus envelope and cache margin.
         reserve = ((len(body)+2048)*self.pin*2 + n*self.pout*1.2)/1e6
         if spent(self.ledger)+reserve > self.args.cap:
@@ -91,7 +102,14 @@ class Experiment:
         choice = data["choices"][0]
         log(self.ledger, dict(tag, usd=cost, prompt=u["prompt_tokens"], output=u["completion_tokens"],
                               seconds=round(time.monotonic()-start,3), finish=choice["finish_reason"]))
-        return {"choices":[{"message":{"role":"assistant","content":choice["message"]["content"] or ""},
+        content = choice["message"]["content"] or ""
+        if self.args.suite == "receipt-verify-v2":
+            try:
+                value = json.loads(content)
+                content = value["choice"] if value["choice"] in options and choice["finish_reason"] == "stop" else ""
+            except (TypeError, KeyError, ValueError):
+                content = ""
+        return {"choices":[{"message":{"role":"assistant","content":content},
                             "finish_reason":choice["finish_reason"]}],
                 "usage":{"prompt_tokens":u["prompt_tokens"],"completion_tokens":u["completion_tokens"]}}
 

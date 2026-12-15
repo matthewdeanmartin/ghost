@@ -32,7 +32,7 @@ export const shell: Shell = {
   ladder: '0.0 → 0.3',
   maxTokens: 768,
   reflection: true,
-  lastRunModel: model,
+  cloud: '', lastRunModel: model,
   lastRunVoice: voice,
   realm: 'demo',
   canary: false,

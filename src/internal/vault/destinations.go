@@ -245,6 +245,43 @@ func verifier(password, repo string) []byte {
 	archiveKey(password, []byte(repo)).Encrypt(b, b)
 	return b
 }
+
+// AllowsOutbound checks local credentials without exposing them to callers.
+// It never visits the drives or derives an archive key. A broken registry
+// or unreadable saved password prevents sending the request.
+func (v Vault) AllowsOutbound(body []byte) bool {
+	r, err := v.registry()
+	if err != nil {
+		return false
+	}
+	for _, p := range r.Drives {
+		if p.Protection == "key" {
+			child := v
+			child.profile = p
+			k, err := child.binding()
+			if err != nil || k.Key == "" || bytes.Contains(body, []byte(k.Key)) {
+				return false
+			}
+		}
+		if len(p.Protected) == 0 {
+			continue
+		}
+		raw, err := unprotect(p.Protected)
+		if err != nil || len(raw) == 0 {
+			return false
+		}
+		// json.Marshal escapes quotes, control characters and HTML delimiters.
+		encoded, err := json.Marshal(string(raw))
+		found := err != nil || bytes.Contains(body, raw) || bytes.Contains(body, encoded[1:len(encoded)-1])
+		clear(raw)
+		clear(encoded)
+		if found {
+			return false
+		}
+	}
+	return true
+}
+
 func (v Vault) Unlock(pass string) (Vault, error) {
 	if v.profile.Protection != "password" {
 		return v, nil

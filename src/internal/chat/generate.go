@@ -114,6 +114,26 @@ func fit(ctx context.Context, c *model.Client, history []store.ChatTurn, source 
 	return msgs, low, budget, clipped, nil
 }
 
+func GenerateCloud(ctx context.Context, c *model.Client, history []store.ChatTurn, source Source, t *store.ChatTurn) error {
+	msgs, omitted, budget, clipped, err := fit(ctx, c, history, source, t.Prompt)
+	if err != nil {
+		return err
+	}
+	c.MaxTokens = budget
+	t.Omitted = omitted
+	if clipped {
+		t.Problem = "Part of the recorded waking was shortened."
+	}
+	res, err := c.Complete(ctx, msgs, "")
+	if err != nil {
+		return err
+	}
+	t.Answer = res.Content
+	t.Elapsed = res.Elapsed.Milliseconds()
+	t.TPS = res.TokensPerSec()
+	return nil
+}
+
 func Generate(ctx context.Context, base string, p Profile, thinking bool, history []store.ChatTurn, source Source, t *store.ChatTurn, publish func()) error {
 	c := model.New(base, p.File, 1536, 0.7, 15*time.Minute)
 	msgs, omitted, budget, clipped, err := fit(ctx, c, history, source, t.Prompt)

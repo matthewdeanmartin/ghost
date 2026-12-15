@@ -13,6 +13,10 @@ import (
 
 func Model(name string) string {
 	switch name {
+	case "sol":
+		return "openai/gpt-6.2-sol"
+	case "sonnet":
+		return "anthropic/claude-sonnet-5.5"
 	case "luna":
 		return "openai/gpt-6-luna"
 	case "haiku":
@@ -25,6 +29,7 @@ type Opinion struct {
 	Priority      string
 	Input, Output int
 	Cost          float64
+	Priced        bool
 }
 
 var unavailable = errors.New("second opinion unavailable")
@@ -40,14 +45,18 @@ func ask(ctx context.Context, name string, b Brief, key func() ([]byte, error), 
 		return empty, unavailable
 	}
 	effort := "low"
-	if name == "haiku" {
+	if name == "haiku" || name == "sonnet" {
 		effort = "none"
 	}
 	schema := map[string]any{"type": "object", "properties": map[string]any{"priority": map[string]any{"type": "string", "enum": []string{"prompt", "routine", "uncertain"}}}, "additionalProperties": false, "required": []string{"priority"}}
+	pin, pout := 0.1, 0.5
+	if name == "sol" || name == "sonnet" {
+		pin, pout = 2, 10
+	}
 	payload := map[string]any{
 		"model": id, "max_tokens": 512, "stream": false,
 		"reasoning":       map[string]string{"effort": effort},
-		"provider":        map[string]any{"allow_fallbacks": false, "require_parameters": true, "data_collection": "deny", "zdr": true, "max_price": map[string]float64{"prompt": 0.1, "completion": 0.5}},
+		"provider":        map[string]any{"allow_fallbacks": false, "require_parameters": true, "data_collection": "deny", "zdr": true, "max_price": map[string]float64{"prompt": pin, "completion": pout}},
 		"response_format": map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "priority", "strict": true, "schema": schema}},
 		"messages": []map[string]string{
 			{"role": "system", "content": "Help a local computer caretaker decide how soon an operator should check these observations. Choose prompt for likely impact on ongoing work or reliability, routine if a maintenance window is sufficient, uncertain if the evidence is inadequate. Busy hardware alone is often normal."},
@@ -96,8 +105,13 @@ func ask(ctx context.Context, name string, b Brief, key func() ([]byte, error), 
 			Cost   *float64
 		}
 	}
-	if json.Unmarshal(data, &result) != nil || result.Model != id || len(result.Choices) != 1 || result.Choices[0].Finish != "stop" || result.Usage.Cost == nil || *result.Usage.Cost < 0 {
+	if json.Unmarshal(data, &result) != nil || result.Model != id || result.Usage.Cost == nil || *result.Usage.Cost < 0 {
 		return empty, unavailable
+	}
+	// Keep reported billing even if the answer itself is unusable.
+	billed := Opinion{Input: result.Usage.Input, Output: result.Usage.Output, Cost: *result.Usage.Cost, Priced: true}
+	if len(result.Choices) != 1 || result.Choices[0].Finish != "stop" {
+		return billed, unavailable
 	}
 	var answer struct {
 		Priority string `json:"priority"`
@@ -105,7 +119,8 @@ func ask(ctx context.Context, name string, b Brief, key func() ([]byte, error), 
 	dec := json.NewDecoder(strings.NewReader(result.Choices[0].Message.Content))
 	dec.DisallowUnknownFields()
 	if dec.Decode(&answer) != nil || dec.Decode(new(any)) != io.EOF || (answer.Priority != "prompt" && answer.Priority != "routine" && answer.Priority != "uncertain") {
-		return empty, unavailable
+		return billed, unavailable
 	}
-	return Opinion{answer.Priority, result.Usage.Input, result.Usage.Output, *result.Usage.Cost}, nil
+	billed.Priority = answer.Priority
+	return billed, nil
 }

@@ -34,6 +34,9 @@ func (c *Client) SlotTokens(ctx context.Context) (int, error) {
 
 // SlotBusy refuses an unknown slot state: background work needs a positive idle reading.
 func (c *Client) SlotBusy(ctx context.Context) (bool, error) {
+	if c.Cloud != nil {
+		return false, nil
+	}
 	var slots []struct {
 		Busy *bool `json:"is_processing"`
 	}

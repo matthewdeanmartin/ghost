@@ -1,0 +1,2015 @@
+[
+  {
+    "Name": "action_check",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "proposal_id",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "verdict",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "evidence",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "checked_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": false
+      },
+      {
+        "From": "proposal_id",
+        "Target": "proposal",
+        "To": "id",
+        "Logical": false
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "sqlite_autoindex_action_check_1",
+        "Unique": true,
+        "Columns": [
+          "proposal_id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "approval",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "proposal_id",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "decision",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "note",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "decided_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "decided_by",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [
+      {
+        "From": "proposal_id",
+        "Target": "proposal",
+        "To": "id",
+        "Logical": false
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "approval_proposal",
+        "Unique": false,
+        "Columns": [
+          "proposal_id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "availability",
+    "Columns": [
+      {
+        "Name": "singleton",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "since",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "seen",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": []
+  },
+  {
+    "Name": "book_review",
+    "Columns": [
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 1,
+        "Required": true
+      },
+      {
+        "Name": "work",
+        "Type": "TEXT",
+        "PK": 2,
+        "Required": true
+      },
+      {
+        "Name": "author",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "reviewed_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": false
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "sqlite_autoindex_book_review_1",
+        "Unique": true,
+        "Columns": [
+          "run_id",
+          "work"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "bookshelf_result",
+    "Columns": [
+      {
+        "Name": "waking_id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "picks",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "problem",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "letter_id",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [
+      {
+        "From": "letter_id",
+        "Target": "letter",
+        "To": "id",
+        "Logical": false
+      },
+      {
+        "From": "waking_id",
+        "Target": "waking",
+        "To": "id",
+        "Logical": false
+      }
+    ],
+    "Indexes": []
+  },
+  {
+    "Name": "chat_turn",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "TEXT",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "thread",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "prompt",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "model",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "started",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "seed",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "slow",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "status",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "answer",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "reasoning",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "problem",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "elapsed",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "tps",
+        "Type": "REAL",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "cached",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "omitted",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "unread",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": [
+      {
+        "Name": "chat_thread",
+        "Unique": false,
+        "Columns": [
+          "thread"
+        ]
+      },
+      {
+        "Name": "chat_unread",
+        "Unique": false,
+        "Columns": [
+          "unread"
+        ]
+      },
+      {
+        "Name": "sqlite_autoindex_chat_turn_1",
+        "Unique": true,
+        "Columns": [
+          "id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "cloud_call",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "started_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "model",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "purpose",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "status",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "input_tokens",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "output_tokens",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "cost_usd",
+        "Type": "REAL",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [],
+    "Indexes": [
+      {
+        "Name": "cloud_time",
+        "Unique": false,
+        "Columns": [
+          "started_at"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "cloud_policy",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "mode",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "provider",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": []
+  },
+  {
+    "Name": "day_note",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "body",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "model",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "voice",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "written_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": false
+      }
+    ],
+    "Indexes": []
+  },
+  {
+    "Name": "diary_presence",
+    "Columns": [
+      {
+        "Name": "day",
+        "Type": "TEXT",
+        "PK": 1,
+        "Required": false
+      }
+    ],
+    "Links": [],
+    "Indexes": [
+      {
+        "Name": "sqlite_autoindex_diary_presence_1",
+        "Unique": true,
+        "Columns": [
+          "day"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "execution",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "approval_id",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "started_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "ended_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "outcome",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "detail",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [
+      {
+        "From": "approval_id",
+        "Target": "approval",
+        "To": "id",
+        "Logical": false
+      },
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": true
+      }
+    ],
+    "Indexes": []
+  },
+  {
+    "Name": "feature_flag",
+    "Columns": [
+      {
+        "Name": "key",
+        "Type": "TEXT",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "enabled",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": [
+      {
+        "Name": "sqlite_autoindex_feature_flag_1",
+        "Unique": true,
+        "Columns": [
+          "key"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "file_move",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "from_path",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "to_path",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "moved_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "area",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "kind",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "undo_of",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [
+      {
+        "From": "undo_of",
+        "Target": "file_move",
+        "To": "id",
+        "Logical": false
+      },
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": false
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "sqlite_autoindex_file_move_1",
+        "Unique": true,
+        "Columns": [
+          "undo_of"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "finding",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "reading_id",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "severity",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "sensor",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "body",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "model",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "prompt_tok",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "out_tok",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "gen_tok_s",
+        "Type": "REAL",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "voided",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "stance",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "response",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "because",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "created_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "waking_id",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "temperature",
+        "Type": "REAL",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "attempt",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "voice",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "rule",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [
+      {
+        "From": "reading_id",
+        "Target": "reading",
+        "To": "id",
+        "Logical": false
+      },
+      {
+        "From": "waking_id",
+        "Target": "waking",
+        "To": "id",
+        "Logical": true
+      },
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "finding_run",
+        "Unique": false,
+        "Columns": [
+          "run_id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "garden",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "revision",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "body",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": []
+  },
+  {
+    "Name": "idea",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "idea",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "why",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "cost",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "model",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "ref_key",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "suggested_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": false
+      }
+    ],
+    "Indexes": []
+  },
+  {
+    "Name": "job_activity",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "job",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "activity",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "quantity",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": [
+      {
+        "Name": "job_activity_at",
+        "Unique": false,
+        "Columns": [
+          "at"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "job_attempt",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "job",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "period",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "state",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "reason",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "started_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "finished_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "cost_usd",
+        "Type": "REAL",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "job_history",
+        "Unique": false,
+        "Columns": [
+          "job",
+          "state",
+          "id"
+        ]
+      },
+      {
+        "Name": "job_period",
+        "Unique": false,
+        "Columns": [
+          "period",
+          "state",
+          "job"
+        ]
+      },
+      {
+        "Name": "job_run",
+        "Unique": false,
+        "Columns": [
+          "run_id",
+          "id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "label",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "finding_id",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "mattered",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "note",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "labelled_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "labelled_by",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [
+      {
+        "From": "finding_id",
+        "Target": "finding",
+        "To": "id",
+        "Logical": false
+      },
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "label_finding",
+        "Unique": false,
+        "Columns": [
+          "finding_id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "letter",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "message_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "subject",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "path",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "created_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "sqlite_autoindex_letter_1",
+        "Unique": true,
+        "Columns": [
+          "message_id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "note_to_self",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "waking_id",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "job",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "written_by",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "body",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "written_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "read_count",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "last_read_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "deleted_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "deleted_why",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [
+      {
+        "From": "waking_id",
+        "Target": "waking",
+        "To": "id",
+        "Logical": false
+      },
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": false
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "note_to_self_open",
+        "Unique": false,
+        "Columns": [
+          "deleted_at",
+          "id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "outbox",
+    "Columns": [
+      {
+        "Name": "message_id",
+        "Type": "TEXT",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "subject",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "body",
+        "Type": "BLOB",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "sqlite_autoindex_outbox_1",
+        "Unique": true,
+        "Columns": [
+          "message_id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "pinned_message",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "sender",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "body",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "arrived",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": [
+      {
+        "Name": "pinned_message_arrived",
+        "Unique": false,
+        "Columns": [
+          "arrived"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "proposal",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "finding_id",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "kind",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "action",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "params",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "rationale",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "created_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "expires_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "done_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "done_note",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [
+      {
+        "From": "finding_id",
+        "Target": "finding",
+        "To": "id",
+        "Logical": false
+      },
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "proposal_run",
+        "Unique": false,
+        "Columns": [
+          "run_id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "reading",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "sensor",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "taken_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "ok",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "err",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "payload",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "reading_run",
+        "Unique": false,
+        "Columns": [
+          "run_id"
+        ]
+      },
+      {
+        "Name": "reading_taken_at",
+        "Unique": false,
+        "Columns": [
+          "taken_at"
+        ]
+      },
+      {
+        "Name": "reading_time",
+        "Unique": false,
+        "Columns": [
+          "sensor",
+          "taken_at"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "reply",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "message_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "in_reply_to",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "from_addr",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "subject",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "body",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "sent_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "received_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "accepted",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "why",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "file",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": false
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "sqlite_autoindex_reply_1",
+        "Unique": true,
+        "Columns": [
+          "message_id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "run",
+    "Columns": [
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "started_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "ended_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "trigger",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "outcome",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "note",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "model",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "voice",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [],
+    "Indexes": [
+      {
+        "Name": "sqlite_autoindex_run_1",
+        "Unique": true,
+        "Columns": [
+          "run_id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "suggestion",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "candidate_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "job",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "suggested_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "description",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": false
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "suggestion_candidate",
+        "Unique": false,
+        "Columns": [
+          "candidate_id",
+          "suggested_at"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "suggestion_decline",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "kind",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "ref",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "ref_key",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "declined_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": [
+      {
+        "Name": "sqlite_autoindex_suggestion_decline_1",
+        "Unique": true,
+        "Columns": [
+          "kind",
+          "ref_key"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "utterance",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "waking_id",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "attempt",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "raw_text",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "accepted",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "reject_reason",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "prompt_tok",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "out_tok",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "gen_tok_s",
+        "Type": "REAL",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "said_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "temperature",
+        "Type": "REAL",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "cache_tok",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "fresh_tok",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "prompt_ms",
+        "Type": "REAL",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [
+      {
+        "From": "waking_id",
+        "Target": "waking",
+        "To": "id",
+        "Logical": false
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "utterance_waking",
+        "Unique": false,
+        "Columns": [
+          "waking_id",
+          "attempt"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "waking",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "sensor",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "started_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "ended_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "prompt",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "prompt_bytes",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "grammar",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "model",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "attempts",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "model_configured",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "voice",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": false
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "waking_run",
+        "Unique": false,
+        "Columns": [
+          "run_id",
+          "started_at"
+        ]
+      }
+    ]
+  }
+]

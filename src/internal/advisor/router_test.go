@@ -36,7 +36,7 @@ func TestPrivacy(t *testing.T) {
 					data, _ := json.Marshal(map[string]any{"model": Model(name), "usage": map[string]any{"cost": 0.0001}, "choices": []any{map[string]any{"finish_reason": "stop", "message": map[string]string{"content": content}}}})
 					return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(string(data)))}, nil
 				}))
-				if token[0] != 0 || (e == nil) != (content == `{"priority":"routine"}`) {
+				if !result.Priced || result.Cost != 0.0001 || token[0] != 0 || (e == nil) != (content == `{"priority":"routine"}`) {
 					t.Fatal(result, e)
 				}
 			}
@@ -53,5 +53,5 @@ func TestPrivacy(t *testing.T) {
 func TestNoSecretBeforePreflight(t *testing.T) {
 	key := func() ([]byte, error) { t.Fatal("unnecessary key access"); return nil, nil }
 	_, _ = ask(context.Background(), "luna", Brief{}, key, nil)
-	_, _ = ask(context.Background(), "sol", Brief{facts: []string{"fixture"}}, key, nil)
+	_, _ = ask(context.Background(), "unknown", Brief{facts: []string{"fixture"}}, key, nil)
 }

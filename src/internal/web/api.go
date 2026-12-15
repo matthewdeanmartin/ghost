@@ -21,6 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/matthewdeanmartin/ghost/internal/advisor"
 	"io"
 	"math"
 	"net/http"
@@ -113,6 +114,7 @@ type Proposal struct {
 // Shell is the strip on every page: what is in the shell right now, and which
 // ghost this site is showing.
 type Shell struct {
+	Cloud        string `json:"cloud"`
 	Avatar       string `json:"avatar"`
 	ShortName    string `json:"shortName"`
 	MachineModel string `json:"machineModel"`
@@ -486,7 +488,7 @@ func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
 		GardenPage{}, GardenRequest{}, vault.Status{}, BackupRequest{}, chat.Picker{}, SwitchRequest{}, HarnessModel{}, HarnessStorage{}, DrivesPage{}, RecordedPage{}, ChatIndex{}, ChatDetail{}, ChatRequest{}, ChatRead{}, ChatNotice{}, BooksPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
-		Suggestion{}, DeclineRequest{}, PinRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}, features.Flag{}, FeatureRequest{}, ServiceWorkflow{}, RunbookRequest{}}
+		Suggestion{}, DeclineRequest{}, PinRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}, features.Flag{}, CloudRequest{}, CloudView{}, FeatureRequest{}, ServiceWorkflow{}, RunbookRequest{}}
 }
 
 // ---------------------------------------------------------------- mapping
@@ -548,7 +550,17 @@ func stamp(t time.Time) string {
 // ---------------------------------------------------------------- handlers
 
 func (s *Server) v1Shell(r *http.Request) (any, error) {
-	return s.shellResponse(s.shell(r.Context())), nil
+	v := s.shellResponse(s.shell(r.Context()))
+	if s.cloudAvailable() && s.Store != nil {
+		policy, err := advisor.Policy(r.Context(), s.Cfg, s.Store)
+		if err != nil {
+			return nil, err
+		}
+		if policy.Mode == "cloud" {
+			v.Cloud = advisor.Model(policy.Model)
+		}
+	}
+	return v, nil
 }
 
 func (s *Server) shellResponse(v ShellView) Shell {

@@ -11,7 +11,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/advisor"
 	"github.com/matthewdeanmartin/ghost/internal/chat"
+	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/runlock"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
@@ -52,6 +54,14 @@ func (s *Server) v1Chat(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	policy, err := advisor.Policy(r.Context(), s.Cfg, s.Store)
+	if err != nil {
+		return nil, err
+	}
+	if policy.Mode == "cloud" {
+		p := cloudProfile(policy.Model)
+		return ChatIndex{[]chat.Profile{p}, p.ID, threads}, nil
+	}
 	p, _ := chat.Resident(r.Context(), s.Cfg.Model.BaseURL)
 	profiles := chat.Profiles
 	if !s.Cfg.ManagedModel() {
@@ -85,7 +95,9 @@ func (s *Server) v1ChatThread(r *http.Request) (any, error) {
 			*last = live
 		}
 		cache = "Shared slot occupancy unknown"
-		if last.Status != "generating" {
+		if strings.HasPrefix(last.Model, "cloud-") {
+			cache = "OpenRouter"
+		} else if last.Status != "generating" {
 			seed := chat.SlotSeed(r.Context(), s.Cfg.Model.BaseURL)
 			if seed >= 0 {
 				cache = "Outside the active slot"
@@ -104,12 +116,23 @@ func (s *Server) markChatRead(w http.ResponseWriter, r *http.Request) error {
 	}
 	return wrote(w)
 }
+func cloudProfile(provider string) chat.Profile {
+	return chat.Profile{ID: "cloud-" + provider, Name: advisor.Model(provider), File: provider}
+}
 func (s *Server) sendChat(w http.ResponseWriter, r *http.Request) error {
 	if !s.Cfg.HasModel() {
 		return errors.New("chat is disabled in the go-only profile")
 	}
 	id, thread, prompt := r.FormValue("id"), r.FormValue("thread"), strings.TrimSpace(r.FormValue("prompt"))
 	p, ok := chat.Find(r.FormValue("model"))
+	policy, err := advisor.Policy(r.Context(), s.Cfg, s.Store)
+	if err != nil {
+		return err
+	}
+	if policy.Mode == "cloud" {
+		p = cloudProfile(policy.Model)
+		ok = r.FormValue("model") == p.ID
+	}
 	waking, sourceErr := sourceID(thread)
 	if sourceErr != nil {
 		return sourceErr
@@ -163,25 +186,33 @@ func (s *Server) runChat(p chat.Profile, t store.ChatTurn, history []store.ChatT
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
 	base := s.Cfg.Model.BaseURL
-	resident, err := chat.Resident(ctx, base)
-	switched := false
-	if err == nil && resident.ID != p.ID {
-		if !s.Cfg.ManagedModel() {
-			err = errors.New("choose the resident model on this machine")
-		} else {
-			err = chat.Switch(ctx, base, p)
+	var err error
+	if strings.HasPrefix(p.ID, "cloud-") {
+		client := model.New("", "", 1536, 0.7, 90*time.Second)
+		advisor.Attach(client, s.Store, p.File, "chat")
+		err = chat.GenerateCloud(ctx, client, history, source, &t)
+	} else {
+		var resident chat.Profile
+		resident, err = chat.Resident(ctx, base)
+		switched := false
+		if err == nil && resident.ID != p.ID {
+			if !s.Cfg.ManagedModel() {
+				err = errors.New("choose the resident model on this machine")
+			} else {
+				err = chat.Switch(ctx, base, p)
+			}
+			switched = err == nil
 		}
-		switched = err == nil
-	}
-	if err == nil {
-		err = chat.Generate(ctx, base, p, thinking, history, source, &t, func() { s.chat.mu.Lock(); s.chat.live = t; s.chat.mu.Unlock() })
-	}
-	if switched {
-		restore, done := context.WithTimeout(context.Background(), 2*time.Minute)
-		restoreErr := chat.Switch(restore, base, resident)
-		done()
-		if restoreErr != nil {
-			t.Problem += " Could not restore " + resident.Name + ": " + restoreErr.Error()
+		if err == nil {
+			err = chat.Generate(ctx, base, p, thinking, history, source, &t, func() { s.chat.mu.Lock(); s.chat.live = t; s.chat.mu.Unlock() })
+		}
+		if switched {
+			restore, done := context.WithTimeout(context.Background(), 2*time.Minute)
+			restoreErr := chat.Switch(restore, base, resident)
+			done()
+			if restoreErr != nil {
+				t.Problem += " Could not restore " + resident.Name + ": " + restoreErr.Error()
+			}
 		}
 	}
 	t.Status = "complete"

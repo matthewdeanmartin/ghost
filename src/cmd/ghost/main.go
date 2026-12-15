@@ -22,6 +22,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/advisor"
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
@@ -174,6 +175,10 @@ func run() int {
 		defer cleanup()
 		ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 		defer cancel()
+		if err := routeText(ctx, g); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return exitFailed
+		}
 		note, err := g.ManualBooks(ctx)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -377,7 +382,13 @@ func cmdRun(ctx context.Context, cfg *config.Config) int {
 	g.Weekly = !g.IsSimulated() && (*reckon || (trigger == "schedule" && g.ReckoningDue()))
 	g.Scheduled = trigger == "schedule"
 	if !g.IsSimulated() {
-		resident.Prepare(ctx, cfg, g.Model)
+		if err := routeText(ctx, g); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return exitFailed
+		}
+		if g.Model.Cloud == nil {
+			resident.Prepare(ctx, cfg, g.Model)
+		}
 	}
 	out, err := g.Run(ctx, trigger)
 
@@ -756,4 +767,20 @@ func lastSuggestedAt(st *store.Store) map[string]time.Time {
 		return map[string]time.Time{}
 	}
 	return out
+}
+
+// Called only for actual work, after replay and realm selection. Diagnostic
+// commands and synthetic benchmarks never inherit production cloud consent.
+func routeText(ctx context.Context, g *ghost.Ghost) error {
+	policy, err := advisor.Policy(ctx, g.Cfg, g.Store)
+	if err != nil {
+		return fmt.Errorf("cannot load inference policy")
+	}
+	g.Cfg.Help = policy
+	if policy.Mode == "cloud" {
+		advisor.Attach(g.Model, g.Store, policy.Model, "waking")
+		g.Cfg.Model.Name = g.Model.Model
+		g.ObserveGPU = nil
+	}
+	return nil
 }

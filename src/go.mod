@@ -3,6 +3,7 @@ module github.com/matthewdeanmartin/ghost
 go 1.22
 
 require (
+	github.com/danieljoos/wincred v1.2.3
 	golang.org/x/sys v0.22.0
 	golang.org/x/term v0.22.0
 	modernc.org/sqlite v1.34.1

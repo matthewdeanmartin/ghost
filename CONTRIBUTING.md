@@ -141,7 +141,8 @@ never edited; a change is a new voice.
   `internal/voice`. The old ones stay byte for byte, so the harness bench can
   re-run them.
 - Database columns added after a table shipped go in `store/migrate.go`, not
-  only in `schema.sql`.
+  only in `schema.sql`. Run `make types` to refresh the [Help database diagram](spec/sprints/S60-help-erd.md)
+  and API types, then `make types-check` to verify both artifacts.
 
 ## The admin site: themes
 

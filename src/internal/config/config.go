@@ -20,6 +20,7 @@ import (
 )
 
 type HelpSettings struct {
+	Mode    string `json:"mode"`
 	Enabled bool   `json:"enabled"`
 	Model   string `json:"model"`
 }
@@ -224,6 +225,7 @@ func (c *Config) TLSDir() string { return filepath.Join(c.ProdStateDir, "tls") }
 func Default() *Config {
 	var c Config
 	c.Help.Model = "luna"
+	c.Help.Mode = "local-first"
 	c.Desktop.Mode = "off"
 	c.Tidy.MinAgeHours = 24
 	c.Tidy.MaxMoves = 200
@@ -371,6 +373,9 @@ func (c *Config) UsesSensor(name string) bool {
 	return true
 }
 func (c *Config) validate() error {
+	if c.Help.Mode != "local-first" && c.Help.Mode != "hosted-first" {
+		return fmt.Errorf("ask_for_help.mode must be local-first or hosted-first")
+	}
 	if c.Help.Model != "luna" && c.Help.Model != "haiku" {
 		return fmt.Errorf("ask_for_help.model must be luna or haiku")
 	}

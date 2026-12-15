@@ -60,6 +60,7 @@ export const MODULES: ModuleDef[] = [
     path: 'help', label: 'help', pages: [
       { path: 'help/system-map', label: 'system map' },
       { path: 'help/thunderbird', label: 'thunderbird' },
+      { path: 'help/database', label: 'database' },
       { path: 'help/guide', label: 'page guide' },
       { path: 'help/glossary', label: 'glossary' },
     ],

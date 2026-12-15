@@ -45,10 +45,10 @@ func (g *Ghost) identityBackup(ctx context.Context) {
 	}
 }
 
-// One local judgment on a changed group. Never send filenames, excerpts,
+// One judgment on a changed group. Never send filenames, excerpts,
 // credentials or drive identifiers. A verdict cannot authorize a copy.
 func (g *Ghost) reviewCoverage(ctx context.Context, group vault.FileGroup) string {
-	if !g.Cfg.HasModel() || g.Model == nil || g.Model.BaseURL != "http://127.0.0.1:18800" {
+	if !g.Cfg.HasModel() || g.Model == nil || (g.Model.Cloud == nil && g.Model.BaseURL != "http://127.0.0.1:18800") {
 		return ""
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)

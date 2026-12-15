@@ -107,7 +107,7 @@ code. The open-ended sprints stay with Claude.
 | S57 | Laptop schedule, durable job records, delivery recovery and machine profiles | — | [implementation and rollout](sprints/S57-laptop.md) |
 | S58 | Two weeks of intermittent use, including recovery and missed opportunities | — | [offline trace and integration checks](sprints/S58-fortnight.md) |
 | S59 | Ghost remembers an unfinished import across the weekend | Astra 6.2 | [resumable panel and HP pilot, Lenovo measurements pending](sprints/S59-continuity.md) |
-| S60 | Database diagram in Help, after the substantive schema work settles | Developer | [future sprint](sprints/S60-help-erd.md) |
+| S60 | Database diagram in Help | Developer | [generated diagram and drift check](sprints/S60-help-erd.md) |
 | S61 | Inspect llama.cpp versions, configuration and memory in Harness → Model | Developer | [implemented](sprints/S61-llama-admin.md) |
 | S62 | Test larger and sparse models within the mini PC resource budget | Developer | [download and evaluation plan](sprints/S62-larger-models.md) |
 | S63 | Readable household backups and optional identity encryption | Developer | [Windows identity backups](sprints/S63-removable-backups.md) of the [backup epic](BACKUPS.md) · [candidate review](BACKUPS.md#backup-candidate-review) implemented |
@@ -118,7 +118,7 @@ code. The open-ended sprints stay with Claude.
 | S67 | [Calendar and voluntary collecting](../models/harnessbench/CURIOSITY.md) | Developer | Quiet visits default on in canary and production, release pending |
 | S66 | [Garden memory and character](../models/harnessbench/WINDOWSILL.md) | Developer | Three-model pilot, opt-in Chat voice, awaiting deployment |
 | S65 | [Windowsill garden](../models/harnessbench/GARDEN.md) and quiet-time replay | Developer | Granite graded, opt-in, awaiting deployment |
-| S64 | [Ask for help](sprints/S64-ask-for-help.md) on eligible health reviews after a local attempt | Developer | Windows opt-in, offline tested, live commissioning pending |
+| S64 | [Ask for help](sprints/S64-ask-for-help.md) on health reviews and optional whole-Ghost Luna or Haiku routing | Developer | Windows opt-in, offline tested, live commissioning pending |
 
 ### Backlog (PI2, not yet a sprint)
 
