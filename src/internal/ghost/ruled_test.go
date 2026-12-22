@@ -69,6 +69,7 @@ func TestRulesSettleBeforeTheModelIsAsked(t *testing.T) {
 	defer server.Close()
 
 	cfg := config.Default()
+	cfg.Reflection.Style = "full" // the charter-and-diary reflection; page_test.go covers the daily page
 	cfg.Model.BaseURL = server.URL
 	cfg.StateDir = t.TempDir()
 	cfg.Recipient = "operator@localhost"

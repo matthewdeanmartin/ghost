@@ -1,11 +1,11 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { SeriesPoint } from '../api/types';
 import { ShortTimePipe } from './pipes';
 
 /**
  * A series over 30 days (disk free GB on the drives page). Not smoothed: there are no measurements between
  * the points, and a smooth line would imply some. One series, so no legend;
- * each point has a hover target, and the numbers are one click away.
+ * each point has a hover target, and the numbers that matter are written underneath.
  */
 @Component({
   selector: 'g-spark',
@@ -36,14 +36,7 @@ import { ShortTimePipe } from './pipes';
     }
   </svg>
   @if (warningLabel()) {<p class="dim">{{ warningLabel() }} {{ warning() }}{{ unit() }} (dashed line)</p>}
-  <details (toggle)="showTable.set(table.open)" #table>
-    <summary>View {{ points().length }} measurements</summary>
-    @if (showTable()) {
-      <table><caption>{{ label() }}</caption><tr><th>Time (UTC)</th><th>Value</th></tr>
-        @for (p of points(); track $index) {<tr><td>{{ p.at }}</td><td>{{ p.value }}{{ unit() }}</td></tr>}
-      </table>
-    }
-  </details>
+  <p class="dim numbers">Latest {{ g.last }}{{ unit() }} · lowest {{ g.low }} · highest {{ g.high }} · {{ g.pts.length }} measurements</p>
 }`,
 })
 export class Spark {
@@ -52,7 +45,6 @@ export class Spark {
   label = input('disk free percent over time');
   warning = input(0);
   warningLabel = input('');
-  protected showTable = signal(false);
   protected readonly left = 42;
   protected readonly W = 720;
   protected readonly H = 120;
@@ -60,6 +52,8 @@ export class Spark {
     const pts = this.points();
     if (!pts.length) return null;
     const values = pts.map((p) => p.value);
+    const round = (v: number) => Math.round(v * 10) / 10;
+    const [low, high, last] = [Math.min(...values), Math.max(...values), values[values.length - 1]].map(round);
     if (this.warningLabel()) values.push(this.warning());
     const min = Math.min(0, ...values);
     const max = Math.max(min + 1, ...values);
@@ -71,6 +65,6 @@ export class Spark {
       y: y(p.value),
       at: p.at, v: p.value,
     }));
-    return { pts: xy, min, max, warningY: y(this.warning()), line: xy.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') };
+    return { pts: xy, low, high, last, min, max, warningY: y(this.warning()), line: xy.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') };
   });
 }

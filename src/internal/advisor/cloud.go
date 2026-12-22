@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -104,17 +105,26 @@ var cloudError = errors.New("OpenRouter request unavailable. Check the key, prov
 // Attach routes the ordinary model client through the same validators and
 // waking records as local inference. No llama.cpp control request goes out.
 func Attach(c *model.Client, s *store.Store, provider, purpose string) {
+	attach(c, s, provider, purpose, credential, http.DefaultTransport)
+}
+
+func attach(c *model.Client, s *store.Store, provider, purpose string, key func() ([]byte, error), transport http.RoundTripper) {
 	c.Model = Model(provider)
 	c.BaseURL = ""
 	c.Recover = nil
 	c.Cloud = func(ctx context.Context, client *model.Client, msgs []model.Message, grammar string) (model.Result, error) {
-		return generate(ctx, client, s, provider, purpose, msgs, grammar, credential, http.DefaultTransport)
+		// Turning it off takes effect on the next call.
+		if mode, current, err := s.CloudPolicy(ctx); err != nil || mode != "cloud" || current != provider {
+			return model.Result{}, cloudError
+		}
+		return generate(ctx, client, s, provider, purpose, msgs, grammar, key, transport)
 	}
 }
+
+// generate sends one text question. Its callers check that it is allowed.
 func generate(ctx context.Context, c *model.Client, s *store.Store, provider, purpose string, msgs []model.Message, grammar string, key func() ([]byte, error), transport http.RoundTripper) (model.Result, error) {
 	var res model.Result
-	mode, current, e := s.CloudPolicy(ctx)
-	if e != nil || mode != "cloud" || current != provider || Escalation(provider) == "" || c.Model != Model(provider) || ctx.Err() != nil {
+	if Escalation(provider) == "" || c.Model != Model(provider) || ctx.Err() != nil {
 		return res, cloudError
 	}
 	secret, e := key()
@@ -147,7 +157,7 @@ func generate(ctx context.Context, c *model.Client, s *store.Store, provider, pu
 	payload := map[string]any{
 		"model": c.Model, "messages": safe, "stream": false, "max_tokens": min(4096, max(256, c.MaxTokens+192)),
 		"reasoning": map[string]string{"effort": effort},
-		"provider":  map[string]any{"allow_fallbacks": false, "data_collection": "deny", "max_price": map[string]float64{"prompt": 0.1, "completion": 0.5}},
+		"provider":  map[string]any{"allow_fallbacks": false, "data_collection": "deny", "max_price": map[string]float64{"prompt": priceIn, "completion": priceOut}},
 	}
 	if choices != nil {
 		payload["provider"].(map[string]any)["require_parameters"] = true
@@ -158,36 +168,87 @@ func generate(ctx context.Context, c *model.Client, s *store.Store, provider, pu
 			},
 		}}
 	}
-	body, e := json.Marshal(payload)
-	if e != nil || len(body) > 256*1024 || bytes.Contains(body, secret) || !vault.Open(filepath.Dir(s.Path())).AllowsOutbound(body) {
-		return res, cloudError
+	res, status, done, e := send(ctx, s, c.Model, purpose, payload, secret, transport, 90*time.Second)
+	defer func() { done(status) }()
+	if e != nil {
+		return res, e
 	}
-	timed, cancel := context.WithTimeout(ctx, 90*time.Second)
+	status = "failed"
+	if choices != nil {
+		var d struct{ Choice string }
+		if json.Unmarshal([]byte(res.Content), &d) != nil || !slices.Contains(choices, d.Choice) {
+			return res, cloudError
+		}
+		res.Content = d.Choice
+	}
+	if res.Content == "" {
+		return res, model.ErrVoid
+	}
+	status = "complete"
+	return res, nil
+}
+
+// Prices in dollars per million tokens. The provider is told to refuse a
+// higher price, which is what makes the reservation a ceiling.
+const priceIn, priceOut = 0.1, 0.5
+
+// maxRequest leaves room for a long case file.
+const maxRequest = 512 << 10
+
+// worstCase assumes a token per byte sent and every permitted token used.
+func worstCase(bytes, maxTokens int) float64 {
+	return (float64(bytes)*priceIn + float64(maxTokens)*priceOut) / 1e6
+}
+
+// send makes one hosted request: size and vault checks, the budget
+// reservation, then the call. Its caller finishes the ledger row through done,
+// since only the caller knows whether the answer was usable.
+func send(ctx context.Context, s *store.Store, name, purpose string, payload map[string]any, secret []byte, transport http.RoundTripper, limit time.Duration) (res model.Result, status string, done func(string), err error) {
+	status, done, err = "failed", func(string) {}, cloudError
+	body, e := json.Marshal(payload)
+	if e != nil || len(body) > maxRequest || bytes.Contains(body, secret) || !vault.Open(filepath.Dir(s.Path())).AllowsOutbound(body) {
+		return
+	}
+	timed, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	req, e := http.NewRequestWithContext(timed, "POST", "https://openrouter.ai/api/v1/chat/completions", bytes.NewReader(body))
 	if e != nil {
-		return res, cloudError
+		return
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+string(secret))
-	id, e := s.StartCloud(ctx, c.Model, purpose)
-	if e != nil {
-		return res, cloudError
+	tokens, _ := payload["max_tokens"].(int)
+	id, e := s.StartCloud(ctx, name, purpose, worstCase(len(body), tokens))
+	if errors.Is(e, store.ErrBudget) {
+		err = e
+		return
 	}
-	status := "failed"
+	if e != nil {
+		return
+	}
 	var cost *float64
-	defer func() {
-		_ = s.EndCloud(context.WithoutCancel(ctx), id, status, res.Usage.PromptTokens, res.Usage.CompletionTokens, cost)
-	}()
+	var used model.Usage
+	done = func(state string) {
+		_ = s.EndCloud(context.WithoutCancel(ctx), id, state, used.PromptTokens, used.CompletionTokens, cost)
+	}
 	client := http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	start := time.Now()
 	resp, e := client.Do(req)
 	if e != nil {
-		return res, cloudError
+		// Nothing left the machine, so nothing was bought. Any other failure
+		// keeps its reservation: the provider may have done the work.
+		var op *net.OpError
+		if errors.As(e, &op) && op.Op == "dial" {
+			cost = new(float64)
+		}
+		return
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode >= 400 && resp.StatusCode < 500 {
+		cost = new(float64) // refused before any work
+	}
 	if resp.StatusCode != 200 {
-		return res, cloudError
+		return
 	}
 	data, e := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	var reply struct {
@@ -201,28 +262,19 @@ func generate(ctx context.Context, c *model.Client, s *store.Store, provider, pu
 			Cost *float64 `json:"cost"`
 		}
 	}
-	if e != nil || json.Unmarshal(data, &reply) != nil || reply.Model != c.Model {
-		return res, cloudError
+	if e != nil || json.Unmarshal(data, &reply) != nil || reply.Model != name {
+		return
 	}
 	res.Elapsed = time.Since(start)
 	res.Usage = reply.Usage.Usage
+	used = res.Usage
 	if reply.Usage.Cost != nil && *reply.Usage.Cost >= 0 {
 		cost = reply.Usage.Cost
 	}
 	if len(reply.Choices) != 1 || reply.Choices[0].Finish != "stop" {
-		return res, cloudError
+		return
 	}
 	res.Content = strings.TrimSpace(scrub(reply.Choices[0].Message.Content, secret))
-	if choices != nil {
-		var d struct{ Choice string }
-		if json.Unmarshal([]byte(res.Content), &d) != nil || !slices.Contains(choices, d.Choice) {
-			return res, cloudError
-		}
-		res.Content = d.Choice
-	}
-	if res.Content == "" {
-		return res, model.ErrVoid
-	}
-	status = "complete"
-	return res, nil
+	err = nil
+	return
 }

@@ -24,7 +24,7 @@
 # WHICH MODEL: GHOST_MODEL, default granite-4.1 (S20, 2026-12-09).
 #
 # The operator: "after we are done benching, the best granite will be
-# default for a while". The life bench (spec/sprints/S20) found Granite 4.1
+# default for a while". The life bench (spec/HISTORY.md, S20) found Granite 4.1
 # the better Granite. Its KV cache is far larger per token than MiniCPM's, so
 # on this card it loads at 2048 with a full-precision cache and at 5120 with
 # an 8-bit one (flash attention on); 6144 and up fail with "device lost".

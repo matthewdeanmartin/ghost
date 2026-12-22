@@ -51,6 +51,7 @@ func (r trendReplay) Read(context.Context) sensor.Reading {
 // Only synthetic observations, a temporary charter and a temporary DB are used.
 func TestReflectionAcrossWakings(t *testing.T) {
 	cfg := config.Default()
+	cfg.Reflection.Style = "full" // the charter-and-diary reflection; page_test.go covers the daily page
 	live := os.Getenv("GHOST_TEST_RESIDENT") == "1"
 	if live {
 		host, err := config.Load(filepath.Join("..", "..", ".."))

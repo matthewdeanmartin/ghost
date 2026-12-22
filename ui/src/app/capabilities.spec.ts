@@ -25,7 +25,7 @@ describe('Admin providers', () => {
     const site = providers('model');
     const routes = routesFor(site);
     const paths = routes.map(r => r.path);
-    expect(site.modules.map(m => m.path)).toEqual(['', 'ghost', 'work', 'observe', 'harness', 'help']);
+    expect(site.modules.map(m => m.path)).toEqual(['', 'ghost', 'caretaker', 'hive', 'work', 'observe', 'harness', 'help']);
     expect(routes.find(r => r.path === 'work')?.redirectTo).toBe('work/runs');
     for (const path of ['ghost/diary', 'ghost/memory', 'work/wakings/:id', 'observe/sensors/:name', 'harness/model', 'harness/storage'])
       expect(paths).toContain(path);

@@ -24,7 +24,38 @@ type Visit struct {
 	Day     string `json:"day"`
 	Action  string `json:"action"`
 	Receipt string `json:"receipt"`
+	Weather string `json:"weather,omitempty"`
 }
+
+// Weather is what the computer's body does to the windowsill. Why is Go's
+// sentence about the reading behind it.
+type Weather struct{ Kind, Why string }
+
+const (
+	Snow = "snow" // the computer restarted since the last visit
+	Warm = "warm" // the graphics card ran hotter than it usually does
+)
+
+// Arrive lets the weather happen before the turn is played.
+func (g *Garden) Arrive(w Weather) {
+	g.weather = w
+	if w.Kind == Warm {
+		for i, p := range g.Pots {
+			g.Pots[i].Water = max(0, p.Water-1)
+		}
+	}
+}
+
+func (w Weather) says() string {
+	switch w.Kind {
+	case Snow:
+		return "Snow on the windowsill: " + w.Why + " Nothing grows or dries today."
+	case Warm:
+		return "A warm spell: " + w.Why + " Every pot lost 1 water before you came."
+	}
+	return ""
+}
+
 type Garden struct {
 	Slips  []Slip  `json:"slips"`
 	Pots   []Pot   `json:"pots"`
@@ -33,6 +64,9 @@ type Garden struct {
 	Page   int     `json:"page"`
 	Puzzle bool    `json:"puzzle"`
 	Gift   bool    `json:"gift"`
+	// Boot is when the computer had last started, as of the newest visit.
+	Boot    string `json:"boot,omitempty"`
+	weather Weather
 }
 
 func New() Garden {
@@ -60,6 +94,9 @@ A plant grows one stage per active turn with water and its preferred light. Stag
 	for _, p := range g.Pots {
 		fmt.Fprintf(&b, "%s: stage %d/3, water %d/2, %s.\n", p.Name, p.Stage, p.Water, light(p.Sun))
 	}
+	if says := g.weather.says(); says != "" {
+		fmt.Fprintln(&b, says)
+	}
 	fmt.Fprintf(&b, "Puzzle solved: %t. Sketch shared: %t. Cards collected: %d/%d.\n", g.Puzzle, g.Gift, len(g.Slips), len(deck))
 	if topics := g.topics(); len(topics) > 0 {
 		fmt.Fprintln(&b, "Collection topics:", strings.Join(topics, ", "))
@@ -79,7 +116,7 @@ func (g *Garden) Apply(day, move string) error {
 	if !validMove.MatchString(move) || len(g.Visits) > 0 && g.Visits[len(g.Visits)-1].Day >= day {
 		return errors.New("invalid visit")
 	}
-	advance := move != "pass"
+	advance := move != "pass" && g.weather.Kind != Snow
 	receipt := ""
 	switch move {
 	case "pass":
@@ -173,8 +210,15 @@ func (g *Garden) Apply(day, move string) error {
 			g.Pots[i].Water = max(0, p.Water-1)
 		}
 	}
+	switch g.weather.Kind {
+	case Snow:
+		receipt += " It had snowed, because the computer restarted."
+	case Warm:
+		receipt += " The soil was drier than you left it, because the graphics card ran hot."
+	}
 	g.Count++
-	g.Visits = append(g.Visits, Visit{day, move, receipt})
+	g.Visits = append(g.Visits, Visit{day, move, receipt, g.weather.Kind})
+	g.weather = Weather{}
 	g.Visits = g.Visits[max(0, len(g.Visits)-8):]
 	return nil
 }

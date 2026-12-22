@@ -38,8 +38,7 @@
   </div>
 </section>
 @if (links().length) {
-  <details>
-    <summary>Relationships ({{links().length}})</summary>
+  <h2>Relationships</h2>
     <div class="scroll"><table>
       <thead><tr><th>From</th><th>References</th><th>Type</th></tr></thead>
       <tbody>@for (e of links(); track $index) {
@@ -47,7 +46,6 @@
           <td>{{e.Logical ? 'Application link' : 'Foreign key'}}</td></tr>
       }</tbody>
     </table></div>
-  </details>
 } @else {<p>No recorded relationships.</p>}
 <h2>{{selected()}} columns</h2>
 <div class="scroll"><table>

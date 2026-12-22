@@ -8,7 +8,7 @@
 
 ## Which models to compare
 
-Follow the [hosted comparison policy](../README.md#hosted-comparison-policy). Use [GPT-6 Luna](https://openrouter.ai/openai/gpt-6-luna) and Haiku 5.5 as the two reference points for local models. Use Sol only to investigate a hard test. These are experiment roles. Scheduled production reviews can separately opt into [paid assistance](../../spec/sprints/S64-ask-for-help.md).
+Follow the [hosted comparison policy](../README.md#hosted-comparison-policy). Use [GPT-6 Luna](https://openrouter.ai/openai/gpt-6-luna) and Haiku 5.5 as the two reference points for local models. Use Sol only to investigate a hard test. These are experiment roles. Scheduled production reviews can separately opt into [paid assistance](../../docs/cloud.md).
 
 ### The two questions the frozen grader marked wrong
 

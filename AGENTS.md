@@ -2,15 +2,23 @@
 
 Orientation for a coding agent opening this repo cold. Short on purpose: the
 rules live in [CONTRIBUTING.md](CONTRIBUTING.md), the reasoning lives in
-[DESIGN.md](DESIGN.md), and the plan lives in [spec/PROGRAM.md](spec/PROGRAM.md).
-**Read all three before you change behaviour.** If you are picking up from
-another agent, read [HANDOFF.md](HANDOFF.md) too.
+[DESIGN.md](DESIGN.md), and what was already tried lives in
+[spec/HISTORY.md](spec/HISTORY.md). **Read all three before you change
+behaviour.** The history is a log of experiments. Nothing in it is a task. When
+you finish an experiment, add its result there in a few lines and delete the plan.
 
 ## What this is
 
 **The ghost** is an SRE that lives inside one underpowered laptop and is that
-laptop. It reads sensors, has a small local model judge what it sees, keeps a
-diary, and writes mail to its user when something needs a human.
+laptop. It reads sensors, keeps a diary, plays, and writes mail to its user when
+something needs a human. It is also an art project: the small local model is
+here to live here, and is not failing when it does no work.
+
+**Four roles** (DESIGN.md, "Who does what"). Go measures and enforces. The
+**caretaker**, a hosted model if the operator hires one, judges and writes
+letters. The **ghost** has a diary, a garden and a guessing game. **Bees and
+zombies** run one errand each. Caretaker is a role, so keep it open to a local
+model. Don't turn the ghost into an expert system, and don't give it chores.
 
 It is an agent harness, and the point of the harness is a **persistent
 identity**: the self is in files (`buddha_nature.md`, `days.md`), not in the
@@ -83,8 +91,14 @@ and GitHub runner setup can change these times substantially.
 
 An elapsed-time estimate is separate from value. A two-second command-boundary
 test can matter more than an entire UI suite for a change to command dispatch.
-Live model benchmarks belong to an explicitly requested model experiment on
-this laptop. Both light and heavy Go gates use offline tests. The filing
+**Don't test a model's writing with regexes or substrings.** Code checks exact
+answers: does it parse, was that figure supplied, was text copied word for word.
+Whether prose is true, good or sounds like somebody goes to a rubric and a
+stronger model ([example](models/harnessbench/identity_judge.py)).
+
+Try flows and prompts on hosted models first. They answer in seconds. Local
+benchmarks come last and measure speed. Live model benchmarks belong to an
+explicitly requested model experiment on this laptop. Both light and heavy Go gates use offline tests. The filing
 benchmark remains on hold.
 
 **GitHub Actions** runs the applicable Go and Angular jobs on pull requests

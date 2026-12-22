@@ -1,22 +1,19 @@
-import { Component, input } from '@angular/core';
+import { Component, input, model } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText } from '../api/api';
 
 /**
- * The raw-text diagnostic popup: a <details> that opens as an overlay, CSS
- * only. The text is bound as text, never
- * as HTML.
+ * Switches a page between text as laid out for reading and text exactly as
+ * stored. One choice for the page, so nothing is tucked away behind each block.
  */
 @Component({
-  selector: 'g-raw',
-  template: `<details class="raw" [style.float]="inline() ? 'none' : null"><summary>{{ summary() }}</summary>
-    <div class="rawbox"><p class="rawnote">{{ note() }}</p><pre>{{ text() }}</pre></div></details>`,
+  selector: 'g-view',
+  template: `<div class="tabs" role="group" aria-label="How to show the text">
+    <button type="button" [attr.aria-pressed]="!exact()" (click)="exact.set(false)">Formatted</button>
+    <button type="button" [attr.aria-pressed]="exact()" (click)="exact.set(true)">Exact text</button></div>`,
 })
-export class Raw {
-  text = input.required<string>();
-  summary = input('raw text');
-  note = input('Exactly as stored, before any rendering. This is the diagnostic view.');
-  inline = input(false);
+export class View {
+  exact = model(false);
 }
 
 /** Who drew each box of a conversation map. */

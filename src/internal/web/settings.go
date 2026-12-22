@@ -13,8 +13,8 @@ type FeatureRequest struct {
 }
 
 func (s *Server) v1Settings(r *http.Request) (any, error) {
-	flags := make([]features.Flag, 0, 3)
-	for _, id := range []string{features.Desktop, features.Downloads, features.Photos} {
+	flags := make([]features.Flag, 0, 4)
+	for _, id := range []string{features.Desktop, features.Downloads, features.Photos, features.HostedSorting} {
 		flag, err := features.Read(r.Context(), s.Store, s.Cfg, id)
 		if err != nil {
 			return nil, err

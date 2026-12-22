@@ -5,7 +5,7 @@ import { WRITE_HEADER } from '../api/types';
 it('keeps replay separate from the operator switch', async () => {
   const state = { pots:[], count:0, visits:[] };
   const {el, f, http} = await renderPage(GardenPage, c =>
-    c.expectOne('/api/v1/ghost/garden').flush({enabled:false,state}));
+    c.expectOne('/api/v1/ghost/garden').flush({enabled:false,state,guesses:[],record:"no guess has been settled yet."}));
   const click = (label:string) => {
     Array.from(el.querySelectorAll('button')).find(b => b.textContent?.trim()===label)!.click();
     f.detectChanges();
@@ -32,7 +32,7 @@ it('keeps replay separate from the operator switch', async () => {
   expect(post.request.body).toEqual({action:'enable'});
   post.flush({ok:true});
   await settle(f);
-  http.expectOne('/api/v1/ghost/garden').flush({enabled:true,state});
+  http.expectOne('/api/v1/ghost/garden').flush({enabled:true,state,guesses:[],record:"no guess has been settled yet."});
   await finish(f);
   expect(el.textContent).toContain('Pause visits');
   http.verify();

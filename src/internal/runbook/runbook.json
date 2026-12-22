@@ -6,7 +6,7 @@
     "",
     "`means` is shown to the model. Write it as a DESCRIPTION, never as an",
     "instruction: instruction-shaped text in a prompt is text the model may",
-    "echo back as its finding (see spec/sprints/S3-tools.md section 8.3).",
+    "echo back as its finding (see spec/HISTORY.md, S3).",
     "",
     "An `action` must be in the compiled-in allowlist in actions.go. This file",
     "cannot grant the ghost a power it does not already have."

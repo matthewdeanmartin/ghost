@@ -43,6 +43,7 @@ export const pages = {
     { id: 'desktop', enabled: true, unavailable: '' },
     { id: 'downloads', enabled: true, unavailable: '' },
     { id: 'photos', enabled: true, unavailable: '' },
+    { id: 'hosted_sorting', enabled: false, unavailable: '' },
   ],
   shell,
   chat: {
@@ -154,7 +155,14 @@ export const pages = {
     ],
   },
   memory: {
-    person: 'Alex',
+    person: 'Alex', born: runs[2].startedAt, waiting: 'see the violet bloom',
+    moments: [
+      {id:5,day:'2026-04-18',kind:'bloom',about:'poppy',text:'the poppy bloomed'},
+      {id:4,day:'2026-04-17',kind:'hope',about:'bloom:violet',text:'see the violet bloom'},
+      {id:3,day:'2026-04-17',kind:'wrong',about:'guesses',text:'you found out about a guess. You had guessed there would be more memory in use than 41 percent. It turned out to be 38 percent, so you were wrong'},
+      {id:2,day:'2026-04-16',kind:'like',about:'poppy',text:'the poppy is what you like best here'},
+      {id:1,day:'2026-04-16',kind:'water',about:'poppy',text:'you watered the poppy'},
+    ],
     requests: [{wakingId:101, runId:latest.runId, sensor:'docker_cpu', when:wakingRows[0].started, action:'recall', value:'thumbnail queue after import'}],
     messages: [
       {source:'user', sender:'Alex', body:'I am importing the photo archive today.', arrived:latest.startedAt, expires:'2026-04-19T12:00:00Z', runId:''},
@@ -233,18 +241,78 @@ export const pages = {
         note:'Longer history', score:18, rate:36.5, trials:1, bee:0, pairs:0, peak:0 },
     ],
   },
+  caretaker: {
+    available:true, ready:false, hired:false, model:'openai/gpt-6-luna', yearly:5, spent:0.00305,
+    charter:'# The caretaker\n\nYou have come to look in on a small household that lives inside an old laptop.\n\n# Who you are\n\nYou are called Luna here. The first model to hold this job brought the name, and it stayed with the job.', room:60,
+    memories:[
+      {id:1,about:'person',body:'Dislikes being told the same thing twice. Said so in a reply.',by:'openai/gpt-6-luna',runId:latest.runId,at:runs[1].startedAt,putAwayAt:'',putAwayBy:''},
+      {id:2,about:'house',body:'C: fills up from the package cache, never from documents.',by:'openai/gpt-6-luna',runId:latest.runId,at:runs[1].startedAt,putAwayAt:'',putAwayBy:''},
+      {id:3,about:'self',body:'I write better letters when I read the last three first.',by:'openai/gpt-6-luna',runId:latest.runId,at:now,putAwayAt:'',putAwayBy:''},
+      {id:4,about:'house',body:'The photo import runs until Friday.',by:'you',runId:'',at:runs[2].startedAt,putAwayAt:now,putAwayBy:'openai/gpt-6-luna'},
+    ],
+    visits:[
+      {id:2,runId:latest.runId,at:now,model:'openai/gpt-6-luna',facts:148,letter:'',claims:[],offers:[],
+        notebook:'Free space held steady after the cache was cleared, as expected. The ghost guessed right twice this week. Nothing needs a letter.',watch:['free space on C:'],forGhost:'The poppy opened while you were asleep.',saw:[]},
+      {id:1,runId:latest.runId,at:runs[1].startedAt,model:'openai/gpt-6-luna',facts:151,
+        letter:'C: lost 18.2 GB since Monday, nearly all of it in the package cache. At this rate it is full in three weeks. Clearing that one folder buys the space back.',
+        claims:[{says:'C: is losing space quickly.',facts:['C: lost 18.2 GB of free space, from 92.0 GB to 73.8 GB.']}],offers:[],
+        notebook:'Wrote about C:. Expect about 90 GB free if the cache is cleared.',watch:['free space on C:'],forGhost:'',saw:['disk_growth/warning/disk.filling']},
+    ],
+  },
+  hive: {
+    hired:false, small:true, weights:3.4, local:shell.loaded,
+    jobs:[
+      {name:'Reading gauges, moving files, making repairs',who:'Go',model:'',sends:'',why:'Nothing a model writes is ever run.'},
+      {name:'Deciding what matters, and writing to you',who:'A zombie',model:shell.loaded,sends:'',why:'Go’s rules come first. A zombie reads what they can’t settle.'},
+      {name:'The diary, the garden and the guessing game',who:'Ghost',model:shell.loaded,sends:'',why:'This is its life. It isn’t given away.'},
+      {name:'Recommending books',who:'A bee',model:shell.loaded,sends:'',why:''},
+      {name:'Sorting pictures',who:'A bee',model:'SmolVLM2 500M, then '+shell.loaded,sends:'',why:'One describes the picture and the other files the description. It’s often wrong. Pictures never leave this computer.'},
+    ],
+    bees:[
+      {kind:'curate_downloads',name:'Downloads filer',does:'Looks at loose files in Downloads and suggests a folder. Go makes the moves you approved.',now:'A bee · '+shell.loaded,wakings:9,tries:11,refused:3,lost:1,lastAt:latest.startedAt,lastId:101,lastBy:shell.loaded},
+      {kind:'bookshelf',name:'Book picker',does:'Reads a short list of new books once a week and picks any you might enjoy.',now:'A bee · '+shell.loaded,wakings:3,tries:4,refused:1,lost:0,lastAt:latest.startedAt,lastId:104,lastBy:shell.loaded},
+    ],
+    zombies:[
+      {kind:'docker_cpu',name:'docker cpu',does:'',now:'A zombie · '+shell.loaded+', when the rules can’t settle it',wakings:6,tries:9,refused:4,lost:1,lastAt:latest.startedAt,lastId:101,lastBy:shell.loaded},
+    ],
+    recent: wakingRows.filter(w => w.sensor !== 'reflection'),
+  },
+  hosted: {
+    ready:false, read:'2026-12-22',
+    expenses:{calls:21,unknown:1,input:22600,output:1560,total:0.00305,month:0.00231,help:1,year:0.00305,cap:5},
+    assistance:{model:'openai/gpt-6-luna',mode:'local',status:'Off',usage:{attempts:0,decisions:0,unpriced:0,cost:0,usedToday:false}},
+    models:[
+      {about:{short:'luna',id:'openai/gpt-6-luna',name:'GPT-6 Luna',maker:'OpenAI',role:'The caretaker, and the skilled jobs a small local model can’t do.',context:1050000,in:0.1,out:0.5,note:''},inUse:false,
+        uses:[{model:'openai/gpt-6-luna',purpose:'caretaker',calls:2,failed:0,input:22100,output:1500,cost:0.00296,lastAt:now}]},
+      {about:{short:'haiku',id:'anthropic/claude-haiku-5.5',name:'Claude Haiku 5.5',maker:'Anthropic',role:'The other model that can run the whole ghost.',context:1000000,in:0.1,out:0.5,note:''},inUse:false,uses:[]},
+    ],
+  },
+  changes: {
+    days:7, from:runs[runs.length-1].startedAt, to:now,
+    watched:['disk','disk_usage','uptime','docker_state','startup_items','winget_outdated'],
+    changes:[
+      {sensor:'disk',kind:'shrank',text:'C: lost 18.2 GB of free space, from 92.0 GB to 73.8 GB.',from:runs[runs.length-1].startedAt,to:now},
+      {sensor:'startup_items',kind:'added',text:'Now starts with Windows: Fictional Sync (current user).',from:runs[runs.length-1].startedAt,to:now},
+      {sensor:'winget_outdated',kind:'changed',text:'Sample Editor went from 4.1 to 4.2.',from:runs[runs.length-1].startedAt,to:now},
+    ],
+  },
   garden: {
     enabled:true, pin:'You have visited your garden three times and collected one nature card. Yesterday you watered the poppy.',
     state: {
       slips:[{id:'leaf-1',topic:'wind',text:'Seeds can travel by wind.',day:'2026-04-15'}],
       pots:[{name:'poppy',stage:1,sun:true,water:1},{name:'violet',stage:0,sun:true,water:1},{name:'daisy',stage:1,sun:true,water:0}],
       visits:[
-        {day:'2026-04-15',action:'read',receipt:'Seeds can travel by wind.'},
-        {day:'2026-04-16',action:'pass',receipt:'Rested.'},
-        {day:'2026-04-17',action:'water poppy',receipt:'poppy watered.'}
+        {day:'2026-04-15',action:'read',weather:'',receipt:'Seeds can travel by wind.'},
+        {day:'2026-04-16',action:'pass',weather:'',receipt:'Rested.'},
+        {day:'2026-04-17',action:'water poppy',weather:'snow',receipt:'poppy watered. It had snowed, because the computer restarted.'}
       ],
-      count:3, page:1, puzzle:false, gift:false
-    }
+      count:3, page:1, puzzle:false, gift:false, boot:''
+    },
+    record:'4 right of 7. Always giving the luckier single answer would have scored 5.',
+    guesses:[
+      {askedAt:'2026-04-17T09:00:00Z',id:8,day:'2026-04-17',metric:'memory_used',label:'memory in use',unit:'percent',was:41,options:'less,more',choice:'more',model:shell.loaded,became:0,settledDay:'',outcome:''},
+      {askedAt:'2026-04-16T09:00:00Z',id:7,day:'2026-04-16',metric:'disk_free',label:'free space on the main disk',unit:'GB',was:75.1,options:'more,less',choice:'less',model:shell.loaded,became:73.8,settledDay:'2026-04-17',outcome:'right'},
+    ]
   },
   backups: {
     contents:{files:1,versions:1,lastFiles:now,bytes:3162112,partial:false},remembered:false,manual:{finished:'',running:false,message:'',copied:0,remaining:0,limited:false,failed:false},keyPath:'',destinations:[{lastSeen:now,lastDrill:'',id:'sample',name:'Desk',protection:'readable',priority:'all',automatic:true,lastCheck:now,connected:true,result:'unchanged',problem:''}],
@@ -258,9 +326,8 @@ export const pages = {
     history:[{id:'sample',when:now,files:4,changed:1,memory:true,bytes:16384},
       {id:'earlier',when:runs[3].endedAt,files:3,changed:3,memory:false,bytes:12000}],
   },
-  cloud: {available:true,ready:false,mode:'local',provider:'luna',expenses:{calls:21,unknown:1,input:22600,output:1560,total:0.00305,month:0.00231,help:1}},
+  cloud: {available:true,ready:false,hired:false,mode:'local',provider:'luna',expenses:{calls:21,unknown:1,input:22600,output:1560,total:0.00305,month:0.00231,help:1,year:0.00305,cap:5}},
   harnessModel: {
-    assistance: {model:'openai/gpt-6-luna', mode:'local', status:'Off', usage:{attempts:0,decisions:0,unpriced:0,cost:0,usedToday:false}},
     recovery: {enabled:true,attempt:latest.startedAt,outcome:'Expected model and context verified'},
     runtime: {
       profile: 'lenovo', sampled: now, checked: now, lastOk: now, lastBuild: 'b12774-171527522', build: 'b12774-171527522',

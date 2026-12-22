@@ -14,6 +14,10 @@ const (
 	Desktop   = "desktop"
 	Downloads = "downloads"
 	Photos    = "photos"
+
+	// HostedSorting lets the caretaker see the names and excerpts of loose
+	// files. It is a question of its own, because they leave the computer.
+	HostedSorting = "hosted_sorting"
 )
 
 type Flag struct {
@@ -33,6 +37,11 @@ func definition(cfg *config.Config, id string) (available, initial bool, reason 
 			return false, false, "Photo curation runs in production.", nil
 		}
 		return true, true, "", nil
+	case HostedSorting:
+		if cfg.IsCanary() {
+			return false, false, "Photo curation runs in production.", nil
+		}
+		return true, false, "", nil
 	default:
 		return false, false, "", fmt.Errorf("unknown feature")
 	}

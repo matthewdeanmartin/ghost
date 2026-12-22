@@ -81,6 +81,10 @@ type Config struct {
 		Enabled       bool `json:"enabled"`
 		PromptTokens  int  `json:"prompt_tokens"`
 		RecentEntries int  `json:"recent_entries"`
+		// Style is "page", one or two sentences about something that happened
+		// today, or "full", the charter, digest and diary the ghost was shown
+		// until 2026-12-22. Full is kept for comparison.
+		Style string `json:"style"`
 	} `json:"reflection"`
 	// Quiet holds the quiet-time jobs: work the ghost does on a calm day,
 	// triggered by NEW DATA rather than by a clock. All opt-in, because they
@@ -242,6 +246,7 @@ func Default() *Config {
 	// Granite 4.1's 5120 context less 768 out would allow 4352.
 	c.Reflection.PromptTokens = 3500
 	c.Reflection.RecentEntries = 60
+	c.Reflection.Style = "page"
 	c.Model.Temp = 0.0
 	// 300 since S25: Granite 4.1 generates ~3 tok/s with a long prompt on
 	// this machine, so a reply that runs to max_tokens (768) takes ~256 s;
@@ -373,6 +378,9 @@ func (c *Config) UsesSensor(name string) bool {
 	return true
 }
 func (c *Config) validate() error {
+	if c.Reflection.Style != "page" && c.Reflection.Style != "full" {
+		return fmt.Errorf("reflection.style must be page or full")
+	}
 	if c.Help.Mode != "local-first" && c.Help.Mode != "hosted-first" {
 		return fmt.Errorf("ask_for_help.mode must be local-first or hosted-first")
 	}

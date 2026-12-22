@@ -62,7 +62,7 @@ type Server struct {
 type Options struct {
 	Port int
 	// CertFile and KeyFile, both set, serve HTTPS (mkcert; see
-	// spec/sprints/S13-the-ghost-moves-in.md). Both empty serves HTTP.
+	// spec/HISTORY.md, S13). Both empty serves HTTP.
 	CertFile, KeyFile string
 	// SameUser refuses any connection whose client process is not running as
 	// the user who runs the ghost. See internal/winauth for what that does
@@ -249,6 +249,8 @@ func (s *Server) routes() {
 	m.HandleFunc("/api/v1/chat/read", s.postOnly(s.markChatRead, ChatRead{}))
 	m.HandleFunc("/api/v1/memory/pin", s.postOnly(s.apiPin, PinRequest{}))
 	m.HandleFunc("/api/v1/ghost/garden/set", s.postOnly(s.apiGarden, GardenRequest{}))
+	m.HandleFunc("/api/v1/ghost/caretaker/set", s.postOnly(s.saveCaretaker, CaretakerRequest{}))
+	m.HandleFunc("/api/v1/caretaker/memory/set", s.postOnly(s.saveCaretakerMemory, CaretakerMemoryRequest{}))
 	m.HandleFunc("/api/v1/harness/backup", s.postOnly(s.apiBackup, BackupRequest{}))
 	m.HandleFunc("/api/v1/harness/switch", s.postOnly(s.apiSwitchModel, SwitchRequest{}))
 	m.HandleFunc("/api/v1/settings/cloud/set", s.postOnly(s.saveCloud, CloudRequest{}))
@@ -289,6 +291,10 @@ func (s *Server) routes() {
 		"/api/v1/books":           s.v1Books,
 		"/api/v1/docker":          s.v1Docker,
 		"/api/v1/ghost/garden":    s.v1Garden,
+		"/api/v1/ghost/caretaker": s.v1Caretaker,
+		"/api/v1/observe/changes": s.v1Changes,
+		"/api/v1/hive":            s.v1Hive,
+		"/api/v1/harness/hosted":  s.v1Hosted,
 		"/api/v1/harness/backups": s.v1Backups,
 		"/api/v1/harness/picker":  s.v1Picker,
 		"/api/v1/harness/model":   s.v1HarnessModel,

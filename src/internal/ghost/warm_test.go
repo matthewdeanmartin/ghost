@@ -64,6 +64,7 @@ func warmRun(t *testing.T, srv *warmServer, state string) []string {
 	server := httptest.NewServer(http.HandlerFunc(srv.handler))
 	defer server.Close()
 	cfg := config.Default()
+	cfg.Reflection.Style = "full" // the charter-and-diary reflection; page_test.go covers the daily page
 	cfg.Model.BaseURL = server.URL
 	cfg.StateDir = state
 	cfg.Recipient = "operator@localhost"

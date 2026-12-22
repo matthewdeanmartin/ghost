@@ -80,7 +80,11 @@ comments cite them as "safety rule #N", so **keep the numbering**.
    place of it. No mDNS: it would announce the laptop on every network.
 4. **The operator performs all uninstalls.** The ghost recommends; it never
    removes, even when an approval says it may.
-5. **No internet access for the model.** No telemetry.
+5. **No internet access for the local model.** No telemetry. A hosted model is
+   called only by `internal/advisor`, only in production, only after the operator
+   turns it on, and only inside the yearly limit (`store.StartCloud`). Its reply
+   is text for Go to check: it gets no tools, no shell and no way to act without
+   an approval. See [docs/caretaker.md](docs/caretaker.md).
 6. **Never probe the deliberately-vulnerable lab stacks** (`security-lab.yml`,
    `aws-sandbox.yml`) beyond counting whether they run. Never run
    `setup-lan.bat`: it needs admin, opens an inbound firewall hole and sends a
@@ -141,7 +145,7 @@ never edited; a change is a new voice.
   `internal/voice`. The old ones stay byte for byte, so the harness bench can
   re-run them.
 - Database columns added after a table shipped go in `store/migrate.go`, not
-  only in `schema.sql`. Run `make types` to refresh the [Help database diagram](spec/sprints/S60-help-erd.md)
+  only in `schema.sql`. Run `make types` to refresh the Help database diagram (`ui/src/app/pages/schema.json`; group a new table in `database.ts`)
   and API types, then `make types-check` to verify both artifacts.
 
 ## The admin site: themes

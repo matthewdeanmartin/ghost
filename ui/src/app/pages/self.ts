@@ -4,13 +4,13 @@ import { Component, inject, signal } from '@angular/core';
 import { READ_ONLY } from '../api/read-only';
 import { RouterLink } from '@angular/router';
 import { read, Writes, errorText } from '../api/api';
-import { Err, Raw } from '../shared/parts';
+import { Err, View } from '../shared/parts';
 import { ShortTimePipe } from '../shared/pipes';
 
 /** The charter, buddha_nature.md. */
 @Component({
   selector: 'g-self',
-  imports: [Err, Raw],
+  imports: [Err, View],
   template: `
 <h1>self</h1>
 <g-err [error]="r.error()" what="the charter" />
@@ -20,37 +20,40 @@ import { ShortTimePipe } from '../shared/pipes';
     <p class="note">No <code>buddha_nature.md</code> yet at <code>{{ t.path }}</code>.<br><br>
       Copy the repository's BUDDHA_NATURE.template.md here to give reflection a charter.</p>
   } @else {
-    <p class="note">Ghost reads this charter when it reflects on a run.
+    <p class="note">Who this Ghost is. The caretaker reads it, and Go takes its character card from it. The daily page is written without it, because in tests it added nothing.
       <code>{{ t.path }}</code> · {{ t.bytes }} bytes.</p>
-    <div class="md"><g-raw [text]="t.text" /><div [innerHTML]="t.html"></div></div>
+    <g-view [(exact)]="exact" />
+    @if (exact()) {<pre class="prompt whole">{{ t.text }}</pre>} @else {<div class="md" [innerHTML]="t.html"></div>}
   }
 }`,
 })
 export class SelfPage {
   protected r = read.self();
+  protected exact = signal(false);
 }
 
 @Component({
   selector: 'g-diary',
-  imports: [Info, RouterLink, Err, Raw, ShortTimePipe],
+  imports: [Info, RouterLink, Err, View, ShortTimePipe],
   template: `
 <div class="page-title"><h1>diary</h1><g-info topic="diary" /></div>
 <g-err [error]="r.error()" what="the diary" />
 @if (r.hasValue()) {
   @let d = r.value();
-  <details><summary>Diary details</summary><code>{{ d.path }}</code> · <a routerLink="/work/wakings">Wakings</a></details>
+  <p class="sub">Kept in <code>{{ d.path }}</code> · <a routerLink="/work/wakings">The conversations behind it</a></p>
+  <g-view [(exact)]="exact" />
   @if (!d.entries.length) {<p class="note">Nothing recorded yet.</p>}
   @for (e of d.entries; track $index) {
     <div class="day" [class.by-ghost]="e.author === 'ghost'" [class.by-go]="e.author === 'go'">
-      <g-raw [text]="e.body" summary="as written" />
       <div class="day-h">{{ e.at ? (e.at | shortTime) : '(undated)' }}@if (e.byline) { · {{ e.byline }}}</div>
-      <div class="md day-words" [innerHTML]="e.html"></div>
+      @if (exact()) {<pre class="prompt whole">{{ e.body }}</pre>} @else {<div class="md day-words" [innerHTML]="e.html"></div>}
     </div>
   }
 }`,
 })
 export class DiaryPage {
   protected r = read.diary();
+  protected exact = signal(false);
 }
 
 @Component({
@@ -87,7 +90,17 @@ export class DiaryPage {
     </form>}
   </section>
   <section class="section-panel">
-    <h2>What Ghost remembers</h2>
+    <h2>What happened to Ghost</h2>
+    <p class="sub">Go keeps these and brings back the few that belong with today’s page.@if (m.born) { This Ghost moved in {{ m.born | shortTime }}.}</p>
+    @if (m.waiting) {<p>Looking forward to: <b>{{ m.waiting }}</b></p>}
+    @if (m.moments.length) {
+      <table><tbody>@for (x of m.moments; track x.id) {
+        <tr><td class="dim">{{ x.day }}</td><td>@if (x.kind === 'hope') {<span class="dim">Hoped to </span>}@else if (x.kind === 'like') {<span class="dim">Said </span>}{{ x.text }}</td></tr>
+      }</tbody></table>
+    } @else {<p class="empty">Nothing yet. The garden and the guessing game come once a day.</p>}
+  </section>
+  <section class="section-panel">
+    <h2>Notes to itself</h2>
     @for (n of m.notes; track n.id) {
       <article class="entry" [class.dim]="n.putAwayAt">
         <div class="entry-h">{{ n.writtenBy === 'go' ? 'Go' : 'Ghost · ' + n.writtenBy }} · {{ n.job || 'reflection' }} · {{ n.writtenAt | shortTime }}</div>
@@ -95,7 +108,7 @@ export class DiaryPage {
         @if (n.putAwayAt) {<span>Put away {{ n.putAwayAt | shortTime }} · {{ n.why }}</span> }
         @if (n.wakingId) {<a [routerLink]="['/work/wakings', n.wakingId]">Source waking →</a>}
       </article>
-    } @empty {<p class="empty">Ghost hasn’t kept a memory yet.</p>}
+    } @empty {<p class="empty">No notes yet.</p>}
   </section>
   @if (m.requests.length) {
     <section class="section-panel"><h2>Recent memory requests</h2>
@@ -107,13 +120,13 @@ export class DiaryPage {
       }
     </section>
   }
-  <details class="section-panel"><summary>Feedback and decisions ({{ m.memories.length }})</summary>
+  <section class="section-panel"><h2>Feedback and decisions</h2>
     @for (item of m.memories; track $index) {
       <article class="entry"><div class="entry-h">{{ item.who }} · {{ item.when | shortTime }}</div>
         <p>{{ item.what }}</p>@if (item.runId) {<a [routerLink]="['/work/runs',item.runId]">Source run →</a>}
       </article>
     } @empty {<p class="empty">No feedback or decisions recorded.</p>}
-  </details>
+  </section>
 }`,
 })
 export class MemoryPage {
@@ -138,13 +151,14 @@ export class MemoryPage {
 
 @Component({
   selector: 'g-mail',
-  imports: [Err, Raw, RouterLink, ShortTimePipe],
+  imports: [Err, View, RouterLink, ShortTimePipe],
   template: `
 <h1>mail</h1>
 <g-err [error]="r.error()" what="the mail" />
 @if (r.hasValue()) {
   @let m = r.value();
-  <details><summary>Mailbox details</summary><code>{{ m.dir }}</code> · <a routerLink="/help/thunderbird">Read in Thunderbird</a></details>
+  <p class="sub">Kept in <code>{{ m.dir }}</code> · <a routerLink="/help/thunderbird">Read in Thunderbird</a></p>
+  <g-view [(exact)]="exact" />
   @if (m.replies.length) {
     <h2>From you</h2>
     @for (x of m.replies; track $index) {
@@ -162,7 +176,7 @@ export class MemoryPage {
   @for (l of m.letters; track l.file) {
     <div class="entry">
       <div class="entry-h">{{ l.date | shortTime }} · <b>{{ l.subject }}</b> <span class="dim">· {{ l.folder }}</span></div>
-      <div class="md"><g-raw [text]="l.body" /><div [innerHTML]="l.html"></div></div>
+      @if (exact()) {<pre>{{ l.body }}</pre>} @else {<div class="md" [innerHTML]="l.html"></div>}
     </div>
   }
   @if (!m.letters.length) {<p class="note">No letters yet.</p>}
@@ -170,4 +184,5 @@ export class MemoryPage {
 })
 export class MailPage {
   protected r = read.mail();
+  protected exact = signal(false);
 }

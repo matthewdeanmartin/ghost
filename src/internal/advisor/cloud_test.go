@@ -86,14 +86,15 @@ func TestWholeGhost(t *testing.T) {
 		if err = s.SetCloudPolicy(ctx, "local", name); err != nil {
 			t.Fatal(err)
 		}
-		if _, e = generate(ctx, c, s, name, "chat", msgs, "", keyFn, tr); e == nil {
+		attach(c, s, name, "chat", keyFn, tr)
+		if _, e = c.Complete(ctx, msgs, ""); e == nil {
 			t.Fatal("continued after opt out")
 		}
 	}
 	if s.SetCloudPolicy(ctx, "cloud", "sol") == nil {
 		t.Fatal("expensive primary")
 	}
-	if _, err = s.StartCloud(ctx, "model", "chat"); err != nil {
+	if _, err = s.StartCloud(ctx, "model", "chat", 0.02); err != nil {
 		t.Fatal(err)
 	}
 	id, err := s.ReserveHelp(ctx, "test", time.Now().Format(time.DateOnly), "test")

@@ -238,6 +238,186 @@
     "Indexes": []
   },
   {
+    "Name": "caretaker_memory",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "about",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "body",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "by",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "put_away_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "put_away_by",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [],
+    "Indexes": []
+  },
+  {
+    "Name": "caretaker_policy",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "hired",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "mind",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "yearly_usd",
+        "Type": "REAL",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": []
+  },
+  {
+    "Name": "caretaker_visit",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "run_id",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "model",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "facts",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "letter",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "claims",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "offers",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "notebook",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "watch",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "for_ghost",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "saw",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [
+      {
+        "From": "run_id",
+        "Target": "run",
+        "To": "run_id",
+        "Logical": false
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "caretaker_time",
+        "Unique": false,
+        "Columns": [
+          "at"
+        ]
+      }
+    ]
+  },
+  {
     "Name": "chat_turn",
     "Columns": [
       {
@@ -409,6 +589,12 @@
       },
       {
         "Name": "cost_usd",
+        "Type": "REAL",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "reserved_usd",
         "Type": "REAL",
         "PK": 0,
         "Required": false
@@ -866,6 +1052,124 @@
     "Indexes": []
   },
   {
+    "Name": "ghost_life",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "born_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "note",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": []
+  },
+  {
+    "Name": "guess",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "day",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "metric",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "label",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "unit",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "was",
+        "Type": "REAL",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "options",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "choice",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "model",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "asked_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "became",
+        "Type": "REAL",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "settled_day",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      },
+      {
+        "Name": "outcome",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [],
+    "Indexes": [
+      {
+        "Name": "sqlite_autoindex_guess_1",
+        "Unique": true,
+        "Columns": [
+          "day"
+        ]
+      }
+    ]
+  },
+  {
     "Name": "idea",
     "Columns": [
       {
@@ -1191,6 +1495,64 @@
         "Unique": true,
         "Columns": [
           "message_id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "moment",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "life",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "day",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "kind",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "about",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "text",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "told_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": false
+      }
+    ],
+    "Links": [],
+    "Indexes": [
+      {
+        "Name": "moment_life",
+        "Unique": false,
+        "Columns": [
+          "life",
+          "id"
         ]
       }
     ]

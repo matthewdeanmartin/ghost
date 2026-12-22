@@ -48,6 +48,8 @@ var added = []struct{ table, column, decl string }{
 	{"file_move", "area", "TEXT NOT NULL DEFAULT 'Downloads'"},
 	{"note_to_self", "job", "TEXT NOT NULL DEFAULT ''"},
 	{"job_attempt", "cost_usd", "REAL"},
+	// 2026-12-22: what a hosted call could cost at worst, held until it is billed.
+	{"cloud_call", "reserved_usd", "REAL"},
 }
 
 func migrate(db *sql.DB) error {

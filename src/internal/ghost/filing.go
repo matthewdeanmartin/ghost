@@ -48,17 +48,23 @@ type folderReview struct {
 type filingWaking struct {
 	g    *Ghost
 	area string
+	hand *model.Client // the caretaker, or nil for the local model
 }
 
 func (w filingWaking) Complete(ctx context.Context, msgs []model.Message, grammar string) (model.Result, error) {
-	client := *w.g.Model
+	var client model.Client
+	if w.hand != nil {
+		client = *w.hand
+	} else {
+		client = *w.g.Model
+		client.MaxTokens = 256
+	}
 	client.Temp = 0
-	client.MaxTokens = 256
 	r, _, err := w.g.completeWakingWith(ctx, &client, "curate_"+strings.ToLower(w.area), msgs, grammar, 1, nil)
 	return r, err
 }
 
-func (g *Ghost) reviewFolder(ctx context.Context, run, area string) (string, error) {
+func (g *Ghost) reviewFolder(ctx context.Context, hand *model.Client, run, area string) (string, error) {
 	if g.IsSimulated() || g.Model == nil {
 		return "", nil
 	}
@@ -83,16 +89,18 @@ func (g *Ghost) reviewFolder(ctx context.Context, run, area string) (string, err
 		g.decision(ctx, "filing/"+area, "deferred", "reviewed in the last day")
 		return "", nil
 	}
-	if !strings.EqualFold(strings.TrimSuffix(g.loaded, ".gguf"), strings.TrimSuffix(g.Cfg.Model.Name, ".gguf")) {
+	if hand == nil && !strings.EqualFold(strings.TrimSuffix(g.loaded, ".gguf"), strings.TrimSuffix(g.Cfg.Model.Name, ".gguf")) {
 		g.decision(ctx, "filing/"+area, "deferred", "configured model unavailable")
 		return "", nil
 	}
-	busy, err := g.Model.SlotBusy(ctx)
-	if err != nil || busy {
-		if busy && err == nil {
-			g.decision(ctx, "filing/"+area, "deferred", "model busy")
+	if hand == nil {
+		busy, err := g.Model.SlotBusy(ctx)
+		if err != nil || busy {
+			if busy && err == nil {
+				g.decision(ctx, "filing/"+area, "deferred", "model busy")
+			}
+			return "", err
 		}
-		return "", err
 	}
 	held := map[string]bool{}
 	if area == "Desktop" {
@@ -151,7 +159,7 @@ func (g *Ghost) reviewFolder(ctx context.Context, run, area string) (string, err
 	if last.LastPile == digest && (a.preview || last.Quiet) {
 		return "", save()
 	}
-	proposal, _, err := curate.Preview(ctx, filingWaking{g, area}, pile, curate.ShippingPrompt)
+	proposal, _, err := curate.Preview(ctx, filingWaking{g, area, hand}, pile, curate.ShippingPrompt)
 	if err != nil {
 		return "", err
 	}

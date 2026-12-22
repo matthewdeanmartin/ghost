@@ -87,7 +87,7 @@ ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd  MiniCPM5-2B-Q4
    three times on the relevant machines at a common build and quant.
 5. Treat a deployable configuration as a separate check. If Granite is
    viable, validate b12977 at the proposed HP production settings using
-   the [deployment record](../spec/HP-ROLLOUT.md). Keep that result outside this table.
+   the [deployment record](../docs/machines.md#worked-example-an-hp-mini-pc-b-g9). Keep that result outside this table.
 
 ## Run and join
 

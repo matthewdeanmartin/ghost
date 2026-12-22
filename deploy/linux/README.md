@@ -1,7 +1,5 @@
 # Ghost on Linux
 
-[Scope and acceptance](../../spec/ser/EPIC.md) · [Engineering plan](../../spec/ser/PLAN.md)
-
 For the native Ser Horse deployment, follow [Granite, canary and production](local/README.md).
 That installation uses the explicit `local` profile and separate user units.
 

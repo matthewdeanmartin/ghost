@@ -13,6 +13,7 @@ import (
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/life"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/store"
@@ -41,6 +42,7 @@ func reckonGhost(t *testing.T, replies ...string) (*Ghost, *config.Config) {
 	cfg := config.Default()
 	cfg.Model.BaseURL = srv.URL
 	cfg.StateDir = t.TempDir()
+	cfg.Reflection.Style = "full"
 	cfg.Recipient = "operator@localhost"
 	if err := os.WriteFile(cfg.BuddhaPath(), []byte("You're the ghost of a test laptop."), 0o600); err != nil {
 		t.Fatal(err)
@@ -116,5 +118,34 @@ func TestReckoningLetterGoesOutRegardless(t *testing.T) {
 	}
 	if d, _ := os.ReadFile(g.digestPath()); string(d) != "last week's digest\n" {
 		t.Fatalf("digest changed on failure: %q", d)
+	}
+}
+
+// The local ghost looks back on what Go counted, never on its own diary.
+func TestLookingBack(t *testing.T) {
+	ctx := context.Background()
+	g, cfg := reckonGhost(t, "the poppy", "I liked the poppy opening most of all. I want fewer wrong guesses.")
+	cfg.Reflection.Style = "page"
+	path, err := g.Reckon(ctx, "r1")
+	if err != nil || !strings.Contains(letterText(t, path), "The week, counted") {
+		t.Fatal("a quiet week is not a failure", err)
+	}
+	day := time.Now().Format(time.DateOnly)
+	for _, about := range []string{"poppy", "violet", "daisy"} {
+		if err := g.Store.AddMoments(ctx, life.Moment{Day: day, Kind: life.Bloom, About: about, Text: "the " + about + " bloomed"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	since := time.Now().AddDate(0, 0, -7)
+	res, _, err := g.lookBack(ctx, since)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(res.Note, "poppy opening") || !strings.Contains(res.Digest, "The violet bloomed.") || strings.Contains(res.Digest, "gigabyte") {
+		t.Fatalf("%+v", res)
+	}
+	past, _, err := g.Store.Moments(ctx)
+	if err != nil || len(past) != 1 || past[0].Kind != life.Like {
+		t.Fatal("the favourite was not kept", past, err)
 	}
 }

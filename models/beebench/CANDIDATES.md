@@ -1,6 +1,6 @@
 # Mini PC candidates · 13 December 2026
 
-The [S62 download plan](../../spec/sprints/S62-larger-models.md) uses
+This trial used
 [pinned files, exact sizes and publisher hashes](candidates.json).
 
 For subsequent trials see the [HP record](../hp-mini/README.md) and

@@ -20,17 +20,34 @@ export const MODULES: ModuleDef[] = [
     ],
   },
   {
+    path: 'caretaker', label: 'caretaker', pages: [
+      { path: 'caretaker/notebook', label: 'notebook' },
+      { path: 'caretaker/memory', label: 'memory' },
+      { path: 'caretaker/charter', label: 'charter' },
+      { path: 'caretaker/job', label: 'the job' },
+    ],
+  },
+  {
+    path: 'hive', label: 'bees & zombies', pages: [
+      { path: 'hive/bees', label: 'bees' },
+      { path: 'hive/zombies', label: 'zombies' },
+      { path: 'hive/recent', label: 'recent work' },
+    ],
+  },
+  {
     path: 'work', label: 'workflows', pages: [
       { path: 'work/approvals', label: 'approvals' },
       { path: 'work/runbooks', label: 'runbooks' },
       { path: 'work/suggestions', label: 'suggestions' },
       { path: 'work/runs', label: 'runs' },
+      { path: 'work/plan', label: 'job plan' },
       { path: 'work/wakings', label: 'wakings' },
     ],
   },
   {
     path: 'observe', label: 'observability', pages: [
       { path: 'observe/findings', label: 'findings' },
+      { path: 'observe/changes', label: 'what changed' },
       { path: 'observe/sensors', label: 'sensors' },
     ],
   },
@@ -47,6 +64,7 @@ export const MODULES: ModuleDef[] = [
     path: 'harness', label: 'harness', pages: [
       { path: 'harness/model', label: 'model' },
       { path: 'harness/picker', label: 'model picker' },
+      { path: 'harness/hosted', label: 'OpenRouter models' },
       { path: 'harness/backups', label: 'backups' },
       { path: 'harness/tasks', label: 'tasks' },
       { path: 'harness/storage', label: 'storage' },
@@ -67,7 +85,7 @@ export const MODULES: ModuleDef[] = [
   },
 ];
 
-/** Old flat URLs (before S36) and where they live now. Letters link to them. */
+/** Old URLs and where they live now. Letters link to them. */
 export const OLD_PATHS: Record<string, string> = {
   approvals: 'work/approvals',
   suggestions: 'work/suggestions',
@@ -82,6 +100,7 @@ export const OLD_PATHS: Record<string, string> = {
   diary: 'ghost/diary',
   memory: 'ghost/memory',
   mail: 'ghost/mail',
+  'ghost/caretaker': 'caretaker/notebook',
 };
 
 /** The module a URL belongs to: the first path segment, '' for the overview. */

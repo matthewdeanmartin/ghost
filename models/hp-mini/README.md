@@ -1,7 +1,7 @@
 # HP Pro Mini 400 G9 · Windows
 
 13 December 2026 · [Hardware capture](hardware.json) · [Machine policies](../MACHINES.md)
-· [Production readiness](../../spec/HP-ROLLOUT.md)
+· [Production readiness](../../docs/machines.md#worked-example-an-hp-mini-pc-b-g9)
 
 - Windows 11 Pro build 26300, Core i7-12700T, 12 cores and 20 logical processors.
 - Two 32 GiB DDR4-3200 modules. Windows reports about 63.7 GiB usable.

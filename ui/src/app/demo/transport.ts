@@ -23,7 +23,7 @@ const staticPages: Record<string, keyof typeof pages> = {
   'files/desktop': 'desktop',
   'files/downloads': 'downloads',
   'harness/picker': 'picker',
-  'ghost/garden': 'garden',
+  'ghost/garden': 'garden', 'ghost/caretaker': 'caretaker', hive: 'hive', 'harness/hosted': 'hosted', 'observe/changes': 'changes',
   'harness/backups': 'backups',
   'harness/model': 'harnessModel',
   'harness/storage': 'harnessStorage',

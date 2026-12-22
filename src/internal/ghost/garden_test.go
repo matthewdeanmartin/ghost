@@ -49,15 +49,15 @@ func TestGardenQuietWake(t *testing.T) {
 	}
 	g.visitGarden(ctx, ok)
 	busy = false
-	g.visitGarden(ctx, Outcome{Status: "partial"})
-	g.visitGarden(ctx, Outcome{Status: "ok", Letters: 1})
+	g.visitGarden(ctx, Outcome{Status: "failed"})
 	g.Scheduled = false
 	g.visitGarden(ctx, ok)
 	g.Scheduled = true
 	if calls != 0 {
 		t.Fatal("unexpected model call")
 	}
-	g.visitGarden(ctx, ok)
+	// Mail and findings are the machine's business. The garden is still there.
+	g.visitGarden(ctx, Outcome{Status: "partial", Letters: 1, Findings: 3})
 	g.visitGarden(ctx, ok)
 	if calls != 1 {
 		t.Fatal(calls)

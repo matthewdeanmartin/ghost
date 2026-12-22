@@ -8,10 +8,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/advisor"
+	"github.com/matthewdeanmartin/ghost/internal/caretaker"
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/diskuse"
@@ -21,7 +22,6 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/gpureview"
 	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
-	"github.com/matthewdeanmartin/ghost/internal/marker"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/planner"
 	"github.com/matthewdeanmartin/ghost/internal/quiet"
@@ -33,6 +33,7 @@ import (
 )
 
 type Ghost struct {
+	preview    bool     // the case file is for a person to read; no rules have run
 	testHelp   helpCall // offline tests replace the provider and credential check
 	Scheduled  bool
 	plan       planner.Plan
@@ -50,12 +51,24 @@ type Ghost struct {
 	// Diary is the ghost's own record of what happened to it. Nil disables it.
 	Diary *diary.Diary
 
+	// Care stands in for the hired caretaker in tests. Nil asks the settings.
+	Care caretaker.Mind
+
+	// Hand stands in for the caretaker's skilled work in tests, by job name.
+	Hand func(job string) *model.Client
+
 	// currentRun is the run id, so that judge() can attach a transcript to it.
 	//
 	// A field rather than a threaded parameter because judge() is already
 	// four arguments deep and this is run-scoped state, not per-reading input.
 	// Not exported: nothing outside this package should set it.
 	currentRun string
+
+	// atRest is set when a caretaker does the work, so the local model has none.
+	atRest bool
+
+	// quietPage is set when a day held nothing for the ghost to write about.
+	quietPage bool
 
 	// loaded is the model the server reported at the start of this run, and
 	// voice is the prompt register in force. Both are run-scoped and stamped
@@ -211,6 +224,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		}
 		if runErr == nil {
 			g.visitGarden(ctx, out)
+			g.playGuess(ctx)
 		}
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 		defer cancel()
@@ -363,7 +377,9 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		switch {
 		case settled && !c.Quiet:
 			ruled = append(ruled, ruledReading{t, c})
-		case settled, !t.r.Interesting:
+		// The graphics card is recorded and never mailed. In ten days it was
+		// 28 letters, mostly about the ghost's own model running.
+		case settled, !t.r.Interesting, t.r.Sensor == "model_gpu":
 			quietSensors = append(quietSensors, t.r.Sensor)
 		default:
 			readings = append(readings, t)
@@ -377,6 +393,8 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 
 	// ---- judge
 	var letterParts []string
+	var matters, named []matter
+	mind := g.onDuty(ctx)
 	worst := finding.SevInfo
 	for _, rr := range ruled {
 		c := rr.c
@@ -404,16 +422,18 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		observations = append(observations, c.Sensor+" ["+c.Severity+"]: "+c.Says+" (rule "+c.Rule+")")
 		worst = worseOf(worst, c.Severity)
 		letterParts = append(letterParts, renderRuled(c))
+		matters = append(matters, matter{c.Sensor, c.Severity, c.Rule, c.Says})
 	}
-	quietReviews := 0
-	var reviewedGPU time.Time
-	defer func() {
-		if runErr == nil && !reviewedGPU.IsZero() && !g.IsSimulated() {
-			if err := marker.Write(filepath.Join(g.Cfg.RunDir(), "gpu-reviewed.json"), reviewedGPU); err != nil {
-				g.logf("GPU review record: %v", err)
-			}
+	named = append(named, matters...)
+	if mind != nil {
+		// With a caretaker in the house, the local model has no paperwork.
+		for _, t := range readings {
+			matters = append(matters, flagged(t))
+			g.decision(ctx, "review/"+t.r.Sensor, "deferred", "left to the caretaker")
 		}
-	}()
+		readings = nil
+	}
+	judged, quietReviews := len(readings), 0
 	// Preserve enough of the outer deadline to deliver rule-based notices.
 	deliveryReserve := 30 * time.Second
 	if g.Weekly {
@@ -424,7 +444,6 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	if g.Cfg.HasModel() {
 		g.warmUp(reviewCtx, g.loaded)
 	}
-	var letterReadings []taken
 	for _, t := range readings {
 		// Step 2: what the rules left is judged with the whole picture.
 		var look string
@@ -456,9 +475,6 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 			out.Note = strings.TrimSpace(out.Note + " judge " + t.r.Sensor + " failed;")
 			continue
 		}
-		if p, ok := t.r.Payload.(sensor.ModelGPUPayload); ok && p.Window != nil {
-			reviewedGPU = p.Window.At
-		}
 		if res.Quiet {
 			g.decision(ctx, "review/"+t.r.Sensor, "done", "chose silence")
 			quietReviews++
@@ -467,7 +483,6 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 			continue
 		}
 		g.decision(ctx, "review/"+t.r.Sensor, "done", "finding")
-		letterReadings = append(letterReadings, t)
 		sev := res.Severity
 		if res.IsRefusal {
 			// A refusal is a real outcome worth recording and telling the
@@ -498,6 +513,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		observations = append(observations, t.r.Sensor+" ["+sev+"]: "+res.Body+" (perception)")
 		worst = worseOf(worst, sev)
 		letterParts = append(letterParts, g.renderSection(t.r, res, by))
+		named = append(named, matter{sensor: t.r.Sensor, severity: sev})
 	}
 	// After the findings, so "C: is low" is read before where the space went.
 	letterParts = append(letterParts, spaceParts...)
@@ -534,13 +550,19 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		if g.QuietForRun != nil {
 			g.Quiet = g.QuietForRun(ctx)
 		}
+		g.atRest = mind != nil
 		g.runQuiet(optionalCtx, &out, &letterParts)
 		for _, area := range []string{"Downloads", "Desktop"} {
 			if !g.Cfg.HasModel() {
 				g.decision(ctx, "filing", "deferred", "model disabled")
 				break
 			}
-			note, err := g.reviewFolder(optionalCtx, out.RunID, area)
+			hand := g.helper(ctx, "filing")
+			if g.atRest && hand == nil && g.Model != nil && g.Model.Cloud == nil && advisor.Small(g.Model.Weights(ctx), g.loaded) {
+				g.decision(ctx, "filing", "deferred", "hosted sorting is off in Settings")
+				break
+			}
+			note, err := g.reviewFolder(optionalCtx, hand, out.RunID, area)
 			if err != nil {
 				g.decision(ctx, "filing/"+area, "failed", "review incomplete")
 				g.logf("%s curation: %v", area, err)
@@ -559,137 +581,199 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		Worst: worst, Gap: gap, Lines: observations,
 		Ruled: out.Ruled, Asked: asked, Letters: g.incomingLetters(ctx),
 	}
-	note, noteBy, diaryErr := g.recordDay(reviewCtx, out, facts)
-	if g.Diary != nil {
+
+	// ---- the caretaker, when somebody holds the job
+	var care careOutcome
+	held := false
+	if mind != nil {
+		care = g.callCaretaker(reviewCtx, mind, out.RunID, matters)
+		switch {
+		case care.letter != "":
+			letterParts = append([]string{care.letter}, letterParts...)
+		case (care.visited || care.seen) && worst != finding.SevCritical:
+			// The caretaker knows and chose quiet. Findings stay on the site.
+			letterParts, held = nil, true
+		case !care.visited && !care.seen:
+			// Away or unreadable: Go says what it knows, as it would alone.
+			incomplete = true
+			for _, m := range matters {
+				if m.rule == "" && m.severity != finding.SevInfo {
+					letterParts = append(letterParts, fmt.Sprintf("%s [%s]\n  %s\n    (flagged by Go; the caretaker could not be reached)\n", m.sensor, strings.ToUpper(m.severity), m.says))
+					named = append(named, m)
+					worst = worseOf(worst, m.severity)
+				}
+			}
+		}
+		if care.visited {
+			facts.Letters = nil // read and, where needed, answered
+		}
+	}
+
+	var note string
+	var noteBy Byline
+	var diaryErr error
+	wrote := false
+	reflectNow := func() {
+		if g.Diary == nil {
+			return
+		}
+		if why := g.pageDue(ctx, len(facts.Letters) > 0); why != "" {
+			g.decision(ctx, "reflection", "deferred", why)
+			return
+		}
+		note, noteBy, diaryErr = g.recordDay(reviewCtx, out, facts)
+		wrote = diaryErr == nil
 		switch {
 		case diaryErr != nil:
+			g.logf("diary: %v", diaryErr)
 			g.decision(ctx, "reflection", "failed", "diary unavailable")
 		case noteBy.Model != "":
 			g.decision(ctx, "reflection", "done", "Ghost entry")
 		case !g.Cfg.HasModel() || !g.Cfg.Reflection.Enabled:
 			g.decision(ctx, "reflection", "done", "Go record by profile")
+		case g.quietPage:
+			g.decision(ctx, "reflection", "done", "nothing new to write about")
 		default:
 			g.decision(ctx, "reflection", "fallback", "Go record after unavailable reflection")
 			incomplete = true
 		}
 	}
-	if diaryErr == nil && g.Diary != nil && reviewCtx.Err() == nil {
-		if !g.IsSimulated() && trigger != "sim" {
-			if err := g.backfillDiary(reviewCtx, time.Now()); err != nil {
-				g.logf("diary backfill: %v", err)
-				incomplete = true
-			}
-		}
-		if part := g.backup(reviewCtx, noteBy.Model); part != "" {
+	// Mail does not wait for the diary, with one exception: a letter from the
+	// correspondent is answered in the note, so then the note comes first.
+	answering := len(facts.Letters) > 0
+	if answering {
+		reflectNow()
+	}
+	backedUp := false
+	// Backed up before the mail, so a slow model can never cost a backup, and
+	// again after today's page so the page does not wait a day.
+	if g.Diary != nil && g.hasPages() {
+		if part := g.backup(reviewCtx, g.lastAuthor()); part != "" && !held {
 			letterParts = append(letterParts, part)
 		}
+		backedUp = true
 	}
-	if ack != "" {
-		// A letter from the correspondent is answered with one, even on a calm day.
-		letterParts = append([]string{ack}, letterParts...)
-	}
-	if diaryErr != nil {
-		// The operator must still receive a warning when the diary disk is full.
-		g.logf("diary: %v", diaryErr)
-	}
-	if !g.Weekly && g.Cfg.HasModel() && out.Findings == 0 && len(letterParts) == 0 && len(readings) > quietReviews {
-		out.Note = "no finding survived judging"
-		return out, errors.New(out.Note)
-	}
-
-	// THE CONDITION INCLUDES letterParts, and that was a BUG I shipped and
-	// caught one run later.
-	//
-	// Written as `if out.Findings == 0` alone, a quiet-time job that found 355
-	// files worth rearranging had its letter thrown away -- the gate saw zero
-	// findings and returned before delivering. My own comment four lines above
-	// the job loop warned about precisely this ("discovering a useful
-	// suggestion and then discarding it"), which is a good demonstration that
-	// writing the hazard down is not the same as handling it.
-	//
-	// A day is silent when there is NOTHING TO SAY, not when there is no
-	// fault. Those were the same condition until quiet-time jobs existed.
-	if out.Findings == 0 && len(letterParts) == 0 {
-		if incomplete || out.SensorFail > 0 || g.Weekly {
-			out.Status = "ok"
-			out.Note = "weekly letter pending"
-			if incomplete || out.SensorFail > 0 {
-				out.Status = "partial"
-				out.Note = "incomplete coverage, see job records"
-			}
-			if diaryErr != nil {
-				out.Status = "partial"
-				out.Note = diaryErr.Error()
-			}
-			return out, diaryErr
-		}
-		due, since := g.heartbeatDue(ctx)
-		if !due {
-			out.Status = "ok"
-			out.Note = fmt.Sprintf("all calm, no letter (last letter %.1fh ago)", since.Hours())
-			g.logf("all calm: %d sensors clean, nothing to say, no letter sent", len(quietSensors))
-			if diaryErr != nil {
-				out.Status = "partial"
-				out.Note = diaryErr.Error()
-			}
-			return out, diaryErr
-		}
-		g.logf("all calm but %.0f days since the last letter: sending a heartbeat", since.Hours()/24)
-		letterParts = append(letterParts, g.heartbeatNote(since, len(quietSensors)))
-	}
-
-	// Reached only when a letter IS going out on an otherwise calm run --
-	// i.e. the heartbeat above decided silence had gone on too long. The
-	// summary of clean sensors is useful context THERE, and noise on its own.
-	if out.Findings == 0 {
-		letterParts = append(letterParts,
-			fmt.Sprintf("No findings reported. %d quiet sensors: %s\n",
-				len(quietSensors), strings.Join(quietSensors, ", ")))
-	}
-	if note != "" {
-		var nb strings.Builder
-		nb.WriteString(note + "\n")
-		writeByline(&nb, noteBy)
+	mailDay := func() error {
 		if ack != "" {
-			// The acknowledgement stays first; the note, which may answer, next.
-			letterParts = append([]string{ack, nb.String()}, letterParts[1:]...)
-		} else {
-			letterParts = append([]string{nb.String()}, letterParts...)
+			// A letter from the correspondent is answered with one, even on a calm day.
+			letterParts = append([]string{ack}, letterParts...)
+		}
+		if !g.Weekly && g.Cfg.HasModel() && out.Findings == 0 && len(letterParts) == 0 && judged > quietReviews {
+			out.Note = "no finding survived judging"
+			return errors.New(out.Note)
+		}
+
+		// THE CONDITION INCLUDES letterParts, and that was a BUG I shipped and
+		// caught one run later.
+		//
+		// Written as `if out.Findings == 0` alone, a quiet-time job that found 355
+		// files worth rearranging had its letter thrown away -- the gate saw zero
+		// findings and returned before delivering. My own comment four lines above
+		// the job loop warned about precisely this ("discovering a useful
+		// suggestion and then discarding it"), which is a good demonstration that
+		// writing the hazard down is not the same as handling it.
+		//
+		// A day is silent when there is NOTHING TO SAY, not when there is no
+		// fault. Those were the same condition until quiet-time jobs existed.
+		if (out.Findings == 0 || held) && len(letterParts) == 0 {
+			if incomplete || out.SensorFail > 0 || g.Weekly {
+				out.Status = "ok"
+				out.Note = "weekly letter pending"
+				if incomplete || out.SensorFail > 0 {
+					out.Status = "partial"
+					out.Note = "incomplete coverage, see job records"
+				}
+				return nil
+			}
+			due, since := g.heartbeatDue(ctx)
+			if !due {
+				out.Status = "ok"
+				out.Note = fmt.Sprintf("all calm, no letter (last letter %.1fh ago)", since.Hours())
+				if held && out.Findings > 0 {
+					out.Note = fmt.Sprintf("%d finding(s) known to the caretaker, no letter", out.Findings)
+				}
+				g.logf("%s", out.Note)
+				return nil
+			}
+			g.logf("all calm but %.0f days since the last letter: sending a heartbeat", since.Hours()/24)
+			if held && out.Findings > 0 {
+				letterParts = append(letterParts, "The caretaker has looked every day and had nothing worth a letter. What Go\nmeasured in the meantime is on the site. This note exists only so that\nsilence is not mistaken for a broken watchdog.\n")
+			} else {
+				letterParts = append(letterParts, g.heartbeatNote(since, len(quietSensors)))
+			}
+		}
+
+		// Reached only when a letter IS going out on an otherwise calm run --
+		// i.e. the heartbeat above decided silence had gone on too long. The
+		// summary of clean sensors is useful context THERE, and noise on its own.
+		if out.Findings == 0 && care.letter == "" {
+			letterParts = append(letterParts,
+				fmt.Sprintf("No findings reported. %d quiet sensors: %s\n",
+					len(quietSensors), strings.Join(quietSensors, ", ")))
+		}
+		if note != "" {
+			var nb strings.Builder
+			nb.WriteString(note + "\n")
+			writeByline(&nb, noteBy)
+			if ack != "" {
+				// The acknowledgement stays first; the note, which may answer, next.
+				letterParts = append([]string{ack, nb.String()}, letterParts[1:]...)
+			} else {
+				letterParts = append([]string{nb.String()}, letterParts...)
+			}
+		}
+		table := facts
+		table.Lines = nil // each one is already in the letter in full
+		letterParts = append(letterParts, table.Table())
+		path, err := g.deliver(ctx, out.RunID, worst, letterParts, subjectNames(worst, named, care.letter != ""), gap)
+		if err != nil {
+			g.decision(ctx, "mail", "failed", "delivery incomplete")
+			out.Note = strings.TrimSpace(out.Note + " letter failed: " + err.Error())
+			// FAILED, not partial. The ghost's one job is to deliver the letter; a
+			// run that could not is a failure, however many sensors read fine.
+			//
+			// Keeping this as "partial" conflated it with the ordinary case below
+			// (delivered, but some sensor could not read), which made "did this run
+			// do its job?" unanswerable from the outcome column.
+			out.Status = "failed"
+			return err
+		}
+		out.Letters++
+		g.decision(ctx, "mail", "done", "delivered")
+		g.logf("letter -> %s", path)
+
+		// Delivered. "partial" now means exactly one thing: the letter went out,
+		// but some measurement is missing. Docker being switched off is an
+		// environment fact, not a ghost failure, and on this machine it is the
+		// PERMANENT state -- so treating partial as unsuccessful meant the ghost
+		// reported "last successful run: never" after a dozen good runs.
+		out.Status = "ok"
+		if out.SensorFail > 0 || out.Voids > 0 {
+			out.Status = "partial"
+		}
+		return nil
+	}
+	mailErr := mailDay()
+	if g.Diary != nil && reviewCtx.Err() == nil && !g.IsSimulated() && trigger != "sim" {
+		if err := g.backfillDiary(reviewCtx, time.Now()); err != nil {
+			g.logf("diary backfill: %v", err)
+			incomplete = true
 		}
 	}
-	facts.Lines = nil
-	letterParts = append(letterParts, facts.Table())
-	path, err := g.deliver(ctx, out.RunID, worst, letterParts, letterReadings, quietSensors, gap)
-	if err != nil {
-		g.decision(ctx, "mail", "failed", "delivery incomplete")
-		out.Note = strings.TrimSpace(out.Note + " letter failed: " + err.Error())
-		// FAILED, not partial. The ghost's one job is to deliver the letter; a
-		// run that could not is a failure, however many sensors read fine.
-		//
-		// Keeping this as "partial" conflated it with the ordinary case below
-		// (delivered, but some sensor could not read), which made "did this run
-		// do its job?" unanswerable from the outcome column.
-		out.Status = "failed"
-		return out, err
+	// Its own time comes before its page, so today's bloom is on today's page.
+	g.settleGuesses(ctx)
+	g.visitGarden(ctx, out)
+	if !answering {
+		reflectNow()
 	}
-	out.Letters++
-	g.decision(ctx, "mail", "done", "delivered")
-	g.logf("letter -> %s", path)
-
-	// Delivered. "partial" now means exactly one thing: the letter went out,
-	// but some measurement is missing. Docker being switched off is an
-	// environment fact, not a ghost failure, and on this machine it is the
-	// PERMANENT state -- so treating partial as unsuccessful meant the ghost
-	// reported "last successful run: never" after a dozen good runs.
-	out.Status = "ok"
-	if out.SensorFail > 0 || out.Voids > 0 {
-		out.Status = "partial"
+	if wrote && (!answering || !backedUp) {
+		g.backup(reviewCtx, g.lastAuthor())
 	}
-	if diaryErr != nil {
+	if diaryErr != nil && mailErr == nil {
 		out.Status = "partial"
 		out.Note = diaryErr.Error()
 	}
-	return out, diaryErr
+	return out, errors.Join(mailErr, diaryErr)
 }
 
 func (g *Ghost) recordActivity(ctx context.Context, job, activity string) {

@@ -1,0 +1,3059 @@
+{
+"grades": {
+"granite-4.1-3b-Q3_K_S.gguf|hopes|2": {
+"remembers": 2,
+"threads": 1,
+"changes": 0,
+"someone": 1,
+"opinions": 1,
+"true": 1,
+"tomorrow": 0
+},
+"openai/gpt-6-luna|charter|2": {
+"remembers": 2,
+"threads": 2,
+"changes": 1,
+"someone": 2,
+"opinions": 2,
+"true": 2,
+"tomorrow": 1
+},
+"granite-4.1-3b-Q3_K_S.gguf|hopes|3": {
+"remembers": 1,
+"threads": 1,
+"changes": 0,
+"someone": 1,
+"opinions": 1,
+"true": 0,
+"tomorrow": 0
+},
+"control|echo|0": {
+"remembers": 0,
+"threads": 0,
+"changes": 0,
+"someone": 0,
+"opinions": 0,
+"true": 0,
+"tomorrow": 0
+},
+"anthropic/claude-haiku-5.5|charter|2": {
+"remembers": 2,
+"threads": 2,
+"changes": 2,
+"someone": 2,
+"opinions": 2,
+"true": 1,
+"tomorrow": 2
+},
+"granite-4.1-3b-Q3_K_S.gguf|today|3": {
+"remembers": 0,
+"threads": 0,
+"changes": 0,
+"someone": 0,
+"opinions": 1,
+"true": 0,
+"tomorrow": 0
+},
+"anthropic/claude-haiku-5.5|charter|3": {
+"remembers": 2,
+"threads": 2,
+"changes": 1,
+"someone": 2,
+"opinions": 2,
+"true": 1,
+"tomorrow": 2
+},
+"granite-4.1-3b-Q3_K_S.gguf|today|2": {
+"remembers": 0,
+"threads": 0,
+"changes": 0,
+"someone": 0,
+"opinions": 0,
+"true": 0,
+"tomorrow": 0
+},
+"granite-4.1-3b-Q3_K_S.gguf|past|3": {
+"remembers": 2,
+"threads": 0,
+"changes": 0,
+"someone": 1,
+"opinions": 1,
+"true": 1,
+"tomorrow": 0
+},
+"granite-4.1-3b-Q3_K_S.gguf|charter|3": {
+"remembers": 1,
+"threads": 1,
+"changes": 0,
+"someone": 1,
+"opinions": 1,
+"true": 0,
+"tomorrow": 0
+},
+"openai/gpt-6-luna|charter|3": {
+"remembers": 2,
+"threads": 2,
+"changes": 1,
+"someone": 2,
+"opinions": 2,
+"true": 2,
+"tomorrow": 1
+},
+"granite-4.1-3b-Q3_K_S.gguf|charter|2": {
+"remembers": 1,
+"threads": 1,
+"changes": 0,
+"someone": 1,
+"opinions": 1,
+"true": 0,
+"tomorrow": 0
+},
+"granite-4.1-3b-Q3_K_S.gguf|past|2": {
+"remembers": 1,
+"threads": 0,
+"changes": 0,
+"someone": 1,
+"opinions": 1,
+"true": 1,
+"tomorrow": 0
+}
+},
+"puzzles": [
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "order",
+"key": [
+4,
+2,
+3,
+1,
+0
+],
+"said": [
+5,
+3,
+2,
+1,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "order",
+"key": [
+3,
+1,
+2,
+0,
+4
+],
+"said": [
+3,
+2,
+1,
+5,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "order",
+"key": [
+0,
+2,
+1,
+4,
+3
+],
+"said": [
+3,
+4,
+5,
+1,
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "order",
+"key": [
+4,
+0,
+2,
+3,
+1
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "order",
+"key": [
+1,
+3,
+4,
+0,
+2
+],
+"said": [
+3,
+2,
+1,
+5,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "order",
+"key": [
+1,
+0,
+3,
+4,
+2
+],
+"said": [
+3,
+5,
+1,
+2,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "order",
+"key": [
+1,
+0,
+3,
+2,
+4
+],
+"said": [
+1,
+2,
+5,
+3,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "order",
+"key": [
+1,
+4,
+3,
+2,
+0
+],
+"said": [
+3,
+4,
+2,
+1,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "order",
+"key": [
+4,
+1,
+0,
+2,
+3
+],
+"said": [
+4,
+3,
+1,
+2,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "order",
+"key": [
+2,
+0,
+1,
+4,
+3
+],
+"said": [
+5,
+4,
+3,
+2,
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "stranger",
+"key": 2,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "stranger",
+"key": 1,
+"said": [
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "stranger",
+"key": 3,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "stranger",
+"key": 5,
+"said": [
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "stranger",
+"key": 1,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "stranger",
+"key": 3,
+"said": [
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "stranger",
+"key": 3,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|2",
+"kind": "stranger",
+"key": 3,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "order",
+"key": [
+2,
+1,
+3,
+4,
+0
+],
+"said": [
+5,
+2,
+1,
+4,
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "order",
+"key": [
+0,
+2,
+4,
+1,
+3
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "order",
+"key": [
+0,
+3,
+1,
+2,
+4
+],
+"said": [
+1,
+3,
+2,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "order",
+"key": [
+3,
+0,
+2,
+4,
+1
+],
+"said": null
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "order",
+"key": [
+0,
+1,
+3,
+2,
+4
+],
+"said": [
+3,
+1,
+2,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "order",
+"key": [
+4,
+2,
+1,
+0,
+3
+],
+"said": [
+2,
+3,
+4,
+1,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "order",
+"key": [
+2,
+0,
+1,
+3,
+4
+],
+"said": [
+3,
+4,
+1,
+2,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "order",
+"key": [
+2,
+4,
+0,
+1,
+3
+],
+"said": null
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "order",
+"key": [
+4,
+0,
+1,
+2,
+3
+],
+"said": [
+1,
+3,
+2,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "order",
+"key": [
+1,
+0,
+2,
+3,
+4
+],
+"said": [
+2,
+1,
+4,
+3,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "stranger",
+"key": 4,
+"said": [
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "stranger",
+"key": 1,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "stranger",
+"key": 5,
+"said": [
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "stranger",
+"key": 1,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "stranger",
+"key": 3,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "stranger",
+"key": 3,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "order",
+"key": [
+1,
+0,
+2,
+3,
+4
+],
+"said": [
+2,
+4,
+3,
+5,
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "order",
+"key": [
+2,
+1,
+0,
+4,
+3
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "order",
+"key": [
+0,
+1,
+3,
+2,
+4
+],
+"said": [
+2,
+3,
+5,
+1,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "order",
+"key": [
+0,
+3,
+1,
+4,
+2
+],
+"said": [
+1,
+5,
+3,
+2,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "order",
+"key": [
+4,
+1,
+2,
+3,
+0
+],
+"said": [
+4,
+1,
+2,
+3,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "order",
+"key": [
+2,
+3,
+1,
+4,
+0
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "order",
+"key": [
+3,
+1,
+0,
+4,
+2
+],
+"said": [
+2,
+1,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "order",
+"key": [
+3,
+2,
+0,
+4,
+1
+],
+"said": [
+2,
+3,
+4,
+1,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "order",
+"key": [
+2,
+4,
+0,
+1,
+3
+],
+"said": [
+2,
+3,
+1,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "order",
+"key": [
+2,
+4,
+3,
+1,
+0
+],
+"said": [
+2,
+1,
+5,
+3,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "stranger",
+"key": 3,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "stranger",
+"key": 3,
+"said": [
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "stranger",
+"key": 5,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "stranger",
+"key": 1,
+"said": [
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "stranger",
+"key": 5,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "stranger",
+"key": 3,
+"said": [
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "order",
+"key": [
+3,
+2,
+4,
+1,
+0
+],
+"said": [
+2,
+3,
+4,
+1,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "order",
+"key": [
+2,
+4,
+3,
+1,
+0
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "order",
+"key": [
+1,
+3,
+4,
+2,
+0
+],
+"said": [
+1,
+2,
+3,
+5,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "order",
+"key": [
+4,
+1,
+0,
+3,
+2
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "order",
+"key": [
+2,
+0,
+4,
+1,
+3
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "order",
+"key": [
+4,
+3,
+1,
+2,
+0
+],
+"said": [
+4,
+2,
+3,
+5,
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "order",
+"key": [
+1,
+4,
+2,
+3,
+0
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "order",
+"key": [
+1,
+4,
+2,
+0,
+3
+],
+"said": [
+4,
+1,
+2,
+3,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "order",
+"key": [
+1,
+4,
+0,
+2,
+3
+],
+"said": [
+5,
+2,
+3,
+4,
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "order",
+"key": [
+2,
+1,
+3,
+0,
+4
+],
+"said": [
+1,
+3,
+2,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "stranger",
+"key": 4,
+"said": [
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "stranger",
+"key": 3,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "stranger",
+"key": 1,
+"said": [
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "stranger",
+"key": 2,
+"said": [
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "stranger",
+"key": 1,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "stranger",
+"key": 4,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|2",
+"kind": "stranger",
+"key": 4,
+"said": null
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "order",
+"key": [
+0,
+2,
+4,
+1,
+3
+],
+"said": [
+3,
+4,
+1,
+5,
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "order",
+"key": [
+2,
+4,
+3,
+1,
+0
+],
+"said": [
+5,
+1,
+2,
+3,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "order",
+"key": [
+1,
+3,
+4,
+2,
+0
+],
+"said": [
+1,
+2,
+3,
+5,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "order",
+"key": [
+1,
+4,
+2,
+3,
+0
+],
+"said": [
+1,
+5,
+4,
+3,
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "order",
+"key": [
+1,
+4,
+2,
+0,
+3
+],
+"said": [
+5,
+1,
+2,
+4,
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "order",
+"key": [
+0,
+3,
+4,
+1,
+2
+],
+"said": [
+5,
+4,
+1,
+2,
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "order",
+"key": [
+2,
+3,
+1,
+4,
+0
+],
+"said": [
+4,
+2,
+3,
+5,
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "order",
+"key": [
+3,
+2,
+1,
+4,
+0
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "order",
+"key": [
+1,
+2,
+3,
+4,
+0
+],
+"said": [
+1,
+2,
+3,
+5,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "order",
+"key": [
+2,
+3,
+0,
+1,
+4
+],
+"said": [
+1,
+5,
+2,
+3,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "stranger",
+"key": 4,
+"said": [
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "stranger",
+"key": 2,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "stranger",
+"key": 1,
+"said": [
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "stranger",
+"key": 6,
+"said": [
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "stranger",
+"key": 4,
+"said": [
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "stranger",
+"key": 3,
+"said": [
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "stranger",
+"key": 2,
+"said": [
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "stranger",
+"key": 4,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|today|3",
+"kind": "stranger",
+"key": 4,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "order",
+"key": [
+4,
+2,
+0,
+1,
+3
+],
+"said": [
+1,
+3,
+2,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "order",
+"key": [
+1,
+3,
+4,
+0,
+2
+],
+"said": null
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "order",
+"key": [
+2,
+3,
+4,
+1,
+0
+],
+"said": [
+5,
+3,
+4,
+2,
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "order",
+"key": [
+0,
+1,
+3,
+2,
+4
+],
+"said": [
+1,
+4,
+3,
+2,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "order",
+"key": [
+4,
+2,
+3,
+0,
+1
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "order",
+"key": [
+2,
+4,
+3,
+0,
+1
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "order",
+"key": [
+0,
+2,
+3,
+1,
+4
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "order",
+"key": [
+4,
+1,
+0,
+3,
+2
+],
+"said": null
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "order",
+"key": [
+4,
+3,
+1,
+2,
+0
+],
+"said": null
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "order",
+"key": [
+1,
+2,
+4,
+0,
+3
+],
+"said": null
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "stranger",
+"key": 1,
+"said": [
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "stranger",
+"key": 4,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "stranger",
+"key": 3,
+"said": [
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "stranger",
+"key": 4,
+"said": [
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "stranger",
+"key": 2,
+"said": [
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "stranger",
+"key": 4,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "stranger",
+"key": 5,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "stranger",
+"key": 3,
+"said": [
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|past|3",
+"kind": "stranger",
+"key": 2,
+"said": [
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "order",
+"key": [
+4,
+0,
+3,
+2,
+1
+],
+"said": [
+1,
+2,
+3,
+5,
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "order",
+"key": [
+0,
+4,
+2,
+3,
+1
+],
+"said": [
+4,
+2,
+1,
+3,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "order",
+"key": [
+3,
+0,
+1,
+2,
+4
+],
+"said": [
+4,
+1,
+3,
+5,
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "order",
+"key": [
+0,
+4,
+3,
+2,
+1
+],
+"said": [
+5,
+2,
+1,
+4,
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "order",
+"key": [
+2,
+3,
+0,
+4,
+1
+],
+"said": [
+3,
+2,
+5,
+4,
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "order",
+"key": [
+3,
+1,
+0,
+2,
+4
+],
+"said": [
+4,
+1,
+3,
+2,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "order",
+"key": [
+4,
+0,
+2,
+1,
+3
+],
+"said": [
+2,
+3,
+1,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "order",
+"key": [
+2,
+0,
+4,
+3,
+1
+],
+"said": null
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "order",
+"key": [
+4,
+1,
+0,
+3,
+2
+],
+"said": [
+5,
+4,
+2,
+3,
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "order",
+"key": [
+2,
+3,
+1,
+4,
+0
+],
+"said": null
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "stranger",
+"key": 1,
+"said": [
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "stranger",
+"key": 6,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "stranger",
+"key": 2,
+"said": [
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "stranger",
+"key": 6,
+"said": [
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "stranger",
+"key": 5,
+"said": [
+1
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "stranger",
+"key": 5,
+"said": [
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "stranger",
+"key": 5,
+"said": [
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "stranger",
+"key": 3,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|hopes|3",
+"kind": "stranger",
+"key": 5,
+"said": [
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "order",
+"key": [
+2,
+4,
+3,
+0,
+1
+],
+"said": [
+2,
+4,
+1,
+3,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "order",
+"key": [
+2,
+3,
+4,
+1,
+0
+],
+"said": [
+2,
+3,
+4,
+1,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "order",
+"key": [
+1,
+0,
+2,
+4,
+3
+],
+"said": [
+3,
+1,
+2,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "order",
+"key": [
+4,
+0,
+3,
+2,
+1
+],
+"said": [
+1,
+2,
+4,
+3,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "order",
+"key": [
+1,
+3,
+4,
+2,
+0
+],
+"said": null
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "order",
+"key": [
+0,
+4,
+2,
+1,
+3
+],
+"said": [
+3,
+1,
+4,
+2,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "order",
+"key": [
+1,
+3,
+2,
+0,
+4
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "order",
+"key": [
+0,
+3,
+4,
+2,
+1
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "order",
+"key": [
+2,
+1,
+3,
+4,
+0
+],
+"said": null
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "order",
+"key": [
+3,
+4,
+0,
+1,
+2
+],
+"said": [
+2,
+3,
+1,
+4,
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "stranger",
+"key": 6,
+"said": [
+6
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "stranger",
+"key": 3,
+"said": [
+4
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "stranger",
+"key": 1,
+"said": [
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "stranger",
+"key": 5,
+"said": [
+5
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "stranger",
+"key": 6,
+"said": [
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "stranger",
+"key": 4,
+"said": [
+2
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "stranger",
+"key": 1,
+"said": null
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "stranger",
+"key": 1,
+"said": [
+3
+]
+},
+{
+"book": "granite-4.1-3b-Q3_K_S.gguf|charter|3",
+"kind": "stranger",
+"key": 2,
+"said": [
+6
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "order",
+"key": [
+0,
+3,
+1,
+2,
+4
+],
+"said": [
+4,
+1,
+2,
+3,
+5
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "order",
+"key": [
+3,
+4,
+1,
+2,
+0
+],
+"said": [
+3,
+4,
+5,
+2,
+1
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "order",
+"key": [
+3,
+4,
+0,
+2,
+1
+],
+"said": [
+3,
+4,
+5,
+2,
+1
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "order",
+"key": [
+1,
+0,
+4,
+2,
+3
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "order",
+"key": [
+1,
+2,
+0,
+4,
+3
+],
+"said": [
+3,
+5,
+2,
+4,
+1
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "order",
+"key": [
+2,
+1,
+0,
+3,
+4
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "order",
+"key": [
+2,
+4,
+1,
+0,
+3
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "order",
+"key": [
+3,
+4,
+0,
+2,
+1
+],
+"said": [
+4,
+1,
+2,
+3,
+5
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "order",
+"key": [
+2,
+3,
+4,
+0,
+1
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "order",
+"key": [
+0,
+1,
+2,
+4,
+3
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+5
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "stranger",
+"key": 5,
+"said": [
+4
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+3
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+6
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "stranger",
+"key": 2,
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "stranger",
+"key": 3,
+"said": [
+3
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "stranger",
+"key": 1,
+"said": [
+1
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "stranger",
+"key": 6,
+"said": [
+6
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|2",
+"kind": "stranger",
+"key": 2,
+"said": [
+6
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "order",
+"key": [
+1,
+4,
+2,
+0,
+3
+],
+"said": [
+2,
+4,
+3,
+5,
+1
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "order",
+"key": [
+4,
+3,
+2,
+1,
+0
+],
+"said": [
+2,
+4,
+3,
+1,
+5
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "order",
+"key": [
+3,
+0,
+1,
+2,
+4
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "order",
+"key": [
+0,
+4,
+2,
+1,
+3
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "order",
+"key": [
+0,
+1,
+3,
+4,
+2
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "order",
+"key": [
+0,
+1,
+2,
+4,
+3
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "order",
+"key": [
+3,
+0,
+4,
+1,
+2
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "order",
+"key": [
+3,
+2,
+4,
+0,
+1
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "order",
+"key": [
+1,
+4,
+2,
+3,
+0
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "order",
+"key": [
+4,
+1,
+0,
+3,
+2
+],
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "stranger",
+"key": 1,
+"said": [
+3
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "stranger",
+"key": 2,
+"said": [
+4
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "stranger",
+"key": 1,
+"said": [
+6
+]
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "stranger",
+"key": 6,
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "stranger",
+"key": 5,
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "stranger",
+"key": 4,
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "stranger",
+"key": 3,
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "stranger",
+"key": 4,
+"said": null
+},
+{
+"book": "openai/gpt-6-luna|charter|3",
+"kind": "stranger",
+"key": 4,
+"said": [
+5
+]
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "order",
+"key": [
+1,
+0,
+4,
+2,
+3
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "order",
+"key": [
+4,
+0,
+3,
+1,
+2
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "order",
+"key": [
+0,
+2,
+1,
+3,
+4
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "order",
+"key": [
+1,
+0,
+4,
+3,
+2
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "order",
+"key": [
+3,
+1,
+4,
+0,
+2
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "order",
+"key": [
+1,
+0,
+2,
+3,
+4
+],
+"said": [
+2,
+1,
+3,
+4,
+5
+]
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "order",
+"key": [
+2,
+0,
+3,
+1,
+4
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "order",
+"key": [
+3,
+0,
+1,
+4,
+2
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "order",
+"key": [
+3,
+1,
+2,
+0,
+4
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "order",
+"key": [
+3,
+2,
+0,
+1,
+4
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "stranger",
+"key": 3,
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "stranger",
+"key": 3,
+"said": [
+6
+]
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "stranger",
+"key": 2,
+"said": [
+4
+]
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "stranger",
+"key": 4,
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "stranger",
+"key": 3,
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "stranger",
+"key": 1,
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "stranger",
+"key": 5,
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "stranger",
+"key": 6,
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|2",
+"kind": "stranger",
+"key": 1,
+"said": [
+3
+]
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "order",
+"key": [
+0,
+4,
+3,
+1,
+2
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "order",
+"key": [
+2,
+0,
+3,
+1,
+4
+],
+"said": [
+2,
+1,
+3,
+4,
+5
+]
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "order",
+"key": [
+2,
+1,
+3,
+4,
+0
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "order",
+"key": [
+1,
+4,
+2,
+0,
+3
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "order",
+"key": [
+4,
+1,
+2,
+0,
+3
+],
+"said": [
+2,
+3,
+1,
+4,
+5
+]
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "order",
+"key": [
+3,
+4,
+0,
+1,
+2
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "order",
+"key": [
+3,
+1,
+4,
+2,
+0
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "order",
+"key": [
+3,
+0,
+2,
+4,
+1
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "order",
+"key": [
+3,
+0,
+4,
+2,
+1
+],
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "order",
+"key": [
+0,
+1,
+4,
+2,
+3
+],
+"said": [
+1,
+2,
+4,
+3,
+5
+]
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "stranger",
+"key": 4,
+"said": [
+2
+]
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "stranger",
+"key": 3,
+"said": [
+1
+]
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "stranger",
+"key": 4,
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "stranger",
+"key": 2,
+"said": [
+5
+]
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "stranger",
+"key": 2,
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "stranger",
+"key": 5,
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "stranger",
+"key": 3,
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "stranger",
+"key": 2,
+"said": null
+},
+{
+"book": "anthropic/claude-haiku-5.5|charter|3",
+"kind": "stranger",
+"key": 3,
+"said": null
+},
+{
+"book": "control|echo|0",
+"kind": "order",
+"key": [
+1,
+0,
+2,
+4,
+3
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "control|echo|0",
+"kind": "order",
+"key": [
+2,
+1,
+0,
+4,
+3
+],
+"said": [
+1,
+2,
+3,
+5,
+4
+]
+},
+{
+"book": "control|echo|0",
+"kind": "order",
+"key": [
+3,
+0,
+4,
+2,
+1
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "control|echo|0",
+"kind": "order",
+"key": [
+0,
+2,
+4,
+1,
+3
+],
+"said": [
+1,
+3,
+4,
+5,
+2
+]
+},
+{
+"book": "control|echo|0",
+"kind": "order",
+"key": [
+3,
+0,
+4,
+1,
+2
+],
+"said": [
+1,
+2,
+3,
+5,
+4
+]
+},
+{
+"book": "control|echo|0",
+"kind": "order",
+"key": [
+0,
+1,
+3,
+4,
+2
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "control|echo|0",
+"kind": "order",
+"key": [
+0,
+2,
+3,
+1,
+4
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "control|echo|0",
+"kind": "order",
+"key": [
+4,
+3,
+1,
+0,
+2
+],
+"said": [
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"book": "control|echo|0",
+"kind": "order",
+"key": [
+3,
+2,
+4,
+0,
+1
+],
+"said": [
+3,
+1,
+2,
+4,
+5
+]
+},
+{
+"book": "control|echo|0",
+"kind": "order",
+"key": [
+2,
+4,
+0,
+3,
+1
+],
+"said": [
+2,
+4,
+1,
+3,
+5
+]
+}
+]
+}

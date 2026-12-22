@@ -36,6 +36,9 @@ func (g *Ghost) runQuiet(ctx context.Context, out *Outcome, parts *[]string) {
 	} else if busy, err := g.Model.SlotBusy(ctx); err != nil || busy {
 		unavailable = "not run, the model is busy"
 	}
+	if unavailable == "" && g.atRest {
+		unavailable = "not run, the bees have no duties while a caretaker is here"
+	}
 	p := g.plan
 	p.Now = time.Now()
 	// Prefer jobs that have waited longest, even with a one-job limit.

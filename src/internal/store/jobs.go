@@ -33,8 +33,9 @@ func (s *Store) HelpAvailable(ctx context.Context, day string) bool {
 // provider rejection. A single SQLite statement arbitrates concurrent attempts.
 func (s *Store) ReserveHelp(ctx context.Context, run, day, reason string) (int64, error) {
 	result, err := s.db.ExecContext(ctx, `INSERT INTO job_attempt(run_id,job,period,state,reason,started_at)
- SELECT ?,'ask_for_help',?,'running',?,?
- WHERE NOT EXISTS(SELECT 1 FROM job_attempt WHERE period=? AND job='ask_for_help')`, run, day, reason, nowUTC(), day)
+ SELECT ?2,'ask_for_help',?3,'running',?4,?5
+ WHERE NOT EXISTS(SELECT 1 FROM job_attempt WHERE period=?3 AND job='ask_for_help')
+ AND `+spentSince+` + ?6 <= `+yearlyCap, yearAgo(time.Now()), run, day, reason, nowUTC(), unknownCallUSD)
 	if err != nil {
 		return 0, err
 	}

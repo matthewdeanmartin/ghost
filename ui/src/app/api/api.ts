@@ -7,7 +7,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  GardenPage, GardenRequest, Picker, SwitchRequest, Status, BackupRequest, RecordedPage, ChatTurn, ChatIndex, ChatDetail, ChatRequest, ChatNotice, BooksPage, PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
+  GardenPage, GardenRequest, CaretakerPage, CaretakerRequest, CaretakerMemoryRequest, HivePage, HostedPage, ChangesPage, Picker, SwitchRequest, Status, BackupRequest, RecordedPage, ChatTurn, ChatIndex, ChatDetail, ChatRequest, ChatNotice, BooksPage, PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
   Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
   CloudView, CloudRequest, FeatureRequest, Flag, HistorySeries, WRITE_HEADER, WriteResult, RunbookRequest, ServiceWorkflow,
 } from './types';
@@ -59,6 +59,10 @@ export const read = {
   docker: () => httpResource<DockerPage>(() => `${v1}/docker`),
   picker: () => httpResource<Picker>(() => v1 + '/harness/picker'),
   garden: () => httpResource<GardenPage>(() => v1 + '/ghost/garden'),
+  caretaker: () => httpResource<CaretakerPage>(() => v1 + '/ghost/caretaker'),
+  hive: () => httpResource<HivePage>(() => v1 + '/hive'),
+  hosted: () => httpResource<HostedPage>(() => v1 + '/harness/hosted'),
+  changes: (days: () => number) => httpResource<ChangesPage>(() => `${v1}/observe/changes?days=${days()}`),
   backups: (id = () => '') => httpResource<Status>(() => v1 + '/harness/backups' + (id() ? '?repository=' + encodeURIComponent(id()) : '')),
   harnessModel: () => httpResource<HarnessModel>(() => `${v1}/harness/model`),
   harnessStorage: () => httpResource<HarnessStorage>(() => `${v1}/harness/storage`),
@@ -92,6 +96,8 @@ export class Writes {
     return this.post(`${v1}/suggestions/decline`, req);
   }
   garden(req: GardenRequest) { return this.post(v1 + '/ghost/garden/set', req); }
+  caretaker(req: CaretakerRequest) { return this.post(v1 + '/ghost/caretaker/set', req); }
+  caretakerMemory(req: Partial<CaretakerMemoryRequest>) { return this.post(v1 + '/caretaker/memory/set', req); }
   backup(req: Partial<BackupRequest> & Pick<BackupRequest, 'action' | 'device' | 'group'>) { return this.post(v1 + '/harness/backup', req); }
   switchModel(req: SwitchRequest) { return this.post(v1 + '/harness/switch', req); }
   saveCloud(req: CloudRequest) { return this.post(v1 + '/settings/cloud/set',req); }

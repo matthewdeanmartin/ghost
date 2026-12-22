@@ -29,7 +29,7 @@ func TestSettingsPersistAndReachFilesPages(t *testing.T) {
 	}
 	var flags []features.Flag
 	get(s, "/api/v1/settings", &flags)
-	if len(flags) != 3 || flags[0].Enabled || !flags[1].Enabled || !flags[2].Enabled {
+	if len(flags) != 4 || flags[0].Enabled || !flags[1].Enabled || !flags[2].Enabled || flags[3].Enabled {
 		t.Fatalf("initial flags: %+v", flags)
 	}
 	for _, req := range []FeatureRequest{{"desktop", "on"}, {"downloads", "off"}, {"photos", "off"}} {

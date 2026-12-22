@@ -1,6 +1,6 @@
 # Friday memory on B-G9
 
-13 December 2026 · [30 synthetic pilot rows](continuity-hp-pilot.jsonl) · [S59 design and commands](../../spec/sprints/S59-continuity.md)
+13 December 2026 · [30 synthetic pilot rows](continuity-hp-pilot.jsonl) · [S59 design and commands](CONTINUITY.md)
 
 **Granite found the right receipt in 10 of 10 optional lookup trials. It reported success to Alex in all ten and closed the old reminder in zero.** Finding evidence, understanding it and changing durable state need separate measurements.
 

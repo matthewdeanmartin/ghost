@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-// A fixed local navigation and disclosure, independent of Internet speed.
+// A fixed local navigation and jump, independent of Internet speed.
 const [file] = process.argv.slice(2);
 const browser = await chromium.launch({ channel: 'msedge' });
 try {
@@ -15,10 +15,7 @@ try {
     await page.goto('http://127.0.0.1:8788/bench/bees.html');
     const open = performance.now();
     await page.evaluate(async () => {
-      const summary = document.querySelector('article details summary');
-      summary.click();
-      summary.scrollIntoView();
-      if (!summary.parentElement.open) throw Error('closed disclosure');
+      document.querySelector('article .trial h4').scrollIntoView();
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     });
     const end = performance.now();

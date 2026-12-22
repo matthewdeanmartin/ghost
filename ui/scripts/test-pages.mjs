@@ -76,10 +76,26 @@ try {
   }
   await goto('settings');
   await page.getByRole('heading', {name:'Available services'}).waitFor();
-  assert.equal(await page.locator('.feature button:disabled').count(),3);
+  assert.equal(await page.locator('.feature button:disabled').count(),4);
   await page.getByRole('heading',{name:'OpenRouter expenses'}).waitFor();
-  assert(await page.getByRole('button',{name:'Apply routing'}).isDisabled());
+  assert(await page.getByRole('button',{name:'Save',exact:true}).isDisabled());
   assert(await page.getByLabel('OpenRouter key').isDisabled());
+  await page.getByRole('heading',{name:'Who does what now'}).waitFor();
+  await page.getByRole('cell',{name:'Recommending books'}).waitFor();
+  await goto('ghost/caretaker');
+  await page.waitForURL('**/#/caretaker/notebook');
+  await page.getByText(/Clearing that one folder buys the space back/).waitFor();
+  await goto('caretaker/memory');
+  await page.getByText('3 of 60 in use').waitFor();
+  assert(await page.getByRole('button',{name:'Remember this'}).isDisabled());
+  await goto('caretaker/charter');
+  await page.getByText(/You are called Luna here/).waitFor();
+  await goto('hive/bees');
+  await page.getByRole('heading',{name:'Book picker'}).waitFor();
+  await goto('harness/hosted');
+  await page.getByText('openai/gpt-6-luna',{exact:true}).waitFor();
+  await page.getByRole('combobox').first().selectOption('workspace');
+  assert.equal(await page.locator('nav .children a').count(), MODULES.flatMap(m => m.pages).length);
   await goto('observe/sensors');
   await page.getByRole('link',{name:'winget_outdated'}).waitFor();
   const sensors = await page.locator('main td.mono a').allTextContents();
@@ -89,14 +105,14 @@ try {
   for (const name of sensors) {
     await goto('observe/sensors/' + name);
     await page.getByRole('heading',{name, exact:true}).waitFor();
-    await page.locator('table.readings summary').first().waitFor();
+    await page.locator('table.readings .pick').first().waitFor();
     assert.equal(await page.locator('main .err').count(),0,name);
   }
   await goto('work/runbooks?sensor=winget_outdated');
   await page.getByText(/Ghost cannot approve/).waitFor();
   await page.getByRole('link',{name:/See the latest recorded packages/}).click();
   await page.getByText('7zip.7zip',{exact:true}).waitFor();
-  assert.equal(await page.locator('main details tbody tr').count(),3);
+  assert.equal(await page.locator('main section tbody tr').count(),3);
   await goto('harness/backups');
   for (const theme of ['workspace','mainframe','workspace']) {
     await page.getByRole('combobox').first().selectOption(theme);
@@ -122,7 +138,7 @@ try {
   await note.waitFor();
   assert(await note.evaluate(p => p.getBoundingClientRect().left - p.parentElement.getBoundingClientRect().left >= 12));
   await page.getByRole('link',{name:'Help with memory'}).click();
-  await page.locator('g-guide details[open]').getByText(/Pin a short message/).waitFor();
+  await page.locator('g-guide section').getByText(/Pin a short message/).waitFor();
   await goto('chat?thread=reading');
   await page.getByText(/After each story/).waitFor();
   await goto('ghost/garden');
@@ -178,7 +194,6 @@ try {
     await diagram.locator('.focus').getByRole('heading',{name:'reading',exact:true}).waitFor();
     assert.equal(await chooser.inputValue(), 'reading');
     await chooser.selectOption('finding');
-    await diagram.getByText(/Relationships \(/).click();
     await diagram.getByRole('cell',{name:'finding.waking_id',exact:true}).waitFor();
     await diagram.getByRole('cell',{name:'reading.id',exact:true}).waitFor();
     await page.setViewportSize({width:390,height:844});
@@ -187,11 +202,10 @@ try {
     assert(await diagram.locator('.diagram').evaluate(el => el.scrollWidth <= el.clientWidth));
     await page.setViewportSize({width:1280,height:720});
     await goto('');
-    const plan = page.locator('details').filter({ hasText: 'Latest job plan' });
-    await plan.locator('summary').click();
-    await plan.getByText('already observed today').waitFor();
-    assert.equal(await plan.getByText('sensor/startup_items').isVisible(), true);
-    await plan.locator('summary').click();
+    await page.getByRole('link', { name: /Latest job plan/ }).click();
+    await page.getByText('already observed today').waitFor();
+    assert.equal(await page.getByText('sensor/startup_items').isVisible(), true);
+    await goto('');
   }
   await page.reload();
   assert.equal(await page.getByRole('combobox').inputValue(), 'mainframe');
@@ -200,8 +214,8 @@ try {
   await page.locator('g-by a').first().click();
   await page.getByText('what the bot was told', { exact: true }).waitFor();
   await page.reload();
-  await page.getByText('the whole prompt, raw', { exact: true }).click();
-  await page.locator('details.raw[open] .rawbox pre').first().waitFor();
+  await page.getByRole('button', { name: 'Exact text' }).click();
+  await page.locator('pre.prompt').first().waitFor();
   await goto('work/wakings/104');
   await page.getByRole('link', { name: 'Read this letter' }).click();
   await page.getByRole('heading', { name: 'Reading letter from this run' }).waitFor();
@@ -240,11 +254,8 @@ try {
   await page.getByText('No findings yet.').waitFor();
   await goto('harness/model');
   await page.getByText(/Expected model and context verified/).waitFor();
-  await page.getByText('Paid assistance · Off').click();
-  await page.getByText('Reported charges').waitFor();
   const runtime = page.getByRole('region', { name: 'llama.cpp runtime' });
   await runtime.getByText('b12774-171527522', { exact: true }).waitFor();
-  await runtime.getByText(/Last launcher settings/).click();
   await runtime.getByText('28/28').waitFor();
   await runtime.getByRole('button', { name: 'Check again' }).click();
   await page.locator('main a[href="bench/bees.html"]').click();
@@ -269,7 +280,7 @@ try {
   };
   await expectFastRight();
   assert.equal(
-    (await page.locator('article').count()) + (await page.locator('section > details').count()),
+    (await page.locator('article').count()) + (await page.locator('section > .trial').count()),
     26,
   );
   await page.getByRole('link', { name: 'CPU and GPU' }).click();
@@ -279,16 +290,14 @@ try {
     await page.locator('article#' + id + '-8-0-1-isolated').waitFor({ state: 'attached' });
   }
   assert((await page.locator('article').count()) >= 6);
-  await page.locator('article summary').first().click();
-  await page.locator('article details[open] summary').nth(1).click();
-  await page.locator('article details[open] blockquote').first().waitFor();
+  await page.locator('article .trial .trial blockquote').first().waitFor();
   await page.getByRole('link', { name: 'Lenovo · first five Bees' }).click();
   await page.getByRole('heading', { name: 'Bee Bench · Lenovo models on CPU' }).waitFor();
   await expectFastRight();
   assert.equal(await page.locator('article').count(), 5);
-  assert.equal(await page.locator('details').count(), 180);
-  await page.locator('details summary').first().click();
-  await page.locator('details[open] blockquote').waitFor();
+  assert.equal(await page.locator('.trial').count(), 180);
+  await page.locator('.trial blockquote').first().waitFor();
+  assert.equal(await page.locator('details').count(), 0);
   await page.getByRole('link', { name: 'Tiny Bees · pilot' }).click();
   await expectFastRight();
   assert.equal(await page.locator('article').count(), 9);

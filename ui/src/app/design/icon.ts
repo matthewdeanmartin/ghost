@@ -4,6 +4,8 @@ import { Component, computed, input } from '@angular/core';
 const paths: Record<string, string> = {
   '': 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   ghost: 'M4 20V10a8 8 0 0 1 16 0v10l-3-2-2.5 2-2.5-2-2.5 2L7 18z M9 10v1 M15 10v1',
+  caretaker: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1 M12 14v7 M9.5 17h5',
+  hive: 'm7 3 4 2.3v4.6l-4 2.3-4-2.3V5.3z m10 0 4 2.3v4.6l-4 2.3-4-2.3V5.3z m-5 9 4 2.3v4.4L12 21l-4-2.3v-4.4z',
   work: 'M3 3h6v6H3z M15 15h6v6h-6z M6 9v7a2 2 0 0 0 2 2h7 M9 6h7a2 2 0 0 1 2 2v3',
   observe: 'M2 12h5l3-8 4 16 3-8h5',
   files: 'M3 6a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',

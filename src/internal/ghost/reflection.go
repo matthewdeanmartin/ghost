@@ -46,7 +46,15 @@ func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts)
 				g.logf("notes to self unavailable: %v", err)
 			}
 		}
-		answer, ab, err := g.reflectDay(ctx, journal, facts, shown)
+		var answer reflect.Result
+		var ab Byline
+		var err error
+		if g.fullReflection(facts) {
+			answer, ab, err = g.reflectDay(ctx, journal, facts, shown)
+		} else {
+			shown = nil // open reminders wait for a waking that can act on them
+			answer, ab, err = g.writePage(ctx, journal)
+		}
 		if err != nil {
 			g.logf("reflection unavailable: %v", err)
 		} else {
@@ -180,7 +188,7 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 				return parseErr
 			}
 			// A real newline. This was "\\n" -- a literal backslash-n, the Bash
-			// heredoc gotcha from HANDOFF.md section 7 -- which glued the last
+			// heredoc gotcha in AGENTS.md -- which glued the last
 			// word of the system prompt to the first word of the user turn.
 			return answer.Validate(system+"\n"+prompt, facts.Lines)
 		})

@@ -174,6 +174,9 @@ export interface MemoryPage {
   memories: MemoryItem[];
   counts: Record<string, number>;
   notes: NoteItem[];
+  born: string;
+  moments: Moment[];
+  waiting: string;
 }
 
 export interface TasksPage {
@@ -203,10 +206,64 @@ export interface GardenPage {
   pin: string;
   enabled: boolean;
   state: Garden;
+  guesses: Guess[];
+  record: string;
 }
 
 export interface GardenRequest {
   action: string;
+}
+
+export interface CaretakerPage {
+  available: boolean;
+  ready: boolean;
+  hired: boolean;
+  model: string;
+  yearly: number;
+  spent: number;
+  charter: string;
+  visits: CaretakerVisit[];
+  memories: CaretakerMemory[];
+  room: number;
+}
+
+export interface CaretakerRequest {
+  hired: string;
+  yearly: string;
+}
+
+export interface CaretakerMemoryRequest {
+  action: string;
+  about: string;
+  body: string;
+  id: string;
+}
+
+export interface HivePage {
+  hired: boolean;
+  small: boolean;
+  weights: number;
+  local: string;
+  jobs: Job[];
+  bees: Worker[];
+  zombies: Worker[];
+  recent: WakingRow[];
+}
+
+export interface HostedPage {
+  ready: boolean;
+  read: string;
+  models: HostedModel[];
+  expenses: Expenses;
+  assistance: Assistance;
+}
+
+export interface ChangesPage {
+  days: number;
+  from: string;
+  to: string;
+  watched: string[];
+  changes: Change[];
 }
 
 export interface Status {
@@ -260,7 +317,6 @@ export interface SwitchRequest {
 }
 
 export interface HarnessModel {
-  assistance: Assistance;
   recovery: RecoveryStatus;
   runtime: RuntimeView;
   shell: Shell;
@@ -433,6 +489,7 @@ export interface CloudView {
   ready: boolean;
   mode: string;
   provider: string;
+  hired: boolean;
   expenses: Expenses;
 }
 
@@ -614,6 +671,14 @@ export interface NoteItem {
   why: string;
 }
 
+export interface Moment {
+  id: number;
+  day: string;
+  kind: string;
+  about: string;
+  text: string;
+}
+
 export interface TaskState {
   name: string;
   registered: boolean;
@@ -638,6 +703,104 @@ export interface Garden {
   page: number;
   puzzle: boolean;
   gift: boolean;
+  boot: string;
+}
+
+export interface Guess {
+  id: number;
+  day: string;
+  metric: string;
+  label: string;
+  unit: string;
+  was: number;
+  options: string;
+  choice: string;
+  model: string;
+  became: number;
+  settledDay: string;
+  outcome: string;
+  askedAt: string;
+}
+
+export interface CaretakerVisit {
+  id: number;
+  runId: string;
+  at: string;
+  model: string;
+  facts: number;
+  letter: string;
+  claims: Claim[];
+  offers: Offer[];
+  notebook: string;
+  watch: string[];
+  forGhost: string;
+  saw: string[];
+}
+
+export interface CaretakerMemory {
+  id: number;
+  about: string;
+  body: string;
+  by: string;
+  runId: string;
+  at: string;
+  putAwayAt: string;
+  putAwayBy: string;
+}
+
+export interface Job {
+  name: string;
+  who: string;
+  model: string;
+  sends: string;
+  why: string;
+}
+
+export interface Worker {
+  kind: string;
+  name: string;
+  does: string;
+  now: string;
+  wakings: number;
+  tries: number;
+  refused: number;
+  lost: number;
+  lastAt: string;
+  lastId: number;
+  lastBy: string;
+}
+
+export interface HostedModel {
+  about: Hosted;
+  inUse: boolean;
+  uses: HostedUse[];
+}
+
+export interface Expenses {
+  calls: number;
+  unknown: number;
+  input: number;
+  output: number;
+  total: number;
+  month: number;
+  help: number;
+  year: number;
+  cap: number;
+}
+
+export interface Assistance {
+  mode: string;
+  model: string;
+  status: string;
+  usage: HelpUsage;
+}
+
+export interface Change {
+  sensor: string;
+  kind: string;
+  text: string;
+  from: string;
+  to: string;
 }
 
 export interface Contents {
@@ -716,13 +879,6 @@ export interface Candidate {
   bee: number;
   pairs: number;
   peak: number;
-}
-
-export interface Assistance {
-  mode: string;
-  model: string;
-  status: string;
-  usage: HelpUsage;
 }
 
 export interface RecoveryStatus {
@@ -950,16 +1106,6 @@ export interface SeriesPoint {
   value: number;
 }
 
-export interface Expenses {
-  calls: number;
-  unknown: number;
-  input: number;
-  output: number;
-  total: number;
-  month: number;
-  help: number;
-}
-
 export interface Workflow {
   action: string;
   title: string;
@@ -991,6 +1137,48 @@ export interface Visit {
   day: string;
   action: string;
   receipt: string;
+  weather: string;
+}
+
+export interface Claim {
+  says: string;
+  facts: string[];
+}
+
+export interface Offer {
+  action: string;
+  why: string;
+}
+
+export interface Hosted {
+  short: string;
+  id: string;
+  name: string;
+  maker: string;
+  role: string;
+  context: number;
+  in: number;
+  out: number;
+  note: string;
+}
+
+export interface HostedUse {
+  model: string;
+  purpose: string;
+  calls: number;
+  failed: number;
+  input: number;
+  output: number;
+  cost: number;
+  lastAt: string;
+}
+
+export interface HelpUsage {
+  attempts: number;
+  decisions: number;
+  unpriced: number;
+  cost: number;
+  usedToday: boolean;
 }
 
 export interface FileGroup {
@@ -1006,14 +1194,6 @@ export interface FileGroup {
   oversize: number;
   choice: string;
   advice: string;
-}
-
-export interface HelpUsage {
-  attempts: number;
-  decisions: number;
-  unpriced: number;
-  cost: number;
-  usedToday: boolean;
 }
 
 export interface RuntimeRecord {

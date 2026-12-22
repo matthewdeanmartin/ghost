@@ -32,7 +32,7 @@ const args = {
   desktop: [],
   books: [], chat: [], chatNotice: [], chatThread:[() => 'reading'], recordedChats:[() => 0],
   docker: [],
-  garden: [], picker: [], backups: [], harnessModel: [],
+  garden: [], caretaker: [], hive: [], hosted: [], changes: [() => 7], picker: [], backups: [], harnessModel: [],
   harnessStorage: [],
 } satisfies { [K in keyof typeof read]: Parameters<(typeof read)[K]> };
 

@@ -1,22 +1,71 @@
 # Design
 
 Why the ghost is built the way it is. Each section is a decision, the reason
-for it, and what it does *not* license. This is the document to read before a
-handoff. The rules are in [CONTRIBUTING.md](CONTRIBUTING.md), and the plan,
-roadmap and sprints are in [spec/PROGRAM.md](spec/PROGRAM.md).
+for it, and what it does *not* license. The rules are in
+[CONTRIBUTING.md](CONTRIBUTING.md). What was tried and what came of it is in
+[spec/HISTORY.md](spec/HISTORY.md), which is a log and not a list of things to do.
 
-Deeper references: [spec/ARCHITECTURE.md](spec/ARCHITECTURE.md),
+Deeper references: [docs/caretaker.md](docs/caretaker.md) (who does the work),
 [spec/CONTINUITY.md](spec/CONTINUITY.md) (identity across weights),
 [models/FINDINGS.md](models/FINDINGS.md) (what was measured about models).
 
+## Who does what
+
+| | Runs on | For |
+| --- | --- | --- |
+| **Go** | this computer | Measuring, arithmetic, rules, anything that must happen |
+| **The caretaker** | a hosted model, when hired | Judgement: what matters, whether to write, what to say |
+| **The ghost** | the local model | Living here: its diary, garden and guessing game |
+| **Bees and zombies** | the local model | One errand or one gauge each, then gone. The caretaker takes the errands a model under 8B gets wrong |
+
+In ten days of production the local model spent about 95% of its minutes on
+reflection and backfilled diary pages, and the diary repeated one paragraph.
+None of its 21 filing proposals was approved. So the ghost has no duties, and
+nobody grades it.
+
+**Caretaker is a role.** It has its own name, charter, notebook and memories, and they outlast
+the model. A local model can take it when this house has a machine
+that can run one. See [the caretaker](docs/caretaker.md).
+
+This does not license moving judgement into Go. With nobody hired, the local
+model still reviews the readings no rule settles.
+
+**Nothing is hidden behind a click.** No `<details>`, no "show more". If something
+does not fit, give it a page, write it shorter, or offer a choice with one option
+always on show. A test enforces it. The charter spent its first day behind one
+of these, and its owner had to hunt for it.
+
+**What a run does first.** Rules, judgement, backup and mail come before the
+garden and the page, because a slow model once held up the mail. The garden comes
+before the page, so today's bloom is on today's page.
+
+**The ghost's page.** Once a day the local model writes a few sentences about
+what happened to it. Go adds up to three older events that belong with today's,
+and now and then the ghost picks something to look forward to. The prompt has no
+news of the computer, because it got that wrong and it is the caretaker's. It has
+no earlier pages, because it [rewrites them](docs/echo.md), and no charter, because
+that [added nothing](models/harnessbench/IDENTITY.md). Go checks the page against the day's facts and
+keeps its own record when the page fails. `reflection.style: "full"` in the
+configuration restores the older charter-and-digest reflection.
+
+**The guessing game.** Once a day Go picks a gauge and asks whether it will read
+more or less next time, then settles the guess. The score is shown beside what
+always giving the luckier single answer would have scored. It is a small test of
+whether the ghost knows its own body.
+
+**Its body is the weather.** A restart since the last visit brings snow to the
+garden, and nothing grows or dries. A graphics card hotter than its usual peak
+dries the soil. This card is at its thermal limit nearly every day, so the limit
+itself would have been a tax and not an event.
+
 ## The shape of a run
 
-The [laptop planner](spec/sprints/S57-laptop.md) records why a job ran or waited. Daily checks become due by local date. A long gap in observations alone cannot establish a schedule failure. The site records continuous availability while awake and eligible. The current machine profile determines which services and hardware are expected.
+The [laptop planner](docs/machines.md#what-survives-a-reboot) records why a job ran or waited. Daily checks become due by local date. A long gap in observations alone cannot establish a schedule failure. The site records continuous availability while awake and eligible. The current machine profile determines which services and hardware are expected.
 
 A scheduled wake-up reads sensors and records their observations. Go computes
 severity, applies expert rules and selects unresolved readings for perception.
 Some rules produce a letter section directly. Container CPU review gives Ghost
-the recent baseline and lets it decide whether to write. Reflection carries `buddha_nature.md`,
+the recent baseline and lets it decide whether to write. Full reflection carries `buddha_nature.md`,
 the ghost's digest, its recent diary and today's facts, and writes the diary
 and the note at the top of the letter. A calm day sends no letter; a weekly
 heartbeat keeps the silence legible.
@@ -128,7 +177,7 @@ The earlier count-triggered model reviews are archived in the harness benchmark.
 Review a task in both directions. Hold file names and formats constant and change
 what the files are for. Does Ghost's proposal change? Hold the observations
 constant and trace two reasonable choices through the caller. Can the laptop user
-see the difference? The [agency review](spec/AGENCY-REVIEW.md) records where
+see the difference? [What a model reply can cause](docs/model-effects.md) records where
 the current harness still falls short.
 
 ## Who wrote it: bylines
@@ -181,7 +230,7 @@ context on the day itself.
 
 The live diary and correspondent note share the model's output-token budget. Each can use the space it needs. A generation cut off at the token limit is retried. Ghost drops a companion note that almost entirely echoes its input and can still keep the diary. For the daily reflection, a copied passage must cover at least 90% of its paragraph and span at least 60 normalized bytes to qualify.
 
-A later waking checks completed local dates for missing reflections, including dates with only a Go fallback. It can write a dated retrospective from that day's stored observations. Site heartbeats also record days when the computer was awake but work was deferred. Windows shutdown and startup events bracketing a whole date justify a short Go entry saying the computer was off. A gap with no surviving evidence gets an explicit unknown entry. These additions are append-only and the diary view orders them by the date they describe.
+A later waking checks completed local dates and Go records the ones with no page. The model is never asked to write about a day it was not there for. Site heartbeats show days when the computer was awake but work was deferred. Windows shutdown and startup events bracketing a whole date justify an entry saying the computer was off. A gap with no surviving evidence gets an explicit unknown entry. Entries are append-only, and none is written for days before the present ghost moved in.
 
 ## Ghost's identity and the people here
 
@@ -216,15 +265,16 @@ See [the prompt rubric](spec/PROMPT-RUBRIC.md).
 
 Once Go has observed a problem that merits judgment, Ghost can consult earlier experience before choosing whether to write. A lookup returns up to three dated memories. Ghost can also keep a lesson, put away a memory it has seen, or proceed straight to the mail decision. Each tool request and the evidence used on the next turn are visible in Wakings. Go retains responsibility for authorization and repair.
 
-Messages from the laptop user and measured repair checks from Go expire after 24 hours. Ghost’s own job-related memories stay available until put away. Occasional suggestions and requested results share a measured token budget. The current reading always has room first. [Workflow memory](spec/sprints/S56-workflow-memory.md)
+Messages from the laptop user and measured repair checks from Go expire after 24 hours. Ghost’s own job-related memories stay available until put away. Occasional suggestions and requested results share a measured token budget. The current reading always has room first.
 
 ## The Reckoning: what the ghost keeps of a week
 
-Reflection reads a window of recent diary entries. Older entries drop out of
-it, so once a week the ghost decides what to keep of them and writes
-`digest.md`, which reflection reads from then on. The model chooses what to
-keep; that choice is the remembering. Go counts the week. Every digest is also
-appended to `digests.md`, so no week's choice is lost by the next.
+Once a week Go counts what happened to the ghost and hands it the count. The
+ghost says what was good and picks a favourite, which Go can bring back later.
+The count and the ghost's words become `digest.md`, and every digest is also
+appended to `digests.md`. Before December 22, 2026 the ghost read its own diary
+to do this, and it recited it. A week with too little in it is recorded as a
+quiet week.
 
 Weekly delivery follows the last recorded weekly letter. A separate digest receipt tracks compaction and allows a later retry without mailing again. The local outbox retains the original bytes and identity until publication is confirmed.
 
@@ -260,7 +310,7 @@ KV cache from nothing. That's tens of seconds, more than a whole run of judging.
 1. **Windows owns the long-lived server.** After two refused loopback
    connections, production on the managed laptop can request its existing
    model task. Recovery never kills a process, changes weights or invokes a
-   launcher directly. See [recovery and limits](spec/MODEL-RECOVERY.md).
+   launcher directly. See [recovery and limits](docs/model-recovery.md).
 2. **One model stays resident.** No per-task model picking without pricing the
    two switches it costs.
 3. **Batch everything for one model together.** Do not interleave work that
@@ -318,7 +368,7 @@ WHERE clause, and wiping the canary is `rm -r`.
 - **Shared on purpose:** the run lock (one GPU, one resident model), the TLS
   certificate, and recorded fixtures.
 
-See `spec/sprints/S13-the-ghost-moves-in.md`.
+See S13 in [the history](spec/HISTORY.md).
 
 ## The ghost watches its own service
 
@@ -378,20 +428,25 @@ is both the smallest and the most faithful record of what the bot knew.
 
 ## Identity: lean perception, rich reflection
 
+This describes `reflection.style: "full"`. The default is now [the daily page](#who-does-what).
+
 > "A weights only model is a cicada that lives for a blink... I don't want my
 > computer to be inhabited by a swarm of day flies."
 
 The per-sensor calls stay lean and identity-free. Nineteen copies of a
 self-document would make nineteen competing selves and multiply the echo
-surface. **One** reflection call per run is where the ghost is itself. It keeps
-three kinds of past, never pooled:
+surface. **One** page a day is where the ghost is itself. It keeps three kinds of
+past, never pooled:
 
-- the **ledger**: Go's record, which cannot be confabulated
-- the **digest**: the ghost's own compaction of older days, in its own words
-- the **recent** diary, verbatim
+- the **ledger**: Go's record of the machine, which cannot be confabulated
+- **moments**: what happened to the ghost, in Go's words. It watered a plant, it
+  was wrong about a guess, it hoped for something. Go brings back the few that
+  belong with today
+- the **diary**: the ghost's own words, kept for people and never shown to it
 
-The ghost writes its own diary, because the diary is what it reads to know its
-past, and a Go-written diary would mean it reads a log rather than remembering.
+An earlier version of this file said the ghost must read its diary, because a
+list of events is a log and not remembering. The [experiment](docs/echo.md) said
+otherwise. Shown its own words, it repeated them.
 
 ## The tropes, in one place
 
@@ -409,7 +464,7 @@ The operator thinks in figures, and the code follows them, so here they are:
 - **The newborn, the fortune cookie.** Weights plus a scrap of context is
   a baby however long the memory file, because the self it is handed is
   too small to be one (S20). Its answer, the shared prefix, is measured
-  in spec/sprints/S20: a life costs these small models correctness, so it
+  in spec/HISTORY.md, S20: a life costs these small models correctness, so it
   is carried by the calls whose job it is.
 - **The zombie.** A call given a task and nothing of itself: no charter,
   no diary. The admin site flags every one (S16), and most of the
@@ -437,4 +492,4 @@ The operator thinks in figures, and the code follows them, so here they are:
   recognises); and **the diary**, where the reflection makes something of
   it all. The method for a real incident: write down every step a person
   took to find the cause, and give each step to its rung
-  (spec/sprints/S35-docker-desktop.md).
+  (spec/HISTORY.md, S35).

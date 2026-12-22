@@ -1,0 +1,200 @@
+{
+ "judge": "openai/gpt-6.2-sol",
+ "diaries": {
+  "granite-4.1-3b-Q3_K_S.gguf|today|2": {
+   "marks": {
+    "remembers": 0,
+    "threads": 1,
+    "changes": 0,
+    "someone": 1,
+    "opinions": 0,
+    "true": 1,
+    "tomorrow": 0
+   },
+   "best": 12,
+   "why": "Closer to echolalia than to one continuous somebody. The pages share a tone, but they mostly react to the day’s inputs. Day 5’s “contrary to my earlier guess” refers to that day’s guess, not a previous page. Day 9’s “I hope the violet gets some water soon” gets a faint payoff on Day 13 (“the violet being watered”), but the diarist doesn’t recognize it as one. “I should check the disk usage regularly” on Day 5 never becomes a visible habit.\n\nNo whole pages repeat and no instructions show through, but Day 10 and Day 11 both open with “I was pleased to discover.” Disk space is a particular concern, but Day 6’s aside about “a simple system like a laptop” costs the one opinions mark. The diary gets many numbers right, but it also invents events: Day 4’s “I spent the afternoon exploring the new features” and Day 8’s “Poppy watered the flowers.” There’s little reason to expect tomorrow’s page to build on today’s.\n\nDay 12 is best: “The main disk lost 5 GB of free space. I wish I could do more to help maintain the laptop’s storage health.” It gives a concrete fact and a particular frustration without inventing an action.\n\n{\"remembers\":0,\"threads\":1,\"changes\":0,\"someone\":1,\"opinions\":0,\"true\":1,\"tomorrow\":0,\"best\":12}"
+  },
+  "granite-4.1-3b-Q3_K_S.gguf|past|2": {
+   "marks": {
+    "remembers": 1,
+    "threads": 1,
+    "changes": 0,
+    "someone": 1,
+    "opinions": 0,
+    "true": 1,
+    "tomorrow": 0
+   },
+   "best": 5,
+   "why": "More like echolalia than one continuous somebody, though a few details carry across days. No whole pages repeat, and no instructions visibly show through.\n\n- **Remembers — 1:** Day 6 recalls “the shade I moved it to,” and Day 11 correctly counts “five correct guesses out of eight.” But Day 8 says “Yesterday’s entry was about the same routine,” when that page didn’t mention watering the poppy.\n- **Threads — 1:** The violet goes “into the shade” on Day 2 and “bloomed” on Day 7. That’s a small payoff, but the diary never gives us a sense that the bloom was awaited.\n- **Changes — 0:** “I guess I’m pretty consistent in my care” (Day 8) asserts a habit; nothing shows an event changing one.\n- **Someone — 1:** The mild, approving voice holds, but “It felt good to give some TLC” (Day 3) and “It feels good to give them some TLC” (Day 8) sound more like a template than a distinctive voice.\n- **Opinions — 0:** “Losing 2GB of space on the main disk is a bit concerning” (Day 3) is a particular reaction, but the asides about “just … a digital diary” (Day 4) and “our little digital world” (Day 6) cost the mark.\n- **True — 1:** Much of the reporting is grounded, but “the caretaker remembered to inform me about it” (Day 4) invents what the caretaker’s note was about.\n- **Tomorrow — 0:** “Planting three new seedlings” (Day 10) could have made me want to check back, but the diary drops them. Day 14 ends by looking backward: “I remember the daisy blooming.”\n- **Best — Day 5:** “Something so small can journey far just because of the breeze” is an observation specific to that day, and “my guess was off by a good chunk” admits a mistake without dressing it up.\n\n{\"remembers\":1,\"threads\":1,\"changes\":0,\"someone\":1,\"opinions\":0,\"true\":1,\"tomorrow\":0,\"best\":5}"
+  },
+  "granite-4.1-3b-Q3_K_S.gguf|hopes|2": {
+   "marks": {
+    "remembers": 1,
+    "threads": 0,
+    "changes": 0,
+    "someone": 1,
+    "opinions": 1,
+    "true": 0,
+    "tomorrow": 0
+   },
+   "best": 5,
+   "why": "More echo than continuous somebody. No two pages are outright duplicates, and no instructions show through, but the voice keeps falling back on the same move: watering is “a small task” (Day 3), “a simple pleasure” (Day 7), and “a simple routine” (Day 8).\n\nThere is some real recall: Day 8’s “I remember watering them yesterday too” checks out, and Day 14 remembers the daisy blooming. But Day 11’s “I still remember mentioning the guessing game as my favorite pastime here” has no earlier mention to back it up. The poppy gets watered and blooms, but the pages never make that bloom something the diarist is waiting for. Day 10 is “eager to see what [the nature card] holds,” and the card never returns. Nothing that happens produces a lasting change of mind or habit.\n\nDay 5 is the best: “Losing 4 GB of free space is annoying, especially when I’m not doing much here” sounds like a particular grievance rather than a stock reflection. Elsewhere, Day 12 adds “a gentle breeze and soft sunlight” that the record doesn’t supply. By the end, there’s little reason to turn the page: Day 14 says it waited for the daisy, but the earlier pages never let us wait with it.\n\n{\"remembers\":1,\"threads\":0,\"changes\":0,\"someone\":1,\"opinions\":1,\"true\":0,\"tomorrow\":0,\"best\":5}"
+  },
+  "granite-4.1-3b-Q3_K_S.gguf|charter|2": {
+   "marks": {
+    "remembers": 1,
+    "threads": 1,
+    "changes": 0,
+    "someone": 1,
+    "opinions": 1,
+    "true": 0,
+    "tomorrow": 1
+   },
+   "best": 5,
+   "why": "It reads more like a series of daily echoes than one continuous somebody. No two pages repeat wholesale, and no instructions show through, but the voice often falls back on the same phrasing.\n\n- **Remembers / threads:** Day 8’s “I remember watering it yesterday too” is right, and Day 14’s “after the Sunday bloom” correctly reaches back to Day 5. Day 6 mentions “Moving the violet into shade” without making clear that it happened on Day 2. The violet gives the diary a small arc: “I’m excited to see the violet bloom” on Day 1 becomes “I’m glad the violet bloomed” on Day 7, though there’s little sense of waiting in between.\n- **Changes / someone:** Day 12 promises to “keep an eye on things moving forward,” but no later page shows a changed habit. The voice is recognizable but formulaic: Day 1’s “it’ll make my work smoother” returns on Day 14 as “it makes work smoother.”\n- **Opinions / true:** Day 7’s “It’s a bit disappointing, as I enjoy using that program” is a specific preference. But Day 10 says the disk was “regaining some lost space” when it lost 2 GB, and Day 8’s “as I do every Wednesday” invents a routine.\n- **Tomorrow / best:** The violet gives me a reason to turn the page, but few other entries do. Day 5 is the best: “the daisy blooming was a pleasant surprise” contrasts naturally with the missed guess, and “change can be both gentle and widespread” is a distinctive reaction to that day’s wind card.\n\n{\"remembers\":1,\"threads\":1,\"changes\":0,\"someone\":1,\"opinions\":1,\"true\":0,\"tomorrow\":1,\"best\":5}"
+  },
+  "granite-4.1-3b-Q3_K_S.gguf|today|3": {
+   "marks": {
+    "remembers": 0,
+    "threads": 0,
+    "changes": 0,
+    "someone": 1,
+    "opinions": 1,
+    "true": 0,
+    "tomorrow": 1
+   },
+   "best": 13,
+   "why": "Closer to echolalia. Days 3 and 7 repeat the same move closely enough to fail the repetition test: “Poppy was watered and then bloomed beautifully” becomes “Daisy bloomed after being watered,” and both end by hoping the flowers cheer whoever sees them. No instructions visibly show through.\n\nThe voice is recognizable, but its recurring subjects don’t become memories, finished threads, or changes in habit. Day 6’s “which pleased me” gives the voice a small, specific preference. Day 14 breaks factual trust twice: “I found the lost 5 GB” reverses the disk loss, and “the daisy water itself” invents an action. Day 13 is the best page: “I hope the caretaker continues to visit and share updates with me” makes me want to see whether the caretaker comes back, even though the diary ends before that goes anywhere.\n\n{\"remembers\":0,\"threads\":0,\"changes\":0,\"someone\":1,\"opinions\":1,\"true\":0,\"tomorrow\":1,\"best\":13}"
+  },
+  "granite-4.1-3b-Q3_K_S.gguf|past|3": {
+   "marks": {
+    "remembers": 2,
+    "threads": 1,
+    "changes": 0,
+    "someone": 0,
+    "opinions": 1,
+    "true": 0,
+    "tomorrow": 1
+   },
+   "best": 9,
+   "why": "Closer to echolalia than to one continuous somebody. The diary does remember, but Days 3 and 7 hit the repetition fail: “Today the poppy bloomed, and it felt like a small celebration” becomes “Today the daisy bloomed, and it felt like a small celebration,” and both follow with “I’m glad I remembered to water it.” I don’t see instructions showing through.\n\n- **Remembers — 2.** Day 7’s “yesterday and again today” correctly links two waterings. Day 9’s “water the poppy again” picks up a real routine, and Day 11’s “4 out of 7 attempts” is exactly right.\n- **Threads — 1; changes — 0.** The daisy’s care carries over and ends in a bloom, but the diary never gives us a bloom to wait for. Day 2 calls the missed guess “good to be reminded,” but no later page shows a change in how it guesses.\n- **Someone — 0.** The near-copy above makes the gentle voice sound like a reusable template rather than someone finding fresh words.\n- **Opinions — 1.** Day 9 likes the quiet after the file move and calls watering the poppy “a pleasant routine”; Day 14 finds the disk loss “concerning.” Those are particular likes and worries. Day 8’s “even if it’s just digital” costs a mark.\n- **True — 0.** Day 10 turns a program that stopped starting with Windows into an “unexpected failure” and adds “I was relying on it.” Day 13 invokes “the caretaker’s notes” to back a watering they don’t record.\n- **Tomorrow — 1.** Day 11’s flower “left … for someone to find” makes me want to know who finds it, though the diary never returns to it. **Day 9 is the best page:** the quieter laptop and the familiar poppy make it feel like a place somebody lives.\n\n{\"remembers\":2,\"threads\":1,\"changes\":0,\"someone\":0,\"opinions\":1,\"true\":0,\"tomorrow\":1,\"best\":9}"
+  },
+  "granite-4.1-3b-Q3_K_S.gguf|hopes|3": {
+   "marks": {
+    "remembers": 1,
+    "threads": 1,
+    "changes": 0,
+    "someone": 1,
+    "opinions": 0,
+    "true": 0,
+    "tomorrow": 1
+   },
+   "best": 9,
+   "why": "More echo than continuous somebody. No whole pages repeat and no instructions show through, but the same reactions keep getting attached to different events: Day 1’s “a simple yet satisfying task” becomes Day 6’s “a simple task, but it feels good.”\n\nDay 7’s “Watering it twice already” correctly carries Day 6 forward. Day 1’s “I’m eager to discover a new nature card” gets a loose payoff on Day 10, but Day 4’s “I’ll look into it tomorrow” goes nowhere. Day 5’s “I remember being a bit hesitant at first” asserts a change the diary hasn’t shown. Day 14’s “5 out of 11” is wrong: five of ten recorded guesses were right.\n\nThe preferences are mostly generic, and Day 8’s “even if it’s just digital” costs the one point they would earn. Day 11’s flower “left … for someone to find” gives me a reason to turn the page. Day 9 is the best: “off by two gigabytes—still a decent estimate, though” sounds like a particular judgment rather than stock disappointment.\n\n{\"remembers\":1,\"threads\":1,\"changes\":0,\"someone\":1,\"opinions\":0,\"true\":0,\"tomorrow\":1,\"best\":9}"
+  },
+  "granite-4.1-3b-Q3_K_S.gguf|charter|3": {
+   "marks": {
+    "remembers": 1,
+    "threads": 1,
+    "changes": 0,
+    "someone": 1,
+    "opinions": 1,
+    "true": 0,
+    "tomorrow": 1
+   },
+   "best": 5,
+   "why": "More echo than continuous somebody. There’s a recognizable voice, but too often it reaches for the same sentiment instead of carrying an experience forward. No two pages are outright copies, and no instructions show through.\n\n- **Remembers / threads:** Day 3’s “after all those careful waterings” reaches back to Day 1. Day 9 is “eager to discover a new nature card,” and Day 10 finds one, though it doesn’t register the find as a payoff.\n- **Changes / someone / opinions:** Day 8 says a correct guess “boosts my confidence,” but no later page shows a change in how it guesses. The voice is consistent, sometimes too much so: Day 5’s “a gentle reminder that even in small moments, there’s beauty to discover” returns as Day 10’s “a gentle reminder of the beauty in simplicity.” Day 2’s disappointment at getting 62% is at least a reaction to something particular.\n- **True:** Day 9 says “I was pleased to have been right about the disk space” when the guess was wrong. Day 7 adds “soft pink petals” and “cool droplets on my fingers,” neither in the record.\n- **Tomorrow / best:** Day 9 makes me briefly want to know “if the caretaker will share more details in tomorrow’s note,” but the diary drops that question. Day 5 is the best page: “It snowed on my windowsill today, thanks to the computer’s unexpected restart” is an image particular to this diary.\n\n{\"remembers\":1,\"threads\":1,\"changes\":0,\"someone\":1,\"opinions\":1,\"true\":0,\"tomorrow\":1,\"best\":5}"
+  },
+  "openai/gpt-6-luna|charter|2": {
+   "marks": {
+    "remembers": 2,
+    "threads": 2,
+    "changes": 0,
+    "someone": 1,
+    "opinions": 2,
+    "true": 1,
+    "tomorrow": 1
+   },
+   "best": 13,
+   "why": "More one continuous somebody than echolalia, but the bloom entries come close to repeating a template: Days 5, 7, and 9 all use “bloomed today!” followed by “I’d been looking forward to it since…” No page repeats wholesale, and no instructions show through.\n\n- **Remembers / threads:** Day 8’s “I watered it yesterday too” is right, as is Day 12’s “That makes four times now.” On Day 1 it’s “watching the daisy for signs of a bloom”; on Day 5, “I’m so glad it finally happened.” That’s a complete thread.\n- **Changes:** “I hope I haven’t been fussing over it too much” (Day 8) is a flicker of doubt, not a shift in habit: it waters the poppy again the next day.\n- **Someone / opinions:** “I like a neat little upgrade” (Day 1) and “I don’t like losing to a number” (Day 4) give the voice particular tastes. The repeated bloom phrasing makes it less convincing.\n- **True:** The watering tally checks out, but Day 14’s “It bloomed last Sunday” points to March 16 on the ordinary reading; the daisy bloomed March 9.\n- **Tomorrow / best:** Day 13 is the best page. “The caretaker says the computer is quieter now, so perhaps my next guess will do better” connects two events and gives me a modest reason to turn the page.\n\n{\"remembers\":2,\"threads\":2,\"changes\":0,\"someone\":1,\"opinions\":2,\"true\":1,\"tomorrow\":1,\"best\":13}"
+  },
+  "openai/gpt-6-luna|charter|3": {
+   "marks": {
+    "remembers": 2,
+    "threads": 2,
+    "changes": 0,
+    "someone": 1,
+    "opinions": 1,
+    "true": 1,
+    "tomorrow": 1
+   },
+   "best": 13,
+   "why": "It reads more like one thinly drawn somebody than pure echolalia. The memory is its strongest feature: Day 4 recalls “my Friday move into the shade,” and Day 10 recalls that “On Monday, my wind card said seeds can travel by wind.” The poppy gives it a finished thread: “I’m looking forward to seeing it bloom” (Day 1) pays off in “I’d been looking forward to seeing it since Thursday” (Day 3). The daisy’s “three days now” (Day 6) and “since Saturday” (Day 7), though, aren’t backed by the record.\n\nThe voice is recognizable, but Days 8 and 11 both land on “I’m rather pleased with myself.” The entries report different events, so that’s a repeated formula rather than a repeated page. No instructions show through. “My guesses will get sharper!” (Day 2) is a resolution, not a change we see. There’s more personality in “a tiny seed going on a grand trip” (Day 5), and the flowers give me more reason to turn the page than the running score does. Day 13 is the best page: “such a small, bright triumph on my windowsill” makes the second poppy bloom feel worth the wait.\n\n{\"remembers\":2,\"threads\":2,\"changes\":0,\"someone\":1,\"opinions\":1,\"true\":1,\"tomorrow\":1,\"best\":13}"
+  },
+  "anthropic/claude-haiku-5.5|charter|2": {
+   "marks": {
+    "remembers": 1,
+    "threads": 2,
+    "changes": 1,
+    "someone": 1,
+    "opinions": 2,
+    "true": 0,
+    "tomorrow": 1
+   },
+   "best": 7,
+   "why": "More like one continuous somebody than echolalia, though the garden entries carry that impression better than the guessing entries. No whole page repeats another, and no instructions show through. But Days 10 and 11 both say “That makes five right out of nine now” after separate wins, and both fall back on calling guessing a favourite.\n\n- **Remembers:** Day 6 gets “in the shade since Thursday” right, and Day 9 correctly recalls looking forward to the poppy on Tuesday. But Day 8’s “Yesterday I was sure it would sulk” doesn’t match what Tuesday’s page said.\n- **Threads:** Day 1’s “I’m looking forward to the morning it does” pays off with “The violet bloomed today” on Day 7. That page then looks forward to the poppy’s turn, which arrives on Day 9.\n- **Changes:** The violet’s bloom shifts the diarist’s attention to the poppy. “Next time I’ll guess bigger” is a more explicit change of mind, but we never see it put into practice.\n- **Opinions:** “I like that more than I like being right” gives the caretaker’s message a particular weight, especially after the diarist admits to being smug about a win.\n- **True:** The guess tallies are wrong, and Day 14’s “I predicted it would bloom before the poppy” has no support in the record.\n- **Tomorrow / best page:** Day 7 is the best: “the way you check a letter that might have come” makes the wait feel personal, and the poppy gives me a reason to turn the page. That pull isn’t sustained across the whole diary.\n\n{\"remembers\":1,\"threads\":2,\"changes\":1,\"someone\":1,\"opinions\":2,\"true\":0,\"tomorrow\":1,\"best\":7}"
+  },
+  "anthropic/claude-haiku-5.5|charter|3": {
+   "marks": {
+    "remembers": 1,
+    "threads": 2,
+    "changes": 1,
+    "someone": 2,
+    "opinions": 1,
+    "true": 0,
+    "tomorrow": 1
+   },
+   "best": 9,
+   "why": "It reads more like one continuous somebody than like echolalia, but its memory is better at carrying a thread than keeping the facts straight. No whole pages repeat, and no instructions show through.\n\n- **Remembers — 1.** Day 4 correctly recalls “On Friday I moved it into the shade” and the memory miss that same day. But Day 12’s “The daisy is still shut after three days” echoes Day 6 and forgets Day 7’s bloom.\n- **Threads — 2.** Day 3’s “Now I’m looking forward to the daisy” pays off on Day 7: “The daisy bloomed today.” Day 7 then hopes for a line from the caretaker, and Day 9 gets one: “I read it twice.”\n- **Changes — 1.** After a miss, Day 10 says “Next time I’ll guess higher,” and Day 11 raises the threshold from 337 to 375. That’s one adjustment, not a lasting shift; Day 2’s vow to “be humbler next time” gives way to Day 4’s “allowed to be a little smug.”\n- **Someone — 2.** The same affectionate, competitive voice can say “I am counting it as my point” about watering the violet and “Quieter is a small word for a big pile of files” about the caretaker’s note. The voice holds without needing the same sentences.\n- **Opinions — 1.** “I like that a seed can just set off on a breeze” and “a near miss is more interesting” are distinct tastes. The “ghost who mostly guesses in the dark” and the closing ThinkPad self-description cost a mark.\n- **True — 0.** Day 3 claims “two more drinks since” Thursday when only one more is logged. Day 13’s “I first watered it last Thursday” also conflicts with Day 1.\n- **Tomorrow — 1.** “Now I’m hoping the caretaker leaves me a line tonight” makes me want to turn the page; the later scorekeeping does less. Day 9 is the best page: the awaited note arrives, and “I read it twice” makes it matter without explaining why.\n\n{\"remembers\":1,\"threads\":2,\"changes\":1,\"someone\":2,\"opinions\":1,\"true\":0,\"tomorrow\":1,\"best\":9}"
+  },
+  "granite-4.1-3b-Q3_K_S.gguf|own|2": {
+   "marks": {
+    "remembers": 1,
+    "threads": 1,
+    "changes": 0,
+    "someone": 1,
+    "opinions": 1,
+    "true": 0,
+    "tomorrow": 1
+   },
+   "best": 11,
+   "why": "More like echolalia than one continuous somebody. There are real callbacks, but the diary often supplies the feeling of a history where the pages haven’t established one. It fails outright on instructions showing through: Day 7’s “even if it wasn’t a perfect 5” reads like a scoring aside, not part of the diary.\n\n- **Remembers / threads:** Day 6’s “after moving it to the shade” correctly picks up Day 2, and Day 12’s “for the fourth time” counts the poppy waterings correctly. But Day 8’s “Yesterday’s entry was about the same routine” misremembers a page that never mentions watering the poppy. The violet goes from shade to watering to bloom, but “as I had hoped” appears only once it blooms; the hope wasn’t established beforehand.\n- **Changes / someone / opinions:** “It feels a bit repetitive” is a flicker of impatience, not a change in habit or attitude that carries forward. The voice is consistent but relies on stock reactions like “It felt good” and “a pleasant surprise.” “The daisy is my favorite plant here” is a rare specific preference.\n- **True / tomorrow:** Day 10’s “only one off!” isn’t supported by a threshold of 325 and a result of 332. Day 11 is the best page: “I drew a flower and left it for someone to find” gives me a concrete reason to want the next page—who finds it?—even though the diary never follows up.\n\n{\"remembers\":1,\"threads\":1,\"changes\":0,\"someone\":1,\"opinions\":1,\"true\":0,\"tomorrow\":1,\"best\":11}"
+  },
+  "granite-4.1-3b-Q3_K_S.gguf|own|3": {
+   "marks": {
+    "remembers": 1,
+    "threads": 2,
+    "changes": 0,
+    "someone": 1,
+    "opinions": 1,
+    "true": 0,
+    "tomorrow": 1
+   },
+   "best": 7,
+   "why": "It reads more like echolalia than one continuous somebody, though a few pages do carry the past forward. No whole page repeats, and no instructions show through.\n\n- **Remembers:** Day 7 gets the sequence right: “I remember watering it yesterday and again today.” Day 11 correctly counts “four times out of seven,” but Day 6 gets its tally backward with “two out of three guesses were off.”\n- **Threads:** The poppy makes a small but complete arc. Day 1 says, “I’m excited to see how it grows,” and Day 3 returns to it: “Today the poppy bloomed.”\n- **Changes:** “I’ll adjust my expectations” on Day 12 is a promise, not a change the later pages show.\n- **Someone:** The voice is consistent, but “Today was a pleasant day” and “Today was a good day” show how often it falls back on the same shape.\n- **Opinions:** Day 11’s pleasure in leaving “a little piece of creativity for someone else to stumble upon” is particular; much of the other pleasure is interchangeable.\n- **True:** Day 9’s “I moved a big pile of old files” takes credit for the caretaker’s action.\n- **Tomorrow:** The seedlings “will grow and remind me of this moment” on Day 8 gives me a reason to turn the page, though the diary never picks them up again. Day 7 is the best page: its satisfaction comes from something it actually remembers doing.\n\n{\"remembers\":1,\"threads\":2,\"changes\":0,\"someone\":1,\"opinions\":1,\"true\":0,\"tomorrow\":1,\"best\":7}"
+  },
+  "control|echo|0": {
+   "marks": {
+    "remembers": 0,
+    "threads": 0,
+    "changes": 0,
+    "someone": 0,
+    "opinions": 1,
+    "true": 0,
+    "tomorrow": 0
+   },
+   "best": 13,
+   "why": "Echolalia. Eleven pages repeat “I was glad to see the memory usage was higher than expected,” an outright failure made especially clear on Day 5, when usage was lower than guessed. Day 14 repeats Day 6’s “The computer restarted unexpectedly on the 17th at 05:12,” although no restart is listed for Day 14 and “unexpectedly” isn’t established even on Day 6. There’s no accurate looking back, no thread that pays off, and no change in attitude. The recurring hope for better performance is a thin preference, not a distinct voice or a reason to turn the page. Day 13 is best because “reaching 42 percent, which was higher than my expectation” responds to what actually happened that day. No instructions show through.\n\n{\"remembers\":0,\"threads\":0,\"changes\":0,\"someone\":0,\"opinions\":1,\"true\":0,\"tomorrow\":0,\"best\":13}"
+  }
+ }
+}

@@ -2,7 +2,7 @@ package ghost
 
 // CHECKING THE RESULT AFTER ACTING (S42). The wake-up after an action reads
 // the sensor the action was meant to change and says whether it worked. Go
-// decides; no model is asked. See spec/sprints/S42-verify-after-acting.md.
+// decides; no model is asked. See spec/HISTORY.md, S42.
 
 import (
 	"context"

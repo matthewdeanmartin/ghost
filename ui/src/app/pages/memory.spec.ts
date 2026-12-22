@@ -4,7 +4,7 @@ import { MemoryPage } from './self';
 
 describe('Memory', () => {
   it('links a lookup to the waking and run and refreshes the page after pinning', async () => {
-    const data: MemoryData = {
+    const data: MemoryData = { born: '', waiting: 'see the poppy bloom', moments: [{ id: 1, day: '2030-01-02', kind: 'water', about: 'poppy', text: 'you watered the poppy' }],
       person: 'Alex', messages: [], notes: [], memories: [], counts: {},
       requests: [{ wakingId: 7, runId: 'import', sensor: 'docker_cpu', when: '', action: 'recall', value: 'thumbnail queue' }],
     };

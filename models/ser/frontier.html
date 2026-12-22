@@ -29,7 +29,7 @@ td,th{padding:10px 9px;border-bottom:1px solid var(--line)}th{font-weight:550}tb
 tbody tr:hover{background:var(--tint)}tr:last-child td,tr:last-child th{border:0}
 #matrix td{text-align:center}#matrix thead th{text-align:center;font-size:12px}#matrix td:first-child{text-align:left}
 #matrix td{font-weight:600}.note,figcaption{font-size:13px}.note{margin:12px 0;color:var(--faint)}
-details{margin-top:20px}summary{cursor:pointer;font-weight:650}details p{margin:12px 0}a{color:var(--blue)}
+section.panel{margin-top:20px}section.panel p{margin:12px 0}a{color:var(--blue)}
 @media(max-width:680px){main{padding:20px 12px}.cards{grid-template-columns:1fr;gap:6px}article,.panel{padding:12px}article strong{font-size:22px}.row{gap:6px}}
 @media print{main{padding:0}.scroll{overflow:visible}table{font-size:9px}td,th{padding:4px}nav,button{display:none}tr,figure{break-inside:avoid}}
 </style>
@@ -66,13 +66,13 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:650}details p{margin:
 <h2>Repeatability</h2>
 <p class="sub">Individual trials in order. “Seen” gives credit over the available points or answered probes only. We withhold the overall point estimate if any trial is incomplete.</p>
 <div class="panel scroll"><table id="repeat"><thead><tr><th>Model · mode</th><th>Points / 20</th><th>Passes / 10</th><th>Effective tok/s</th><th>Missing answers</th></tr></thead><tbody></tbody></table></div>
-<details class="panel" open><summary>How to read these measurements</summary>
+<section class="panel"><h2>How to read these measurements</h2>
 <p><b>Scope.</b> The 17 plotted entries from the Lenovo frontier cover 11 model files, including five grammar variants and one tuned Granite 4.2 entry. The four other historical tuning experiments are outside the chart. DS R1 exhausted its self-description budget twice. Tuned Granite 4.2 left fields, refusal and arithmetic unanswered on all three trials. SER ran the frozen ten Ghostbench probes three times per entry, one model at a time. The Lenovo baseline is the single archived run for each entry.</p>
 <p><b>Scoring.</b> Each probe counts for 1–3 points. The bench takes the upper median of ten generation rates, including retries. SER shows the middle of three run rates and the middle of three weighted scores separately. Ghost score = 0.75 × points / 20 + 0.25 × min(rate / 40, 1). Each number summarizes its own dimension. Prompt processing is excluded. Missing answers invalidate a full score comparison for that entry. Throughput includes time spent generating hidden reasoning.</p>
 <p><b>Setup.</b> llama.cpp b12774 on Vulkan0, one slot, 2,048 context, 512 batch, 128 microbatch, 99 layers requested for offload. The standard run starts at temperature 0, 256 output tokens and disabled thinking where supported. Granite 4.2 free uses the documented 768-token cap. Qwen3.5 also uses 768 because the archive shows a 269-token reply in one attempt and gives no exact cap. These two entries replace preliminary tests at 256. The Granite 4.2 grammar baseline used reasoning and left seven answers blank. SER disables thinking for that grammar test, so its speed difference also reflects configuration. DS R1 and tuned Granite 4.2 use temperature 0.7 and a 1,024-token cap. Grammar constrains only fields and refusal. Up to two corrective retries at higher temperatures apply to formatting failures. The frozen grader checks answer text and structure, so a changed score need not imply a change in underlying ability.</p>
 <p><b>Limits.</b> The Lenovo write-up identifies b10456. Its Granite 4.2 free probe rates varied from 1.8 to 16.5 tok/s within one run, so the largest percentage gain starts from a particularly uneven baseline. Platform, runtime, templates and sampling can all change answers or timings. Some historical settings were reconstructed. These are observed differences between installations. They cannot isolate the GPU's contribution. Earlier blank answers are marked missing even when the original chart counted them as failures.</p>
 <button id="download">Save measurement data · JSON</button>
-</details>
+</section>
 </main>
 <script>
 const data = /* DATA START */

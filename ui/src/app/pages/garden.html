@@ -35,6 +35,9 @@
   <path d="M220 0V202 M440 0V202 M0 33H660" stroke="var(--surface)" stroke-width="7"/>
   <path d="M0 201H660V232H0Z" fill="var(--warn-bg)"/>
   <path d="M0 200H660" stroke="var(--warn-edge)" stroke-width="3"/>
+  @if (view()==='live' && page.value()?.state?.visits?.at(-1)?.weather==='snow') {
+    @for (a of petals; track a) {<circle [attr.cx]="30+a*1.8" [attr.cy]="24+(a*7)%150" r="4" fill="var(--surface)"/>}
+  }
   @for (p of pots; track p.name; let i=$index) {
     <g [attr.transform]="'translate('+(110+220*i)+' 155)'">
       <ellipse rx="61" ry="7" cx="13" cy="58" fill="var(--warn)" opacity=".15"/>
@@ -89,10 +92,8 @@
   <section class="receipt" aria-live="polite">
     <strong>{{frame().day}} · {{frame().action}}</strong>
     @if (frame().action !== 'gift') {<p>{{frame().receipt}}</p>}
-    <details><summary>Original exchange</summary>
-      @if (frame().action === 'gift') {<p>{{frame().receipt}}</p>}
-      <p>Granite wrote “{{frame().why}}”</p>
-    </details>
+    @if (frame().action === 'gift') {<p>{{frame().receipt}}</p>}
+    <p>Granite wrote “{{frame().why}}”</p>
     <p class="sub">Reviewer grade {{frame().score}}/3 · {{grades[frame().score]}}</p>
   </section>
 } @else if (page.hasValue()) {
@@ -100,8 +101,13 @@
   <p>{{page.value().pin}}</p>
   <h2>Recent visits</h2>
   @for (v of page.value().state.visits.slice().reverse(); track v.day) {
-    <p><strong>{{v.day}} · {{v.action}}</strong> — {{v.action === 'gift' && v.receipt.startsWith('Sketch left') ? 'A flower sketch for you.' : v.receipt}}</p>
+    <p><strong>{{v.day}} · {{v.action}}</strong>@if (v.weather) { · {{v.weather==='snow' ? 'Snow' : 'Warm spell'}} } — {{v.action === 'gift' && v.receipt.startsWith('Sketch left') ? 'A flower sketch for you.' : v.receipt}}</p>
   } @empty {<p>The three seedlings are ready for a first visit.</p>}
+  <h2>Guessing game</h2>
+  <p>Once a day Go picks something about this computer and asks whether it will be more or less next time. So far: {{page.value().record}}</p>
+  @for (g of page.value().guesses.slice(0,8); track g.id) {
+    <p><strong>{{g.day}} · {{g.label}}</strong> — was {{g.was}} {{g.unit}}, guessed {{g.choice}}. {{g.outcome ? 'It became ' + g.became + ' ' + g.unit + ': ' + g.outcome + '.' : 'Not settled yet.'}}</p>
+  }
 }
 @if (view()!=='live' || page.hasValue()) {
   @if (view()==='live' ? page.value()?.state?.gift : frame().action==='gift') {

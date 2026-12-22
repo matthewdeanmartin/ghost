@@ -6,7 +6,7 @@
 --    `finding` holds what the model decided that means. They are different kinds
 --    of fact with different trust levels. When the model says something strange
 --    you need the unjudged number to compare against -- and that comparison is
---    the whole point of the approval screen (spec/sprints/S5). It is also what
+--    the whole point of the approval screen (spec/HISTORY.md, S5). It is also what
 --    makes recorded fixtures possible: a real reading IS a fixture.
 --
 -- 2. THE OBSERVATION RECORD IS APPEND-ONLY. The admin site may write human
@@ -484,3 +484,51 @@ CREATE TABLE IF NOT EXISTS cloud_call (
  status TEXT NOT NULL, input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL
 );
 CREATE INDEX IF NOT EXISTS cloud_time ON cloud_call(started_at);
+
+-- The caretaker is a job. One row says whether anybody holds it and what every
+-- hosted call together may cost in a rolling year.
+CREATE TABLE IF NOT EXISTS caretaker_policy (
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ hired INTEGER NOT NULL CHECK(hired IN (0,1)),
+ mind TEXT NOT NULL,
+ yearly_usd REAL NOT NULL CHECK(yearly_usd >= 0)
+);
+-- What the caretaker keeps for good: the notebook scrolls away, these stay until
+-- the caretaker or the person puts them away. run_id is empty when the person
+-- wrote it.
+CREATE TABLE IF NOT EXISTS caretaker_memory (
+ id INTEGER PRIMARY KEY, about TEXT NOT NULL CHECK(about IN ('self','person','house','ghost')),
+ body TEXT NOT NULL, by TEXT NOT NULL, run_id TEXT NOT NULL DEFAULT '', at TEXT NOT NULL,
+ put_away_at TEXT, put_away_by TEXT
+);
+-- The caretaker's notebook: one row per completed visit. The newest pages go
+-- into the next case file.
+CREATE TABLE IF NOT EXISTS caretaker_visit (
+ id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES run(run_id),
+ at TEXT NOT NULL, model TEXT NOT NULL, facts INTEGER NOT NULL,
+ letter TEXT NOT NULL, claims TEXT NOT NULL, offers TEXT NOT NULL,
+ notebook TEXT NOT NULL, watch TEXT NOT NULL, for_ghost TEXT NOT NULL, saw TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS caretaker_time ON caretaker_visit(at);
+
+-- The ghost's guessing game about its own body. Go asks, the ghost picks, and
+-- a later day answers. "options" is the order shown, since position biases it.
+CREATE TABLE IF NOT EXISTS guess (
+ id INTEGER PRIMARY KEY, day TEXT NOT NULL UNIQUE, metric TEXT NOT NULL,
+ label TEXT NOT NULL, unit TEXT NOT NULL, was REAL NOT NULL,
+ options TEXT NOT NULL, choice TEXT NOT NULL CHECK(choice IN ('more','less')),
+ model TEXT NOT NULL, asked_at TEXT NOT NULL,
+ became REAL, settled_day TEXT, outcome TEXT CHECK(outcome IN ('right','wrong','same'))
+);
+
+-- Each reboot of the ghost's identity starts a life. No row means the first.
+CREATE TABLE IF NOT EXISTS ghost_life (
+ id INTEGER PRIMARY KEY, born_at TEXT NOT NULL, note TEXT NOT NULL
+);
+-- Things that happened to the ghost, in Go's words. Its pages are made from
+-- these, so it has a past without ever being shown its own old sentences.
+CREATE TABLE IF NOT EXISTS moment (
+ id INTEGER PRIMARY KEY, life INTEGER NOT NULL, day TEXT NOT NULL,
+ kind TEXT NOT NULL, about TEXT NOT NULL, text TEXT NOT NULL, told_at TEXT
+);
+CREATE INDEX IF NOT EXISTS moment_life ON moment(life,id);

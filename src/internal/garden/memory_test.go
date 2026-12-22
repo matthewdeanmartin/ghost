@@ -38,7 +38,7 @@ func TestCollection(t *testing.T) {
 	}
 }
 func TestLegacyGarden(t *testing.T) {
-	g := Garden{Page: 1, Visits: []Visit{{"Monday", "read", "Flowers can close at dusk. daisy bloomed."}}}
+	g := Garden{Page: 1, Visits: []Visit{{Day: "Monday", Action: "read", Receipt: "Flowers can close at dusk. daisy bloomed."}}}
 	g.RestoreSlips()
 	g.RestoreSlips()
 	if len(g.Slips) != 2 || g.Slips[1].Day != "Monday" || g.Slips[0].Day != "" {

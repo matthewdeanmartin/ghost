@@ -1,6 +1,6 @@
 import { Info } from '../shared/info';
 import { Capabilities } from '../capabilities';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { read } from '../api/api';
 import { Spark } from '../shared/spark';
@@ -29,8 +29,8 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
     @if (d.readings[0]?.ok) {
       <p>{{d.upgrades.length}} known updates recorded {{d.readings[0].takenAt | shortTime}}. Refresh with <code>winget upgrade</code> before acting. Older readings may lack a source or show shortened IDs.</p>
       @for (group of batches(); track group.title) {
-        <details [open]="$first">
-          <summary>{{group.title}} · {{group.items.length}}</summary>
+        <section>
+          <h3>{{group.title}} · {{group.items.length}}</h3>
           <p>{{group.note}}</p>
           <div style="overflow-x:auto">
             <table><thead><tr><th>App</th><th>ID</th><th>Installed</th><th>Available</th><th>Source</th></tr></thead>
@@ -38,7 +38,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
               <tr><td>{{item.name}}</td><td>{{item.id || 'Check ID'}}</td><td>{{item.installed}}</td><td>{{item.available}}</td><td>{{item.source || 'Check source'}}</td></tr>
             }</tbody></table>
           </div>
-        </details>
+        </section>
       } @empty {<p>No matching rows were recorded. Check WinGet directly if you expected updates.</p>}
     } @else {<p>No successful current reading. Check WinGet directly before drawing conclusions.</p>}
   }
@@ -60,10 +60,14 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
         <td>@if (x.ok) {ok} @else {<span class="tag sev-warn">failed</span>}</td>
         <td>@if (x.severity) {<span class="tag" [class]="x.severity | sevClass">{{ x.severity }}</span>}</td>
         <td>@if (x.ok) {
-            <details><summary>{{ x.summary || 'the reading' }}</summary><pre class="flat">{{ x.payload }}</pre></details>
+            <button type="button" class="pick" [attr.aria-pressed]="x.id === shown()?.id" (click)="picked.set(x.id)">{{ x.summary || 'the reading' }}</button>
           } @else {<span class="dim">{{ x.err }}</span>}</td>
       </tr>}
     </table>
+    @if (shown(); as x) {
+      <h3>What it measured · {{ x.takenAt | shortTime }}</h3>
+      <pre class="flat">{{ x.payload }}</pre>
+    }
   } @else {<p class="empty">No readings yet.</p>}
 
   <h2>Its findings</h2>
@@ -92,6 +96,12 @@ export class SensorPage {
       { title:'Plan a maintenance window', note:'Check active services, connectivity and development dependencies before updating.', items:rows.filter(x => planned.test(x.id)) },
       { title:'Review individually', note:'Check what uses each app and whether its own updater already handled it.', items:rows.filter(x => !everyday.test(x.id) && !planned.test(x.id)) },
     ].filter(group => group.items.length);
+  });
+  protected picked = signal(0);
+  /** The chosen reading, or the newest that worked. */
+  protected shown = computed(() => {
+    const ok = (this.r.value()?.readings ?? []).filter(x => x.ok && x.payload);
+    return ok.find(x => x.id === this.picked()) ?? ok[0];
   });
   protected history = read.history(() => this.name());
 }

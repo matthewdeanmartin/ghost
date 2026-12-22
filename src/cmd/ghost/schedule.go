@@ -34,7 +34,7 @@ import (
 // model. That is CONTRIBUTING.md safety rule #1 applied to the one place the
 // ghost necessarily shells out: registering itself.
 //
-// See spec/sprints/S2-scheduler.md and S13-the-ghost-moves-in.md.
+// See spec/HISTORY.md, S2 and S13.
 
 // The shared <Settings> block. %s: MultipleInstancesPolicy, %s: time limit.
 const taskSettings = `  <Settings>

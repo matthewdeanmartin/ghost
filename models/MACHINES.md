@@ -6,7 +6,7 @@ private machine profile controls Ghost. This record does not change it.
 | Machine | Resident policy | Best current evidence | Reconsider when |
 | --- | --- | --- | --- |
 | [ThinkPad X1 Extreme](../ui/src/app/reference-hardware.json) | Windows `lenovo`, Granite 4.1 3B Q3_K_S, Vulkan on the GTX 1050 Ti, one slot, 5,120 context, Q8_0 K/V with flash attention. Keep the launcher’s device-name check. | [Launcher](../start-model.sh) and [Lenovo experiments](README.md). The 4 GiB card limits context. Keep the 1 GiB host prompt-cache cap. | Recheck the actual device after driver changes. Historical Ghost Bench used 2,048 context and a different build. |
-| [HP Pro Mini 400 G9](hp-mini/README.md) | Windows `local`, B-G9. Production Granite 4.1 3B Q3_K_S on CPU, four threads while in use. Eight for separate interactive trials. [Deployment](../spec/HP-ROLLOUT.md) uses 5,120 context. Set generation and batch counts together. One server at a time. | [b12977 scaling](beebench/SCALING.md). Granite took 54.16 vs 44.03 s in a short screen. Twelve brought no further benefit on GLM or LFM. Aim for 33% of RAM or less. | Validate the actual Ghost context and normal desktop use. Adaptive switching is a proposal. Do not use the Lenovo launcher or assume shared GPU RAM is free. |
+| [HP Pro Mini 400 G9](hp-mini/README.md) | Windows `local`, B-G9. Production Granite 4.1 3B Q3_K_S on CPU, four threads while in use. Eight for separate interactive trials. [Deployment](../docs/machines.md#worked-example-an-hp-mini-pc-b-g9) uses 5,120 context. Set generation and batch counts together. One server at a time. | [b12977 scaling](beebench/SCALING.md). Granite took 54.16 vs 44.03 s in a short screen. Twelve brought no further benefit on GLM or LFM. Aim for 33% of RAM or less. | Validate the actual Ghost context and normal desktop use. Adaptive switching is a proposal. Do not use the Lenovo launcher or assume shared GPU RAM is free. |
 | [Ser Horse](ser/README.md) | AlmaLinux 10.1, Ryzen 7 6800H, 26.9 GiB usable. Planned `go-only` canary first. Keep inference off during the Linux acceptance trial. | For a later model experiment, b12774 Radeon 680M Vulkan at four threads. Granite control 26.70 vs 26.72 tok/s at eight. CPU-only fallback 18.94 vs 21.96. [SER setup](ser/setup-2026-12-13.md). | Test pressure and build slowdown before allowing residency. A 2,048-token benchmark does not validate a 5,120-token deployment. |
 
 ## What to keep distinct
@@ -24,7 +24,7 @@ private machine profile controls Ghost. This record does not change it.
 
 Update this record after a matched test changes a recommendation. Record
 the prior result beside its replacement. See the [three-way plan](THREE-WAY.md)
-and [HP rollout](../spec/HP-ROLLOUT.md).
+and [HP rollout](../docs/machines.md#worked-example-an-hp-mini-pc-b-g9).
 
 ## Maintaining the model picker
 

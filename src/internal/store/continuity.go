@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/matthewdeanmartin/ghost/internal/garden"
+	"github.com/matthewdeanmartin/ghost/internal/life"
 )
 
 // Explicit allowlist. A reminder survives its originating run, but cannot
@@ -16,7 +17,10 @@ type continuity struct {
 	Version   int
 	Garden    *garden.Garden
 	Open      []reminder
-	DiaryDays []string `json:"diaryDays,omitempty"`
+	DiaryDays []string          `json:"diaryDays,omitempty"`
+	Caretaker []CaretakerMemory `json:"caretaker,omitempty"`
+	Born      string            `json:"born,omitempty"`
+	Moments   []life.Moment     `json:"moments,omitempty"`
 }
 
 type reminder struct {
@@ -89,6 +93,52 @@ func ExportContinuity(path string) ([]byte, error) {
 	if err = days.Err(); err != nil {
 		return nil, err
 	}
+	// A database from before the caretaker had memories has no such table, and
+	// this never migrates its source.
+	var have int
+	if err = tx.QueryRow("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='caretaker_memory'").Scan(&have); err != nil {
+		return nil, err
+	}
+	if have == 1 {
+		kept, err := tx.Query("SELECT id,about,body,by,run_id,at FROM caretaker_memory WHERE put_away_at IS NULL ORDER BY id")
+		if err != nil {
+			return nil, err
+		}
+		defer kept.Close()
+		for kept.Next() {
+			var m CaretakerMemory
+			if err = kept.Scan(&m.ID, &m.About, &m.Body, &m.By, &m.RunID, &m.At); err != nil {
+				return nil, err
+			}
+			c.Caretaker = append(c.Caretaker, m)
+		}
+		if err = kept.Err(); err != nil {
+			return nil, err
+		}
+	}
+	if err = tx.QueryRow("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='moment'").Scan(&have); err != nil {
+		return nil, err
+	}
+	if have == 1 {
+		if err = tx.QueryRow("SELECT COALESCE((SELECT born_at FROM ghost_life ORDER BY id DESC LIMIT 1),'')").Scan(&c.Born); err != nil {
+			return nil, err
+		}
+		rows, err := tx.Query("SELECT id,day,kind,about,text FROM moment WHERE life=(SELECT COALESCE(MAX(id),0) FROM ghost_life) ORDER BY id")
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var m life.Moment
+			if err = rows.Scan(&m.ID, &m.Day, &m.Kind, &m.About, &m.Text); err != nil {
+				return nil, err
+			}
+			c.Moments = append(c.Moments, m)
+		}
+		if err = rows.Err(); err != nil {
+			return nil, err
+		}
+	}
 	return json.Marshal(c)
 }
 
@@ -123,6 +173,23 @@ func (s *Store) ImportContinuity(data []byte) error {
 	}
 	for _, day := range c.DiaryDays {
 		if _, err = tx.Exec("INSERT INTO diary_presence(day) VALUES(?)", day); err != nil {
+			return err
+		}
+	}
+	for _, m := range c.Caretaker {
+		if _, err = tx.Exec("INSERT INTO caretaker_memory(id,about,body,by,run_id,at) VALUES(?,?,?,?,?,?)", m.ID, m.About, m.Body, m.By, m.RunID, m.At); err != nil {
+			return err
+		}
+	}
+	lifeID := 0
+	if c.Born != "" {
+		lifeID = 1
+		if _, err = tx.Exec("INSERT INTO ghost_life(id,born_at,note) VALUES(1,?,'restored')", c.Born); err != nil {
+			return err
+		}
+	}
+	for _, m := range c.Moments { // restored moments were lived, and are not news
+		if _, err = tx.Exec("INSERT INTO moment(id,life,day,kind,about,text,told_at) VALUES(?,?,?,?,?,?,?)", m.ID, lifeID, m.Day, m.Kind, m.About, m.Text, nowUTC()); err != nil {
 			return err
 		}
 	}

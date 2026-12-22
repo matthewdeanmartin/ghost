@@ -13,8 +13,6 @@ import (
 
 const jsonTextRule = `text ::= "\"" char+ "\""` + "\n" + grammar.JSONChar
 
-const BackfillGrammar = `root ::= "{\"diary\":" text "}"` + "\n" + jsonTextRule
-
 const WeeklyGrammar = `root ::= "{\"note\":" text ",\"digest\":" text (",\"charter\":" text)? "}"` + "\n" + jsonTextRule
 
 // DocumentGrammar supplies keys and punctuation. Only the prose and optional

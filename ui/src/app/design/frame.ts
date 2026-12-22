@@ -28,19 +28,14 @@ export class Frame {
   protected modules = this.site.modules;
   protected menuOpen = signal(false);
   protected compact = signal(false);
-  private folders = signal<Record<string, boolean>>({});
   protected readonly stationNames: Record<string, string> = {
-    '': '總覽', ghost: '日誌', work: '工作流程', observe: '監測', files: '檔案', books: '書籍', docker: '容器', harness: '系統',
+    '': '總覽', ghost: '日誌', caretaker: '管家', hive: '蜂群', work: '工作流程', observe: '監測', files: '檔案', books: '書籍', docker: '容器', harness: '系統',
     'system-info': '系統資訊', chat: '對話', help: '說明',
   };
   private router = inject(Router);
   private url = toSignal(this.router.events.pipe(
     filter(e => e instanceof NavigationEnd),
-    tap(e => {
-      this.menuOpen.set(false);
-      const path = moduleFor(e.urlAfterRedirects, this.modules).path;
-      if (this.folders()[path] === false) this.folders.update(folders => ({ ...folders, [path]: true }));
-    }),
+    tap(() => this.menuOpen.set(false)),
     map(e => e.urlAfterRedirects),
   ), { initialValue: this.router.url });
   protected current = computed(() => moduleFor(this.url(), this.modules));
@@ -68,15 +63,8 @@ export class Frame {
     }
   }
 
+  /** The two sidebar themes list every page. The others list the current section's. */
   protected expanded(m: ModuleDef): boolean {
-    if (this.theme() === 'explorer' || this.theme() === 'workspace') {
-      return this.folders()[m.path] ?? (m === this.current() || (this.theme() === 'workspace' && m.path === 'ghost'));
-    }
-    return m === this.current();
-  }
-
-  protected toggleFolder(m: ModuleDef) {
-    const open = !this.expanded(m);
-    this.folders.update(folders => ({ ...folders, [m.path]: open }));
+    return this.theme() === 'explorer' || this.theme() === 'workspace' || m === this.current();
   }
 }

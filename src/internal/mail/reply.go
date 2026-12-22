@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// MaxReplyBody caps what is kept of a reply, in characters (GHOST.md §12).
+// MaxReplyBody caps what is kept of a reply, in characters (S33).
 const MaxReplyBody = 4000
 
 // Reply is what S33 keeps of a message to the ghost: text only.

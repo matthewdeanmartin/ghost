@@ -9,22 +9,19 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 )
 
+// A missed day is recorded by Go. The model is never asked to remember it.
 func TestDiaryBackfillAfterMissedDay(t *testing.T) {
 	ctx := context.Background()
 	var asked []string
 	g, st := noteGhost(t, `{"diary":"I had only the site heartbeat to remember that day by."}`, &asked)
-	// Older installations can have a Go fallback. The following date only has
-	// an ineligible site heartbeat. Both deserve a retrospective.
 	today := time.Now().Local()
 	yesterday := today.AddDate(0, 0, -1)
-	old := today.AddDate(0, 0, -2)
-	if err := g.Diary.Append(diary.Entry{At: old, Body: "Go record: scan complete."}); err != nil {
-		t.Fatal(err)
+	for _, e := range []diary.Entry{{At: today.AddDate(0, 0, -2), Body: "Go record: scan complete."}, {At: today, Body: "Ghost (test): Today's entry."}} {
+		if err := g.Diary.Append(e); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := st.Pulse(ctx, yesterday, false); err != nil {
-		t.Fatal(err)
-	}
-	if err := g.Diary.Append(diary.Entry{At: today, Body: "Ghost (test): Today's entry."}); err != nil {
 		t.Fatal(err)
 	}
 	g.currentRun = "test"
@@ -37,11 +34,11 @@ func TestDiaryBackfillAfterMissedDay(t *testing.T) {
 		}
 	}
 	entries, err := g.Diary.Read()
-	if err != nil || len(entries) != 4 || len(asked) != 2 {
+	if err != nil || len(entries) != 3 || len(asked) != 0 {
 		t.Fatalf("entries %d calls %d error %v", len(entries), len(asked), err)
 	}
-	if !entries[0].At.Local().Equal(today.Truncate(time.Minute)) || !strings.Contains(asked[1], yesterday.Format("2006-01-02")) || strings.Contains(asked[1], "Today's entry") {
-		t.Fatal("incorrect day or evidence")
+	if e := entries[1]; e.At.Local().Format(time.DateOnly) != yesterday.Format(time.DateOnly) || !strings.HasPrefix(e.Body, "Go record: backfill. ") {
+		t.Fatalf("%+v", e)
 	}
 }
 
