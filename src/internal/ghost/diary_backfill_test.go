@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/life"
 )
 
 // A missed day is recorded by Go. The model is never asked to remember it.
@@ -60,5 +61,30 @@ func TestWholeLocalDayPoweredOff(t *testing.T) {
 	boot.Created.At = boot.Created.At.Add(-time.Minute)
 	if awake, off := dayPower([]powerEvent{shutdown, boot}, day); !awake || off {
 		t.Fatal("missed late boot")
+	}
+}
+
+func TestDaysAwayAreSomethingThatHappened(t *testing.T) {
+	for _, tc := range []struct{ off, moments int }{{1, 0}, {3, 1}} {
+		ctx := context.Background()
+		var asked []string
+		g, st := noteGhost(t, "", &asked)
+		g.testOff = true
+		today := time.Now().Local()
+		if err := g.Diary.Append(diary.Entry{At: today.AddDate(0, 0, -tc.off-1), Body: "Go record: scan complete."}); err != nil {
+			t.Fatal(err)
+		}
+		for range 2 { // the second waking has no news of it
+			if err := g.backfillDiary(ctx, today); err != nil {
+				t.Fatal(err)
+			}
+		}
+		_, fresh, err := st.Moments(ctx)
+		if err != nil || len(fresh) != tc.moments {
+			t.Fatal(tc.off, fresh, err)
+		}
+		if tc.moments == 1 && fresh[0] != (life.Moment{ID: fresh[0].ID, Day: today.Format(time.DateOnly), Kind: "away", About: "away", Text: life.Away("", tc.off).Text}) {
+			t.Fatal(fresh)
+		}
 	}
 }

@@ -735,6 +735,7 @@ export interface CaretakerVisit {
   watch: string[];
   forGhost: string;
   saw: string[];
+  dropped: string[];
 }
 
 export interface CaretakerMemory {

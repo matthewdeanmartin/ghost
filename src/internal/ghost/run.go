@@ -69,6 +69,9 @@ type Ghost struct {
 
 	// quietPage is set when a day held nothing for the ghost to write about.
 	quietPage bool
+	// passed is set when the ghost was asked for a page and chose not to write.
+	passed  bool
+	testOff bool // offline tests have no Windows event log to ask
 
 	// loaded is the model the server reported at the start of this run, and
 	// voice is the prompt register in force. Both are run-scoped and stamped
@@ -629,10 +632,13 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 			g.decision(ctx, "reflection", "failed", "diary unavailable")
 		case noteBy.Model != "":
 			g.decision(ctx, "reflection", "done", "Ghost entry")
+		case g.passed:
+			g.decision(ctx, "reflection", "done", "Ghost chose not to write today")
 		case !g.Cfg.HasModel() || !g.Cfg.Reflection.Enabled:
 			g.decision(ctx, "reflection", "done", "Go record by profile")
 		case g.quietPage:
-			g.decision(ctx, "reflection", "done", "nothing new to write about")
+			// Not done: something may happen to it later today.
+			g.decision(ctx, "reflection", "deferred", "nothing new to write about")
 		default:
 			g.decision(ctx, "reflection", "fallback", "Go record after unavailable reflection")
 			incomplete = true

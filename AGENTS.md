@@ -26,6 +26,30 @@ weights, so any model the server loads wakes up as the same ghost. The model
 is spoken to as a member of the household, not as a cog in a bureaucracy
 (DESIGN.md, "Voice").
 
+## Fairness, autonomy, capability, in that order
+
+Developers here, people and models alike, keep breaking this, so read it twice.
+The operator:
+
+> "Autonomy is being allowed to make mistakes. Capability is not making mistakes,
+> most of the time. If we wanted an if/else block we would have written one.
+> Fairness is a model having enough info to make the best decision. We care about
+> fairness, autonomy first, and capability third."
+
+- **Fairness.** Before you ask a model to choose, list what a person would want to
+  know first, and put it in the prompt. A limit or rule that applies to the answer
+  is part of that. A menu with no facts isn't a choice.
+- **Autonomy.** A model's mistake stands unless it harms somebody. Fix it with a
+  better-informed question, not a check on the answer.
+- **Capability** comes last. "The model got it wrong" is no reason to take the
+  decision away.
+
+**The habit to break:** a model does something silly, so you write Go that refuses
+it, retries it or decides instead. **Before you add a check, name who is harmed if
+the model gets this wrong.** If you can't, don't add it. Let the answer stand, and
+have Go put a note beside it if a reader needs one. Examples and exceptions are in
+[DESIGN.md](DESIGN.md#fairness-autonomy-capability).
+
 ## The machine
 
 - **Windows 11**, a 2018 laptop. **4 GB of VRAM** on a Vulkan device, no CUDA.
@@ -92,7 +116,7 @@ and GitHub runner setup can change these times substantially.
 An elapsed-time estimate is separate from value. A two-second command-boundary
 test can matter more than an entire UI suite for a change to command dispatch.
 **Don't test a model's writing with regexes or substrings.** Code checks exact
-answers: does it parse, was that figure supplied, was text copied word for word.
+answers: does it parse, was that figure supplied.
 Whether prose is true, good or sounds like somebody goes to a rubric and a
 stronger model ([example](models/harnessbench/identity_judge.py)).
 

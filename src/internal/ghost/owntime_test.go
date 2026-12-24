@@ -10,6 +10,18 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
+func TestGuessLineIsItsOwnRecord(t *testing.T) {
+	b := bodilies[0]
+	list := []store.Guess{{Metric: b.metric, Choice: "more", Was: 50, AskedAt: "2031-02-04T00:00:00Z"}, // still open
+		{Metric: b.metric, Choice: "less", Was: 40, Became: 38, Outcome: "right", AskedAt: "2031-02-03T00:00:00Z"},
+		{Metric: "commit", Choice: "more", Was: 9, Became: 8, Outcome: "wrong", AskedAt: "2031-02-02T00:00:00Z"},
+		{Metric: b.metric, Choice: "more", Was: 1, Became: 2, Outcome: "right", AskedAt: "2030-01-01T00:00:00Z"}} // an earlier ghost's
+	want := "\nYour guesses about this, newest first: you said less than 40 and it became 38.\nYou have been right about 1 of your 2 guesses so far."
+	if got := guessLine(list, b, "2031-01-01T00:00:00Z"); got != want {
+		t.Errorf("%q", got)
+	}
+}
+
 func TestGuessIsAskedOnceAndSettledLater(t *testing.T) {
 	ctx := context.Background()
 	var asked []string

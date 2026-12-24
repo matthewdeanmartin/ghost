@@ -128,6 +128,10 @@ type Reply struct {
 	Forget   []int64       `json:"forget"`
 	// Loose are numbers in the letter that none of the cited facts contain.
 	Loose []string `json:"-"`
+	// Dropped says what Go could not use, in words for the caretaker.
+	Dropped []string `json:"dropped,omitempty"`
+
+	undecided bool
 }
 
 // Schema describes a reply. Repairs are an enumeration, so an action that is
@@ -147,95 +151,137 @@ func Schema(offers []string) map[string]any {
 		"write":     map[string]any{"type": "boolean", "description": "true to send the letter"},
 		"letter":    map[string]any{"type": "string", "description": "the letter, or empty when staying quiet"},
 		"claims":    map[string]any{"type": "array", "items": object(map[string]any{"says": text, "facts": texts}), "description": "what the letter states about this house, with the case-file numbers behind each statement"},
-		"notebook":  map[string]any{"type": "string", "description": "today's page for the next caretaker"},
-		"watch":     map[string]any{"type": "array", "items": text, "description": "the few things to check next time"},
-		"for_ghost": map[string]any{"type": "string", "description": "one line for the ghost, or empty"},
+		"notebook":  map[string]any{"type": "string", "description": fmt.Sprintf("today's page for the next caretaker, up to %d characters", maxNotebook)},
+		"watch":     map[string]any{"type": "array", "items": text, "description": fmt.Sprintf("the few things to check next time, up to %d characters each", maxLine)},
+		"for_ghost": map[string]any{"type": "string", "description": fmt.Sprintf("one line for the ghost, up to %d characters, or empty", maxLine)},
 	}
-	props["remember"] = map[string]any{"type": "array", "description": "what to know on every later visit, usually none",
+	props["remember"] = map[string]any{"type": "array", "description": fmt.Sprintf("what to know on every later visit, usually none, up to %d characters each", store.MaxCaretakerMemoryText),
 		"items": object(map[string]any{"about": map[string]any{"type": "string", "enum": store.MemoryAbout}, "text": text})}
 	props["forget"] = map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "description": "numbers of memories that are wrong or finished with"}
 	if len(offers) > 0 {
-		props["offers"] = map[string]any{"type": "array", "description": "repairs to ask approval for, usually none",
+		props["offers"] = map[string]any{"type": "array", "description": fmt.Sprintf("repairs to ask approval for, usually none, with a reason of up to %d characters", maxLine),
 			"items": object(map[string]any{"action": map[string]any{"type": "string", "enum": offers}, "why": text})}
 	}
 	return object(props)
 }
 
+// Long letters stand: only the person's time is at stake, and they can say so.
+// The other limits exist because the text is read again on later visits.
 const (
-	maxLetter   = 4000
 	maxNotebook = 3000
 	maxLine     = 300
-	maxClaims   = 12
-	maxWatch    = 8
-	maxRemember = 5
 )
 
 var factID = regexp.MustCompile(`^F[1-9][0-9]*$`)
 
-// Parse checks a reply against the case it answers. It refuses a letter whose
-// claims cite nothing, or cite lines that do not exist.
+// Parse keeps every part of a reply that can be used, and lists in Dropped what
+// was left out or cut, for the caretaker to read next time. One bad field used
+// to void a visit that had been paid for. Only a reply with nothing to read in
+// it is an error.
 func Parse(raw string, c *Case, offers []string) (Reply, error) {
 	var r Reply
-	d := json.NewDecoder(strings.NewReader(raw))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&r); err != nil {
+	var fields map[string]json.RawMessage
+	if err := json.NewDecoder(strings.NewReader(raw)).Decode(&fields); err != nil {
 		return r, fmt.Errorf("unreadable reply: %w", err)
 	}
-	r.Letter, r.Notebook = clean(r.Letter, true), clean(r.Notebook, true)
-	r.ForGhost = clean(r.ForGhost, false)
-	if r.Notebook == "" {
-		return r, errors.New("the notebook page is missing")
+	drop := func(format string, a ...any) { r.Dropped = append(r.Dropped, fmt.Sprintf(format, a...)) }
+	for _, f := range []struct {
+		name string
+		into any
+	}{{"write", &r.Write}, {"letter", &r.Letter}, {"claims", &r.Claims}, {"offers", &r.Offers}, {"notebook", &r.Notebook},
+		{"watch", &r.Watch}, {"for_ghost", &r.ForGhost}, {"remember", &r.Remember}, {"forget", &r.Forget}} {
+		if v, ok := fields[f.name]; ok {
+			if err := json.Unmarshal(v, f.into); err != nil {
+				drop("%s could not be read.", f.name)
+				r.undecided = r.undecided || f.name == "write"
+			}
+			delete(fields, f.name)
+		} else if f.name == "write" {
+			drop("The reply did not say whether to write, so no letter was sent.")
+			r.undecided = true
+		}
 	}
-	if len(r.Letter) > maxLetter || len(r.Notebook) > maxNotebook || len(r.ForGhost) > maxLine || len(r.Claims) > maxClaims || len(r.Watch) > maxWatch {
-		return r, errors.New("the reply is too long")
+	if len(fields) > 0 {
+		drop("The reply had %d field(s) that the form does not have.", len(fields))
+	}
+	// fit cuts what is read again on later visits.
+	fit := func(what, s string, lines bool, n int) string {
+		s = clean(s, lines)
+		if len(s) > n {
+			drop("%s was cut at %d bytes. It had %d.", what, n, len(s))
+			s = strings.ToValidUTF8(s[:n-len("…")], "") + "…"
+		}
+		return s
+	}
+	r.Letter = clean(r.Letter, true)
+	r.Notebook = fit("The notebook page", r.Notebook, true, maxNotebook)
+	r.ForGhost = fit("The line for the ghost", r.ForGhost, false, maxLine)
+	if r.Notebook == "" && r.Letter == "" {
+		return r, errors.New("the reply has no letter and no notebook page")
+	}
+	if r.Notebook == "" {
+		drop("The notebook page was empty.")
 	}
 	for i, w := range r.Watch {
-		if r.Watch[i] = clean(w, false); len(r.Watch[i]) > maxLine {
-			return r, errors.New("a watch line is too long")
-		}
+		r.Watch[i] = fit("A watch line", w, false, maxLine)
 	}
 	r.Watch = slices.DeleteFunc(r.Watch, func(s string) bool { return s == "" })
-	if len(r.Remember) > maxRemember {
-		return r, errors.New("too many new memories for one visit")
-	}
-	for i, m := range r.Remember {
-		r.Remember[i].Text = clean(m.Text, false)
-		if n := len(r.Remember[i].Text); !slices.Contains(store.MemoryAbout, m.About) || n == 0 || n > store.MaxCaretakerMemoryText {
-			return r, errors.New("a memory needs a subject and a short text")
+
+	var kept []Memory
+	for _, m := range r.Remember {
+		m.Text = fit("A new memory", m.Text, false, store.MaxCaretakerMemoryText)
+		switch {
+		case m.Text == "":
+			drop("A new memory was empty.")
+		case !slices.Contains(store.MemoryAbout, m.About):
+			drop("A memory was not kept, because %q is not one of its subjects: %s", short(clean(m.About, false), 40), m.Text)
+		default:
+			kept = append(kept, m)
 		}
 	}
-	for _, id := range r.Forget {
-		if !slices.Contains(c.Memories, id) {
-			return r, errors.New("the reply puts away a memory that is not in the case file")
+	r.Remember = kept
+	r.Forget = slices.DeleteFunc(r.Forget, func(id int64) bool {
+		stray := !slices.Contains(c.Memories, id)
+		if stray {
+			drop("Memory %d was not put away, because it is not in the case file.", id)
 		}
-	}
-	for i, o := range r.Offers {
+		return stray
+	})
+	var asked []store.Offer
+	for _, o := range r.Offers {
 		if !slices.Contains(offers, o.Action) {
-			return r, errors.New("the reply asks for a repair that was not offered")
+			drop("%q was not asked for, because it is not a repair on the list.", short(clean(o.Action, false), 60))
+			continue
 		}
-		if r.Offers[i].Why = clean(o.Why, false); r.Offers[i].Why == "" || len(r.Offers[i].Why) > maxLine {
-			return r, errors.New("a repair needs a short reason")
+		if o.Why = fit("The reason for "+o.Action, o.Why, false, maxLine); o.Why == "" {
+			o.Why = "no reason given"
 		}
+		asked = append(asked, o)
 	}
+	r.Offers = asked
+
 	if !r.Write {
 		r.Letter, r.Claims = "", nil
 		return r, nil
 	}
-	if r.Letter == "" || len(r.Claims) == 0 {
-		return r, errors.New("a letter needs text and at least one claim")
+	if r.Letter == "" {
+		drop("The letter was empty, so none was sent.")
+		r.Claims, r.undecided = nil, true
+		return r, nil
 	}
 	var cited strings.Builder
 	for i, claim := range r.Claims {
 		r.Claims[i].Says = clean(claim.Says, false)
-		if len(claim.Facts) == 0 {
-			return r, errors.New("a claim cites nothing")
-		}
+		var real []string
 		for _, id := range claim.Facts {
 			if !factID.MatchString(id) || c.Fact(id) == "" {
-				return r, errors.New("a claim cites a line that is not in the case file")
+				drop("The letter cited %q, which is not a line in the case file.", short(clean(id, false), 20))
+				continue
 			}
+			real = append(real, id)
 			cited.WriteString(c.Fact(id) + "\n")
 		}
+		r.Claims[i].Facts = real
 	}
 	r.Loose = looseNumbers(r.Letter, cited.String())
 	return r, nil
@@ -291,9 +337,17 @@ func looseNumbers(letter, facts string) []string {
 // then Go's list of what they rest on.
 func (r Reply) Render(c *Case, model string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s\n    ~ caretaker, %s\n\nWhat that rests on:\n", r.Letter, model)
+	fmt.Fprintf(&b, "%s\n    ~ caretaker, %s\n\n", r.Letter, model)
+	if len(r.Claims) == 0 {
+		b.WriteString("This letter names no records that it rests on.\n")
+	} else {
+		b.WriteString("What that rests on:\n")
+	}
 	for _, claim := range r.Claims {
 		fmt.Fprintf(&b, "  - %s\n", claim.Says)
+		if len(claim.Facts) == 0 {
+			b.WriteString("      (no record named)\n")
+		}
 		for _, id := range claim.Facts {
 			fmt.Fprintf(&b, "      %s\n", short(c.Fact(id), 160))
 		}
@@ -303,6 +357,9 @@ func (r Reply) Render(c *Case, model string) string {
 	}
 	return b.String()
 }
+
+// Undecided says the reply neither chose quiet nor gave a letter to send.
+func (r Reply) Undecided() bool { return r.undecided }
 
 // Resolve replaces fact numbers with the facts, since the numbers mean nothing
 // once the case file is gone.

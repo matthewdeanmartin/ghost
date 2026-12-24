@@ -48,3 +48,45 @@ func (s *Store) LastScheduled(ctx context.Context) (time.Time, string, error) {
 	t, err := time.Parse(timeFmt, ts)
 	return t, outcome.String, err
 }
+
+// WakeOverdue says whether the site should ask Windows for a wake-up. Task
+// Scheduler normally does this alone. This covers what it leaves: a charge too low at
+// the appointed hour, a lid closed halfway through, a missed slot that never came
+// back. Windows gets half an interval first, which is also the longest that two
+// coalesced wakings can push the next one out.
+func (s *Store) WakeOverdue(ctx context.Context, now time.Time, hours int) (bool, error) {
+	if hours <= 0 {
+		return false, nil
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT started_at, ended_at IS NULL OR COALESCE(note,'')='previous waking interrupted' FROM run
+ WHERE trigger IN ('schedule','catchup') ORDER BY started_at DESC, rowid DESC LIMIT 2`)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	var last time.Time
+	cut := 0
+	for n := 0; rows.Next(); n++ {
+		var ts string
+		var interrupted bool
+		if err := rows.Scan(&ts, &interrupted); err != nil {
+			return false, err
+		}
+		if n == 0 {
+			if last, err = time.Parse(timeFmt, ts); err != nil {
+				return false, err
+			}
+		}
+		if interrupted && cut == n {
+			cut++
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return false, err
+	}
+	wait := time.Duration(hours) * time.Hour * 3 / 2
+	if cut == 1 { // once is a closed lid; twice running may be the waking's own fault
+		wait = 45 * time.Minute
+	}
+	return now.Sub(last) >= wait, nil
+}

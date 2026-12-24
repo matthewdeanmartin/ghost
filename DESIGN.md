@@ -44,8 +44,9 @@ what happened to it. Go adds up to three older events that belong with today's,
 and now and then the ghost picks something to look forward to. The prompt has no
 news of the computer, because it got that wrong and it is the caretaker's. It has
 no earlier pages, because it [rewrites them](docs/echo.md), and no charter, because
-that [added nothing](models/harnessbench/IDENTITY.md). Go checks the page against the day's facts and
-keeps its own record when the page fails. `reflection.style: "full"` in the
+that [added nothing](models/harnessbench/IDENTITY.md). The page stands as
+written. Go puts a note under a figure it never supplied, and the ghost can take
+the day off. `reflection.style: "full"` in the
 configuration restores the older charter-and-digest reflection.
 
 **The guessing game.** Once a day Go picks a gauge and asks whether it will read
@@ -57,6 +58,44 @@ whether the ghost knows its own body.
 garden, and nothing grows or dries. A graphics card hotter than its usual peak
 dries the soil. This card is at its thermal limit nearly every day, so the limit
 itself would have been a tax and not an event.
+
+## Fairness, autonomy, capability
+
+The operator's order of values for every model in this house. Fairness is having
+enough information to make the best decision. Autonomy is being allowed to make
+mistakes. Capability is not making them, most of the time, and comes third. *"If
+we wanted an if/else block we would have written one."*
+
+This repo kept drifting the other way. A review on December 23, 2026 found the
+same pattern in most places a small model decides: Go had a rule, didn't tell the
+model, and threw the work away when the rule was broken. In 27 of 58 refused
+reflections the fault was a line break, against a rule the prompt never stated. A
+page with a figure nobody could trace was thrown away, while a letter with the
+same fault was sent with a footnote.
+
+**The test for a new check:** who is harmed if the model gets this wrong?
+
+| If the answer is | Then |
+| --- | --- |
+| Nobody | It stands. A dull page, a repeated hope, watering the wrong plant |
+| A reader might be misled | It stands, with Go's note beside it. A figure in no record, a letter that cites nothing |
+| The computer, the person's money, privacy or safety | Go decides, or a person approves. Critical alerts, spending, repairs, what leaves the house |
+
+A part that can't be used costs only that part, and the model is told. When one
+field of the caretaker's reply is bad, the rest of the visit is kept, and the next
+case file says what was dropped and why.
+
+**Telling a model more is not always fairer.** Shown its own old pages, the ghost
+[copies them](docs/echo.md). Give it the facts that bear on the choice: how its
+plants are, what it hoped for, how its guesses went. Then leave the choice alone.
+Knowing that the daisy is dry, it may still water the poppy.
+
+**The right to say no is a separate question.** An offer to skip the page, put
+inside the page's prompt, ended up in the pages. Asked first, with the order
+shuffled, it is an ordinary choice.
+
+This does not license removing the safety rules in
+[CONTRIBUTING.md](CONTRIBUTING.md), or hiding that a model was wrong.
 
 ## The shape of a run
 
@@ -377,6 +416,13 @@ sensor like any other (`harness`). An SRE that cannot see its own outage is the
 last to know. The site and the model server start at logon from Task
 Scheduler. **The ghost process still never starts or stops the model:**
 Windows does, at logon, because the operator registered the task.
+
+The laptop is off or asleep a lot, so a waking has three ways to start: the
+six-hour calendar (Windows runs a missed slot when the machine is back), two
+minutes after logon, and the admin site. The site asks Windows for the same task when a
+waking is overdue or was cut short by a closed lid. Nothing wakes a sleeping
+computer. A build does not register tasks: `ghost schedule status` says when a
+registration is out of date, and `ghost schedule install` refreshes it.
 
 ## The admin site: a Go API and an Angular UI
 

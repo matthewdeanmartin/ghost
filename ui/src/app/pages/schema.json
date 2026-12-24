@@ -397,6 +397,12 @@
         "Type": "TEXT",
         "PK": 0,
         "Required": true
+      },
+      {
+        "Name": "dropped",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
       }
     ],
     "Links": [

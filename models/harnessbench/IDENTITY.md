@@ -91,7 +91,9 @@ Hosted calls cost $0.33: $0.17 for the puzzle reader, $0.15 for the judge and $0
 
 ## No word lists
 
-The page used to be refused for certain words: musing about itself, "diary entry", claims of chores. Those lists passed the relieved page about the lost 36 GB and refused Granite 4.2 for a stage direction. No list of words tells a person from a random generator. Go now checks only what has an exact answer: a figure nobody supplied, or text copied word for word. The rest needs a reader.
+The page used to be refused for certain words: musing about itself, "diary entry", claims of chores. Those lists passed the relieved page about the lost 36 GB and refused Granite 4.2 for a stage direction. No list of words tells a person from a random generator. After that, Go checked only what had an exact answer: a figure nobody supplied, or text copied word for word. The rest needs a reader.
+
+Since December 23, 2026 those don't cost a page either. A bad page harms nobody, so it stands, and Go notes the loose figure beside it. The marks above were given under the older checks.
 
 ## Why it writes at 5 tokens a second
 

@@ -47,7 +47,11 @@ func (g *Ghost) visitGarden(ctx context.Context, out Outcome) {
 	if boot != "" {
 		state.Boot = boot
 	}
-	prompt, grammar := state.Prompt(g.wakingTime())
+	var known []string
+	if past, fresh, err := g.Store.Moments(turn); err == nil {
+		known = life.Known(append(past, fresh...), day)
+	}
+	prompt, grammar := state.Prompt(g.wakingTime(), known...)
 
 	result, err := client.Complete(turn, []model.Message{{Role: "system", Content: g.Cfg.Character() + " You keep a garden across wakings."}, {Role: "user", Content: prompt}}, grammar)
 	if err != nil || state.Apply(day, strings.TrimSpace(result.Content)) != nil {

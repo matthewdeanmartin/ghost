@@ -63,6 +63,14 @@ func start(ctx context.Context) error {
 	return exec.CommandContext(ctx, "schtasks.exe", "/Run", "/TN", "Ghost model server").Run()
 }
 
+// Wake asks Windows for the registered wake-up. A disabled task stays disabled,
+// and one already running is left alone.
+func Wake(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	return exec.CommandContext(ctx, "schtasks.exe", "/Run", "/TN", "Ghost").Run()
+}
+
 type recovery struct {
 	path     string
 	down     func(context.Context) bool

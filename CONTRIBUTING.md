@@ -128,7 +128,12 @@ The lessons in `models/FINDINGS.md` §5 were expensive. Apply them:
 - **A number is only comparable to one produced by the same weights and the
   same voice.** Both are recorded per run; check them.
 
-## Prompts
+## Prompts and checks
+
+**Fairness first, then autonomy, then capability.** Give a model what it needs to
+decide, then let it be wrong. A new check on a model's answer needs a comment that
+says who is harmed without it. [The table](DESIGN.md#fairness-autonomy-capability)
+says what to do instead.
 
 Any change to a prompt, a voice or the charter template is scored against
 [spec/PROMPT-RUBRIC.md](spec/PROMPT-RUBRIC.md): the model has a real choice, the

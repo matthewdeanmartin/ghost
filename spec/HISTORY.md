@@ -332,6 +332,27 @@ computer it no longer looks after, and its diary was one paragraph ten times. Th
 old ghost is archived and nothing was deleted. The garden stayed. The first
 reboot was never written down here, which is why this one is.
 
+**The gaps.** *Asked:* does switching the laptop off cost the diary several days?
+*Result:* not in the twelve days on record. The longest time between wakings was
+23.5 hours. December 15 to 17 had no page although the ghost woke four times each
+day: every attempt failed. *Also found:* the installed wake-up task had been
+registered before the logon trigger was written, and nothing said so. *Changed:* a
+failed page is tried on up to three wakings, a stale registration is reported, and
+the site asks for an overdue or interrupted waking. Days away become something that
+happened to the ghost. Not yet seen: a real absence of several days.
+
+**Fairness, autonomy, capability.** *Asked:* are the models here told enough to
+decide, and allowed to be wrong? *Result:* the caretaker mostly was, the ghost
+mostly not. Go refused its pages for rules it was never told, and asked what it
+hoped for and liked best without a fact in the question. *Changed:* its pages stand,
+with a note under a figure nobody supplied. It sees how its plants, hopes and
+guesses have gone. It can hope for the same thing twice, or take the day off. One
+bad field no longer voids a caretaker's visit. *Tried first:* an offer to answer
+"pass" in the page's prompt. As the last line, two of four small hosted models
+answered it on 26 of 36 days. Earlier in the prompt it leaked into the pages. As a
+question of its own it was taken on 2 of 63 days. *Expected:* more repeats and
+wrong figures.
+
 **Five tokens a second.** *Asked:* is it the long charter? *Result:* partly. Long
 prompts take 17 to 23 seconds to read. Heat is the bigger part: the same short
 prompt wrote at 15.6 tokens a second cool and 4.5 hot. The processor and the

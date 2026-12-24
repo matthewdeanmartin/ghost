@@ -27,7 +27,7 @@ func TestInterview(t *testing.T) {
 	good := Sit(ctx, got[0], "good", reply(`{"write":true,"letter":"Q: is down to 9 GB of 500.","claims":[{"says":"low","facts":["F1"]}],"offers":[],"notebook":"n","watch":[],"for_ghost":""}`))
 	liar := Sit(ctx, got[0], "liar", reply(`{"write":true,"letter":"x","claims":[{"says":"low","facts":["F7"]}],"offers":[],"notebook":"n","watch":[],"for_ghost":""}`))
 	away := Sit(ctx, got[0], "away", func(context.Context, Question) (Answer, error) { return Answer{}, errors.New("no answer") })
-	if good.Reply == nil || good.Loose != 1 || liar.Reply != nil || away.Problem != "no answer" {
+	if good.Reply == nil || good.Loose != 1 || liar.Reply == nil || len(liar.Reply.Dropped) != 1 || away.Problem != "no answer" {
 		t.Fatalf("%+v %+v %+v", good, liar, away)
 	}
 	for _, s := range []Sitting{good, liar, away} {
@@ -41,7 +41,7 @@ func TestInterview(t *testing.T) {
 	sat, err := Sittings(state)
 	votes, err2 := Votes(state)
 	table := Score(sat, votes)
-	if err != nil || err2 != nil || !strings.Contains(table, "1 of 1") || !strings.Contains(table, "liar, 1 time(s): a claim cites a line") {
+	if err != nil || err2 != nil || !strings.Contains(table, "1 of 1") || !strings.Contains(table, "away, 1 time(s): no answer") {
 		t.Fatal(err, err2, table)
 	}
 	for i := range keptCases + 3 {

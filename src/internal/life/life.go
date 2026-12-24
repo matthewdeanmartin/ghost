@@ -114,6 +114,11 @@ func FromCaretaker(day, line string) Moment {
 	return Moment{Day: day, Kind: Line, About: caretaker, Text: fmt.Sprintf("the caretaker left you a line: %q", line)}
 }
 
+// Away is waking after whole days with nothing running.
+func Away(day string, days int) Moment {
+	return Moment{Day: day, Kind: "away", About: "away", Text: fmt.Sprintf("you woke up after %d whole days with the computer off or asleep", days)}
+}
+
 func daysBetween(a, b string) int {
 	x, e1 := time.Parse(time.DateOnly, a)
 	y, e2 := time.Parse(time.DateOnly, b)
@@ -177,7 +182,10 @@ func Waiting(all []Moment, today string) (Moment, bool) {
 }
 
 func times(n int) string {
-	return map[int]string{1: "once", 2: "twice", 3: "three times", 4: "four times", 5: "five times", 6: "six times"}[min(n, 6)]
+	if s, ok := map[int]string{1: "once", 2: "twice", 3: "three times", 4: "four times", 5: "five times", 6: "six times"}[n]; ok {
+		return s
+	}
+	return fmt.Sprintf("%d times", n)
 }
 
 // Remember picks what belongs with the fresh moments: at most three lines, all
@@ -261,14 +269,7 @@ type Choice struct{ Say, About, Text string }
 
 // Hopes are things worth looking forward to that Go can recognise when they
 // come. budding are the plants not yet in bloom.
-func Hopes(all []Moment, budding []string, openGuess string) []Choice {
-	lately := ""
-	for i := len(all) - 1; i >= 0; i-- {
-		if all[i].Kind == Hope {
-			lately = all[i].About
-			break
-		}
-	}
+func Hopes(budding []string, openGuess string) []Choice {
 	var out []Choice
 	for _, p := range budding {
 		out = append(out, Choice{"seeing the " + p + " bloom", Bloom + ":" + p, "see the " + p + " bloom"})
@@ -276,9 +277,81 @@ func Hopes(all []Moment, budding []string, openGuess string) []Choice {
 	if openGuess != "" {
 		out = append(out, Choice{"finding out whether my guess was right", guesses, "find out whether your guess about " + openGuess + " was right"})
 	}
-	out = append(out, Choice{"finding a new nature card", Card, "find a new nature card"},
+	return append(out, Choice{"finding a new nature card", Card, "find a new nature card"},
 		Choice{"another line from the caretaker", Line, "get another line from the caretaker"})
-	return slices.DeleteFunc(out, func(c Choice) bool { return c.About == lately })
+}
+
+// Known is what bears on a choice today: the hope still open, and the newest
+// line from the caretaker.
+func Known(all []Moment, today string) []string {
+	var out []string
+	if h, ok := Waiting(all, today); ok {
+		out = append(out, fmt.Sprintf("You are looking forward to this: to %s.", h.Text))
+	}
+	for i := len(all) - 1; i >= 0; i-- {
+		if all[i].Kind == Line {
+			if daysBetween(all[i].Day, today) <= patience {
+				out = append(out, all[i].Say(today))
+			}
+			break
+		}
+	}
+	return out
+}
+
+// LastHope says how the newest hope turned out, once it is no longer open.
+func LastHope(all []Moment) []string {
+	for i := len(all) - 1; i >= 0; i-- {
+		if all[i].Kind == Hope {
+			end := "It didn't happen."
+			if slices.ContainsFunc(all[i+1:], func(m Moment) bool { return answers(all[i], m) }) {
+				end = "It happened."
+			}
+			return []string{fmt.Sprintf("Last time you were looking forward to this: to %s. %s", all[i].Text, end)}
+		}
+	}
+	return nil
+}
+
+// Lived is everything so far, counted, for when it is asked what it likes.
+func Lived(all []Moment) []string {
+	count := func(kind, about string) (n int) {
+		for _, m := range all {
+			if same(m, kind, about) {
+				n++
+			}
+		}
+		return n
+	}
+	var out []string
+	for _, p := range []string{"poppy", "violet", "daisy"} {
+		var did []string
+		if n := count(Water, p); n > 0 {
+			did = append(did, "you watered it "+times(n))
+		}
+		if n := count(Move, p); n > 0 {
+			did = append(did, "you moved it "+times(n))
+		}
+		if n := count(Bloom, p); n > 0 {
+			did = append(did, "it bloomed "+times(n))
+		}
+		if len(did) > 0 {
+			out = append(out, "The "+p+": "+strings.Join(did, ", ")+".")
+		}
+	}
+	if n := count(Card, cards); n > 0 {
+		out = append(out, "You found a nature card "+times(n)+".")
+	}
+	right := count(Right, guesses)
+	if n := right + count(Wrong, guesses) + count(Same, guesses); n > 0 {
+		out = append(out, fmt.Sprintf("You were right about %d of %d guesses.", right, n))
+	}
+	for i := len(all) - 1; i >= 0; i-- {
+		if all[i].Kind == Like {
+			return append(out, "Last time you said "+all[i].Text+".")
+		}
+	}
+	return out
 }
 
 // Likes are the things it can have a favourite among.
@@ -291,12 +364,16 @@ func Likes() []Choice {
 		{"the nature cards", cards, "the nature cards are what you like best here"}}
 }
 
-// Ask is a question answered with one item of a list.
-func Ask(question string, list []Choice) (prompt, grammar string) {
+// Ask is a question answered with one item of a list. known is what the ghost
+// needs to have an opinion: without it the answer is only the order of the menu.
+func Ask(question string, known []string, list []Choice) (prompt, grammar string) {
 	var lines, quoted []string
 	for _, c := range list {
 		lines = append(lines, "- "+c.Say)
 		quoted = append(quoted, fmt.Sprintf("%q", c.Say))
+	}
+	if len(known) > 0 {
+		question += "\n\nWhat you know:\n- " + strings.Join(known, "\n- ") + "\n\nYou can choose:"
 	}
 	return question + "\n" + strings.Join(lines, "\n") + "\nReply with one of these, copied exactly.", "root ::= " + strings.Join(quoted, " | ")
 }
@@ -304,7 +381,18 @@ func Ask(question string, list []Choice) (prompt, grammar string) {
 const (
 	HopeQuestion = "What are you looking forward to most?"
 	LikeQuestion = "You have lived here for a while now. What do you like best here?"
+	DayQuestion  = "Do you feel like writing in your diary today?"
 )
+
+// DayOff is the answer that leaves today's page blank.
+const DayOff = "day off"
+
+// Days are the answers to DayQuestion. It is a question of its own because an
+// offer to pass inside the page's prompt got into the pages: "Pass. The poppy
+// bloomed today." Put last, two of four small models only repeated it.
+func Days() []Choice {
+	return []Choice{{Say: "write a page"}, {Say: "leave today blank", About: DayOff}}
+}
 
 // System is all the ghost is told about itself when it writes. The identity
 // bench ran on these words.

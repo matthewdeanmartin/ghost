@@ -115,7 +115,7 @@ func TestCaretakerVisit(t *testing.T) {
 	}
 	// The local model wrote its page, chose what to look forward to and judged nothing.
 	for _, p := range asked {
-		if !strings.HasPrefix(p, "It is ") && !strings.HasPrefix(p, life.HopeQuestion) {
+		if !strings.HasPrefix(p, "It is ") && !strings.HasPrefix(p, life.HopeQuestion) && !strings.HasPrefix(p, life.DayQuestion) {
 			t.Errorf("the local model was given work:\n%s", p)
 		}
 	}
@@ -127,8 +127,8 @@ func TestCaretakerAwayOrUnreadable(t *testing.T) {
 			return caretaker.Answer{}, errors.New("no network")
 		},
 		"out of cash": func(caretaker.Question) (caretaker.Answer, error) { return caretaker.Answer{}, store.ErrBudget },
-		"uncited": func(caretaker.Question) (caretaker.Answer, error) {
-			return caretaker.Answer{Text: `{"write":true,"letter":"Trust me.","claims":[],"offers":[],"notebook":"n","watch":[],"for_ghost":"","remember":[],"forget":[]}`}, nil
+		"cut off": func(caretaker.Question) (caretaker.Answer, error) {
+			return caretaker.Answer{Text: `{"write":true,"letter":"Trust me.","claims":[],"note`}, nil
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -147,6 +147,46 @@ func TestCaretakerAwayOrUnreadable(t *testing.T) {
 				t.Fatal("a failed visit was written in the notebook", v)
 			}
 		})
+	}
+}
+
+// One bad field costs that field. The next visit is told, and so is a visit
+// after a reply that could not be read at all.
+func TestCaretakerHearsWhatWasDropped(t *testing.T) {
+	ctx := context.Background()
+	var asked []string
+	g, st := pageGhost(t, "The disk is nearly out of room, and I keep listening for it to settle.", &asked)
+	g.AllTiers, g.Early = false, true
+	replies := []string{
+		`{"write":true,"letter":"Empty the build cache.","claims":[],"offers":[{"action":"format_disk","why":"x"}],"notebook":"Wrote about Q:.","watch":[],"for_ghost":"","remember":[{"about":"weather","text":"Q: fills on Fridays."}],"forget":[]}`,
+		`{"write":true,"letter":"","claims":[],"offers":[],"notebook":"Forgot the letter.","watch":[],"for_ghost":"","remember":[],"forget":[]}`,
+		`{"write":true,"letter":"cut o`,
+		`{"write":false,"letter":"","claims":[],"offers":[],"notebook":"Quiet.","watch":[],"for_ghost":"","remember":[],"forget":[]}`,
+	}
+	var cases []string
+	g.Care = func(_ context.Context, q caretaker.Question) (caretaker.Answer, error) {
+		cases = append(cases, q.Case)
+		return caretaker.Answer{Model: "m", Text: replies[len(cases)-1]}, nil
+	}
+	for i, want := range []string{"Empty the build cache.", "rule disk.", "rule disk."} {
+		if out, err := g.Run(ctx, "schedule"); err != nil || out.Letters != 1 {
+			t.Fatalf("%d: %+v %v", i, out, err)
+		}
+		if _, body := lastLetter(t, st); !strings.Contains(body, want) {
+			t.Fatalf("%d: no %q in\n%s", i, want, body)
+		}
+	}
+	if out, err := g.Run(ctx, "schedule"); err != nil || out.Letters != 0 {
+		t.Fatalf("%+v %v", out, err)
+	}
+	if !strings.Contains(cases[1], "format_disk") || !strings.Contains(cases[1], "Q: fills on Fridays.") || strings.Contains(cases[1], "could not be used at all") {
+		t.Error("the second visit was not told what the first one lost")
+	}
+	if !strings.Contains(cases[3], "could not be used at all") {
+		t.Error("the fourth visit was not told that the third could not be read")
+	}
+	if p, err := st.Proposals(ctx, false, 5); err != nil || len(p) != 0 {
+		t.Error("a repair that was not on the list was filed", p, err)
 	}
 }
 

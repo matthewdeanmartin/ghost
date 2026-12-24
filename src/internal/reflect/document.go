@@ -72,14 +72,12 @@ func Parse(raw string) (Result, error) {
 		if err := json.Unmarshal([]byte(raw), &doc); err != nil {
 			return Result{}, err
 		}
-		r := Result{Note: strings.TrimSpace(doc.Note), Diary: strings.TrimSpace(doc.Diary), ToSelf: strings.TrimSpace(doc.ToSelf), Done: doc.Done}
-		for _, d := range r.Done {
-			if strings.ContainsAny(d.Why, "\r\n") {
-				return Result{}, errors.New("a reminder reason must fit on one line")
-			}
-		}
-		if strings.ContainsAny(r.Note+r.Diary+r.ToSelf, "\r\n") {
-			return Result{}, errors.New("reflection paragraphs must fit on one line")
+		// A line break is folded, so a reply cannot forge a diary heading. It used
+		// to void the whole reply, 27 times, under a rule the prompt never gave.
+		fold := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+		r := Result{Note: fold(doc.Note), Diary: fold(doc.Diary), ToSelf: fold(doc.ToSelf), Done: doc.Done}
+		for i := range r.Done {
+			r.Done[i].Why = fold(r.Done[i].Why)
 		}
 		if r.Note == "" || r.Diary == "" {
 			return Result{}, errors.New("reflection needs both a note and a diary entry")

@@ -33,6 +33,9 @@ func TestUnassistedPlay(t *testing.T) {
 	g := New()
 	now := time.Now()
 	text, syntax := g.Prompt(now)
+	if told, same := g.Prompt(now, "The daisy is dry."); same != syntax || !strings.Contains(told, "The daisy is dry.\nPlay one turn.") {
+		t.Fatal(told)
+	}
 	if strings.Contains(text, "move violet") || strings.Contains(text, "water poppy") || strings.Contains(text, "answer 8") || !strings.Contains(text, "violet: stage 0/3, water 2/2, sun") {
 		t.Fatal(text)
 	}

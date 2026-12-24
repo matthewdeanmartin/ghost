@@ -169,6 +169,9 @@ func (g *Ghost) playGuess(ctx context.Context) {
 	if old, err := g.Store.PayloadsSince(ctx, b.sensor, 8, 200); err == nil {
 		history = dailyLine(old, b, g.plan.Day())
 	}
+	if born, err := g.Store.Born(ctx); err == nil {
+		history += guessLine(past, b, born.UTC().Format(time.RFC3339))
+	}
 	prompt := fmt.Sprintf("A guessing game. Right now the %s: %s.%s\nNext time you play, will it be %s or %s?\nReply with one word.",
 		b.label, amount(was, b.unit), history, options[0], options[1])
 
@@ -218,6 +221,34 @@ func dailyLine(list []store.TimedPayload, b bodily, today string) string {
 		return ""
 	}
 	return " On earlier days, oldest first: " + strings.Join(values, ", ") + "."
+}
+
+// guessLine is how the ghost's own guesses have gone, first about this subject and
+// then in all. An earlier ghost's guesses, asked before born, are left out. list
+// is newest first.
+func guessLine(list []store.Guess, b bodily, born string) string {
+	var here []string
+	right, settled := 0, 0
+	for _, q := range list {
+		if q.Outcome == "" || q.AskedAt < born {
+			continue
+		}
+		settled++
+		if q.Outcome == "right" {
+			right++
+		}
+		if q.Metric == b.metric && len(here) < 5 {
+			here = append(here, fmt.Sprintf("you said %s than %s and it became %s", q.Choice, amount(q.Was, ""), amount(q.Became, "")))
+		}
+	}
+	if settled == 0 {
+		return ""
+	}
+	line := ""
+	if len(here) > 0 {
+		line = "\nYour guesses about this, newest first: " + strings.Join(here, "; ") + "."
+	}
+	return line + fmt.Sprintf("\nYou have been right about %d of your %d guesses so far.", right, settled)
 }
 
 // guessed is a settled guess as something that happened to the ghost.

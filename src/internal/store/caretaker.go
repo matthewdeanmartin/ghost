@@ -72,6 +72,8 @@ type CaretakerVisit struct {
 	// Saw is what Go had concluded when the caretaker looked. A later waking
 	// compares it with what is true then, to know whether anything is new.
 	Saw []string `json:"saw"`
+	// Dropped is what Go could not use of the reply. The next visit reads it.
+	Dropped []string `json:"dropped"`
 }
 
 func (s *Store) AddCaretakerVisit(ctx context.Context, v CaretakerVisit) error {
@@ -82,8 +84,8 @@ func (s *Store) AddCaretakerVisit(ctx context.Context, v CaretakerVisit) error {
 		}
 		return string(b)
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO caretaker_visit(run_id,at,model,facts,letter,claims,offers,notebook,watch,for_ghost,saw)
- VALUES(?,?,?,?,?,?,?,?,?,?,?)`, v.RunID, nowUTC(), v.Model, v.Facts, v.Letter, list(v.Claims), list(v.Offers), v.Notebook, list(v.Watch), v.ForGhost, list(v.Saw))
+	_, err := s.db.ExecContext(ctx, `INSERT INTO caretaker_visit(run_id,at,model,facts,letter,claims,offers,notebook,watch,for_ghost,saw,dropped)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`, v.RunID, nowUTC(), v.Model, v.Facts, v.Letter, list(v.Claims), list(v.Offers), v.Notebook, list(v.Watch), v.ForGhost, list(v.Saw), list(v.Dropped))
 	return err
 }
 
@@ -92,7 +94,7 @@ func (s *Store) CaretakerVisits(ctx context.Context, n int) ([]CaretakerVisit, e
 	if n <= 0 || n > 400 {
 		n = 30
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT id,run_id,at,model,facts,letter,claims,offers,notebook,watch,for_ghost,saw
+	rows, err := s.db.QueryContext(ctx, `SELECT id,run_id,at,model,facts,letter,claims,offers,notebook,watch,for_ghost,saw,dropped
  FROM caretaker_visit ORDER BY id DESC LIMIT ?`, n)
 	if err != nil {
 		return nil, err
@@ -101,12 +103,12 @@ func (s *Store) CaretakerVisits(ctx context.Context, n int) ([]CaretakerVisit, e
 	out := []CaretakerVisit{}
 	for rows.Next() {
 		v := CaretakerVisit{}
-		var claims, offers, watch, saw string
-		if err := rows.Scan(&v.ID, &v.RunID, &v.At, &v.Model, &v.Facts, &v.Letter, &claims, &offers, &v.Notebook, &watch, &v.ForGhost, &saw); err != nil {
+		var claims, offers, watch, saw, dropped string
+		if err := rows.Scan(&v.ID, &v.RunID, &v.At, &v.Model, &v.Facts, &v.Letter, &claims, &offers, &v.Notebook, &watch, &v.ForGhost, &saw, &dropped); err != nil {
 			return nil, err
 		}
 		if err := errors.Join(json.Unmarshal([]byte(claims), &v.Claims), json.Unmarshal([]byte(offers), &v.Offers),
-			json.Unmarshal([]byte(watch), &v.Watch), json.Unmarshal([]byte(saw), &v.Saw)); err != nil {
+			json.Unmarshal([]byte(watch), &v.Watch), json.Unmarshal([]byte(saw), &v.Saw), json.Unmarshal([]byte(dropped), &v.Dropped)); err != nil {
 			return nil, err
 		}
 		out = append(out, v)

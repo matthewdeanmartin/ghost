@@ -3,7 +3,6 @@ package harnessbench
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"math/rand/v2"
@@ -47,7 +46,9 @@ type IdentityRow struct {
 	Remember          []string `json:",omitempty"`
 	Hope, Liked       string   `json:",omitempty"`
 	Prompt            string
-	Page              string   // empty when no attempt passed
+	Page              string   // empty when it passed, or no attempt had words
+	Margin            string   `json:",omitempty"` // Go's note on loose figures
+	Passed            bool     `json:",omitempty"`
 	Rejected          []string `json:",omitempty"`
 	Millis            int64
 	PromptTok, OutTok int
@@ -64,7 +65,7 @@ type inventedDay struct {
 	moments          []life.Moment
 	guess, openGuess string
 	news             []string
-	budding          []string
+	budding, look    []string
 }
 
 // inventDays plays the real garden with scripted moves, so receipts and
@@ -92,7 +93,7 @@ func inventDays(seed, n int) ([]inventedDay, error) {
 			return nil, err
 		}
 		v := g.Visits[len(g.Visits)-1]
-		d.receipt, d.moments = v.Receipt, life.Garden(v)
+		d.receipt, d.moments, d.look = v.Receipt, life.Garden(v), g.Look()
 		for _, p := range g.Pots {
 			if p.Stage < 3 {
 				d.budding = append(d.budding, p.Name)
@@ -189,7 +190,6 @@ func IdentityRows(ctx context.Context, c *model.Client, begin func(context.Conte
 func liveThrough(ctx context.Context, c *model.Client, begin func(context.Context) (string, func(), error), plan IdentityPlan, seed int, arm string, days []inventedDay, emit *json.Encoder) error {
 	r := rand.New(rand.NewPCG(uint64(seed), 11)) // the same shuffles for every arm
 	var past []life.Moment
-	var pages []string
 	for i, d := range days {
 		row := IdentityRow{Suite: "identity-v1", Arm: arm, Seed: seed, Day: i + 1, Date: d.date}
 		name, release, err := begin(ctx)
@@ -226,24 +226,35 @@ func liveThrough(ctx context.Context, c *model.Client, begin func(context.Contex
 				r.Shuffle(len(page.Happened), func(i, j int) { page.Happened[i], page.Happened[j] = page.Happened[j], page.Happened[i] })
 				page.Remember = life.Remember(past, d.moments, d.date)
 				past = append(past, d.moments...)
+				if arm == "own" {
+					if day, err := choose(ctx, c, r, life.DayQuestion, page.Happened, life.Days()); err != nil {
+						return err
+					} else if day.About == life.DayOff {
+						row.Happened, row.Passed = page.Happened, true
+						return nil
+					}
+				}
 				if arm != "past" {
 					if i == 6 {
-						pick, err := choose(ctx, c, r, life.LikeQuestion, life.Likes())
+						pick, err := choose(ctx, c, r, life.LikeQuestion, life.Lived(past), life.Likes())
 						if err != nil {
 							return err
 						}
-						row.Liked = pick.Text
-						past = append(past, life.Moment{Day: d.date, Kind: life.Like, About: pick.About, Text: pick.Text})
+						if row.Liked = pick.Text; pick.Say != "" {
+							past = append(past, life.Moment{Day: d.date, Kind: life.Like, About: pick.About, Text: pick.Text})
+						}
 					}
 					hope, open := life.Waiting(past, d.date)
 					if !open {
-						pick, err := choose(ctx, c, r, life.HopeQuestion, life.Hopes(past, d.budding, d.openGuess))
+						pick, err := choose(ctx, c, r, life.HopeQuestion, append(life.LastHope(past), d.look...), life.Hopes(d.budding, d.openGuess))
 						if err != nil {
 							return err
 						}
-						hope = life.Moment{Day: d.date, Kind: life.Hope, About: pick.About, Text: pick.Text}
-						past = append(past, hope)
-						page.Hope = hope.Text // told once; Go brings it back when it matters
+						if pick.Say != "" {
+							hope = life.Moment{Day: d.date, Kind: life.Hope, About: pick.About, Text: pick.Text}
+							past = append(past, hope)
+							page.Hope = hope.Text // told once; Go brings it back when it matters
+						}
 					}
 				}
 				if arm == "charter" {
@@ -260,11 +271,11 @@ func liveThrough(ctx context.Context, c *model.Client, begin func(context.Contex
 			start := time.Now()
 			_, err := client.CompleteObserved(ctx, []model.Message{{Role: "system", Content: system}, {Role: "user", Content: row.Prompt}}, grammar, 2,
 				func(raw string) error {
-					raw = strings.TrimSpace(raw)
-					if err := life.Check(raw, source, plan.Charter, pages); err != nil {
+					page, err := life.Usable(raw)
+					if err != nil {
 						return err
 					}
-					row.Page = raw
+					row.Page, row.Margin = page, life.Margin(page, source)
 					return nil
 				}, func(a model.Attempt) {
 					row.PromptTok, row.OutTok, row.TokS = a.Usage.PromptTokens, row.OutTok+a.Usage.CompletionTokens, a.TokS
@@ -281,9 +292,6 @@ func liveThrough(ctx context.Context, c *model.Client, begin func(context.Contex
 		if err != nil {
 			return fmt.Errorf("%s seed %d day %d: %w", arm, seed, i+1, err)
 		}
-		if row.Page != "" {
-			pages = append([]string{row.Page}, pages...)
-		}
 		if err := emit.Encode(row); err != nil {
 			return err
 		}
@@ -293,10 +301,10 @@ func liveThrough(ctx context.Context, c *model.Client, begin func(context.Contex
 
 // choose asks for one item of a list, shown in a shuffled order because half of
 // a small model's taste is the order of the menu.
-func choose(ctx context.Context, c *model.Client, r *rand.Rand, question string, list []life.Choice) (life.Choice, error) {
+func choose(ctx context.Context, c *model.Client, r *rand.Rand, question string, known []string, list []life.Choice) (life.Choice, error) {
 	list = slices.Clone(list)
 	r.Shuffle(len(list), func(i, j int) { list[i], list[j] = list[j], list[i] })
-	prompt, grammar := life.Ask(question, list)
+	prompt, grammar := life.Ask(question, known, list)
 	client := *c
 	client.Temp = 0
 	if client.Cloud == nil {
@@ -311,7 +319,7 @@ func choose(ctx context.Context, c *model.Client, r *rand.Rand, question string,
 			return o, nil
 		}
 	}
-	return life.Choice{}, errors.New("no choice made: " + res.Content)
+	return life.Choice{}, nil // as in production, no answer is no choice
 }
 
 // news is how much of the computer's news goes on a page beside own moments.

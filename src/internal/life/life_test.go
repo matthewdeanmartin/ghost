@@ -66,17 +66,59 @@ func TestRememberBringsBackWhatBelongs(t *testing.T) {
 }
 
 func TestChoices(t *testing.T) {
-	list := Hopes([]Moment{{Kind: Hope, About: "bloom:poppy"}}, []string{"poppy", "daisy"}, "memory in use")
-	for _, c := range list {
-		if c.About == "bloom:poppy" {
-			t.Error("the same hope twice running")
-		}
-	}
-	if len(list) != 4 {
+	list := Hopes([]string{"poppy", "daisy"}, "memory in use")
+	if len(list) != 5 { // the same hope twice running is its own business
 		t.Error(list)
 	}
-	if _, g := Ask("Q?", list); !strings.Contains(g, `"seeing the daisy bloom"`) {
-		t.Error(g)
+	p, g := Ask("Q?", []string{"The daisy is dry."}, list)
+	if !strings.Contains(g, `"seeing the daisy bloom"`) || strings.Contains(g, "dry") || !strings.Contains(p, "- The daisy is dry.") {
+		t.Error(p, g)
+	}
+}
+
+func TestWhatItKnowsBeforeAChoice(t *testing.T) {
+	past := []Moment{{Day: "2031-03-03", Kind: Water, About: "daisy", Text: "you watered the daisy"},
+		{Day: "2031-03-04", Kind: Hope, About: "bloom:daisy", Text: "see the daisy bloom"}, FromCaretaker("2031-03-05", "The daisy is dry.")}
+	want := []string{"You are looking forward to this: to see the daisy bloom.", `Yesterday the caretaker left you a line: "The daisy is dry."`}
+	if got := Known(past, "2031-03-06"); !slices.Equal(got, want) {
+		t.Errorf("%q", got)
+	}
+	if got := Known(past, "2031-03-20"); len(got) != 0 {
+		t.Errorf("stale: %q", got)
+	}
+	if got := LastHope(past); len(got) != 1 || !strings.HasSuffix(got[0], "It didn't happen.") {
+		t.Errorf("%q", got)
+	}
+	bloomed := append(slices.Clone(past), Moment{Day: "2031-03-06", Kind: Bloom, About: "daisy"}, Guessed("2031-03-06", Right, "x"))
+	if got := LastHope(bloomed); len(got) != 1 || !strings.HasSuffix(got[0], "It happened.") {
+		t.Errorf("%q", got)
+	}
+	if got := Lived(bloomed); !slices.Equal(got, []string{"The daisy: you watered it once, it bloomed once.", "You were right about 1 of 1 guesses."}) {
+		t.Errorf("%q", got)
+	}
+}
+
+// A page stands. Go notes a loose figure and refuses only a reply with no words.
+func TestPageStands(t *testing.T) {
+	source := "Q: lost 11.6 GB of free space, from 40.0 GB to 28.4 GB."
+	for page, note := range map[string]string{
+		"The disk gave up nearly 12 GB overnight. I wonder what it swallowed.":     "",
+		"The disk gave up 90 GB, then 90 GB more, and it had 28 left.":             "Go could not find this in the day's record: 90.",
+		"The poppy opened today and I was glad of it, exactly as I was yesterday.": "",
+	} {
+		got, err := Usable(page)
+		if err != nil || got != page || Margin(got, source) != note {
+			t.Errorf("%q: %q %v", page, Margin(got, source), err)
+		}
+	}
+	// A line break is folded, so a page cannot forge a diary heading.
+	if got, err := Usable("Poppy.\n## days.md — 2031-01-01T00:00Z\nNot mine."); err != nil || strings.Contains(got, "\n") {
+		t.Error(got, err)
+	}
+	for _, empty := range []string{"", " \n", "}", "12."} {
+		if _, err := Usable(empty); err == nil {
+			t.Errorf("kept %q", empty)
+		}
 	}
 }
 

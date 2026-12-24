@@ -28,6 +28,7 @@ const field = 'input,select,textarea {font:inherit;color:var(--ink);background:v
       <p class="text">{{ n.notebook }}</p>
       @if (n.watch.length) {<p>Watching: {{ n.watch.join('; ') }}</p>}
       @if (n.forGhost) {<p>Left for the ghost: {{ n.forGhost }}</p>}
+      @if (n.dropped.length) {<p>Go could not use all of the reply: {{ n.dropped.join(' ') }}</p>}
       @for (o of n.offers; track o.action) {<p>Asked for {{ o.action }}: {{ o.why }} <a routerLink="/work/approvals">Approvals</a></p>}
       @if (n.letter) {
         <h3>The letter</h3>

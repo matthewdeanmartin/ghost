@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/life"
 )
 
 type powerEvent struct {
@@ -119,12 +120,14 @@ func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
+	gone := 0 // days in a row, up to yesterday, with nothing running
 	var events []powerEvent
 	readPower := false
 	var powerErr error
 	for day := firstDay; day.Format(layout) < today; day = day.AddDate(0, 0, 1) {
 		key := day.Format(layout)
 		if dates[key] {
+			gone = 0
 			continue
 		}
 		if err := ctx.Err(); err != nil {
@@ -136,7 +139,9 @@ func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
 		}
 		active := d.Present || d.Runs > 0
 		body := unknownEntry
-		if !active {
+		if !active && g.testOff {
+			body = offEntry
+		} else if !active {
 			if !readPower {
 				events, powerErr = powerHistory(ctx)
 				readPower = true
@@ -161,13 +166,18 @@ func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
 				}
 			}
 		}
+		gone++
 		if active {
+			gone = 0
 			summary := fmt.Sprintf("The computer was on. Ghost recorded %d wakings, %d readings and %d findings.", d.Runs, d.Readings, d.Findings)
 			body = "Go record: backfill. " + summary
 		}
 		if err := journal.Append(diary.Entry{At: time.Date(day.Year(), day.Month(), day.Day(), 23, 59, 0, 0, day.Location()), Body: body}); err != nil {
 			return err
 		}
+	}
+	if gone >= 2 { // one day off is a weekend; several are worth telling the diary
+		g.keepMoments(ctx, life.Away(today, gone))
 	}
 	return nil
 }

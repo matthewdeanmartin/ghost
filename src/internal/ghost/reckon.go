@@ -101,6 +101,9 @@ func (g *Ghost) reckon(ctx context.Context, runID string, send bool) (string, er
 		var b strings.Builder
 		b.WriteString(res.Note + "\n")
 		writeByline(&b, by)
+		if res.Margin != "" {
+			b.WriteString(res.Margin + "\n")
+		}
 		if own {
 			b.WriteString("\nThe week it was looking back on, counted by Go:\n\n" + res.Digest + "\n")
 		} else {

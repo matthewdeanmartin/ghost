@@ -35,11 +35,13 @@ About once a day, and sooner when a letter from you arrives or Go finds a new wa
 
 It can write a letter, ask for one of the repairs in the [runbook](../src/internal/runbook/runbook.json), write in its notebook, keep or put away a memory, and leave one line for the ghost. You approve repairs. Nothing it writes is run.
 
-Go checks each reply:
+Go keeps every part of a reply it can use:
 
-- A claim must cite facts that exist in the case file.
-- A number in the letter that appears in none of the cited facts gets a note under the letter.
-- A repair must be on the list it was shown.
+- A letter is sent as written. A number that appears in none of the cited facts gets a note under it, and so does a letter that cites nothing.
+- A repair that is not on the list is never asked for.
+- A memory, watch line or notebook page over its length limit is cut. The limits are in the form the caretaker fills in.
+
+What was cut or left out is on the notebook page, and the caretaker reads it on the next visit. A reply that can't be read at all is reported to it the same way.
 
 **Critical findings are always mailed by Go**, whatever the caretaker says. If the caretaker is unreachable, over budget or incoherent, Go sends its own findings that day.
 
@@ -95,7 +97,7 @@ ghost caretaker interview judge
 ghost caretaker interview score
 ```
 
-Replies go through the checks a visit's reply does. One that fails is counted and never shown to you. The score also counts letters written and figures the cited facts do not contain.
+Replies go through the checks a visit's reply does. One that can't be read is counted and never shown to you. The score also counts letters written, figures the cited facts do not contain, and parts that were dropped.
 
 A hosted candidate is sent the whole case file, so running `haiku` shares it with Anthropic as well. It spends from the same yearly limit. A local candidate must be served on this computer, with a context large enough for the case. Ghost's own model has room for 5,120 tokens and a case needs about 14,000, so Granite is turned away at the door.
 

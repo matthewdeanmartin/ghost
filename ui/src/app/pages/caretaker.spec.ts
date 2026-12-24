@@ -8,7 +8,7 @@ const url = '/api/v1/ghost/caretaker';
 const hive = '/api/v1/hive';
 const empty = { available: true, ready: true, hired: false, model: 'openai/gpt-6-luna', yearly: 5, spent: 0.25, charter: 'Look after it.', visits: [], memories: [], room: 60 };
 const page = { id: 1, runId: 'r', at: '2030-01-02T03:04:05Z', model: 'openai/gpt-6-luna', facts: 90, claims: [{ says: 'Low.', facts: ['Q: has 9 GB.'] }],
-  offers: [], notebook: 'Watched the disk.', watch: ['Q:'], forGhost: '', saw: [] };
+  offers: [], notebook: 'Watched the disk.', watch: ['Q:'], forGhost: '', saw: [], dropped: ['A new memory was empty.'] };
 
 const jobs = (c: HttpTestingController) => c.expectOne(hive).flush({ hired: false, small: true, weights: 3.4, local: 'g', bees: [], zombies: [], recent: [],
   jobs: [{ name: 'Recommending books', who: 'A bee', model: 'g', sends: '', why: '' }] });
@@ -18,6 +18,7 @@ it('has the letter and the charter on the page', async () => {
   const { el } = await renderPage(NotebookPage, c => c.expectOne(url).flush({ ...empty, hired: true, visits }));
   expect(el.textContent).toContain('Clear the cache.');
   expect(el.textContent).toContain('Q: has 9 GB.');
+  expect(el.textContent).toContain('A new memory was empty.');
   expect(el.textContent).toContain('Looked, and sent no letter.');
 });
 

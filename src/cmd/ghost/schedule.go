@@ -297,6 +297,9 @@ func scheduleStatus(ts []task) int {
 			fmt.Println("  not registered (ghost schedule install)")
 			continue
 		}
+		if xml, err := exec.Command("schtasks", "/query", "/TN", t.name, "/XML").CombinedOutput(); err == nil && staleTask(t.xml, decodeConsole(xml)) {
+			fmt.Println("  OUT OF DATE: registered by an older version. Run ghost schedule install")
+		}
 		// The verbose listing is long; surface the lines that answer "is it
 		// working and when did it last work".
 		want := []string{"Status", "Last Run Time", "Last Result", "Next Run Time", "Schedule Type", "Repeat: Every"}
@@ -311,6 +314,23 @@ func scheduleStatus(ts []task) int {
 	}
 	fmt.Println("\n(Last Result for the wake-up is the ghost's exit code: 0 ok, 1 partial, 2 failed, 3 misconfigured)")
 	return exitOK
+}
+
+// staleTask compares what decides when and how a task starts. Windows rewrites
+// the rest of the document. The wake-up ran for ten days without its logon
+// trigger, because a build does not register tasks and nothing said so.
+func staleTask(want, have string) bool {
+	args := func(s string) string {
+		_, s, _ = strings.Cut(s, "<Arguments>")
+		s, _, _ = strings.Cut(s, "</Arguments>")
+		return strings.ReplaceAll(s, "&quot;", `"`)
+	}
+	for _, trigger := range []string{"<LogonTrigger>", "<CalendarTrigger>"} {
+		if strings.Contains(want, trigger) != strings.Contains(have, trigger) {
+			return true
+		}
+	}
+	return args(want) != args(have)
 }
 
 func scheduleRemove(ts []task) int {

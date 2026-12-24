@@ -31,6 +31,8 @@ import (
 	"time"
 )
 
+const heading = "## days.md — "
+
 // Diary is an append-only log at a fixed path.
 type Diary struct {
 	Path string
@@ -56,7 +58,9 @@ func (d Diary) Append(e Entry) error {
 	if d.Path == "" {
 		return fmt.Errorf("diary: no path configured")
 	}
-	body := strings.TrimRight(e.Body, "\n")
+	// Read splits on the heading wherever it stands, so text that quotes one
+	// would become an entry nobody wrote.
+	body := strings.ReplaceAll(strings.TrimRight(e.Body, "\n"), heading, "days.md — ")
 	if strings.TrimSpace(body) == "" {
 		// An empty entry is worse than no entry: it claims something happened
 		// and records nothing about it.
@@ -66,7 +70,7 @@ func (d Diary) Append(e Entry) error {
 	if at.IsZero() {
 		at = time.Now()
 	}
-	text := fmt.Sprintf("## days.md — %s\n%s\n\n", at.UTC().Format("2006-01-02T15:04Z"), body)
+	text := fmt.Sprintf(heading+"%s\n%s\n\n", at.UTC().Format("2006-01-02T15:04Z"), body)
 
 	f, err := os.OpenFile(d.Path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
@@ -99,7 +103,7 @@ func (d Diary) Read() ([]Entry, error) {
 		return nil, err
 	}
 	var out []Entry
-	for _, chunk := range strings.Split(string(raw), "## days.md — ") {
+	for _, chunk := range strings.Split(string(raw), heading) {
 		chunk = strings.TrimSpace(chunk)
 		if chunk == "" {
 			continue

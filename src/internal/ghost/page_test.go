@@ -92,25 +92,37 @@ func TestPageIsAboutTodayAndNotTheGhost(t *testing.T) {
 	}
 }
 
-func TestCheckPage(t *testing.T) {
-	source := "Q: lost 11.6 GB of free space, from 40.0 GB to 28.4 GB.\nIn your garden: poppy watered. poppy bloomed."
-	earlier := []string{"Ghost (m, t=0.00): The poppy opened today and I was glad of it."}
-	for _, tc := range []struct {
-		page string
-		ok   bool
-	}{
-		{"The disk gave up nearly 12 GB overnight. I wonder what it swallowed.", true},
-		{"The poppy finally bloomed, and the whole windowsill feels different.", true},
-		{"The disk gave up 90 GB overnight. I wonder what it swallowed.", false},
-		{"The poppy opened today and I was glad of it.", false},
-		{"I am the quiet keeper of this fictional teapot and all its days.", false},
-		{"In your garden: poppy watered. poppy bloomed.", false},
-		{"The computer restarted while I slept, and I missed all of it.", true},
-		{"}", false},
-	} {
-		if err := life.Check(tc.page, source, testCharter, earlier); (err == nil) != tc.ok {
-			t.Errorf("%q: %v", tc.page, err)
+// The words are the ghost's, and Go's note about a figure goes beside them.
+func TestLooseFigureStandsWithANote(t *testing.T) {
+	var asked []string
+	page := "I gave the poppy 90 drinks today and it looked pleased with me."
+	g, _ := pageGhost(t, page, &asked)
+	if _, err := g.Run(context.Background(), "manual"); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := g.Diary.Read()
+	if err != nil || len(entries) != 1 || !strings.HasSuffix(entries[0].Body, page+"\nGo could not find this in the day's record: 90.") {
+		t.Fatal(entries, err)
+	}
+}
+
+// A day off is an answer. It is recorded, and nobody asks again that day.
+func TestDayOff(t *testing.T) {
+	ctx := context.Background()
+	var asked []string
+	g, st := pageGhost(t, "leave today blank", &asked)
+	g.AllTiers = false
+	for i := range 2 {
+		if _, err := g.Run(ctx, "schedule"); err != nil {
+			t.Fatal(i, err)
 		}
+	}
+	entries, err := g.Diary.Read()
+	if err != nil || len(entries) != 1 || !strings.Contains(entries[0].Body, "chose not to write") || len(asked) != 1 {
+		t.Fatal(entries, asked, err)
+	}
+	if n, err := st.JobCount(ctx, "reflection", "fallback", time.Now().Format(time.DateOnly)); err != nil || n != 0 {
+		t.Fatal("a day off was counted as a failure", n, err)
 	}
 }
 
@@ -125,7 +137,7 @@ func TestOnePageADay(t *testing.T) {
 		}
 	}
 	entries, err := g.Diary.Read()
-	if err != nil || len(entries) != 1 || len(asked) != 2 { // one choice, one page
+	if err != nil || len(entries) != 1 || len(asked) != 3 { // write or not, what to hope for, one page
 		t.Fatal(len(entries), len(asked), err)
 	}
 }
@@ -156,5 +168,50 @@ func TestBackupOutOfTimeSaysSo(t *testing.T) {
 	_, err := g.backupSelf(ctx, "")
 	if err == nil || strings.Contains(err.Error(), "not a git repository") || !strings.Contains(err.Error(), "ran out of time") {
 		t.Fatal(err)
+	}
+}
+
+// A page that fails is tried again on later wakings, and leaves one Go line.
+func TestFailedPageGetsAnotherWaking(t *testing.T) {
+	ctx := context.Background()
+	var asked []string
+	g, st := pageGhost(t, "}", &asked)
+	g.AllTiers = false
+	for i := range pageTries + 1 {
+		if _, err := g.Run(ctx, "schedule"); err != nil {
+			t.Fatal(i, err)
+		}
+	}
+	tries, err := st.JobCount(ctx, "reflection", "fallback", time.Now().Format(time.DateOnly))
+	if err != nil || tries != pageTries {
+		t.Fatal(tries, err)
+	}
+	if entries, err := g.Diary.Read(); err != nil || len(entries) != 1 {
+		t.Fatal(len(entries), err)
+	}
+}
+
+// Nothing to write about in the morning does not settle the evening.
+func TestQuietMorningLeavesTheEveningOpen(t *testing.T) {
+	ctx := context.Background()
+	var asked []string
+	g, st := pageGhost(t, "I gave the poppy a drink today and it looked pleased with me.", &asked)
+	g.AllTiers = false
+	if err := st.BeginLife(ctx, "test"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run(ctx, "schedule"); err != nil {
+		t.Fatal(err)
+	}
+	g.quietPage = false
+	if err := st.AddMoments(ctx, life.Moment{Day: time.Now().Format(time.DateOnly), Kind: life.Water, About: "poppy", Text: "you watered the poppy"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run(ctx, "schedule"); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := g.Diary.Read()
+	if err != nil || len(entries) != 2 || !strings.HasPrefix(entries[0].Body, "Ghost (") {
+		t.Fatal(entries, err)
 	}
 }

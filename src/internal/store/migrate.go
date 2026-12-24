@@ -50,6 +50,8 @@ var added = []struct{ table, column, decl string }{
 	{"job_attempt", "cost_usd", "REAL"},
 	// 2026-12-22: what a hosted call could cost at worst, held until it is billed.
 	{"cloud_call", "reserved_usd", "REAL"},
+	// 2026-12-23: the parts of a caretaker's reply that Go could not use.
+	{"caretaker_visit", "dropped", "TEXT NOT NULL DEFAULT '[]'"},
 }
 
 func migrate(db *sql.DB) error {

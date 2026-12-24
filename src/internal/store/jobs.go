@@ -78,6 +78,12 @@ func (s *Store) CompletedToday(ctx context.Context, day string) (map[string]bool
 	return done, rows.Err()
 }
 
+// JobCount is how often a job ended in a state in one period.
+func (s *Store) JobCount(ctx context.Context, job, state, period string) (n int, err error) {
+	err = s.db.QueryRowContext(ctx, `SELECT count(*) FROM job_attempt WHERE job=? AND state=? AND period=?`, job, state, period).Scan(&n)
+	return n, err
+}
+
 func (s *Store) LastJob(ctx context.Context, job, state string) (time.Time, string, error) {
 	var stamp, period string
 	e := s.db.QueryRowContext(ctx, `SELECT started_at,period FROM job_attempt WHERE job=? AND state=? ORDER BY id DESC LIMIT 1`, job, state).Scan(&stamp, &period)
@@ -89,6 +95,20 @@ func (s *Store) LastJob(ctx context.Context, job, state string) (time.Time, stri
 	}
 	t, e := time.Parse(timeFmt, stamp)
 	return t, period, e
+}
+
+// LastDecision is the newest time a job ended in a state, and the reason given.
+func (s *Store) LastDecision(ctx context.Context, job, state string) (time.Time, string, error) {
+	var stamp, reason string
+	err := s.db.QueryRowContext(ctx, `SELECT started_at,reason FROM job_attempt WHERE job=? AND state=? ORDER BY id DESC LIMIT 1`, job, state).Scan(&stamp, &reason)
+	if err == sql.ErrNoRows {
+		return time.Time{}, "", nil
+	}
+	if err != nil {
+		return time.Time{}, "", err
+	}
+	t, err := time.Parse(timeFmt, stamp)
+	return t, reason, err
 }
 
 type JobDecision struct {

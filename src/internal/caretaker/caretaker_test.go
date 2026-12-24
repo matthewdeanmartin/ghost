@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
@@ -62,23 +63,59 @@ func TestParse(t *testing.T) {
 	if r, err = Parse(reply(t, func(m map[string]any) { m["write"] = false }), c, offers); err != nil || r.Letter != "" || r.Claims != nil {
 		t.Fatal("a quiet visit kept its letter", r, err)
 	}
+	// One bad part is left out and named. The rest of the visit is kept.
 	for name, change := range map[string]func(map[string]any){
-		"unknown fact":   func(m map[string]any) { m["claims"] = []any{map[string]any{"says": "x", "facts": []string{"F9"}}} },
-		"no fact":        func(m map[string]any) { m["claims"] = []any{map[string]any{"says": "x", "facts": []string{}}} },
-		"no claims":      func(m map[string]any) { m["claims"] = []any{} },
-		"no notebook":    func(m map[string]any) { m["notebook"] = " " },
-		"unknown repair": func(m map[string]any) { m["offers"] = []any{map[string]any{"action": "format_disk", "why": "x"}} },
-		"stray memory":   func(m map[string]any) { m["forget"] = []int{5} },
-		"odd subject":    func(m map[string]any) { m["remember"] = []any{map[string]any{"about": "weather", "text": "x"}} },
-		"extra field":    func(m map[string]any) { m["command"] = "del" },
-		"long letter":    func(m map[string]any) { m["letter"] = strings.Repeat("x", maxLetter+1) },
+		"F9": func(m map[string]any) {
+			m["claims"] = []any{map[string]any{"says": "x", "facts": []string{"F9", "F1"}}}
+		},
+		"claims could not":  func(m map[string]any) { m["claims"] = "none" },
+		"notebook page was": func(m map[string]any) { m["notebook"] = " " },
+		"format_disk": func(m map[string]any) {
+			m["offers"] = []any{map[string]any{"action": "format_disk", "why": "x"}, map[string]any{"action": "start_docker", "why": "it is down"}}
+		},
+		"Memory 5 was not": func(m map[string]any) { m["forget"] = []int{5, 4} },
+		"keep this lesson": func(m map[string]any) {
+			m["remember"] = []any{map[string]any{"about": "weather", "text": "keep this lesson"}, map[string]any{"about": "house", "text": "y"}}
+		},
+		"does not have":   func(m map[string]any) { m["command"] = "del" },
+		"was cut at 3000": func(m map[string]any) { m["notebook"] = strings.Repeat("é", 2000) },
+		"A new memory was": func(m map[string]any) {
+			m["remember"] = []any{map[string]any{"about": "house", "text": strings.Repeat("x", 500)}}
+		},
 	} {
-		if _, err := Parse(reply(t, change), c, offers); err == nil {
-			t.Error("accepted:", name)
+		r, err := Parse(reply(t, change), c, offers)
+		if err != nil || len(r.Dropped) != 1 || !strings.Contains(r.Dropped[0], name) || r.Letter == "" || r.Undecided() || !utf8.ValidString(r.Notebook) || len(r.Notebook) > maxNotebook {
+			t.Errorf("%s: %q %v", name, r.Dropped, err)
+		}
+		for _, o := range r.Offers {
+			if o.Action != "start_docker" {
+				t.Error("a repair that was not on the list got through")
+			}
+		}
+		if len(r.Forget) > 0 && (len(r.Forget) != 1 || r.Forget[0] != 4) {
+			t.Error(r.Forget)
 		}
 	}
-	if _, err := Parse("I would rather chat.", c, offers); err == nil {
-		t.Error("accepted prose")
+	// A letter that cites nothing is sent, and says so.
+	r, err = Parse(reply(t, func(m map[string]any) { m["claims"] = []any{} }), c, offers)
+	if err != nil || !strings.Contains(r.Render(c, "m"), "names no records") || len(r.Loose) == 0 {
+		t.Error(r, err)
+	}
+	// Long is for the reader to complain about.
+	if r, err = Parse(reply(t, func(m map[string]any) { m["letter"] = strings.Repeat("word ", 1200) }), c, offers); err != nil || len(r.Dropped) != 0 || len(r.Letter) < 5000 {
+		t.Error(r.Dropped, err)
+	}
+	// With no decision and no letter, Go must not take the silence for an answer.
+	for _, change := range []func(map[string]any){
+		func(m map[string]any) { delete(m, "write") }, func(m map[string]any) { m["write"] = "yes" }, func(m map[string]any) { m["letter"] = "" }} {
+		if r, err := Parse(reply(t, change), c, offers); err != nil || !r.Undecided() || r.Notebook == "" {
+			t.Error(r, err)
+		}
+	}
+	for _, raw := range []string{"I would rather chat.", "{}", `{"write":true,"letter":"cut o`} {
+		if _, err := Parse(raw, c, offers); err == nil {
+			t.Error("accepted", raw)
+		}
 	}
 }
 

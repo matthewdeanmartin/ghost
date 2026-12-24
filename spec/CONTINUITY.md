@@ -30,8 +30,12 @@ it needs. Only continuing conversations read Ghost's history.
 Once a day Ghost writes a page. It is shown today's events and up to three
 moments Go brings back because they belong with them: an earlier try at the
 same thing, a hope that came true, a favourite. It is never shown its own old
-pages, because [it copies them](../docs/echo.md). A failed page leaves a
-Go-attributed record. An empty diary on the first day is expected.
+pages, because [it copies them](../docs/echo.md). It is asked first whether it
+feels like writing, and a day off is recorded as its choice. What it writes stands.
+If the model can't be reached, Go leaves a record under its own name, and up to two
+later wakings that day try again. After two or
+more whole days off, the time away is one of the things that happened. An empty
+diary on the first day is expected.
 
 Continuity should show in what Ghost does and says about its days. It isn't
 asked who it is. [The identity bench](../models/harnessbench/IDENTITY.md)

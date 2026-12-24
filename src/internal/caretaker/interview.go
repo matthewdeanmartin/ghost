@@ -203,9 +203,9 @@ func sortedKeys[V any](m map[string]V) []string {
 // shown to the person, so it cannot win.
 func Score(sittings []Sitting, votes []Vote) string {
 	type tally struct {
-		sat, usable, letters, loose, judged, won, tied int
-		seconds                                        float64
-		problems                                       map[string]int
+		sat, usable, letters, loose, dropped, judged, won, tied int
+		seconds                                                 float64
+		problems                                                map[string]int
 	}
 	all := map[string]*tally{}
 	for _, s := range sittings {
@@ -222,6 +222,7 @@ func Score(sittings []Sitting, votes []Vote) string {
 			continue
 		}
 		t.usable++
+		t.dropped += len(s.Reply.Dropped)
 		if s.Reply.Write {
 			t.letters++
 		}
@@ -239,7 +240,7 @@ func Score(sittings []Sitting, votes []Vote) string {
 		}
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%-10s %8s %8s %8s %14s %8s %14s\n", "candidate", "cases", "usable", "letters", "loose figures", "seconds", "picked by you")
+	fmt.Fprintf(&b, "%-10s %8s %8s %8s %14s %8s %8s %14s\n", "candidate", "cases", "usable", "letters", "loose figures", "dropped", "seconds", "picked by you")
 	for _, name := range sortedKeys(all) {
 		t := all[name]
 		picked := "not judged"
@@ -249,7 +250,7 @@ func Score(sittings []Sitting, votes []Vote) string {
 				picked += fmt.Sprintf(", %d tied", t.tied)
 			}
 		}
-		fmt.Fprintf(&b, "%-10s %8d %8d %8d %14d %8.0f %14s\n", name, t.sat, t.usable, t.letters, t.loose, t.seconds/float64(t.sat), picked)
+		fmt.Fprintf(&b, "%-10s %8d %8d %8d %14d %8d %8.0f %14s\n", name, t.sat, t.usable, t.letters, t.loose, t.dropped, t.seconds/float64(t.sat), picked)
 	}
 	for _, name := range sortedKeys(all) {
 		for _, p := range sortedKeys(all[name].problems) {

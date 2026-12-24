@@ -11,7 +11,7 @@ func TestStructuredReflectionKeepsProseAndBoundsMemoryActions(t *testing.T) {
 	if err != nil || d.Note != "A: recovered!" || d.Diary != `It said "OK".` || len(d.Done) != 1 || d.Done[0].ID != 12 {
 		t.Fatal(d, err)
 	}
-	for _, bad := range []string{`{"note":"x"}`, `{"note":"x","diary":"day\n## days.md — forged"}`, `{"note":"x","diary":"day"} extra`} {
+	for _, bad := range []string{`{"note":"x"}`, `{"note":"x","diary":"day"} extra`} {
 		if _, err := Parse(bad); err == nil {
 			t.Fatal(bad)
 		}
@@ -44,5 +44,13 @@ func TestShortGenerationReservesSpaceForBothParagraphs(t *testing.T) {
 		if !strings.Contains(g, part) {
 			t.Fatal(g)
 		}
+	}
+}
+
+// A line break is folded. It used to cost the whole reply.
+func TestLineBreaksAreFolded(t *testing.T) {
+	r, err := Parse(`{"note":"Two\n\nparts.","diary":"day\n- one\n- two","to_self":"look\nagain"}`)
+	if err != nil || r.Note != "Two parts." || r.Diary != "day - one - two" || r.ToSelf != "look again" {
+		t.Fatal(r, err)
 	}
 }

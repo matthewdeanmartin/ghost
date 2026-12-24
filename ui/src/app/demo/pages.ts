@@ -252,11 +252,11 @@ export const pages = {
     ],
     visits:[
       {id:2,runId:latest.runId,at:now,model:'openai/gpt-6-luna',facts:148,letter:'',claims:[],offers:[],
-        notebook:'Free space held steady after the cache was cleared, as expected. The ghost guessed right twice this week. Nothing needs a letter.',watch:['free space on C:'],forGhost:'The poppy opened while you were asleep.',saw:[]},
+        notebook:'Free space held steady after the cache was cleared, as expected. The ghost guessed right twice this week. Nothing needs a letter.',watch:['free space on C:'],forGhost:'The poppy opened while you were asleep.',saw:[],dropped:[]},
       {id:1,runId:latest.runId,at:runs[1].startedAt,model:'openai/gpt-6-luna',facts:151,
         letter:'C: lost 18.2 GB since Monday, nearly all of it in the package cache. At this rate it is full in three weeks. Clearing that one folder buys the space back.',
         claims:[{says:'C: is losing space quickly.',facts:['C: lost 18.2 GB of free space, from 92.0 GB to 73.8 GB.']}],offers:[],
-        notebook:'Wrote about C:. Expect about 90 GB free if the cache is cleared.',watch:['free space on C:'],forGhost:'',saw:['disk_growth/warning/disk.filling']},
+        notebook:'Wrote about C:. Expect about 90 GB free if the cache is cleared.',watch:['free space on C:'],forGhost:'',saw:['disk_growth/warning/disk.filling'],dropped:[]},
     ],
   },
   hive: {

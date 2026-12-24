@@ -71,6 +71,9 @@ func (g *Ghost) visitDue(last []store.CaretakerVisit, matters []matter, letters 
 	return ""
 }
 
+// refused opens the reason a reply was unusable, in the job record.
+const refused = "reply refused: "
+
 type careOutcome struct {
 	visited bool // a checked reply arrived
 	seen    bool // nothing here is news to the caretaker
@@ -117,8 +120,8 @@ func (g *Ghost) callCaretaker(ctx context.Context, mind caretaker.Mind, runID st
 	}
 	reply, err := caretaker.Parse(answer.Text, file, offers)
 	if err != nil {
-		g.decision(ctx, "caretaker", "failed", "reply refused: "+err.Error())
-		g.logf("caretaker: reply refused: %v", err)
+		g.decision(ctx, "caretaker", "failed", refused+err.Error())
+		g.logf("caretaker: reply refused: %v; it began %q", err, clip(answer.Text, 200))
 		return careOutcome{}
 	}
 	saw := []string{}
@@ -130,12 +133,19 @@ func (g *Ghost) callCaretaker(ctx context.Context, mind caretaker.Mind, runID st
 		created, err := g.Store.RequestService(ctx, runID, 0, o.Action, "The caretaker asks: "+o.Why, false)
 		if err != nil {
 			g.logf("caretaker: request not filed: %v", err)
+			reply.Dropped = append(reply.Dropped, o.Action+" could not be put to the person: "+err.Error()+".")
 		}
 		if created {
 			made = append(made, o)
 		}
 	}
-	visit := store.CaretakerVisit{RunID: runID, Model: answer.Model, Facts: file.Len(), Letter: reply.Letter, Claims: reply.Resolve(file),
+	// Before the page is saved, so the page can say what was not kept. The same
+	// words are kept only once, so a visit that is repeated repeats nothing.
+	reply.Dropped = append(reply.Dropped, g.keepMemories(ctx, runID, answer.Model, reply)...)
+	for _, d := range reply.Dropped {
+		g.logf("caretaker: %s", d)
+	}
+	visit := store.CaretakerVisit{Dropped: reply.Dropped, RunID: runID, Model: answer.Model, Facts: file.Len(), Letter: reply.Letter, Claims: reply.Resolve(file),
 		Offers: made, Notebook: reply.Notebook, Watch: reply.Watch, ForGhost: reply.ForGhost, Saw: saw}
 	if err := g.Store.AddCaretakerVisit(ctx, visit); err != nil {
 		// Without a notebook page the next waking would ask and pay again.
@@ -146,10 +156,12 @@ func (g *Ghost) callCaretaker(ctx context.Context, mind caretaker.Mind, runID st
 	if line := strings.TrimSpace(reply.ForGhost); line != "" {
 		g.keepMoments(ctx, life.FromCaretaker(g.plan.Day(), line))
 	}
-	g.keepMemories(ctx, runID, answer.Model, reply)
 	out := careOutcome{visited: true}
 	state := "looked, and stayed quiet"
-	if reply.Write {
+	if reply.Undecided() {
+		// Nobody chose quiet, so Go speaks for itself below.
+		out.visited, state = false, "looked, and left no letter to send"
+	} else if reply.Write {
 		out.letter = reply.Render(file, answer.Model)
 		state = "wrote a letter"
 		// Marks incoming mail as answered, and shows on the overview.
@@ -162,18 +174,20 @@ func (g *Ghost) callCaretaker(ctx context.Context, mind caretaker.Mind, runID st
 }
 
 // keepMemories puts away first, so a full memory can take something new. A
-// memory that cannot be kept does not undo the visit.
-func (g *Ghost) keepMemories(ctx context.Context, runID, by string, r caretaker.Reply) {
+// memory that cannot be kept does not undo the visit. It returns what was not
+// done, for the caretaker to read next time.
+func (g *Ghost) keepMemories(ctx context.Context, runID, by string, r caretaker.Reply) (dropped []string) {
 	for _, id := range r.Forget {
 		if err := g.Store.PutAway(ctx, id, by); err != nil {
-			g.logf("caretaker: memory %d not put away: %v", id, err)
+			dropped = append(dropped, fmt.Sprintf("Memory %d was not put away: %v.", id, err))
 		}
 	}
 	for _, m := range r.Remember {
 		if err := g.Store.Remember(ctx, store.CaretakerMemory{About: m.About, Body: m.Text, By: by, RunID: runID}); err != nil {
-			g.logf("caretaker: memory not kept: %v", err)
+			dropped = append(dropped, fmt.Sprintf("A memory was not kept (%v): %s", err, m.Text))
 		}
 	}
+	return dropped
 }
 
 // careOffers are the repairs a caretaker may ask for. Each one is checked again
@@ -408,17 +422,24 @@ func (g *Ghost) CaseFile(ctx context.Context, last []store.CaretakerVisit, matte
 		if v.Letter == "" {
 			page += " No letter was sent."
 		} else if i < 4 {
-			page += " The letter said: " + v.Letter
+			page += " The letter said: " + clip(v.Letter, 4000)
 		} else {
 			page += " A letter was sent."
 		}
 		if v.ForGhost != "" {
 			page += " Left for the ghost: " + v.ForGhost
 		}
+		if len(v.Dropped) > 0 && i < 4 {
+			page += " Go could not use all of that reply: " + strings.Join(v.Dropped, " ")
+		}
 		c.Add(book, page)
 	}
 	if len(last) == 0 {
 		c.Add(book, "The notebook is empty. This is the first visit.")
+	}
+	if at, why, err := g.Store.LastDecision(ctx, "caretaker", "failed"); err == nil && strings.HasPrefix(why, refused) &&
+		(len(last) == 0 || at.UTC().Format(time.RFC3339) >= last[0].At) {
+		c.Add(book, "The reply on "+at.Local().Format("Mon Jan 2 15:04")+" could not be used at all: "+strings.TrimPrefix(why, refused)+". Nothing in it reached anybody.")
 	}
 	return c, offers
 }

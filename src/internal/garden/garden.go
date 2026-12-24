@@ -82,7 +82,18 @@ plant ::= "poppy" | "violet" | "daisy"`
 
 var validMove = regexp.MustCompile(`^((water|move) (poppy|violet|daisy)|answer [0-9]{1,3}|search [a-zA-Z0-9-]{1,20}|read|gift|sow|pass)$`)
 
-func (g Garden) Prompt(now time.Time) (string, string) {
+// Look is the garden at a glance, for a choice made away from it.
+func (g Garden) Look() []string {
+	var out []string
+	for _, p := range g.Pots {
+		out = append(out, fmt.Sprintf("Your %s is at stage %d of 3, with water %d of 2.", p.Name, p.Stage, p.Water))
+	}
+	return append(out, fmt.Sprintf("You have %d of the %d nature cards.", len(g.Slips), len(deck)))
+}
+
+// Prompt asks for one move. known is what else bears on it, such as what the
+// player is looking forward to. What to do about it is the player's business.
+func (g Garden) Prompt(now time.Time, known ...string) (string, string) {
 	var b strings.Builder
 	fmt.Fprintln(&b, calendar.Today(now), g.Pin(now))
 	b.WriteString(`Your work is finished. This time is yours.
@@ -100,6 +111,9 @@ A plant grows one stage per active turn with water and its preferred light. Stag
 	fmt.Fprintf(&b, "Puzzle solved: %t. Sketch shared: %t. Cards collected: %d/%d.\n", g.Puzzle, g.Gift, len(g.Slips), len(deck))
 	if topics := g.topics(); len(topics) > 0 {
 		fmt.Fprintln(&b, "Collection topics:", strings.Join(topics, ", "))
+	}
+	for _, line := range known {
+		fmt.Fprintln(&b, line)
 	}
 	b.WriteString("Play one turn. Reply with just the command.")
 	return b.String(), grammar
