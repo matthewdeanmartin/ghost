@@ -33,8 +33,9 @@ func (s *Store) HelpAvailable(ctx context.Context, day string) bool {
 // provider rejection. A single SQLite statement arbitrates concurrent attempts.
 func (s *Store) ReserveHelp(ctx context.Context, run, day, reason string) (int64, error) {
 	result, err := s.db.ExecContext(ctx, `INSERT INTO job_attempt(run_id,job,period,state,reason,started_at)
- SELECT ?,'ask_for_help',?,'running',?,?
- WHERE NOT EXISTS(SELECT 1 FROM job_attempt WHERE period=? AND job='ask_for_help')`, run, day, reason, nowUTC(), day)
+ SELECT ?2,'ask_for_help',?3,'running',?4,?5
+ WHERE NOT EXISTS(SELECT 1 FROM job_attempt WHERE period=?3 AND job='ask_for_help')
+ AND `+spentSince+` + ?6 <= `+yearlyCap, yearAgo(time.Now()), run, day, reason, nowUTC(), unknownCallUSD)
 	if err != nil {
 		return 0, err
 	}
@@ -77,6 +78,12 @@ func (s *Store) CompletedToday(ctx context.Context, day string) (map[string]bool
 	return done, rows.Err()
 }
 
+// JobCount is how often a job ended in a state in one period.
+func (s *Store) JobCount(ctx context.Context, job, state, period string) (n int, err error) {
+	err = s.db.QueryRowContext(ctx, `SELECT count(*) FROM job_attempt WHERE job=? AND state=? AND period=?`, job, state, period).Scan(&n)
+	return n, err
+}
+
 func (s *Store) LastJob(ctx context.Context, job, state string) (time.Time, string, error) {
 	var stamp, period string
 	e := s.db.QueryRowContext(ctx, `SELECT started_at,period FROM job_attempt WHERE job=? AND state=? ORDER BY id DESC LIMIT 1`, job, state).Scan(&stamp, &period)
@@ -88,6 +95,20 @@ func (s *Store) LastJob(ctx context.Context, job, state string) (time.Time, stri
 	}
 	t, e := time.Parse(timeFmt, stamp)
 	return t, period, e
+}
+
+// LastDecision is the newest time a job ended in a state, and the reason given.
+func (s *Store) LastDecision(ctx context.Context, job, state string) (time.Time, string, error) {
+	var stamp, reason string
+	err := s.db.QueryRowContext(ctx, `SELECT started_at,reason FROM job_attempt WHERE job=? AND state=? ORDER BY id DESC LIMIT 1`, job, state).Scan(&stamp, &reason)
+	if err == sql.ErrNoRows {
+		return time.Time{}, "", nil
+	}
+	if err != nil {
+		return time.Time{}, "", err
+	}
+	t, err := time.Parse(timeFmt, stamp)
+	return t, reason, err
 }
 
 type JobDecision struct {

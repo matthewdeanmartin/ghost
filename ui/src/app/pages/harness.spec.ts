@@ -9,7 +9,6 @@ const shell: HarnessModel['shell'] = {
   reflection: true, cloud: '', lastRunModel: 'granite', lastRunVoice: 'v3', realm: 'prod', canary: false, otherUrl: '',
 };
 const empty: HarnessModel = {
-    assistance: {model:'openai/gpt-6-luna', mode:'local-first', status:'Off', usage:{attempts:0,decisions:0,unpriced:0,cost:0,usedToday:false}},
   recovery: {enabled:false,attempt:'',outcome:''},
   shell, cache: [],
   runtime: {

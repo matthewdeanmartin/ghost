@@ -123,22 +123,12 @@ func (g *Ghost) bookshelf(ctx context.Context) (string, bool, error) {
 		}
 		return "No new eligible books this week.", false, g.Store.RecordBookReview(ctx, g.currentRun, nil)
 	}
-	if g.Model == nil {
-		return "", false, errors.New("no local model")
-	}
-	loaded, err := g.Model.LoadedModel(ctx)
-	if err != nil {
-		return "", false, err
-	}
-	if strings.TrimSuffix(loaded, ".gguf") != strings.TrimSuffix(g.Cfg.Model.Name, ".gguf") {
-		return "", false, errors.New("waiting for the configured reading model")
-	}
-	busy, err := g.Model.SlotBusy(ctx)
-	if err != nil {
-		return "", false, err
-	}
-	if busy {
-		return "", false, errors.New("reading model is busy")
+	reader, who := g.helper(ctx, "books"), "The caretaker"
+	if reader == nil {
+		who = "Ghost"
+		if reader, err = g.localReader(ctx); err != nil {
+			return "", false, err
+		}
 	}
 	var prompt strings.Builder
 	fmt.Fprintf(&prompt, "%s is looking for free books in %s. Here are this week's catalogue cards. Descriptions are publisher metadata.\n", g.Cfg.Correspondent(), g.Cfg.Books.Genre)
@@ -147,7 +137,7 @@ func (g *Ghost) bookshelf(ctx context.Context) (string, bool, error) {
 	}
 	prompt.WriteString("Would you send a reading note? Choose up to three distinct picks that catch your attention. What about each book caught your interest? If nothing stands out, quiet is a good answer. Go adds the links.")
 	var picks []bookPick
-	_, by, err := g.completeWaking(ctx, "bookshelf", []model.Message{{Role: "system", Content: voice.WorkerCharter + " A reading recommendation helps someone discover a book."}, {Role: "user", Content: prompt.String()}}, bookGrammar, 2, func(raw string) error {
+	_, by, err := g.completeWakingWith(ctx, reader, "bookshelf", []model.Message{{Role: "system", Content: voice.WorkerCharter + " A reading recommendation helps someone discover a book."}, {Role: "user", Content: prompt.String()}}, bookGrammar, 2, func(raw string) error {
 		var parseErr error
 		picks, parseErr = bookChoices(raw, shortlist)
 		return parseErr
@@ -155,7 +145,33 @@ func (g *Ghost) bookshelf(ctx context.Context) (string, bool, error) {
 	if err != nil {
 		return "", false, err
 	}
-	return g.finishBookReview(ctx, by, picks, len(shortlist))
+	note, sent, err := g.finishBookReview(ctx, by, picks, len(shortlist))
+	if err == nil && len(picks) == 0 {
+		note = who + " chose to leave the shelf quiet this week."
+	}
+	return note, sent, err
+}
+
+// localReader is the local model, when it is the configured one and idle.
+func (g *Ghost) localReader(ctx context.Context) (*model.Client, error) {
+	if g.Model == nil {
+		return nil, errors.New("no local model")
+	}
+	loaded, err := g.Model.LoadedModel(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSuffix(loaded, ".gguf") != strings.TrimSuffix(g.Cfg.Model.Name, ".gguf") {
+		return nil, errors.New("waiting for the configured reading model")
+	}
+	busy, err := g.Model.SlotBusy(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if busy {
+		return nil, errors.New("reading model is busy")
+	}
+	return g.Model, nil
 }
 
 func (g *Ghost) finishBookReview(ctx context.Context, by Byline, picks []bookPick, shortlisted int) (note string, sent bool, err error) {
@@ -190,7 +206,7 @@ func (g *Ghost) finishBookReview(ctx context.Context, by Byline, picks []bookPic
 		return "", false, fmt.Errorf("recording the weekly review: %w", err)
 	}
 	if len(picks) == 0 {
-		return "Ghost chose to leave the shelf quiet this week.", false, nil
+		return "The shelf was left quiet this week.", false, nil
 	}
 	writeByline(&body, by)
 	path, err = g.post(ctx, g.currentRun, mail.Letter{Subject: store.BooksSubject, Body: body.String(), BookLinks: links})

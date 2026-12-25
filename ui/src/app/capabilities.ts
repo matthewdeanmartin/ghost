@@ -4,7 +4,8 @@ import { MODULES, ModuleDef } from './modules';
 
 // The server selects providers. Pages shared by every installation need no flag.
 const requires: Record<string, string> = {
-  'ghost/garden': 'garden', 'ghost/mail': 'mail', 'help/thunderbird': 'mail',
+  'ghost/garden': 'garden', 'caretaker/notebook': 'model', 'caretaker/memory': 'model', 'caretaker/charter': 'model', 'caretaker/job': 'model',
+  'hive/bees': 'model', 'hive/zombies': 'model', 'hive/recent': 'model', 'harness/hosted': 'model', 'ghost/mail': 'mail', 'help/thunderbird': 'mail',
   'work/approvals': 'automation', 'work/runbooks': 'automation',
   'work/suggestions': 'automation', 'help/system-map': 'automation',
   'files/drives': 'files', 'files/downloads': 'downloads', 'files/desktop': 'desktop',

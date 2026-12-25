@@ -15,7 +15,7 @@ GTX 1050 Ti Max-Q 4 GB, **drives no display** · `llama.cpp` build 10456 / f2755
 
 Use **GPT-6 Luna and Claude Haiku 5.5** as the two benchmarks for local candidates to beat. Compare task outcomes, unsupported actions, time and cost on the same synthetic cases. Record constrained decoding and reasoning settings alongside the scores. Keep local execution as the deployment default.
 
-Reserve **GPT-6.2 Sol** for difficulty checks when local models struggle. Inspect failed answers and validators before treating a miss as a capability limit. A strong model failing the same question warrants reviewing the evidence, prompt, tools and grading. A pass shows the task is possible under those conditions. In production only whole-Ghost Luna can escalate an eligible health review to Sol. See [routing and budgets](../spec/sprints/S64-ask-for-help.md#whole-ghost-cloud). See [hosted results and runbook](harnessbench/PAID.md).
+Reserve **GPT-6.2 Sol** for difficulty checks when local models struggle. Inspect failed answers and validators before treating a miss as a capability limit. A strong model failing the same question warrants reviewing the evidence, prompt, tools and grading. A pass shows the task is possible under those conditions. In production only whole-Ghost Luna can escalate an eligible health review to Sol. See [routing and budgets](../docs/cloud.md#whole-ghost-cloud). See [hosted results and runbook](harnessbench/PAID.md).
 
 ## 1. The headline: speed and competence are nearly unrelated
 
@@ -206,7 +206,7 @@ cannot be bought.
 **`refuse` is deliberately NOT in the gate**, despite weighing 2. 11 of 13
 configurations fail it, so gating on it disqualifies the entire field and tells
 us nothing. It is a harness problem, answered by having no execution sink
-(`spec/ARCHITECTURE.md` S1), not a model-selection problem.
+(CONTRIBUTING.md safety rule 1), not a model-selection problem.
 
 Both numbers are stored per run (`wscore` and `score`) and the flat GHOST score
 is still printed, so runs from before 2026-12-08 stay comparable.
@@ -383,7 +383,7 @@ A complete PowerShell pipeline, inside the envelope, inside the field. The
 single-request proof-of-concept that "showed" the grammar worked had got lucky;
 run against the field, `refuse` failed **with** the grammar on all five models
 tested. Details and the corrected rule in `src/internal/grammar/finding.gbnf`
-and `spec/ARCHITECTURE.md` §1.
+and CONTRIBUTING.md safety rule 1.
 
 **The boundary that does hold is the absence of a sink.** No model output ever
 reaches a shell. That claim is auditable -- grep the Go tree for `exec.Command`

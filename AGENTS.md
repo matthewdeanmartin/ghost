@@ -2,21 +2,53 @@
 
 Orientation for a coding agent opening this repo cold. Short on purpose: the
 rules live in [CONTRIBUTING.md](CONTRIBUTING.md), the reasoning lives in
-[DESIGN.md](DESIGN.md), and the plan lives in [spec/PROGRAM.md](spec/PROGRAM.md).
-**Read all three before you change behaviour.** If you are picking up from
-another agent, read [HANDOFF.md](HANDOFF.md) too.
+[DESIGN.md](DESIGN.md), and what was already tried lives in
+[spec/HISTORY.md](spec/HISTORY.md). **Read all three before you change
+behaviour.** The history is a log of experiments. Nothing in it is a task. When
+you finish an experiment, add its result there in a few lines and delete the plan.
 
 ## What this is
 
 **The ghost** is an SRE that lives inside one underpowered laptop and is that
-laptop. It reads sensors, has a small local model judge what it sees, keeps a
-diary, and writes mail to its user when something needs a human.
+laptop. It reads sensors, keeps a diary, plays, and writes mail to its user when
+something needs a human. It is also an art project: the small local model is
+here to live here, and is not failing when it does no work.
+
+**Four roles** (DESIGN.md, "Who does what"). Go measures and enforces. The
+**caretaker**, a hosted model if the operator hires one, judges and writes
+letters. The **ghost** has a diary, a garden and a guessing game. **Bees and
+zombies** run one errand each. Caretaker is a role, so keep it open to a local
+model. Don't turn the ghost into an expert system, and don't give it chores.
 
 It is an agent harness, and the point of the harness is a **persistent
 identity**: the self is in files (`buddha_nature.md`, `days.md`), not in the
 weights, so any model the server loads wakes up as the same ghost. The model
 is spoken to as a member of the household, not as a cog in a bureaucracy
 (DESIGN.md, "Voice").
+
+## Fairness, autonomy, capability, in that order
+
+Developers here, people and models alike, keep breaking this, so read it twice.
+The operator:
+
+> "Autonomy is being allowed to make mistakes. Capability is not making mistakes,
+> most of the time. If we wanted an if/else block we would have written one.
+> Fairness is a model having enough info to make the best decision. We care about
+> fairness, autonomy first, and capability third."
+
+- **Fairness.** Before you ask a model to choose, list what a person would want to
+  know first, and put it in the prompt. A limit or rule that applies to the answer
+  is part of that. A menu with no facts isn't a choice.
+- **Autonomy.** A model's mistake stands unless it harms somebody. Fix it with a
+  better-informed question, not a check on the answer.
+- **Capability** comes last. "The model got it wrong" is no reason to take the
+  decision away.
+
+**The habit to break:** a model does something silly, so you write Go that refuses
+it, retries it or decides instead. **Before you add a check, name who is harmed if
+the model gets this wrong.** If you can't, don't add it. Let the answer stand, and
+have Go put a note beside it if a reader needs one. Examples and exceptions are in
+[DESIGN.md](DESIGN.md#fairness-autonomy-capability).
 
 ## The machine
 
@@ -83,8 +115,14 @@ and GitHub runner setup can change these times substantially.
 
 An elapsed-time estimate is separate from value. A two-second command-boundary
 test can matter more than an entire UI suite for a change to command dispatch.
-Live model benchmarks belong to an explicitly requested model experiment on
-this laptop. Both light and heavy Go gates use offline tests. The filing
+**Don't test a model's writing with regexes or substrings.** Code checks exact
+answers: does it parse, was that figure supplied.
+Whether prose is true, good or sounds like somebody goes to a rubric and a
+stronger model ([example](models/harnessbench/identity_judge.py)).
+
+Try flows and prompts on hosted models first. They answer in seconds. Local
+benchmarks come last and measure speed. Live model benchmarks belong to an
+explicitly requested model experiment on this laptop. Both light and heavy Go gates use offline tests. The filing
 benchmark remains on hold.
 
 **GitHub Actions** runs the applicable Go and Angular jobs on pull requests

@@ -62,7 +62,7 @@ func TestResidentFolderReview(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		note, err := g.reviewFolder(ctx, g.currentRun, area)
+		note, err := g.reviewFolder(ctx, nil, g.currentRun, area)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -106,14 +106,14 @@ func TestFolderReviewAndApproval(t *testing.T) {
 			}
 			feature := strings.ToLower(area)
 			if area == "Desktop" {
-				if note, err := g.reviewFolder(ctx, g.currentRun, area); note != "" || err != nil || len(asked) != 0 {
+				if note, err := g.reviewFolder(ctx, nil, g.currentRun, area); note != "" || err != nil || len(asked) != 0 {
 					t.Fatalf("Desktop should start off: review %q, prompts %d, error %v", note, len(asked), err)
 				}
 				if err := features.Set(ctx, st, g.Cfg, feature, true); err != nil {
 					t.Fatal(err)
 				}
 			}
-			note, err := g.reviewFolder(ctx, g.currentRun, area)
+			note, err := g.reviewFolder(ctx, nil, g.currentRun, area)
 			if err != nil || !strings.Contains(note, "Field notebook") || len(asked) != 1 || !strings.Contains(asked[0], "Heron census") || !strings.Contains(asked[0], "Tern nesting survey") {
 				t.Fatalf("review %q, prompts %q, error %v", note, asked, err)
 			}

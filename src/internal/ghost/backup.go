@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/caretaker"
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/marker"
 )
@@ -52,8 +53,13 @@ func (g *Ghost) backupSelf(ctx context.Context, author string) (string, error) {
 		return "", fmt.Errorf("%s is not a git repository; run 'git init' there first", dir)
 	}
 	status, err := g.backupGit(ctx, backupStatus, dir, "", nil)
+	if ctx.Err() != nil {
+		// This used to be reported as "not a git repository", which sent the
+		// reader to fix a repository that was fine.
+		return "", fmt.Errorf("the backup ran out of time before git answered: %w", ctx.Err())
+	}
 	if err != nil {
-		return "", fmt.Errorf("%s is not a git repository; run 'git init' there first", dir)
+		return "", fmt.Errorf("git could not read %s: %w", dir, err)
 	}
 	if _, err := stagedBackupCount(status); err != nil {
 		return "", err
@@ -98,7 +104,7 @@ func (g *Ghost) backupSelf(ctx context.Context, author string) (string, error) {
 	for _, name := range backupFiles() {
 		src := filepath.Join(state, name)
 		if err := copySelfFile(src, filepath.Join(dir, name)); err != nil {
-			if os.IsNotExist(err) && (name == "digest.md" || name == "digests.md") {
+			if os.IsNotExist(err) && (name == "digest.md" || name == "digests.md" || name == caretaker.CharterFile) {
 				continue
 			}
 			return "", err

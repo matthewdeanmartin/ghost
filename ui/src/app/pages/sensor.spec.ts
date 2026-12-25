@@ -24,27 +24,34 @@ describe('Sensor page', () => {
     };
     const { el } = await render(d);
     expect(el.querySelector('.rules')?.textContent).toContain('disk.low: Windows needs room.');
-    expect(el.querySelector('.readings summary')?.textContent).toBe('C: 70 GB free of 500 GB');
+    expect(el.querySelector('.readings .pick')?.textContent).toBe('C: 70 GB free of 500 GB');
     expect(el.querySelector('pre.flat')?.textContent).toContain('free gb 70');
   });
 
-  it('shows the warning line and the same measurements in the history table', async () => {
+  it('shows one reading in full, the newest that worked until another is chosen', async () => {
+    const reading = (id: number, ok: boolean) => ({ id, runId: 'r', takenAt: '2026-12-09T15:20:36Z', ok, err: ok ? '' : 'timed out',
+      severity: 'info', summary: 'reading ' + id, payload: 'payload ' + id });
+    const { el, f } = await render({ upgrades: [], name: 'disk', tier: '0', rules: [], findings: [],
+      readings: [reading(3, false), reading(2, true), reading(1, true)] });
+    expect(el.querySelector('pre.flat')?.textContent).toBe('payload 2');
+    el.querySelectorAll<HTMLButtonElement>('.pick')[1].click();
+    f.detectChanges();
+    expect([...el.querySelectorAll('pre.flat')].map(x => x.textContent)).toEqual(['payload 1']);
+  });
+
+  it('shows the warning line, and the numbers under the chart', async () => {
     const points = [
       { at: '2026-12-01T01:00:00Z', value: 62 },
       { at: '2026-12-01T02:00:00Z', value: 85 },
       { at: '2026-12-02T01:00:00Z', value: 91 },
     ];
-    const { el, f } = await render({ upgrades: [], name: 'memory', tier: '0', rules: [], readings: [], findings: [] },
+    const { el } = await render({ upgrades: [], name: 'memory', tier: '0', rules: [], readings: [], findings: [] },
       [{ label: 'Memory commit', unit: '%', warning: 90, warningLabel: 'Warning at', points }]);
     expect(el.querySelector('line[stroke-dasharray]')).toBeTruthy();
     const targets = [...el.querySelectorAll<SVGCircleElement>('circle.hit')];
     expect(targets.map(p => p.textContent)).toEqual(points.map(p => `${p.at} · ${p.value} %`));
     expect(Number(targets[1].getAttribute('cx'))).toBeLessThan(100);
-    const details = el.querySelector<HTMLDetailsElement>('g-spark details')!;
-    details.open = true;
-    details.dispatchEvent(new Event('toggle'));
-    f.detectChanges();
-    expect([...details.querySelectorAll('td')].map(x => x.textContent)).toEqual(points.flatMap(p => [p.at, `${p.value} %`]));
+    expect(el.querySelector('g-spark .numbers')?.textContent).toBe('Latest 91 % · lowest 62 · highest 91 · 3 measurements');
   });
 
   it('groups recorded WinGet updates without executing anything', async () => {
@@ -54,7 +61,7 @@ describe('Sensor page', () => {
     expect(el.textContent).toContain('Plan a maintenance window · 1');
     expect(el.textContent).toContain('Everyday file, mail and web apps · 1');
     expect(el.textContent).toContain('Review individually · 1');
-    expect(el.querySelector('button')).toBeNull();
+    expect(el.querySelectorAll('button:not(.pick)').length).toBe(0);
   });
 
   function render(d: SensorDetail, history: HistorySeries[] = []) {

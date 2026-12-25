@@ -58,6 +58,28 @@ func TestUIHasOneSanitizerBypass(t *testing.T) {
 	}
 }
 
+// Nothing is hidden behind a click. If something doesn't fit, it needs its own
+// page, a shorter form, or a choice where one option is always on show.
+func TestUIHasNoExpandos(t *testing.T) {
+	bad := regexp.MustCompile(`<details|<summary|HTMLDetailsElement|createElement\(['"]details`)
+	sources := uiSources(t)
+	for _, p := range []string{"bee-report.mjs", "stage-bench.mjs"} {
+		b, err := os.ReadFile(filepath.Join("..", "ui", "scripts", p))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sources[p] = string(b)
+	}
+	for p, src := range sources {
+		if m := bad.FindString(src); m != "" {
+			t.Errorf("%s has an expando (%s)", p, m)
+		}
+		if n := strings.Count(src, "aria-expanded"); n > 0 && !(strings.HasSuffix(p, "design/frame.html") && n == 2) {
+			t.Errorf("%s hides something behind aria-expanded; only the phone menu and the narrow rail may", p)
+		}
+	}
+}
+
 // Every request goes through api/api.ts, so the write surface stays visible.
 func TestUIRequestsOnlyInAPI(t *testing.T) {
 	for p, src := range uiSources(t) {

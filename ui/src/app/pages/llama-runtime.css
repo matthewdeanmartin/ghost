@@ -55,16 +55,11 @@ dd {
   margin: 0;
   font-weight: 600;
 }
-summary {
-  cursor: pointer;
-  color: var(--accent);
-  font-weight: 600;
-}
-details {
+section section {
   border-top: 1px solid var(--line);
   padding: 0.75rem 0;
 }
-details:last-child {
+section section:last-child {
   padding-bottom: 0;
 }
 li {

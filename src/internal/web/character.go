@@ -1,18 +1,18 @@
 package web
 
 import (
- "github.com/matthewdeanmartin/ghost/internal/calendar"
 	"context"
- "time"
+	"github.com/matthewdeanmartin/ghost/internal/calendar"
 	"strings"
+	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/garden"
 )
 
 func (s *Server) chatCharacter(ctx context.Context, prompt string, seed uint64) string {
-	now:=time.Now()
- text := calendar.Today(now)+" "+s.Cfg.Character() + " " + config.StyleCue(seed)
+	now := time.Now()
+	text := calendar.Today(now) + " " + s.Cfg.Character() + " " + config.StyleCue(seed)
 	if !s.provider("garden") {
 		return text
 	}
@@ -32,7 +32,9 @@ func (s *Server) chatCharacter(ctx context.Context, prompt string, seed uint64) 
 		}
 		for _, c := range matches {
 			text += "\n" + c.Result()
- if c.Day!=""{text+=" Collected "+calendar.Date(now,c.Day)+"."}
+			if c.Day != "" {
+				text += " Collected " + calendar.Date(now, c.Day) + "."
+			}
 		}
 	}
 	return text

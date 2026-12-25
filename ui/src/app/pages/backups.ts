@@ -180,7 +180,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
       </p>
       @if (b.password) {
         @if (b.remembered) {<p>Windows remembers the passphrase for backups on this PC. You still need it to restore.</p>}
-        <details><summary>Manage passphrase</summary>
+        <section><h3>Passphrase</h3>
           @if (b.remembered) {
             <button [disabled]="locked || busy()" (click)="act('forget')">Forget passphrase and disable scheduled backups</button>
           }
@@ -191,7 +191,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
             <label>Repeat <input #repeatPass type="password" autocomplete="new-password"></label>
             <button [disabled]="locked || busy()" (click)="enrollPassword('',newPass,repeatPass,'',16,current)">Change passphrase</button>
           </div>
-        </details>
+        </section>
       }
       @if (b.password) {<p>Restore with Ghost Restore or 7-Zip. Keep the passphrase separately.</p>}
       @else if (b.encrypted) {<p class="note">Save <code>{{b.keyPath || 'identity-recovery.key'}}</code> from Ghost’s state directory separately, away from this PC and the drive. Keep a second copy in a safe place. Test a restore with that copy. Losing every copy permanently locks these snapshots.</p>} @else {
@@ -205,15 +205,15 @@ import { DatePipe, DecimalPipe } from '@angular/common';
       </div>
       @if (b.password && !b.remembered) {<p>Scheduling saves the passphrase under this Windows account.</p>}
       @if (b.lastCheck) {
-        <details><summary>Record a restore drill</summary>
+        <section><h3>Restore drill</h3>
           @for (d of b.destinations; track d.id) {
             @if (d.id === b.repository) {<p>{{d.lastDrill ? 'Last restore you confirmed on ' + (d.lastDrill | date:'medium') : 'No restore drill recorded for this drive.'}}</p>}
           }
           <p>Only confirm after restoring to a separate folder and checking the contents yourself.</p>
           <button [disabled]="busy() || locked" (click)="act('confirm-drill')">I restored and checked this backup</button>
-        </details>
+        </section>
       }
-      <details><summary>Retire this destination</summary><button [disabled]="busy() || locked" (click)="act('retire')">Stop future writes and keep previous copies</button></details>
+      <section><h3>Retire this destination</h3><button [disabled]="busy() || locked" (click)="act('retire')">Stop future writes and keep previous copies</button></section>
       <p class="dim">Ghost checks identity daily. Eligible scheduled wake-ups also review household coverage at most hourly. Unchanged files keep their previous versions.</p>
     </section>
   }

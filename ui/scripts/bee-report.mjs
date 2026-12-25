@@ -164,10 +164,10 @@ function transcript(r, i) {
       .map(
         (
           t,
-        ) => `<details><summary>${escape(t.Variant)} · ${escape(t.Status)} · ${t.ms} ms · ${t.OutputTokens} tokens</summary>
+        ) => `<div class="trial"><h4>${escape(t.Variant)} · ${escape(t.Status)} · ${t.ms} ms · ${t.OutputTokens} tokens</h4>
     <p class="prompt">${escape(t.Prompt)}</p>
     <blockquote>${escape(t.Raw)}</blockquote>
-    <p>${t.Skill === 'draft' ? 'Draft for review' : `Expected <b>${escape(t.Target)}</b>`} · ${t.PromptTokens} input tokens</p></details>`,
+    <p>${t.Skill === 'draft' ? 'Draft for review' : `Expected <b>${escape(t.Target)}</b>`} · ${t.PromptTokens} input tokens</p></div>`,
       )
       .join('')}
     <p><a href="#scores">Back to results ↑</a></p></article>`;
@@ -180,14 +180,14 @@ function incomplete(rows) {
     .map(
       (
         r,
-      ) => `<details><summary>${escape(r.id)} · ${escape(r.reason)} · ${r.rounds[0].DecodeTPS.toFixed(1)} tok/s</summary>
+      ) => `<div class="trial"><h4>${escape(r.id)} · ${escape(r.reason)} · ${r.rounds[0].DecodeTPS.toFixed(1)} tok/s</h4>
   <p>${escape(r.file)}</p>${r.rounds
     .flatMap((b) => b.Trials)
     .map(
       (t) =>
         `<p class="prompt">${escape(t.Prompt)}</p><blockquote>${escape(t.Raw)}</blockquote><p>${t.WallMS} ms · ${t.OutputTokens} tokens</p>`,
     )
-    .join('')}</details>`,
+    .join('')}</div>`,
     )
     .join('')}</section>`;
 }
@@ -369,12 +369,12 @@ export async function renderScaling(nav) {
       (
         round,
         i,
-      ) => `<details><summary>Round ${i + 1} · ${r.times[i].toFixed(2)} s · ${r.stop ? 'partial' : round.Matches + '/32'} · ${sum(round.Trials, (t) => t.OutputTokens)} output tokens</summary>
+      ) => `<div class="trial"><h4>Round ${i + 1} · ${r.times[i].toFixed(2)} s · ${r.stop ? 'partial' : round.Matches + '/32'} · ${sum(round.Trials, (t) => t.OutputTokens)} output tokens</h4>
   ${round.Trials.map(
-    (t) => `<details><summary>${escape(t.Variant)} · ${escape(t.Status)} · ${t.WallMS} ms</summary>
+    (t) => `<div class="trial"><h4>${escape(t.Variant)} · ${escape(t.Status)} · ${t.WallMS} ms</h4>
   <p class="prompt">${escape(t.Prompt)}</p><blockquote>${escape(t.Raw) || 'No answer returned'}</blockquote>
-  ${t.Target ? '<p>Expected ' + escape(t.Target) + '</p>' : ''}</details>`,
-  ).join('')}</details>`,
+  ${t.Target ? '<p>Expected ' + escape(t.Target) + '</p>' : ''}</div>`,
+  ).join('')}</div>`,
     )
     .join('')}
   <a href="#">Back to results ↑</a></article>`,

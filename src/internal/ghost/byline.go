@@ -90,11 +90,15 @@ func (g *Ghost) completeWaking(ctx context.Context, sensorName string, msgs []mo
 
 func (g *Ghost) completeWakingWith(ctx context.Context, client *model.Client, sensorName string, msgs []model.Message, grammar string, attempts int, accept func(string) error) (model.Result, Byline, error) {
 	// Keep worker prompts unchanged. Budgeted Ghost prompts already carry the date.
-	if sensorName != "bookshelf" && !strings.HasPrefix(sensorName, "curate_") && len(msgs) > 0 && msgs[0].Role == "system" {
+	dated := sensorName == "bookshelf" || strings.HasPrefix(sensorName, "curate_") || len(msgs) > 1 && strings.HasPrefix(msgs[1].Content, "It is ")
+	if !dated && len(msgs) > 0 && msgs[0].Role == "system" {
 		msgs = append([]model.Message(nil), msgs...)
 		msgs[0].Content = g.datedSystem(msgs[0].Content)
 	}
 	by := Byline{Model: g.loaded, Voice: g.speaking().ID}
+	if client != nil && client.Cloud != nil {
+		by.Model = client.Model // whoever answers signs it
+	}
 	if by.Model == "" {
 		// Called outside Run (tests, tools): ask now.
 		by.Model = g.loadedModel(ctx)

@@ -1,6 +1,7 @@
 import { Overview } from '../api/types';
 import { renderPage } from '../testing';
 import { OverviewPage } from './overview';
+import { PlanPage } from './plan';
 
 const noNote = { body: '', model: '', voice: '', writtenAt: '', runId: '' };
 const noDiary = { at: '', author: '', byline: '', body: '', html: '' };
@@ -25,7 +26,7 @@ describe('Overview', () => {
     expect(t).toContain('Nothing waits for you.');
     expect(t).toContain('No completed actions in the last 24 hours.');
     expect(t).toContain('The last wake-up found nothing to say.');
-    expect(t).toContain('10 jobs with no recorded changes');
+    expect(t).toContain('No recorded changes: Machine health');
     expect(t).toContain('2.5 hours ago');
     expect([...el.querySelectorAll('.metric-strip a')].map(a => a.getAttribute('href'))).toEqual(
       ['/work/runs','/observe/sensors','/observe/findings','/ghost/mail']);
@@ -35,12 +36,16 @@ describe('Overview', () => {
       ['Diary', 'Work in the last 24 hours', 'From the ghost', 'Needs you', 'Done by the ghost', 'News']);
   });
 
-  it('shows why scheduled work was deferred', async () => {
-    const { el } = await render({ ...empty, plan: [
-      { job: 'sensor/startup_items', state: 'deferred', reason: 'already observed today' }
-    ] });
+  it('says why scheduled work was deferred, on its own page', async () => {
+    const plan = { ...empty, plan: [{ job: 'sensor/startup_items', state: 'deferred', reason: 'already observed today' }] };
+    const { el } = await renderPage(PlanPage, (c) => c.expectOne('/api/v1/overview').flush(plan));
     expect(el.textContent).toContain('go-only');
     expect(el.textContent).toContain('already observed today');
+  });
+
+  it('links to the job plan', async () => {
+    const { el } = await render({ ...empty, plan: [{ job: 'x', state: 'done', reason: '' }] });
+    expect(el.querySelector('a[href="/work/plan"]')?.textContent).toContain('1 decisions');
     expect(el.textContent).not.toContain('Schedule overdue');
   });
 

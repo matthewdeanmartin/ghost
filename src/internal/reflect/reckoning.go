@@ -84,6 +84,8 @@ func WeekPrompt(self, digest string, entries []string, w Week, structured bool) 
 type Reckoning struct {
 	Note   string
 	Digest string
+	// Margin is Go's note about figures in Note that it did not supply.
+	Margin string
 	// Charter is an optional sentence the ghost asks to add to its charter
 	// (S19). It becomes a proposal; nothing changes without approval.
 	Charter string

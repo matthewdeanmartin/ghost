@@ -28,6 +28,7 @@ import (
 	"net/url"
 	"os"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -37,6 +38,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/chat"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/features"
+	"github.com/matthewdeanmartin/ghost/internal/life"
 	"github.com/matthewdeanmartin/ghost/internal/md"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
 	"github.com/matthewdeanmartin/ghost/internal/sensor"
@@ -397,7 +399,10 @@ type MemoryPage struct {
 	Person   string                 `json:"person"`
 	Memories []MemoryItem           `json:"memories"`
 	Counts   map[string]int         `json:"counts"`
-	Notes    []NoteItem             `json:"notes"` // notes to self, open first (S19)
+	Notes    []NoteItem             `json:"notes"`   // notes to self, open first (S19)
+	Born     string                 `json:"born"`    // when this ghost moved in, empty for the first
+	Moments  []life.Moment          `json:"moments"` // newest first
+	Waiting  string                 `json:"waiting"` // what it is looking forward to, or ""
 }
 
 // NoteItem is a note the ghost left itself.
@@ -487,7 +492,7 @@ type WriteResult struct {
 func APITypes() []any {
 	return []any{Shell{}, Overview{}, Run{}, RunDetail{}, Finding{}, Proposal{}, SensorsPage{},
 		WakingsPage{}, WakingDetail{}, Text{}, DiaryPage{}, MailPage{}, MemoryPage{}, TasksPage{},
-		GardenPage{}, GardenRequest{}, vault.Status{}, BackupRequest{}, chat.Picker{}, SwitchRequest{}, HarnessModel{}, HarnessStorage{}, DrivesPage{}, RecordedPage{}, ChatIndex{}, ChatDetail{}, ChatRequest{}, ChatRead{}, ChatNotice{}, BooksPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
+		GardenPage{}, GardenRequest{}, CaretakerPage{}, CaretakerRequest{}, CaretakerMemoryRequest{}, HivePage{}, HostedPage{}, ChangesPage{}, vault.Status{}, BackupRequest{}, chat.Picker{}, SwitchRequest{}, HarnessModel{}, HarnessStorage{}, DrivesPage{}, RecordedPage{}, ChatIndex{}, ChatDetail{}, ChatRequest{}, ChatRead{}, ChatNotice{}, BooksPage{}, DownloadsPage{}, DesktopPage{}, DockerPage{}, SensorDetail{}, HistorySeries{},
 		Suggestion{}, DeclineRequest{}, PinRequest{}, WriteResult{}, DecideRequest{}, UndecideRequest{}, LabelRequest{}, features.Flag{}, CloudRequest{}, CloudView{}, FeatureRequest{}, ServiceWorkflow{}, RunbookRequest{}}
 }
 
@@ -840,15 +845,7 @@ func (s *Server) v1Wakings(r *http.Request) (any, error) {
 	}
 	p := WakingsPage{Wakings: make([]WakingRow, 0, len(ws)), RunCount: s.runCount(r)}
 	for _, w := range ws {
-		row := WakingRow{ID: w.ID, RunID: w.RunID, Sensor: w.Sensor, Started: stamp(w.Started),
-			Model: w.Model, Configured: w.Configured, Voice: w.Voice, PromptB: len(w.Prompt), Attempts: w.Attempts,
-			Zombie: zombie(promptParts(w.Prompt))}
-		if !w.Ended.IsZero() {
-			row.Duration = w.Ended.Sub(w.Started).Round(100 * time.Millisecond).String()
-		}
-		if w.Attempts > 1 {
-			row.Retries = w.Attempts - 1
-		}
+		row := wakingRow(w)
 		if _, us, err := s.Store.Waking(r.Context(), w.ID); err == nil {
 			parts := make([]string, 0, len(us))
 			for _, u := range us {
@@ -998,6 +995,24 @@ func (s *Server) v1Memory(r *http.Request) (any, error) {
 		p.Memories = append(p.Memories, MemoryItem{RunID: m.RunID, When: stamp(m.When), Kind: m.Kind, What: m.What, Who: who})
 		p.Counts[m.Kind]++
 	}
+	born, err := s.Store.Born(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	p.Born = stamp(born)
+	past, fresh, err := s.Store.Moments(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	p.Moments = append(past, fresh...)
+	if h, open := life.Waiting(p.Moments, time.Now().Format(time.DateOnly)); open {
+		p.Waiting = h.Text
+	}
+	if p.Moments == nil {
+		p.Moments = []life.Moment{}
+	}
+	slices.SortStableFunc(p.Moments, func(a, b life.Moment) int { return int(b.ID - a.ID) })
+	p.Moments = p.Moments[:min(len(p.Moments), 60)]
 	ns, err := s.Store.NotesToSelf(r.Context(), true, 200)
 	if err != nil {
 		return nil, err

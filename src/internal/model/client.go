@@ -443,6 +443,36 @@ func min(a, b int) int {
 //
 // So the run records what the SERVER said was loaded, not what the config
 // hoped for. Config is an intention; this is an observation.
+// Weights is how many parameters the served model has, or 0 when the server does
+// not say.
+func (c *Client) Weights(ctx context.Context) int64 {
+	if c.Cloud != nil {
+		return 0
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "GET", c.BaseURL+"/v1/models", nil)
+	if err != nil {
+		return 0
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return 0
+	}
+	defer resp.Body.Close()
+	var out struct {
+		Data []struct {
+			Meta struct {
+				N int64 `json:"n_params"`
+			} `json:"meta"`
+		} `json:"data"`
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(resp.Body).Decode(&out) != nil || len(out.Data) == 0 {
+		return 0
+	}
+	return out.Data[0].Meta.N
+}
+
 func (c *Client) LoadedModel(ctx context.Context) (string, error) {
 	if c.Cloud != nil {
 		return c.Model, nil

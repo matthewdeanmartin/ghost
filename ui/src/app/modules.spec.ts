@@ -19,7 +19,7 @@ describe('Modules and routes', () => {
 
   it('labels the modules in order', () => {
     expect(MODULES.map((m) => m.label)).toEqual(
-      ['overview', 'ghost', 'workflows', 'observability', 'files', 'Books', 'docker', 'harness', 'System Info', 'Chat', 'help']);
+      ['overview', 'ghost', 'caretaker', 'bees & zombies', 'workflows', 'observability', 'files', 'Books', 'docker', 'harness', 'System Info', 'Chat', 'help']);
   });
 
   it('sends every old address to its new one', async () => {
@@ -34,9 +34,9 @@ describe('Modules and routes', () => {
       '/tasks': '/harness/tasks', '/buddha': '/ghost/self', '/diary': '/ghost/diary',
       '/memory': '/ghost/memory', '/mail': '/ghost/mail',
       '/ghost': '/ghost/diary', '/files': '/files/drives', '/work': '/work/approvals', '/observe': '/observe/findings',
-      '/harness': '/harness/model',
+      '/harness': '/harness/model', '/ghost/caretaker': '/caretaker/notebook', '/hive': '/hive/bees',
     };
-    expect(Object.keys(OLD_PATHS).length).toBe(13);
+    expect(Object.keys(OLD_PATHS).length).toBe(14);
     for (const [from, to] of Object.entries(cases)) {
       await router.navigateByUrl(from);
       expect(router.url, from).toBe(to);

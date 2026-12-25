@@ -154,6 +154,7 @@ func watchHarness(ctx context.Context, cfg *config.Config, st *store.Store, srv 
 	}
 	t := time.NewTimer(3 * time.Second)
 	defer t.Stop()
+	overdue := 0
 	for {
 		select {
 		case <-ctx.Done():
@@ -167,11 +168,35 @@ func watchHarness(ctx context.Context, cfg *config.Config, st *store.Store, srv 
 				if err := st.Pulse(ctx, time.Now(), eligible); err != nil {
 					fmt.Println("availability:", err)
 				}
+				late, err := st.WakeOverdue(ctx, time.Now(), cfg.Schedule.EveryHours)
+				if err != nil {
+					fmt.Println("wake-up:", err)
+				}
+				var ask bool
+				if overdue, ask = askForWake(overdue, eligible && late); ask {
+					fmt.Println("wake-up overdue: asking Windows to start it")
+					if err := resident.Wake(ctx); err != nil {
+						fmt.Println("wake-up:", err)
+					}
+				}
 			}
 			srv.SetHarness(h.Read(ctx))
 			t.Reset(5 * time.Minute)
 		}
 	}
+}
+
+// askForWake waits for two late heartbeats in a row. After a boot or a night's
+// sleep Windows starts the missed wake-up itself, and the model needs a minute. Then
+// it leaves half an hour between requests.
+func askForWake(beats int, late bool) (int, bool) {
+	if !late {
+		return min(beats, 0), false
+	}
+	if beats++; beats >= 2 {
+		return -4, true
+	}
+	return beats, false
 }
 
 func defaultSiteURL(canary bool, host string) string {

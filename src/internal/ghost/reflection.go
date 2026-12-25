@@ -2,6 +2,7 @@ package ghost
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -34,6 +35,7 @@ func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts)
 	// fallbackDiary writes its own "Go record:" byline; adding one here
 	// doubled it in every fallback entry until S16.
 	entry := fallbackDiary(out, facts.Worst)
+	wrote := false
 	var note string
 	var by Byline
 	if g.Cfg.HasModel() && g.Cfg.Reflection.Enabled {
@@ -46,11 +48,21 @@ func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts)
 				g.logf("notes to self unavailable: %v", err)
 			}
 		}
-		answer, ab, err := g.reflectDay(ctx, journal, facts, shown)
-		if err != nil {
+		var answer reflect.Result
+		var ab Byline
+		var err error
+		if g.fullReflection(facts) {
+			answer, ab, err = g.reflectDay(ctx, journal, facts, shown)
+		} else {
+			shown = nil // open reminders wait for a waking that can act on them
+			answer, ab, err = g.writePage(ctx)
+		}
+		if errors.Is(err, errPassed) {
+			entry, wrote, g.passed = "Go record: Ghost chose not to write today.", true, true
+		} else if err != nil {
 			g.logf("reflection unavailable: %v", err)
 		} else {
-			entry = "Ghost (" + ab.Short() + "): " + answer.Diary
+			entry, wrote = "Ghost ("+ab.Short()+"): "+answer.Diary, true
 			note, by = answer.Note, ab
 			if !g.IsSimulated() {
 				g.keepNotes(ctx, out.RunID, ab, shown, answer)
@@ -63,6 +75,15 @@ func (g *Ghost) recordDay(ctx context.Context, out Outcome, facts reflect.Facts)
 					}
 				}
 			}
+		}
+	}
+	if !wrote && !g.AllTiers {
+		// A second try that fails adds nothing to the line Go already left today.
+		if n, err := g.Store.JobCount(ctx, "reflection", "fallback", g.plan.Day()); err == nil && n > 0 {
+			return note, by, nil
+		}
+		if n, err := g.Store.JobCount(ctx, "reflection", "deferred", g.plan.Day()); err == nil && n > 0 {
+			return note, by, nil
 		}
 	}
 	if err := journal.Append(diary.Entry{Body: entry}); err != nil {
@@ -182,6 +203,9 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 			}
 			err := history.check(answer.Diary)
 			if err == nil {
+				// A real newline. This was "\\n" -- a literal backslash-n, the Bash
+				// heredoc gotcha in AGENTS.md -- which glued the last
+				// word of the system prompt to the first word of the user turn.
 				err = answer.Validate(system+"\n"+prompt, facts.Lines)
 			}
 			if err != nil {

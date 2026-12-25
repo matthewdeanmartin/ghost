@@ -37,7 +37,7 @@ import { ShortTimePipe } from '../shared/pipes';
   </table>
   @if (!v.wakings.length) {<p class="note">No wakings yet.</p>}
   @if (v.cache.length || (v.stats | keyvalue).length) {
-    <details><summary>Last 7 days · outcomes and performance</summary>
+    <h2>Last 7 days</h2>
       @if ((v.stats | keyvalue).length) {
         <p class="note">Outcomes
           @for (s of v.stats | keyvalue; track s.key) {
@@ -55,7 +55,6 @@ import { ShortTimePipe } from '../shared/pipes';
           </tr>}
         </table>
       }
-    </details>
   }
 }`,
 })

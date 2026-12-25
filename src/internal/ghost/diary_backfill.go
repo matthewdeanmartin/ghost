@@ -2,7 +2,6 @@ package ghost
 
 import (
 	"context"
-	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -11,10 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/matthewdeanmartin/ghost/internal/calendar"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
-	"github.com/matthewdeanmartin/ghost/internal/model"
-	"github.com/matthewdeanmartin/ghost/internal/reflect"
+	"github.com/matthewdeanmartin/ghost/internal/life"
 )
 
 type powerEvent struct {
@@ -80,6 +77,10 @@ exit 0`
 const offEntry = "Go record: computer was off."
 const unknownEntry = "Go record: no activity or power history was available for this date."
 
+// A missed day is recorded by Go and never narrated by the model afterwards. In
+// production that took 61 attempts for 3 entries, about days the ghost had no
+// memory of: practice at inventing a past.
+//
 // The normal CLI waking lock serializes appenders. Each completed append is
 // itself the receipt, so interruption after an append is safe to replay.
 func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
@@ -95,8 +96,7 @@ func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
 	const layout = "2006-01-02"
 	now = now.Local()
 	today := now.Format(layout)
-	type coverage struct{ exists, complete bool }
-	dates := map[string]coverage{}
+	dates := map[string]bool{}
 	for _, e := range entries {
 		if e.At.IsZero() {
 			continue
@@ -105,13 +105,14 @@ func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
 		if first == "" || key < first {
 			first = key
 		}
-		c := dates[key]
-		c.exists = true
-		isFallback := strings.HasPrefix(e.Body, "Go record:") || strings.HasPrefix(e.Body, "Woke, read ")
-		if !isFallback || e.Body == offEntry || e.Body == unknownEntry {
-			c.complete = true
-		}
-		dates[key] = c
+		dates[key] = true
+	}
+	born, err := g.Store.Born(ctx)
+	if err != nil {
+		return err
+	}
+	if !born.IsZero() && born.Local().Format(layout) > first {
+		first = born.Local().Format(layout) // the days before belong to an archived ghost
 	}
 	if first == "" || first >= today {
 		return nil
@@ -120,29 +121,17 @@ func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	canReflect := g.Cfg.HasModel() && g.Cfg.Reflection.Enabled && g.Model != nil
+	gone := 0 // days in a row, up to yesterday, with nothing running
 	var events []powerEvent
 	readPower := false
 	var powerErr error
-	// A slow model retry for an old fallback must not keep newer gaps
-	// invisible for the entire waking. Cover empty dates first.
-	var missing, retry []time.Time
+	var unavailable error
 	for day := firstDay; day.Format(layout) < today; day = day.AddDate(0, 0, 1) {
-		c := dates[day.Format(layout)]
-		if c.complete || c.exists && !canReflect {
+		key := day.Format(layout)
+		if dates[key] {
+			gone = 0
 			continue
 		}
-		if c.exists {
-			retry = append(retry, day)
-		} else {
-			missing = append(missing, day)
-		}
-	}
-	history := recentProse(entries)
-	var unavailable error
-	for _, day := range append(missing, retry...) {
-		key := day.Format(layout)
-		c := dates[key]
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -150,9 +139,11 @@ func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
 		if err != nil {
 			return err
 		}
-		active := c.exists || d.Present || d.Runs > 0
+		active := d.Present || d.Runs > 0
 		body := unknownEntry
-		if !active {
+		if !active && g.testOff {
+			body = offEntry
+		} else if !active {
 			if !readPower {
 				events, powerErr = powerHistory(ctx)
 				readPower = true
@@ -175,58 +166,25 @@ func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
 					if unavailable == nil {
 						unavailable = fmt.Errorf("read System activity for %s: %w", key, errors.Join(err, powerErr))
 					}
+					if ctx.Err() != nil {
+						return ctx.Err()
+					}
 					continue
 				}
 			}
 		}
+		gone++
 		if active {
+			gone = 0
 			summary := fmt.Sprintf("The computer was on. Ghost recorded %d wakings, %d readings and %d findings.", d.Runs, d.Readings, d.Findings)
 			body = "Go record: backfill. " + summary
-			if canReflect {
-				entry, err := g.reflectMissedDay(ctx, key, summary, d.Observations, history)
-				if err != nil {
-					g.logf("diary backfill for %s: %v", key, err)
-				} else {
-					body = entry
-					history = append(history, recentProse([]diary.Entry{{Body: body}})...)
-				}
-			}
-			if c.exists && strings.HasPrefix(body, "Go record:") {
-				continue
-			}
 		}
 		if err := journal.Append(diary.Entry{At: time.Date(day.Year(), day.Month(), day.Day(), 23, 59, 0, 0, day.Location()), Body: body}); err != nil {
 			return err
 		}
 	}
+	if gone >= 2 { // one day off is a weekend; several are worth telling the diary
+		g.keepMoments(ctx, life.Away(today, gone))
+	}
 	return unavailable
-}
-
-func (g *Ghost) reflectMissedDay(ctx context.Context, date, summary string, observations []string, history diaryHistory) (string, error) {
-	self, err := os.ReadFile(g.Cfg.BuddhaPath())
-	if err != nil {
-		return "", err
-	}
-	system := g.Cfg.RenderCharter(string(self))
-	prompt := "Looking back on " + calendar.Date(g.wakingTime(), date) + ", write your diary entry for that day using its surviving records. " + summary + "\n" + strings.Join(observations, "\n")
-	messages := []model.Message{{Role: "system", Content: system}, {Role: "user", Content: prompt}}
-	var entry reflect.Result
-	_, by, err := g.completeWaking(ctx, "diary-backfill", messages, reflect.BackfillGrammar, 1, func(raw string) error {
-		var doc struct{ Diary string }
-		if err := json.Unmarshal([]byte(raw), &doc); err != nil {
-			return err
-		}
-		entry.Diary = strings.TrimSpace(doc.Diary)
-		if entry.Diary == "" || strings.ContainsAny(entry.Diary, "\r\n") {
-			return fmt.Errorf("expected one diary paragraph")
-		}
-		if err := history.check(entry.Diary); err != nil {
-			return err
-		}
-		return entry.Validate(system+"\n"+prompt, observations)
-	})
-	if err != nil {
-		return "", err
-	}
-	return "Ghost (" + by.Short() + "): Backfill for " + date + ". " + entry.Diary, nil
 }

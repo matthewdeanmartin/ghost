@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -49,22 +50,44 @@ func writeByline(b *strings.Builder, by Byline) {
 	fmt.Fprintf(b, "    ~ %s\n", by.Short())
 }
 
+// subjectNames lists the sensors a subject line names: those at the worst
+// severity first, at most three. Until 2026-12-22 only sensors the model had
+// judged were named, so a disk three weeks from full went out under the name
+// of the graphics card.
+func subjectNames(worst string, named []matter, fromCaretaker bool) []string {
+	var first, rest []string
+	for _, m := range named {
+		if slices.Contains(first, m.sensor) || slices.Contains(rest, m.sensor) {
+			continue
+		}
+		if m.severity == worst {
+			first = append(first, m.sensor)
+		} else {
+			rest = append(rest, m.sensor)
+		}
+	}
+	names := append(first, rest...)
+	if len(names) > 3 {
+		names = append(names[:3:3], fmt.Sprintf("%d more", len(names)-3))
+	}
+	if len(names) == 0 && fromCaretaker {
+		names = []string{"a letter from the caretaker"}
+	}
+	return names
+}
+
 // deliver writes the letter.
 func (g *Ghost) deliver(ctx context.Context, runID, worst string, parts []string,
-	readings []taken, quiet []string, gap time.Duration) (string, error) {
+	names []string, gap time.Duration) (string, error) {
 
 	if g.Cfg.Recipient == "" {
 		return "", fmt.Errorf("no recipient address: set GHOST_RECIPIENT or `recipient` in config.local.json")
-	}
-	sensors := []string{}
-	for _, t := range readings {
-		sensors = append(sensors, t.r.Sensor)
 	}
 	// SUBJECT LINE RULE: sensor NAMES only, never sensor VALUES. An SSID, a
 	// volume label or a process name in a subject would put an operator trace
 	// (and attacker-controlled text) into mail headers and notification
 	// popups. CONTRIBUTING.md safety rule #6.
-	what := strings.Join(sensors, ", ")
+	what := strings.Join(names, ", ")
 	if what == "" {
 		what = "all clear"
 	}

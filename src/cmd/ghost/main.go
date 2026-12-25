@@ -57,6 +57,8 @@ func usage() {
   ghost harnessbench curation [--prompt NAME] [--case NAME] [--repeat N] [--model NAME] [--temperature T]
   ghost harnessbench tone [--suite reflection|reflection-v1|reflection-v2|workers|workers-v1|lab|memory] [--case NAME] [--repeat N]
   ghost harnessbench model_gpu [--case NAME] [--repeat N]
+  ghost identity reboot --why TEXT [--prod]   archive this ghost and start a new one
+  ghost harnessbench identity [--arms LIST] [--seeds LIST] [--days N] [--hosted MODEL --budget USD]
   ghost tidy undo --run RUN_ID [--area Desktop|Downloads] [--prod]
   ghost photos <import|pending|caption|preview|curate|status|undo> --prod  manage Pictures and its Immich copies
   ghost photos review --prod --vision qwen --limit 20  suggest local albums without Immich
@@ -68,6 +70,10 @@ func usage() {
   ghost run [--once] [--prod] [--early]  one wake-up. --once is manual (all tiers) and CANARY unless --prod.
                              --early: do not wait for the day (tidy, quiet jobs, backup push, reckoning).
                              --reckon also writes the weekly digest and letter now.
+  ghost changed [--since 7d]  what is different since then, from the ghost's own record
+  ghost caretaker [status|hire [--yearly 5]|dismiss|case|charter]  the hosted caretaker.
+                             "case" prints everything it would be told, and sends nothing.
+  ghost caretaker interview <run|judge|score>  other models answer the same days; you pick, blind
   ghost space [path]        where the space went: a bounded scan (default C:\)
   ghost probe <sensor>      run one sensor, print JSON, store nothing
   ghost probe --all         run every sensor, print JSON, store nothing
@@ -134,6 +140,13 @@ func run() int {
 				}
 				return exitOK
 			}
+			if len(args) > 0 && args[0] == "identity" {
+				if err := cmdIdentityBench(ctx, cfg, args[1:]); err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					return exitFailed
+				}
+				return exitOK
+			}
 			if len(args) > 0 && args[0] == "model_gpu" {
 				if err := cmdGPUBench(ctx, cfg, args[1:]); err != nil {
 					fmt.Fprintln(os.Stderr, err)
@@ -186,6 +199,12 @@ func run() int {
 		}
 		fmt.Println(note)
 		return exitOK
+	case "changed":
+		return cmdChanged(ctx, cfg)
+	case "caretaker":
+		return cmdCaretaker(ctx, cfg)
+	case "identity":
+		return cmdIdentity(ctx, cfg)
 	case "photos":
 		return cmdPhotos(ctx, cfg)
 	case "tidy":

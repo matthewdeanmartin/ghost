@@ -8,6 +8,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/matthewdeanmartin/ghost/internal/caretaker"
 )
 
 // gitOperation enumerates the complete subprocess surface. The test seam receives
@@ -86,7 +88,7 @@ func (g *Ghost) backupGit(ctx context.Context, op gitOperation, dir, input strin
 // equivalent of backing up the $TMP folder" -- mostly readings that are
 // worthless a week later, rewritten in place, so every commit is a new blob.
 func backupFiles() []string {
-	return []string{"buddha_nature.md", "days.md", "digest.md", "digests.md"}
+	return []string{"buddha_nature.md", "days.md", "digest.md", "digests.md", caretaker.CharterFile}
 }
 func backupName(name string) bool {
 	for _, file := range backupFiles() {

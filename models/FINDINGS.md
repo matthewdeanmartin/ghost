@@ -431,7 +431,7 @@ not feed the published pages. One run per cell, temperature 0.
   and faults at 3072; with an 8-bit cache it loads at 5120. The 8-bit cache
   did not cost correctness (9/10 with no life, as at 2048).
 
-Consequence for the ghost (spec/sprints/S20): the life goes only into the
+Consequence for the ghost (spec/HISTORY.md, S20): the life goes only into the
 calls whose job it is (reflection, reckoning, letter), never in front of
 a finding-writing call.
 

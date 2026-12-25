@@ -17,7 +17,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/voice"
 )
 
-// ReckonEvery is how often the ghost compacts its week (spec/GHOST.md 8.4).
+// ReckonEvery is how often the ghost compacts its week (S15).
 const ReckonEvery = 7 * 24 * time.Hour
 
 func (g *Ghost) digestPath() string  { return filepath.Join(g.Cfg.StateDir, "digest.md") }
@@ -51,7 +51,7 @@ func (g *Ghost) digestRetry(ctx context.Context) bool {
 // row for it would look like an observation to the gap and heartbeat logic.
 //
 // It always sends the weekly letter ("emails a digest regardless",
-// spec/GHOST.md 8.4): the one scheduled letter the operator always gets, so
+// S15): the one scheduled letter the operator always gets, so
 // the ghost's silence the rest of the week means something. If the model's
 // part fails, the letter carries Go's count of the week and says why.
 func (g *Ghost) Reckon(ctx context.Context, runID string) (string, error) {
@@ -85,15 +85,31 @@ func (g *Ghost) reckon(ctx context.Context, runID string, send bool) (string, er
 	}
 	modelCtx, cancel := reserve(ctx, 10*time.Second)
 	defer cancel()
-	res, self, by, rerr := g.reckonWithModel(modelCtx, entries, week)
+	var res reflect.Reckoning
+	var self string
+	var by Byline
+	var rerr error
+	own := g.Model != nil && g.Model.Cloud == nil && g.Cfg.HasModel() && g.Cfg.Reflection.Style != "full"
+	if own {
+		res, by, rerr = g.lookBack(modelCtx, since)
+	} else {
+		res, self, by, rerr = g.reckonWithModel(modelCtx, entries, week)
+	}
 	var parts []string
 	var charterPending bool
 	if rerr == nil {
 		var b strings.Builder
 		b.WriteString(res.Note + "\n")
 		writeByline(&b, by)
-		b.WriteString("\nWhat I'm carrying forward:\n\n" + res.Digest + "\n")
-		writeByline(&b, by)
+		if res.Margin != "" {
+			b.WriteString(res.Margin + "\n")
+		}
+		if own {
+			b.WriteString("\nThe week it was looking back on, counted by Go:\n\n" + res.Digest + "\n")
+		} else {
+			b.WriteString("\nWhat I'm carrying forward:\n\n" + res.Digest + "\n")
+			writeByline(&b, by)
+		}
 		if send && res.Charter != "" {
 			if id, err := g.proposeCharter(ctx, runID, self, res.Charter); err != nil {
 				g.logf("reckoning: charter proposal refused: %v", err)
@@ -104,7 +120,11 @@ func (g *Ghost) reckon(ctx context.Context, runID string, send bool) (string, er
 			}
 		}
 		parts = append(parts, b.String())
-		if err := g.keepDigest(res.Digest, by); err != nil {
+		signed := by.Short()
+		if own {
+			signed = "Go"
+		}
+		if err := g.keepDigest(res.Digest, signed); err != nil {
 			rerr = fmt.Errorf("digest not saved: %w", err)
 			parts = append(parts, "(The digest above could not be saved: "+err.Error()+")\n")
 		}
@@ -116,6 +136,9 @@ func (g *Ghost) reckon(ctx context.Context, runID string, send bool) (string, er
 	state, reason := "done", "digest saved"
 	if rerr != nil {
 		state, reason = "failed", "digest unchanged"
+	}
+	if errors.Is(rerr, errQuietWeek) {
+		state, reason, rerr = "done", "a quiet week", nil
 	}
 	if !g.Cfg.HasModel() {
 		state, reason, rerr = "deferred", "model disabled", nil
@@ -256,13 +279,13 @@ func (g *Ghost) reckonPrompted(ctx context.Context, self string, entries []strin
 // keepDigest replaces digest.md atomically and appends to digests.md, the
 // append-only history of every digest. The current digest is what reflection
 // reads; the history is so no week's choice is ever lost by the next one.
-func (g *Ghost) keepDigest(digest string, by Byline) error {
+func (g *Ghost) keepDigest(digest, by string) error {
 	stamp := time.Now().UTC().Format("2006-01-02 15:04Z")
 	h, err := os.OpenFile(g.digestsPath(), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return err
 	}
-	_, werr := fmt.Fprintf(h, "## %s (%s)\n\n%s\n\n", stamp, by.Short(), digest)
+	_, werr := fmt.Fprintf(h, "## %s (%s)\n\n%s\n\n", stamp, by, digest)
 	if cerr := h.Close(); werr == nil {
 		werr = cerr
 	}

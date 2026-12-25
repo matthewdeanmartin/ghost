@@ -48,6 +48,7 @@ func noteGhost(t *testing.T, reply string, asked *[]string, subsequent ...string
 	t.Cleanup(server.Close)
 	cfg := config.Default()
 	cfg.Model.BaseURL = server.URL
+	cfg.Reflection.Style = "full" // the charter-and-diary reflection; page_test.go covers the daily page
 	cfg.StateDir = t.TempDir()
 	cfg.Recipient = "operator@localhost"
 	if err := os.WriteFile(cfg.BuddhaPath(), []byte("# Who I am\nA test ghost.\n"), 0600); err != nil {

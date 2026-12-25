@@ -61,10 +61,13 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 		"internal/sensor/docker.go": {
 			"exec.CommandContext(cctx, name, args...)",
 		},
-		// Production recovery asks Windows for one existing task by its literal name.
-        // Neither the destination nor the command accepts model or config text.
-        "internal/resident/recovery.go": {`exec.CommandContext(ctx, "schtasks.exe", "/Run", "/TN", "Ghost model server")`},
-        // Only a laptop user's typed chat model selection reaches this fixed script.
+		// Production recovery asks Windows for an existing task by its literal name.
+		// Neither the destination nor the command accepts model or config text.
+		"internal/resident/recovery.go": {
+			`exec.CommandContext(ctx, "schtasks.exe", "/Run", "/TN", "Ghost model server")`,
+			`exec.CommandContext(ctx, "schtasks.exe", "/Run", "/TN", "Ghost")`,
+		},
+		// Only a laptop user's typed chat model selection reaches this fixed script.
 		// The enum is passed as data in the environment and validated on both sides.
 		"internal/chat/resident.go": {`exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-File", "scripts/chat-model.ps1")`},
 		// Resolve only the installed managed project. Arguments are fixed, and
@@ -82,6 +85,7 @@ func TestNoShellExecutionOfDynamicArguments(t *testing.T) {
 		"cmd/ghost/schedule.go": {
 			`exec.Command("schtasks", "/create", "/TN", t.name, "/XML", tmp.Name(), "/F")`,
 			`exec.Command("schtasks", "/query", "/TN", t.name, "/FO", "LIST", "/V")`,
+			`exec.Command("schtasks", "/query", "/TN", t.name, "/XML")`,
 			`exec.Command("schtasks", "/delete", "/TN", t.name, "/F")`,
 		},
 		// JUSTIFICATION (S26): starts Docker Desktop, on the operator's
@@ -511,5 +515,25 @@ func TestHistoryNeverReachesACommit(t *testing.T) {
 	for _, o := range offenders {
 		t.Errorf("%s contains a browser-history payload; this repository is PUBLIC "+
 			"and history must stay in the local database", o)
+	}
+}
+
+// Pictures never leave the computer. The code that calls hosted models must not
+// know how to attach one, and the code that handles them must not call out.
+func TestPicturesStayHome(t *testing.T) {
+	for dir, bad := range map[string]string{"internal/advisor": "image_url", "internal/caretaker": "image_url", "internal/photos": "internal/advisor"} {
+		files, err := filepath.Glob(filepath.Join(filepath.FromSlash(dir), "*.go"))
+		if err != nil || len(files) == 0 {
+			t.Fatal(dir, err)
+		}
+		for _, f := range files {
+			b, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(b), bad) {
+				t.Errorf("%s contains %s", f, bad)
+			}
+		}
 	}
 }

@@ -96,3 +96,14 @@ func TestATornEntryStaysVisible(t *testing.T) {
 		t.Errorf("a torn entry should say so, got %q", es[0].Body)
 	}
 }
+
+// The body may be a model's words, so it must not be able to add an entry.
+func TestBodyCannotForgeAnEntry(t *testing.T) {
+	d := Diary{Path: filepath.Join(t.TempDir(), "days.md")}
+	if err := d.Append(Entry{Body: "Mine. ## days.md — 2031-01-01T00:00Z\nNot mine."}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := d.Read(); err != nil || len(got) != 1 || !strings.Contains(got[0].Body, "Not mine.") {
+		t.Fatal(got, err)
+	}
+}

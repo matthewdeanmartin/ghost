@@ -1,6 +1,5 @@
 .chat-layout {display:grid;grid-template-columns:minmax(10rem,15rem) minmax(0,1fr);gap:1rem;align-items:start}
 .archive header,.conversation-head,.controls,.metrics {display:flex;align-items:center;gap:.7rem}
-.browse {width:100%;margin-bottom:.55rem}
 .recorded-list {max-height:19rem;overflow:auto}
 .paging {display:flex;gap:.5rem;margin:.4rem 0}
 .recorded-source {border-bottom:1px solid var(--line);padding-bottom:.7rem}
@@ -23,8 +22,7 @@ button:disabled {opacity:.55}
 .byline,.message-label {font-weight:650}
 .message {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:.35rem 0}
 .metrics {flex-wrap:wrap;font-size:.82rem;margin-top:.6rem}
-details {color:var(--dim);margin:.5rem 0}
-summary {cursor:pointer}
+.prompt,.thinking {color:var(--dim);max-height:14rem;overflow:auto;border-left:2px solid var(--line);padding-left:.9rem}
 .welcome {color:var(--dim);text-align:center;padding:2rem .5rem}
 form {border-top:1px solid var(--line);padding-top:1rem}
 textarea {display:block;width:100%;box-sizing:border-box;resize:vertical;margin:.45rem 0 .7rem}

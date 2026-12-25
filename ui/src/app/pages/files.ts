@@ -15,13 +15,7 @@ import { Spark } from '../shared/spark';
 <g-err [error]="r.error()" what="the drives" />
 @if (r.hasValue()) {
   @let p = r.value();
-  <details><summary>When Ghost alerts you</summary>
-    <ul>
-      <li>Less than {{ p.warnGb }} GB free</li>
-      <li>Likely to fill within {{ p.fillDays }} days at the usual rate</li>
-      <li>{{ p.jumpGb }} GB used in one day</li>
-    </ul>
-  </details>
+  <p class="sub">Ghost alerts you below {{ p.warnGb }} GB free, when a drive is likely to fill within {{ p.fillDays }} days, or when {{ p.jumpGb }} GB goes in one day.</p>
   @if (p.takenAt) {<p class="sub">as of {{ p.takenAt | shortTime }}</p>}
   @if (!p.drives.length) {<p class="empty">No reading yet.</p>}
   @for (d of p.drives; track d.mount) {
@@ -91,12 +85,10 @@ export class DrivesPage {
     <div class="tidy-run">
       <p>{{ run.at | shortTime }}: moved {{ run.moved }} file(s) into {{ run.folders.join(', ') }}</p>
       @if (run.undo) {<p class="undo">undo: <code>{{ run.undo }}</code></p>} @else {<p class="dim">undone</p>}
-      <details><summary class="dim">the moves</summary>
         <ul class="moves">@for (m of run.moves; track $index) {
           <li [class.dim]="m.undone">{{ m.from }} → {{ m.to }}</li>}
         </ul>
         @if (run.moves.length < run.moved) {<p class="dim">and {{ run.moved - run.moves.length }} more</p>}
-      </details>
     </div>
   } @empty {<p class="empty">Nothing moved in the last 30 days.</p>}
 `,

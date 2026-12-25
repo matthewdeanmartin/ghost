@@ -6,10 +6,9 @@ Ser Horse is the household name for the Ghost on the AZW SER workhorse. The bran
 
 - **AlmaLinux 10.1 x86-64** with a Ryzen 7 6800H, 8 cores and 16 threads. Linux reports 26.9 GiB of usable RAM and 13 GiB of swap.
 - **Radeon 680M** integrated graphics with shared memory. llama.cpp b12774 detected the Radeon as Vulkan0.
-- [Linux epic and hardware observations](../../spec/ser/EPIC.md) · [Linux delivery plan](../../spec/ser/PLAN.md)
-- [Household use cases](../../spec/household/EPIC.md) · [Pairing, check-ins, second opinions and remote viewing](../../spec/household/PLAN.md)
+- [Running a ghost on Linux](../../deploy/linux/README.md)
 
-The benchmark used a separate local server. The subsequent [native Ghost deployment](../../deploy/linux/local/README.md) runs Granite for both realms. Household networking remains a proposal.
+The benchmark used a separate local server. The subsequent [native Ghost deployment](../../deploy/linux/local/README.md) runs Granite for both realms.
 
 ## Ghostbench · 13 December 2026
 

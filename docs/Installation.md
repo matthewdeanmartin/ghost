@@ -54,9 +54,9 @@ For a local GobboNet installation that shares Granite, configure a GobboNet prof
 
 ### Other integrations
 
-Private backups and photo curation have separate setup. For Pictures, the import needs a running local Immich instance and an API key. The weekly caption job also needs the vision weights and matching projector. [Pictures setup and undo](../spec/sprints/PI2-S8-photo-curation.md#running-the-jobs)
+Private backups and photo curation have separate setup. For Pictures, the import needs a running local Immich instance and an API key. The weekly caption job also needs the vision weights and matching projector. [Pictures setup and undo](photos.md#running-the-jobs)
 
-For a local ebook library and weekly reading letters, install Calibre-Web from its published Docker image, connect Windows Documents\Books, and enable the books chore. [Calibre-Web installation and reading preferences](../spec/sprints/S52-calibre-web.md)
+For a local ebook library and weekly reading letters, install Calibre-Web from its published Docker image, connect Windows Documents\Books, and enable the books chore. [Calibre-Web installation and reading preferences](calibre-web.md)
 
 Existing mail settings continue to work. Each config file may still use the legacy
 `owner` key. Within one file `recipient` takes precedence, including an empty

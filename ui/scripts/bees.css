@@ -96,12 +96,12 @@ th:first-child {
   padding-left: 0;
 }
 tr,
-details {
+.trial {
   border-bottom: 1px solid var(--line);
 }
-summary {
+h4 {
   padding: 0.6rem 0;
-  cursor: pointer;
+  margin: 0;
   font-variant-numeric: tabular-nums;
 }
 article {

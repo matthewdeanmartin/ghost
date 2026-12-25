@@ -2,7 +2,7 @@
 // 127.0.0.1 only, for the processes of one Windows user (S46).
 //
 // It exists because Thunderbird cannot read a Maildir another program writes
-// (tested 2026-12-10, spec/sprints/S46-post-office.md). It delivers only to
+// (tested 2026-12-10, spec/HISTORY.md, S46). It delivers only to
 // mailboxes on this machine and holds no code that dials out: the ghost still
 // cannot send mail off the machine.
 //

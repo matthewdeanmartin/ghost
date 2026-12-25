@@ -17,7 +17,6 @@ small {display:block;color:var(--dim);font-weight:400;margin-top:.3rem}
 .focus h2 {margin:0 0 .5rem;color:var(--accent)}
 .focus div {display:flex;align-items:center;justify-content:space-between;gap:.4rem}
 .scroll {overflow:auto}
-summary {cursor:pointer}
 @media(max-width:760px) {
  .diagram {display:flex;flex-direction:column}
  .branch {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr))}

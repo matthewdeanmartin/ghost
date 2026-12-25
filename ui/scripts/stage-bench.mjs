@@ -10,6 +10,7 @@ const docs = new URL('../../docs/', import.meta.url);
 const bench = new URL('bench/', pages);
 await mkdir(bench, { recursive: true });
 await copyFile(new URL('bees.css', import.meta.url), new URL('bees.css', bench));
+if (!local) await copyFile(new URL('sitemap.xml', docs), new URL('sitemap.xml', pages));
 await copyFile(
   new URL('../src/app/design/tokens.css', import.meta.url),
   new URL('tokens.css', bench),

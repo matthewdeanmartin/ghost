@@ -23,15 +23,7 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
   @if (v.recentRuns.at(0); as last) {
     @if (last.outcome === 'partial') {<p class="warn">Partial run · {{ last.note }}</p>}
   }
-  <details class="section-panel">
-    <summary>Latest job plan · {{ v.profile }} · {{ v.plan.length }} decisions</summary>
-    @if (v.plan.length) {
-      <table><thead><tr><th>Job</th><th>Outcome</th><th>Reason</th></tr></thead>
-      <tbody>@for (item of v.plan; track $index) {
-        <tr><td>{{ item.job }}</td><td>{{ item.state }}</td><td>{{ item.reason }}</td></tr>
-      }</tbody></table>
-    } @else {<p class="empty">No decisions recorded yet.</p>}
-  </details>
+  @if (v.plan.length) {<p class="sub"><a routerLink="/work/plan">Latest job plan · {{ v.plan.length }} decisions →</a></p>}
 
   <div class="overview-lead">
     <section class="section-panel diary-lead">
@@ -51,10 +43,8 @@ import { SevClassPipe, ShortTimePipe } from '../shared/pipes';
           }</span></div>
       }
       @if (quietJobs().length) {
-        <details class="other-jobs"><summary>{{ quietJobs().length }} {{ quietJobs().length === 1 ? 'job' : 'jobs' }} with no recorded changes</summary>
-          <div>@for (job of quietJobs(); track job.key) {<a [routerLink]="job.link">{{ job.name }}</a>
-            @for (item of job.activity; track item.activity) { ({{ describe(item) }}) }@if (!$last) { · }}</div>
-        </details>
+        <p class="other-jobs">No recorded changes: @for (job of quietJobs(); track job.key) {<a [routerLink]="job.link">{{ job.name }}</a>
+            @for (item of job.activity; track item.activity) { ({{ describe(item) }}) }@if (!$last) { · }}</p>
       }
     </section>
   </div>

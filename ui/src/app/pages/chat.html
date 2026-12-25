@@ -3,7 +3,10 @@
 <div class="chat-layout">
   <aside class="section-panel archive">
     <header><h2>Conversations</h2><button type="button" (click)="open('')" [disabled]="busy() || demo" aria-label="New conversation">+ New</button></header>
-    <button type="button" class="browse" [attr.aria-expanded]="browsing()" (click)="browsing.set(!browsing())">Browse recorded wakings</button>
+    <div class="tabs" role="group" aria-label="Which conversations">
+      <button type="button" [attr.aria-pressed]="!browsing()" (click)="browsing.set(false)">Yours</button>
+      <button type="button" [attr.aria-pressed]="browsing()" (click)="browsing.set(true)">Recorded wakings</button>
+    </div>
     @if (browsing()) {
       <g-err [error]="recorded.error()" what="recorded wakings" />
       @if (recorded.hasValue()) {
@@ -19,7 +22,7 @@
           @if (recorded.value().next) {<button type="button" (click)="older(recorded.value().next)">Older</button>}
         </div>
       }
-    }
+    } @else {
     @for (item of threads(); track item.id) {
       <button class="thread" type="button" [class.selected]="thread() === item.id" [attr.aria-current]="thread() === item.id ? 'true' : null" (click)="open(item.id)" [disabled]="busy()">
         <span>{{ item.title }}</span>
@@ -28,6 +31,7 @@
         @else if (item.status === 'generating') {<small>Generating…</small>}
       </button>
     } @empty {<p class="muted">Your follow-ups will appear here.</p>}
+    }
   </aside>
   <section class="section-panel conversation">
     <header class="conversation-head"><g-icon name="chat" /><div><h2>{{ title() }}</h2>
@@ -41,7 +45,7 @@
         @let w = waking.value();
         <section class="recorded-source" aria-label="Recorded conversation">
           <div class="byline">Recorded waking · {{ w.started | shortTime }}</div>
-          <details><summary>Original task and instructions</summary><p class="message">{{ w.prompt }}</p></details>
+          <p class="message prompt">{{ w.prompt }}</p>
           @for (u of w.utterances; track u.attempt) {
             <article class="reply">
               <div class="byline">{{ w.model || 'Model' }} · attempt {{ u.attempt }} · {{ u.label }}</div>
@@ -54,7 +58,7 @@
       @for (t of turns(); track t.id) {
         <article><div class="byline">You</div><p class="message">{{ t.prompt }}</p></article>
         <article class="reply"><div class="byline">{{ name(t.model) }}</div>
-          @if (t.reasoning) {<details><summary>Reasoning</summary><p class="message">{{ t.reasoning }}</p></details>}
+          @if (t.reasoning) {<p class="message thinking"><b>Reasoning</b> {{ t.reasoning }}</p>}
           @if (t.answer) {<p class="message">{{ t.answer }}</p>}
           @if (t.status === 'generating') {<small role="status">{{ t.slow ? 'Generating in the background' : 'Generating…' }} · {{ duration(now() - t.started) }}</small>}
           @else {

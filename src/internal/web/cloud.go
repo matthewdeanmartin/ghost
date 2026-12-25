@@ -16,6 +16,7 @@ type CloudView struct {
 	Ready     bool           `json:"ready"`
 	Mode      string         `json:"mode"`
 	Provider  string         `json:"provider"`
+	Hired     bool           `json:"hired"` // a caretaker reads every gauge
 	Expenses  store.Expenses `json:"expenses"`
 }
 type CloudRequest struct {
@@ -35,6 +36,11 @@ func (s *Server) v1Cloud(r *http.Request) (any, error) {
 	}
 	v := CloudView{Mode: p.Mode, Provider: p.Model, Available: s.cloudAvailable() && s.samePeer != nil}
 	v.Ready = v.Available && advisor.Ready()
+	job, e := s.Store.CaretakerPolicy(r.Context())
+	if e != nil {
+		return nil, e
+	}
+	v.Hired = job.Hired
 	v.Expenses, e = s.Store.Expenses(r.Context(), time.Now())
 	return v, e
 }

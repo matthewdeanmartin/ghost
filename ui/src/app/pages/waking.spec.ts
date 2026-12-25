@@ -49,25 +49,24 @@ describe('Waking page', () => {
     expect(heads[1]).toContain('900 from cache, 40 read fresh');
   });
 
-  it('folds what repeats every waking, and the map opens it', async () => {
+  it('has every part on the page, and the map scrolls to it', async () => {
     const { el, f } = await render(w);
-    const parts = [...el.querySelectorAll<HTMLDetailsElement>('details.part')];
-    expect(parts.map((d) => d.open)).toEqual([false, false, true, true]);
+    expect(el.querySelectorAll('section.part').length).toBe(4);
+    expect(el.textContent).toContain('the same every waking');
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function () { scrolled.push(this.id); };
     el.querySelectorAll<HTMLButtonElement>('.convo-told .seg')[1].click();
-    expect(parts[1].open).toBe(true);
-    // A re-render after the toggle event must not fold it again.
-    await new Promise((r) => setTimeout(r, 0));
-    f.detectChanges();
-    expect(parts[1].open).toBe(true);
+    await f.whenStable();
+    expect(scrolled).toEqual(['part-1']);
   });
 
   it('renders the Markdown, and sanitises it a second time', async () => {
     const { el } = await render(w);
-    expect(el.querySelector('details.k-self h3')?.textContent).toBe('Who you are');
-    expect(el.querySelector('details.k-memory li')?.textContent).toBe('a day');
+    expect(el.querySelector('section.k-self .part-body h3')?.textContent).toBe('Who you are');
+    expect(el.querySelector('section.k-memory li')?.textContent).toBe('a day');
     expect(el.querySelector('.utt table.kv')).not.toBeNull();
-    expect(el.querySelector('details.part script, .utt script')).toBeNull();
-    expect(el.querySelector('details.part [onerror], .utt [onerror]')).toBeNull();
+    expect(el.querySelector('section.part script, .utt script')).toBeNull();
+    expect(el.querySelector('section.part [onerror], .utt [onerror]')).toBeNull();
   });
 
   it('calls a bot with no self a zombie', async () => {
@@ -75,13 +74,14 @@ describe('Waking page', () => {
     expect(el.querySelector('.zombie')?.textContent).toContain('without Ghost’s diary');
   });
 
-  it('shows raw text as text, in the diagnostic popup', async () => {
-    const { el } = await render(w);
-    const raws = [...el.querySelectorAll('details.raw pre')].map((p) => p.textContent);
-    expect(raws).toContain('finding: hi <script>alert(1)</script>');
-    expect(raws).toContain('the whole prompt');
-    expect(raws).toContain('its recent days as text');
-    expect(raws).toContain('root ::= x');
+  it('shows the exact text as text when asked', async () => {
+    const { el, f } = await render(w);
+    const pres = () => [...el.querySelectorAll('pre')].map((p) => p.textContent);
+    expect(pres()).toEqual(['root ::= x']);
+    [...el.querySelectorAll('button')].find(b => b.textContent === 'Exact text')!.click();
+    f.detectChanges();
+    expect(pres()).toEqual(['the whole prompt', 'echo echo', 'finding: hi <script>alert(1)</script>', 'root ::= x']);
+    expect(el.querySelectorAll('section.part').length).toBe(0);
   });
 
   function render(d: WakingDetail) {

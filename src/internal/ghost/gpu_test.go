@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -16,35 +15,26 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
-func TestGPUDecisionReachesLetter(t *testing.T) {
-	for _, tc := range []struct {
-		choice         string
-		letter, failed bool
-	}{
-		{"Keep with waking", false, false}, {"Send a note", true, false}, {"bad envelope", false, true},
-	} {
-		t.Run(tc.choice, func(t *testing.T) {
-			ctx := context.Background()
-			const sentence = "NVIDIA listed the process serving the endpoint, but the reply slowed down."
-			var asked []string
-			g, st := noteGhost(t, "Assessment: "+sentence+"\n"+tc.choice, &asked)
-			if err := st.StartRun(ctx, "previous", "manual"); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := st.InsertLetter(ctx, store.Letter{RunID: "previous", MessageID: "prev", Path: "prev"}); err != nil {
-				t.Fatal(err)
-			}
-			p := sensor.ModelGPUPayload{Window: &gpureview.Window{Rate: 5, Median: 25, Comparisons: 4, Placement: "NVIDIA listed the process serving the endpoint.", Task: "reflection", Model: "fixture", At: time.Now()}}
-			g.Source = fixedSource{fixed{"model_gpu", sensor.Reading{Interesting: true, Severity: "info", Payload: p}}}
-			g.Diary = nil
-			out, err := g.Run(ctx, "manual")
-			if (err != nil) != tc.failed || (out.Letters == 1) != tc.letter || (out.Findings == 1) != tc.letter {
-				t.Fatalf("%+v %v", out, err)
-			}
-			if len(asked) != 1 || strings.Contains(asked[0], "battery") || !strings.Contains(asked[0], "comparable replies") {
-				t.Fatalf("unexpected prompt: %v", asked)
-			}
-		})
+// The graphics card is measured and recorded. It is never judged or mailed.
+func TestGPUIsRecordedAndNotMailed(t *testing.T) {
+	ctx := context.Background()
+	var asked []string
+	g, st := noteGhost(t, "Send a note", &asked)
+	if err := st.StartRun(ctx, "previous", "manual"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertLetter(ctx, store.Letter{RunID: "previous", MessageID: "prev", Path: "prev"}); err != nil {
+		t.Fatal(err)
+	}
+	p := sensor.ModelGPUPayload{Window: &gpureview.Window{Rate: 5, Median: 25, Comparisons: 4, Placement: "NVIDIA listed the process serving the endpoint.", Task: "reflection", Model: "fixture", At: time.Now()}}
+	if _, interesting := p.Classify(); !interesting {
+		t.Fatal("the fixture must be one the old review would have judged")
+	}
+	g.Source = fixedSource{fixed{"model_gpu", sensor.Reading{Interesting: true, Severity: "info", Payload: p}}}
+	g.Diary = nil
+	out, err := g.Run(ctx, "manual")
+	if err != nil || out.Letters != 0 || out.Findings != 0 || out.Readings != 1 || len(asked) != 0 {
+		t.Fatalf("%+v %v %v", out, err, asked)
 	}
 }
 

@@ -10,9 +10,9 @@ import { Err } from '../shared/parts';
   imports: [Err, RouterLink],
   styles: `
     :host { display: block; max-width: 82ch; }
-    details { border: 1px solid var(--line); border-radius: var(--radius); margin: .8rem 0; background: var(--surface); }
-    summary { padding: 1rem; font-weight: 650; cursor: pointer; }
-    .body { padding: 0 1rem 1rem; }
+    nav { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+    nav a { padding: .4rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); text-decoration: none; }
+    nav a[aria-current] { background: var(--accent); color: var(--surface); }
     .path { padding-left: 1.6rem; }
     .path li { padding: .45rem .8rem; border-left: 2px solid var(--info-edge); }
     .path strong { display: block; }
@@ -24,10 +24,14 @@ import { Err } from '../shared/parts';
     <p><a routerLink="/work/approvals" [queryParams]="{state:'all'}">Requests and decisions →</a> · <a routerLink="/docker">Service readings and repair outcomes →</a></p>
     @if (sensor()) { <p>For sensor <b>{{ sensor() }}</b> · <a routerLink="/work/runbooks">Show all runbooks</a></p> }
     <g-err [error]="rows.error()" what="runbooks" />
-    @if (!sensor() || sensor() === 'winget_outdated') {
-      <details [open]="sensor() === 'winget_outdated'">
-        <summary>WinGet · Review available app updates</summary>
-        <div class="body">
+    <nav aria-label="Runbooks">
+      @for (b of books(); track b.id) {
+        <a [routerLink]="[]" [queryParams]="{runbook: b.id}" queryParamsHandling="merge" [attr.aria-current]="b.id === chosen() ? 'true' : null">{{ b.title }}</a>
+      }
+    </nav>
+    @if (chosen() === 'winget') {
+      <section class="section-panel">
+        <h2>Review available app updates</h2>
           <p>Ghost checks daily at most. The reminder starts at 15 known upgrades. The count alone cannot tell you which fixes are urgent.</p>
           <p><a routerLink="/observe/sensors/winget_outdated">See the latest recorded packages and versions →</a></p>
           <ol class="path">
@@ -44,14 +48,13 @@ import { Err } from '../shared/parts';
               Reopen the app and test a normal task. Check <code>winget list --id PACKAGE_ID --exact</code> and repeat <code>winget upgrade</code>. If anything fails, stop the batch and keep the error for diagnosis.</li>
           </ol>
           <p>Ghost can list and group updates. Only you run installers. This review never queues a repair. Any future automation must wait until a release is at least 60 days old and space upgrade sessions at least 14 days apart.</p>
-        </div>
-      </details>
+      </section>
     }
     @if (rows.hasValue()) {
-      @for (item of visible(); track item.workflow.action) {
+      @if (current(); as item) {
         @let w = item.workflow;
-        <details [open]="!!sensor() || $first"><summary>{{ w.title }}</summary>
-          <div class="body"><p>{{ w.problem }}</p>
+        <section class="section-panel"><h2>{{ w.title }}</h2>
+          <p>{{ w.problem }}</p>
             <p class="dim">Readings: {{ w.sensor }} · {{ w.related.join(' · ') }}</p>
             <ol class="path">
               <li><strong>Open a request</strong>{{ w.rule }} Requests from you or a model go to Approvals.</li>
@@ -66,15 +69,21 @@ import { Err } from '../shared/parts';
               (click)="request(w.action)">Request for approval</button>
             @if (item.unavailable) { <span class="dim"> {{ item.unavailable }}</span> }
             @if (requested().includes(w.action)) { <p role="status">Request on file. <a routerLink="/work/approvals">Review the approval →</a></p> }
-          </div>
-        </details>
-      } @empty { @if (sensor() !== 'winget_outdated') { <p>This sensor has no associated service repair.</p> } }
+        </section>
+      } @else if (!books().length) { <p>This sensor has no associated service repair.</p> }
     }
     @if (failure()) { <p role="alert">{{ failure() }}</p> }
   `,
 })
 export class RunbooksPage {
   sensor = input<string>();
+  runbook = input<string>();
+  protected books = computed(() => [
+    ...(!this.sensor() || this.sensor() === 'winget_outdated' ? [{ id: 'winget', title: 'Review app updates' }] : []),
+    ...this.visible().map(({ workflow }) => ({ id: workflow.action, title: workflow.title })),
+  ]);
+  protected chosen = computed(() => this.books().find(b => b.id === this.runbook())?.id ?? this.books()[0]?.id);
+  protected current = computed(() => this.visible().find(r => r.workflow.action === this.chosen()));
   protected rows = read.runbooks();
   protected visible = computed(() => (this.rows.value() ?? []).filter(({ workflow }) =>
     !this.sensor() || workflow.sensor === this.sensor() || workflow.related.includes(this.sensor()!)));
