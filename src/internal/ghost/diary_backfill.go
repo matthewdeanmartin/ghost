@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -123,12 +124,25 @@ func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
 	var events []powerEvent
 	readPower := false
 	var powerErr error
+	// A slow model retry for an old fallback must not keep newer gaps
+	// invisible for the entire waking. Cover empty dates first.
+	var missing, retry []time.Time
 	for day := firstDay; day.Format(layout) < today; day = day.AddDate(0, 0, 1) {
-		key := day.Format(layout)
-		c := dates[key]
+		c := dates[day.Format(layout)]
 		if c.complete || c.exists && !canReflect {
 			continue
 		}
+		if c.exists {
+			retry = append(retry, day)
+		} else {
+			missing = append(missing, day)
+		}
+	}
+	history := recentProse(entries)
+	var unavailable error
+	for _, day := range append(missing, retry...) {
+		key := day.Format(layout)
+		c := dates[key]
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -155,11 +169,13 @@ func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
 				body = offEntry
 			} else if !awake {
 				active, err = systemActivity(ctx, day)
-				if err != nil {
-					return fmt.Errorf("read System activity for %s: %w", key, err)
-				}
-				if !active && powerErr != nil {
-					return powerErr
+				if err != nil || !active && powerErr != nil {
+					// Leave this date open for retry without blocking later
+					// dates that have their own readings or presence records.
+					if unavailable == nil {
+						unavailable = fmt.Errorf("read System activity for %s: %w", key, errors.Join(err, powerErr))
+					}
+					continue
 				}
 			}
 		}
@@ -167,11 +183,12 @@ func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
 			summary := fmt.Sprintf("The computer was on. Ghost recorded %d wakings, %d readings and %d findings.", d.Runs, d.Readings, d.Findings)
 			body = "Go record: backfill. " + summary
 			if canReflect {
-				entry, err := g.reflectMissedDay(ctx, key, summary, d.Observations)
+				entry, err := g.reflectMissedDay(ctx, key, summary, d.Observations, history)
 				if err != nil {
 					g.logf("diary backfill for %s: %v", key, err)
 				} else {
 					body = entry
+					history = append(history, recentProse([]diary.Entry{{Body: body}})...)
 				}
 			}
 			if c.exists && strings.HasPrefix(body, "Go record:") {
@@ -182,10 +199,10 @@ func (g *Ghost) backfillDiary(ctx context.Context, now time.Time) error {
 			return err
 		}
 	}
-	return nil
+	return unavailable
 }
 
-func (g *Ghost) reflectMissedDay(ctx context.Context, date, summary string, observations []string) (string, error) {
+func (g *Ghost) reflectMissedDay(ctx context.Context, date, summary string, observations []string, history diaryHistory) (string, error) {
 	self, err := os.ReadFile(g.Cfg.BuddhaPath())
 	if err != nil {
 		return "", err
@@ -202,6 +219,9 @@ func (g *Ghost) reflectMissedDay(ctx context.Context, date, summary string, obse
 		entry.Diary = strings.TrimSpace(doc.Diary)
 		if entry.Diary == "" || strings.ContainsAny(entry.Diary, "\r\n") {
 			return fmt.Errorf("expected one diary paragraph")
+		}
+		if err := history.check(entry.Diary); err != nil {
+			return err
 		}
 		return entry.Validate(system+"\n"+prompt, observations)
 	})

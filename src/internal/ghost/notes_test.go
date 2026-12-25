@@ -21,7 +21,7 @@ import (
 
 // noteGhost is a live (not replayed) ghost whose model answers the
 // reflection with reply. The prompts it was sent are returned in *asked.
-func noteGhost(t *testing.T, reply string, asked *[]string) (Ghost, *store.Store) {
+func noteGhost(t *testing.T, reply string, asked *[]string, subsequent ...string) (Ghost, *store.Store) {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -37,6 +37,9 @@ func noteGhost(t *testing.T, reply string, asked *[]string) (Ghost, *store.Store
 			var req struct{ Messages []struct{ Content string } }
 			json.NewDecoder(r.Body).Decode(&req)
 			*asked = append(*asked, req.Messages[len(req.Messages)-1].Content)
+			if len(*asked) > 1 && len(subsequent) > 0 {
+				reply, subsequent = subsequent[0], subsequent[1:]
+			}
 			json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": reply}}}})
 		default:
 			http.NotFound(w, r)

@@ -140,4 +140,6 @@ Anything that needs a second, specialist model on a 4 GB card.
 |---|---|
 | S49 | **Daily Pictures import**: the Windows Pictures folder and its subfolders copy into the laptop user's Immich account. Go compares content checksums before uploading. [Implementation and operation](sprints/PI2-S8-photo-curation.md#running-the-jobs) |
 | S50 | **Weekly Pictures curation** (formerly S8): SmolVLM captions loose pictures, Granite chooses a folder and subject tags, Go makes reversible moves and publishes the tags to Immich. Existing folders keep their arrangement. [Implementation and operation](sprints/PI2-S8-photo-curation.md#running-the-jobs) |
+| S75 | [Will the next backup fit?](sprints/S75-local-forecasting.md) Local forecasts for disk space and application metrics. Compare Chronos and TabPFN against the existing rules. Proposed, disk first. |
+| S76 | [A shelf for a rainy day](sprints/S76-pdf-curator.md) On-demand PDF curation with page-level evidence. Deferred until there is a collection to read. Includes a [joint rehearsal](sprints/S76-pdf-curator.md#could-i-rebuild-the-index-this-weekend) with S75. |
 | — | Home-folder curation beyond Downloads and Desktop |

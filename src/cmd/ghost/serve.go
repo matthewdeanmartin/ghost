@@ -81,7 +81,8 @@ func cmdServe(ctx context.Context, cfg *config.Config) int {
 		fmt.Fprintln(os.Stderr, err)
 		return exitFailed
 	}
-	srv.Serve = web.ServeInfo{URL: siteURL(useTLS, *port), OtherURL: otherSiteURL(cfg.IsCanary(), useTLS),
+	host := tlsHost(cfg, useTLS)
+	srv.Serve = web.ServeInfo{URL: siteURL(host, *port), OtherURL: defaultSiteURL(!cfg.IsCanary(), host),
 		TLS: useTLS, SameUser: *sameUser}
 	if useTLS {
 		if b, err := os.ReadFile(cert); err == nil {
@@ -94,7 +95,7 @@ func cmdServe(ctx context.Context, cfg *config.Config) int {
 	srv.Serve.PostOffice = startPostOffice(ctx, cfg, *sameUser)
 	go watchHarness(ctx, cfg, st, srv)
 
-	fmt.Printf("ghost admin site (%s): %s\n", cfg.Realm, siteURL(useTLS, *port))
+	fmt.Printf("ghost admin site (%s): %s\n", cfg.Realm, srv.Serve.URL)
 	fmt.Println("  loopback only. ctrl-c to stop.")
 	if !useTLS && !*plain {
 		fmt.Println("  no certificate yet: see `ghost tls`")
@@ -173,34 +174,29 @@ func watchHarness(ctx context.Context, cfg *config.Config, st *store.Store, srv 
 	}
 }
 
-// otherSiteURL is where the other realm's site listens by default: both run
-// always, each as its own scheduled task.
-func otherSiteURL(canary, tls bool) string {
-	return defaultSiteURL(!canary, tls)
-}
-
-func defaultSiteURL(canary, tls bool) string {
+func defaultSiteURL(canary bool, host string) string {
+	tls := host != ""
 	switch {
 	case !canary && tls:
-		return siteURL(true, portProdTLS)
+		return siteURL(host, portProdTLS)
 	case !canary:
-		return siteURL(false, portProdHTTP)
+		return siteURL("", portProdHTTP)
 	case tls:
-		return siteURL(true, portCanaryTLS)
+		return siteURL(host, portCanaryTLS)
 	}
-	return siteURL(false, portCanaryHTTP)
+	return siteURL("", portCanaryHTTP)
 }
 
 func tlsFiles(cfg *config.Config) (cert, key string) {
 	return filepath.Join(cfg.TLSDir(), "ghost.pem"), filepath.Join(cfg.TLSDir(), "ghost-key.pem")
 }
 
-func siteURL(tls bool, port int) string {
+func siteURL(host string, port int) string {
 	switch {
-	case tls && port == 443:
-		return "https://ghost.local/"
-	case tls:
-		return fmt.Sprintf("https://ghost.local:%d/", port)
+	case host != "" && port == 443:
+		return "https://" + host + "/"
+	case host != "":
+		return fmt.Sprintf("https://%s:%d/", host, port)
 	}
 	return fmt.Sprintf("http://127.0.0.1:%d/", port)
 }

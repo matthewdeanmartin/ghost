@@ -12,7 +12,8 @@ import (
 func TestDiaryBackfillAfterMissedDay(t *testing.T) {
 	ctx := context.Background()
 	var asked []string
-	g, st := noteGhost(t, `{"diary":"I had only the site heartbeat to remember that day by."}`, &asked)
+	g, st := noteGhost(t, `{"diary":"I had only the site heartbeat to remember that day by."}`, &asked,
+		`{"diary":"The old scan left very little for me to reconstruct."}`)
 	// Older installations can have a Go fallback. The following date only has
 	// an ineligible site heartbeat. Both deserve a retrospective.
 	today := time.Now().Local()
@@ -40,8 +41,33 @@ func TestDiaryBackfillAfterMissedDay(t *testing.T) {
 	if err != nil || len(entries) != 4 || len(asked) != 2 {
 		t.Fatalf("entries %d calls %d error %v", len(entries), len(asked), err)
 	}
-	if !entries[0].At.Local().Equal(today.Truncate(time.Minute)) || !strings.Contains(asked[1], yesterday.Format("2006-01-02")) || strings.Contains(asked[1], "Today's entry") {
+	if !entries[0].At.Local().Equal(today.Truncate(time.Minute)) || !strings.Contains(asked[0], yesterday.Format("2006-01-02")) || strings.Contains(asked[0], "Today's entry") {
 		t.Fatal("incorrect day or evidence")
+	}
+}
+
+func TestBackfillRejectsCopyWithinBatch(t *testing.T) {
+	ctx := context.Background()
+	var asked []string
+	g, st := noteGhost(t, `{"diary":"A break in my routine."}`, &asked)
+	today := time.Now().Local()
+	for _, n := range []int{-2, -1} {
+		if err := st.Pulse(ctx, today.AddDate(0, 0, n), false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	g.currentRun = "batch"
+	if err := st.StartRun(ctx, g.currentRun, "schedule"); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := g.backfillDiary(ctx, today); err != nil {
+			t.Fatal(err)
+		}
+	}
+	es, err := g.Diary.Read()
+	if err != nil || len(es) != 2 || len(asked) != 3 || !strings.HasPrefix(es[0].Body, "Go record: backfill.") || !strings.Contains(es[1].Body, "A break") {
+		t.Fatalf("expected one reflection and one retryable record, got %v, %d calls, %v", es, len(asked), err)
 	}
 }
 

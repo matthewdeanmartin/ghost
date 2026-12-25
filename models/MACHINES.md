@@ -9,6 +9,33 @@ private machine profile controls Ghost. This record does not change it.
 | [HP Pro Mini 400 G9](hp-mini/README.md) | Windows `local`, B-G9. Production Granite 4.1 3B Q3_K_S on CPU, four threads while in use. Eight for separate interactive trials. [Deployment](../spec/HP-ROLLOUT.md) uses 5,120 context. Set generation and batch counts together. One server at a time. | [b12977 scaling](beebench/SCALING.md). Granite took 54.16 vs 44.03 s in a short screen. Twelve brought no further benefit on GLM or LFM. Aim for 33% of RAM or less. | Validate the actual Ghost context and normal desktop use. Adaptive switching is a proposal. Do not use the Lenovo launcher or assume shared GPU RAM is free. |
 | [Ser Horse](ser/README.md) | AlmaLinux 10.1, Ryzen 7 6800H, 26.9 GiB usable. Planned `go-only` canary first. Keep inference off during the Linux acceptance trial. | For a later model experiment, b12774 Radeon 680M Vulkan at four threads. Granite control 26.70 vs 26.72 tok/s at eight. CPU-only fallback 18.94 vs 21.96. [SER setup](ser/setup-2026-12-13.md). | Test pressure and build slowdown before allowing residency. A 2,048-token benchmark does not validate a 5,120-token deployment. |
 
+## Before and after a local benchmark
+
+**Pause Ghost’s resident model before benchmarking.** An idle server on
+port 18800 still holds memory. A separate benchmark port alone does not
+isolate the run. The admin sites can stay up, but model requests will be
+unavailable during the test.
+
+1. Finish copying and verifying the weights. Record the resident model,
+   launcher, task states and next Ghost wake. Choose a window clear of
+   scheduled runs or temporarily disable the wake task and record its
+   previous state. Let any active run finish.
+2. Check the owner of port 18800 against the expected launcher and confirm
+   every slot at `http://127.0.0.1:18800/slots` is idle. If another client
+   is using the model, wait. On the HP with the default Granite task,
+   run `Stop-ScheduledTask -TaskName 'B-G9 local model'` in PowerShell.
+   On other hosts use the recorded resident service. Verify the original
+   process exited and the port is clear. Never kill processes by name.
+3. Run one offline benchmark server at a time on loopback port 18931.
+   Check the loaded model before scoring. Record runtime, threads, context,
+   offloaded layers and any speed stops. If the resident returns during a
+   trial, mark that trial separately and repeat it after pausing again.
+4. Use a `finally` block or shell trap to stop the benchmark server and
+   restore the previous resident even on failure. On the HP use
+   `Start-ScheduledTask -TaskName 'B-G9 local model'` if that task was
+   running. Verify `/health` and the original model at `/v1/models` on
+   port 18800, then restore any changed wake schedule.
+
 ## What to keep distinct
 
 - **Resident Ghost.** Granite is the incumbent. Its suitability on the HP

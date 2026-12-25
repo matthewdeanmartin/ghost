@@ -5,6 +5,7 @@ import (
 	"encoding/pem"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -14,6 +15,41 @@ import (
 // The name the admin site lives at. Certificates also cover ghost.localhost,
 // which browsers resolve to loopback by themselves, and 127.0.0.1.
 const siteHost = "ghost.local"
+
+var localLabel = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+
+// The avatar can supply a label, never a destination outside loopback.
+// Preserve existing installations with an explicit hosts mapping.
+func tlsHost(cfg *config.Config, enabled bool) string {
+	if !enabled {
+		return ""
+	}
+	cert, _ := tlsFiles(cfg)
+	raw, err := os.ReadFile(cert)
+	if err != nil {
+		return siteHost
+	}
+	c, err := parseCert(raw)
+	if err != nil {
+		return siteHost
+	}
+	return localSiteName(c, strings.ToLower(cfg.ShortName()), hostsHas)
+}
+
+func localSiteName(c *x509.Certificate, label string, mapped func(string) bool) string {
+	if !localLabel.MatchString(label) {
+		label = "ghost"
+	}
+	for _, name := range []string{label + ".local", siteHost, label + ".localhost", "ghost.localhost", "127.0.0.1"} {
+		if strings.HasSuffix(name, ".local") && !mapped(name) {
+			continue
+		}
+		if c.VerifyHostname(name) == nil {
+			return name
+		}
+	}
+	return siteHost
+}
 
 // cmdTLS reports on the admin site's certificate and prints how to make one.
 //
@@ -35,13 +71,22 @@ func cmdTLS(cfg *config.Config) int {
 		if c, err := parseCert(b); err != nil {
 			fmt.Println("  status: unreadable:", err)
 		} else {
+			fmt.Println("  site:", defaultSiteURL(cfg.IsCanary(), tlsHost(cfg, true)))
 			left := time.Until(c.NotAfter).Hours() / 24
 			fmt.Printf("  names:  %s\n", strings.Join(append(c.DNSNames, ipStrings(c)...), ", "))
 			fmt.Printf("  issuer: %s\n", c.Issuer.CommonName)
 			fmt.Printf("  valid until %s (%.0f days)\n", c.NotAfter.Format("2006-01-02"), left)
 		}
 	}
-	fmt.Printf("  hosts entry for %s: %s\n", siteHost, yesNo(hostsHas(siteHost)))
+	label := strings.ToLower(cfg.ShortName())
+	if !localLabel.MatchString(label) {
+		label = "ghost"
+	}
+	names := "ghost.local ghost.localhost 127.0.0.1"
+	if label != "ghost" {
+		names = label + ".localhost " + label + ".local " + names
+	}
+	fmt.Printf("  hosts entry for %s.local: %s\n", label, yesNo(hostsHas(label+".local")))
 
 	fmt.Printf(`
 to make one (once, as yourself, NOT elevated, except step 3):
@@ -53,15 +98,15 @@ to make one (once, as yourself, NOT elevated, except step 3):
        anywhere, it can sign a certificate for any site.
   3. hosts entry, in an ELEVATED editor, add to
      C:\Windows\System32\drivers\etc\hosts:
-       127.0.0.1  %s
-     (skip it and use https://ghost.localhost/ instead: browsers resolve
+       127.0.0.1  %s.local
+     (skip it and use https://%s.localhost/ instead: browsers resolve
      *.localhost to loopback by themselves. No mDNS: it would announce the
      name on whatever network the laptop is on, hotel Wi-Fi included.)
-  4. mkcert -cert-file "%s" -key-file "%s" %s ghost.localhost 127.0.0.1
+  4. mkcert -cert-file "%s" -key-file "%s" %s
   5. restart the site: schtasks /End /TN "Ghost admin site" then /Run, or log out and in.
 
-then: https://%s/
-`, siteHost, cert, key, siteHost, siteHost)
+then: https://%s.localhost/
+`, label, label, cert, key, names, label)
 	return exitOK
 }
 
@@ -99,7 +144,10 @@ func hostsHas(name string) bool {
 			line = line[:i]
 		}
 		f := strings.Fields(line)
-		for _, h := range f[min(1, len(f)):] {
+		if len(f) < 2 || f[0] != "127.0.0.1" {
+			continue
+		}
+		for _, h := range f[1:] {
 			if strings.EqualFold(h, name) {
 				return true
 			}

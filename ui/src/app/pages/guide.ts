@@ -20,7 +20,9 @@ const topics = {
   ],
   diary: [
     'Ghost writes for its next waking, even on days when it sends no mail. Bold entries with a coloured line are reflections. The byline names the model when known. Older entries may simply say Ghost.',
-    'A grey entry is an automatic record made when reflection was off or unavailable. Open Wakings to read the conversations behind the entries.',
+    'Each run can leave an entry. Check Runs to see whether it was scheduled or started by hand. A grey entry is an automatic record. Open Wakings to see whether a reflection was rejected, including for repeating an earlier entry.',
+    'After time away, Ghost checks past dates in local time. It fills empty dates first, then revisits days with only automatic readings. A backfill appears at 11:59 pm on the date it describes. One reflection covers that date even if several scheduled runs were missed.',
+    'A full day marked off needs shutdown and startup evidence. When the records cannot establish what happened, the diary says so.',
   ],
   memory: [
     'Pin a short message to give Ghost context for the next 24 hours. A memory can last longer. Follow its source link to see why Ghost kept it.',

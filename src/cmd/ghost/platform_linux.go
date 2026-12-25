@@ -129,9 +129,9 @@ func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, er
 		if !c.IsCanary() {
 			port, other = other, port
 		}
-		srv.Serve = web.ServeInfo{URL: siteURL(false, port), SameUser: true, PostOffice: "disabled"}
+		srv.Serve = web.ServeInfo{URL: siteURL("", port), SameUser: true, PostOffice: "disabled"}
 		if local {
-			srv.Serve.OtherURL = siteURL(false, other)
+			srv.Serve.OtherURL = siteURL("", other)
 		}
 		fmt.Println("Read-only Linux", c.Realm, srv.Serve.URL)
 		if e = srv.Listen(ctx, web.Options{Port: port, SameUser: true, ObservationOnly: true}); e != nil {

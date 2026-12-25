@@ -111,6 +111,7 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 	if err != nil {
 		return answer, by, err
 	}
+	history := recentProse(entries)
 	window := recallWindow(entries, g.Cfg.Reflection.RecentEntries, time.Now().UTC())
 	past.Omitted = len(entries) - window
 	// Oldest first (S24): a new entry is appended, so the prompt up to it is
@@ -179,10 +180,17 @@ func (g *Ghost) reflectDay(ctx context.Context, journal diary.Diary, facts refle
 			if parseErr != nil {
 				return parseErr
 			}
-			// A real newline. This was "\\n" -- a literal backslash-n, the Bash
-			// heredoc gotcha from HANDOFF.md section 7 -- which glued the last
-			// word of the system prompt to the first word of the user turn.
-			return answer.Validate(system+"\n"+prompt, facts.Lines)
+			err := history.check(answer.Diary)
+			if err == nil {
+				err = answer.Validate(system+"\n"+prompt, facts.Lines)
+			}
+			if err != nil {
+				// Give the existing retry today's evidence without a prose
+				// template to copy. Keep the charter, digest and ledger.
+				past.Omitted += len(past.Recent)
+				past.Recent = nil
+			}
+			return err
 		})
 		if err == nil || ctx.Err() != nil {
 			break
