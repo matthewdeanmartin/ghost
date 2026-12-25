@@ -266,14 +266,17 @@ func observeLinux(ctx context.Context, c *config.Config, h sensor.LinuxHost, sch
 	if c.Profile() == "local" {
 		client := model.New(c.Model.BaseURL, c.Model.Name, c.Model.MaxTokens, c.Model.Temp, time.Duration(c.Model.TimeoutS)*time.Second)
 		client.HTTP.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-		g := ghost.Ghost{Cfg: c, Store: st, Model: client, Diary: &diary.Diary{Path: c.DiaryPath()}}
+		g := ghost.Ghost{Cfg: c, Store: st, Model: client, Diary: &diary.Diary{Path: c.DiaryPath()},
+			Log: func(format string, a ...any) { fmt.Printf(format+"\n", a...) }}
 		facts.Quiet = facts.Readings - facts.SensorFail - facts.Findings
 		by, err := g.RecordObservation(ctx, facts)
 		if err != nil {
 			return exitFailed, err
 		}
 		summary = "Linux · diary by " + by.Short()
-		if by.Zero() {
+		if g.NothingToWrite() {
+			summary = "Linux · nothing to write about, saved a Go record"
+		} else if by.Zero() {
 			summary = "Linux · reflection unavailable, saved a Go record"
 			outcome, code = "partial", exitPartial
 		}

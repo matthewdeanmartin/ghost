@@ -11,9 +11,12 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/life"
+	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
 func TestLinuxLocalDiary(t *testing.T) {
@@ -32,10 +35,10 @@ func TestLinuxLocalDiary(t *testing.T) {
 				Messages []struct{ Content string }
 				Grammar  string
 			}
-			if json.NewDecoder(r.Body).Decode(&body) != nil || len(body.Messages) != 2 || !strings.Contains(body.Messages[1].Content, "Memory available") || body.Grammar == "" {
-				t.Error("missing evidence or grammar")
+			if json.NewDecoder(r.Body).Decode(&body) != nil || len(body.Messages) != 2 || body.Grammar == "" {
+				t.Error("missing messages or grammar")
 			}
-			reply := `{"note":"You had a quiet evening.","diary":"I wonder how the morning will look."}`
+			reply := "I watered the poppy, and I wonder how the morning will look."
 			json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": reply}}}})
 		default:
 			http.NotFound(w, r)
@@ -67,6 +70,18 @@ func TestLinuxLocalDiary(t *testing.T) {
 	run(canary, exitConfig, "run", "--prod", "--opportunity")
 	run(newCfg(), exitConfig, "run", "--prod")
 	run(newCfg(), exitConfig, "serve")
+	// The page is about something that happened to the ghost, so give it something.
+	water := func(c *config.Config, about string) {
+		t.Helper()
+		st, err := store.Open(c.DBPath())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer st.Close()
+		if err := st.AddMoments(context.Background(), life.Moment{Day: time.Now().Format(time.DateOnly), Kind: life.Water, About: about, Text: "you watered the " + about}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, realm := range []string{"canary", "prod"} {
 		c := newCfg()
 		if realm == "canary" {
@@ -78,8 +93,16 @@ func TestLinuxLocalDiary(t *testing.T) {
 		if err := os.WriteFile(c.BuddhaPath(), []byte("You are {{AVATAR}}."), 0600); err != nil {
 			t.Fatal(err)
 		}
-		for range 2 {
-			run(newCfg(), exitOK, "run", "--"+realm, "--opportunity")
+		water(c, "poppy")
+		before := calls.Load()
+		run(newCfg(), exitOK, "run", "--"+realm, "--opportunity")
+		if calls.Load() == before {
+			t.Fatal("no page was asked for")
+		}
+		written := calls.Load()
+		run(newCfg(), exitOK, "run", "--"+realm, "--opportunity")
+		if calls.Load() != written {
+			t.Fatal("duplicate reflection", calls.Load())
 		}
 		entries, err := (diary.Diary{Path: c.DiaryPath()}).Read()
 		if err != nil || len(entries) != 1 || !strings.HasPrefix(entries[0].Body, "Ghost (test-model,") {
@@ -91,13 +114,17 @@ func TestLinuxLocalDiary(t *testing.T) {
 			}
 		}
 	}
-	if calls.Load() != 2 {
-		t.Fatal("duplicate reflection", calls.Load())
+	// Nothing new happened: that is a quiet day, not a failure, and nobody is asked.
+	before := calls.Load()
+	run(newCfg(), exitOK, "run", "--once")
+	if calls.Load() != before {
+		t.Fatal("asked for a page about a quiet day")
 	}
+	water(canary, "fern")
 	server.Close()
 	run(newCfg(), exitPartial, "run", "--once")
 	entries, err := (diary.Diary{Path: canary.DiaryPath()}).Read()
-	if err != nil || len(entries) != 2 || !strings.HasPrefix(entries[0].Body, "Go record:") {
+	if err != nil || len(entries) != 3 || !strings.HasPrefix(entries[0].Body, "Go record:") {
 		t.Fatal("missing attributed fallback", err)
 	}
 }

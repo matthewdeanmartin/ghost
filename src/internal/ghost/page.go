@@ -86,10 +86,20 @@ func (g *Ghost) writePage(ctx context.Context) (reflect.Result, Byline, error) {
 	client := *g.Model
 	client.MaxTokens = min(client.MaxTokens, 160)
 	msgs := []model.Message{{Role: "system", Content: life.System}, {Role: "user", Content: p.Prompt()}}
+	var history diaryHistory
+	if g.Diary != nil && !g.IsSimulated() {
+		entries, err := g.Diary.Read()
+		if err != nil {
+			return page, Byline{}, err
+		}
+		history = recentProse(entries)
+	}
 	_, by, err := g.completeWakingWith(ctx, &client, "reflection", msgs, life.PageGrammar, 2, func(raw string) error {
 		var err error
-		page.Diary, err = life.Usable(raw)
-		return err
+		if page.Diary, err = life.Usable(raw); err != nil {
+			return err
+		}
+		return history.check(page.Diary)
 	})
 	if err == nil {
 		seen()

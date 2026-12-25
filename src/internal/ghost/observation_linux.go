@@ -32,3 +32,7 @@ func (g *Ghost) RecordObservation(ctx context.Context, facts reflect.Facts) (Byl
 	_, by, err := g.recordDay(ctx, out, facts)
 	return by, err
 }
+
+// NothingToWrite reports a day without a page by design: nothing happened to the
+// ghost, or it chose to leave the day blank. Neither is a failed reflection.
+func (g *Ghost) NothingToWrite() bool { return g.quietPage || g.passed }

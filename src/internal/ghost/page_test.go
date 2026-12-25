@@ -106,6 +106,23 @@ func TestLooseFigureStandsWithANote(t *testing.T) {
 	}
 }
 
+// Yesterday's page sent again is refused, and the day falls back to a Go record.
+func TestRepeatedPageIsRefused(t *testing.T) {
+	var asked []string
+	page := "I watered the poppy this morning and sat a while with the small green shoots, wondering which of them would open first."
+	g, _ := pageGhost(t, page, &asked)
+	if err := g.Diary.Append(diary.Entry{At: time.Now().AddDate(0, 0, -1), Body: "Ghost (fake, t=0.00): " + page}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run(context.Background(), "manual"); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := g.Diary.Read()
+	if err != nil || len(entries) != 2 || !strings.HasPrefix(entries[0].Body, "Go record:") {
+		t.Fatal(entries, err)
+	}
+}
+
 // A day off is an answer. It is recorded, and nobody asks again that day.
 func TestDayOff(t *testing.T) {
 	ctx := context.Background()
