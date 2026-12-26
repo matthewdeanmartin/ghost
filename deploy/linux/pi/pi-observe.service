@@ -1,0 +1,12 @@
+[Unit]
+Description=Raspberry Ghost observation and diary
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/lib/ghost
+Environment=GHOST_REALM=prod GHOST_STATE=%h/.local/state/ghost
+ExecStart=%h/.local/lib/ghost/ghost run --prod --opportunity
+UMask=0077
+NoNewPrivileges=yes
+TimeoutStartSec=17min
+Nice=10

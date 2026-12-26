@@ -27,6 +27,9 @@ jobs:
           go build ./...
           go test -count=1 ./...
           go build -o "$RUNNER_TEMP/ghost" ./cmd/ghost
+      - name: Cross-build for the Raspberry Pi
+        working-directory: src
+        run: CGO_ENABLED=0 GOARCH=arm64 go build -o "$RUNNER_TEMP/ghost-arm64" ./cmd/ghost
       - name: Check user timers and isolated canary
         run: |
           sh deploy/linux/verify-units.sh "$RUNNER_TEMP/ghost"

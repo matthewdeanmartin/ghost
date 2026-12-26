@@ -3,7 +3,6 @@ package web
 import (
 	"errors"
 	"net/http"
-	"runtime"
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/advisor"
@@ -27,7 +26,7 @@ type CloudRequest struct {
 }
 
 func (s *Server) cloudAvailable() bool {
-	return runtime.GOOS == "windows" && !s.observationOnly && s.Cfg.Realm == config.RealmProd && s.Cfg.HasModel()
+	return !s.observationOnly && s.Cfg.Realm == config.RealmProd && s.Cfg.HasModel()
 }
 func (s *Server) v1Cloud(r *http.Request) (any, error) {
 	p, e := advisor.Policy(r.Context(), s.Cfg, s.Store)
@@ -46,7 +45,7 @@ func (s *Server) v1Cloud(r *http.Request) (any, error) {
 }
 func (s *Server) saveCloud(w http.ResponseWriter, r *http.Request) error {
 	if !s.cloudAvailable() || s.samePeer == nil {
-		return errors.New("use the same-user Windows production site")
+		return errors.New("use the same-user production site")
 	}
 	switch r.FormValue("action") {
 	case "key":

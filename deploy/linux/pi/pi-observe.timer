@@ -1,0 +1,10 @@
+[Unit]
+Description=Raspberry Ghost diary every six hours
+
+[Timer]
+OnCalendar=*-*-* 03,09,15,21:00:00
+RandomizedDelaySec=2min
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

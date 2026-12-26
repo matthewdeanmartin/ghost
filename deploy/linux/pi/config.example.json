@@ -1,0 +1,9 @@
+{
+  "machine": {
+    "profile": "local",
+    "docker": false,
+    "avatar": "Raspberry Ghost",
+    "short_name": "Raspberry",
+    "model": "Raspberry Pi 3 Model B Plus"
+  }
+}

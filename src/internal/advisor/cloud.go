@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -39,7 +38,7 @@ func Escalation(provider string) string {
 // The database overrides the legacy local-file settings only after an explicit save.
 func Policy(ctx context.Context, c *config.Config, s *store.Store) (config.HelpSettings, error) {
 	h := c.Help
-	if runtime.GOOS != "windows" || c.Realm != config.RealmProd || !c.HasModel() {
+	if c.Realm != config.RealmProd || !c.HasModel() {
 		h.Enabled = false
 		h.Mode = "local"
 		return h, nil

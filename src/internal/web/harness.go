@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -43,8 +42,6 @@ func (s *Server) assistance(ctx context.Context) (Assistance, error) {
 	usage, err := s.Store.HelpUsage(ctx, time.Now())
 	a := Assistance{Mode: policy.Mode, Model: advisor.Model(policy.Model), Usage: usage}
 	switch {
-	case runtime.GOOS != "windows" || s.observationOnly:
-		a.Status = "Windows only"
 	case cfg.Realm != config.RealmProd:
 		a.Status = "Production only"
 	case !policy.Enabled:

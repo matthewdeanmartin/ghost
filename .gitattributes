@@ -18,5 +18,5 @@
 *.png  binary
 Makefile text eol=lf
 start-model.sh text eol=lf
-deploy/linux/* text eol=lf
+deploy/linux/** text eol=lf
 compose.yaml text eol=lf

@@ -1,0 +1,14 @@
+[Unit]
+Description=Raspberry Ghost admin site
+
+[Service]
+WorkingDirectory=%h/.local/lib/ghost
+Environment=GHOST_REALM=prod GHOST_STATE=%h/.local/state/ghost
+ExecStart=%h/.local/lib/ghost/ghost serve --prod
+UMask=0077
+NoNewPrivileges=yes
+Restart=on-failure
+RestartSec=15s
+
+[Install]
+WantedBy=default.target

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"runtime"
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/caretaker"
@@ -28,8 +27,8 @@ func Caretaker(ctx context.Context, c *config.Config, s *store.Store) (caretaker
 		return nil, "nobody holds the job"
 	case p.Mind != "luna":
 		return nil, "the chosen model is unknown"
-	case runtime.GOOS != "windows" || c.Realm != config.RealmProd:
-		return nil, "the caretaker visits the production ghost on Windows"
+	case c.Realm != config.RealmProd:
+		return nil, "the caretaker visits the production ghost"
 	case !Ready():
 		return nil, "no OpenRouter key is saved"
 	}
@@ -53,8 +52,8 @@ func Candidate(c *config.Config, s *store.Store, name string) (caretaker.Mind, e
 	switch {
 	case name != "luna" && name != "haiku":
 		return nil, errors.New("the candidates are luna, haiku and local")
-	case runtime.GOOS != "windows" || c.Realm != config.RealmProd:
-		return nil, errors.New("hosted candidates are interviewed on the production ghost on Windows")
+	case c.Realm != config.RealmProd:
+		return nil, errors.New("hosted candidates are interviewed on the production ghost")
 	case !Ready():
 		return nil, errors.New("no OpenRouter key is saved")
 	}

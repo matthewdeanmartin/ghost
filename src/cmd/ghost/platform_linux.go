@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/matthewdeanmartin/ghost/internal/advisor"
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/ghost"
@@ -53,18 +54,21 @@ func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, er
 		return exitConfig, errors.New("invalid arguments")
 	}
 	switch cmd {
-	case "serve --prod", "run --prod --opportunity":
+	case "serve --prod", "run --prod --opportunity", "cloud status --prod", "cloud on --prod", "cloud off --prod":
 		if !local || c.IsCanary() || c.Realm != config.RealmProd || c.StateDir != c.ProdStateDir {
 			return exitConfig, errors.New("production requires the local profile and production state")
 		}
 	case "doctor", "probe", "pulse", "serve --canary", "run --once", "run --once --canary", "run --canary --once", "run --canary --opportunity":
 		c.UseCanary()
 	default:
-		return exitConfig, errors.New("Linux supports doctor, probe, pulse, run --once, serve --canary|--prod or run --canary|--prod --opportunity")
+		return exitConfig, errors.New("Linux supports doctor, probe, pulse, run --once, serve --canary|--prod, run --canary|--prod --opportunity or cloud status|on|off --prod")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return exitConfig, err
+	}
+	if strings.HasPrefix(cmd, "cloud ") {
+		return cloudLinux(ctx, c, args[1])
 	}
 	h := sensor.LinuxHost{Proc: "/proc", Hwmon: "/sys/class/hwmon", Home: home, State: c.StateDir}
 	if cmd == "doctor" || cmd == "probe" {
@@ -85,7 +89,7 @@ func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, er
 		for _, s := range samples {
 			reason := "available"
 			if s.Value == nil {
-				reason = "no labelled thermal source"
+				reason = "no identified thermal source"
 				if !s.Optional {
 					reason = "required read failed"
 					code = exitPartial
@@ -146,6 +150,32 @@ func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, er
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	return observeLinux(ctx, c, h, strings.HasSuffix(cmd, " --opportunity"))
+}
+
+// cloudLinux is where the operator allows hosted reflection. The Linux site is
+// read-only, so this choice needs a command. The yearly limit still applies.
+func cloudLinux(ctx context.Context, c *config.Config, verb string) (int, error) {
+	st, err := store.Open(c.DBPath())
+	if err != nil {
+		return exitFailed, err
+	}
+	defer st.Close()
+	if verb != "status" {
+		mode := map[string]string{"on": "cloud", "off": "local"}[verb]
+		if err := st.SetCloudPolicy(ctx, mode, "luna"); err != nil {
+			return exitFailed, err
+		}
+	}
+	p, err := advisor.Policy(ctx, c, st)
+	if err != nil {
+		return exitFailed, err
+	}
+	e, err := st.Expenses(ctx, time.Now())
+	if err != nil {
+		return exitFailed, err
+	}
+	fmt.Printf("reflection %s\nkey        saved=%t\nspent      $%.4f of $%.2f in the last year, %d hosted calls\n", p.Mode, advisor.Ready(), e.Year, e.Cap, e.Calls)
+	return exitOK, nil
 }
 
 func observeLinux(ctx context.Context, c *config.Config, h sensor.LinuxHost, scheduled bool) (int, error) {
@@ -210,10 +240,10 @@ func observeLinux(ctx context.Context, c *config.Config, h sensor.LinuxHost, sch
 	fmt.Println(c.Avatar(), "· Linux", c.Realm, trigger)
 	for _, s := range samples {
 		job := "sensor/" + s.Name
-		// Optional means the host may lack a labelled sensor. Save each
+		// Optional means the host may lack an identifiable sensor. Save each
 		// available temperature alongside the other readings from this run.
 		if s.Optional && s.Value == nil {
-			const reason = "no labelled thermal source"
+			const reason = "no identified thermal source"
 			if _, e = st.StartJob(ctx, id, job, id, "deferred", reason); e != nil {
 				return exitFailed, e
 			}
@@ -268,6 +298,10 @@ func observeLinux(ctx context.Context, c *config.Config, h sensor.LinuxHost, sch
 		client.HTTP.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 		g := ghost.Ghost{Cfg: c, Store: st, Model: client, Diary: &diary.Diary{Path: c.DiaryPath()},
 			Log: func(format string, a ...any) { fmt.Printf(format+"\n", a...) }}
+		// Production only, and only after "cloud on". See advisor.Policy.
+		if err := routeText(ctx, &g); err != nil {
+			return exitFailed, err
+		}
 		facts.Quiet = facts.Readings - facts.SensorFail - facts.Findings
 		by, err := g.RecordObservation(ctx, facts)
 		if err != nil {

@@ -12,7 +12,7 @@ The local model keeps the parts of life that were never work: a garden, a guessi
 
 Steps 2 and 3 can happen in either order. `ghost caretaker` shows who is on duty, what has been spent and the last page of the notebook. `ghost caretaker dismiss` ends the arrangement. The local model goes back to reviewing readings on the next wake-up.
 
-Only production on Windows can call a hosted model. Canary, simulations and Linux installations cannot.
+Only production can call a hosted model, on Windows or Linux. Canary and simulations cannot. On Linux a hosted model can write the diary, [once it is turned on](../deploy/linux/pi/README.md). The caretaker does not visit there yet: the Linux wake-up has no letters or notebook.
 
 ## What it is told
 
