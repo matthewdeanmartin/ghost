@@ -127,15 +127,26 @@ func (h LinuxHost) volumes(stat func(string, *unix.Statfs_t) error) []LinuxVolum
 func (h LinuxHost) temperatures() map[string]float64 {
 	out := map[string]float64{}
 	paths, _ := filepath.Glob(filepath.Join(h.Hwmon, "hwmon*", "temp*_input"))
+	inputs := map[string]int{}
+	for _, path := range paths {
+		inputs[filepath.Dir(path)]++
+	}
 	for _, path := range paths[:min(64, len(paths))] {
 		chip := readSmall(filepath.Join(filepath.Dir(path), "name"))
 		label := readSmall(strings.TrimSuffix(path, "_input") + "_label")
-		if chip == "" || label == "" || len(chip)+len(label) > 80 || strings.ContainsAny(chip+label, "/\r\n") {
+		key := chip + " " + label
+		// A Raspberry Pi has one unlabelled reading, on a chip named cpu_thermal.
+		// The chip's name says what it is. Among several, an unlabelled one is a guess.
+		if label == "" && inputs[filepath.Dir(path)] == 1 {
+			key = chip
+		} else if label == "" {
+			continue
+		}
+		if chip == "" || len(chip)+len(label) > 80 || strings.ContainsAny(chip+label, "/\r\n") {
 			continue
 		}
 		n, e := strconv.Atoi(readSmall(path))
 		if e == nil && n >= -40000 && n <= 160000 {
-			key := chip + " " + label
 			if prev, ok := out[key]; !ok || float64(n)/1000 > prev {
 				out[key] = float64(n) / 1000
 			}

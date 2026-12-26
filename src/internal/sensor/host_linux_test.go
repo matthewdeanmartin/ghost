@@ -57,6 +57,18 @@ func TestLinuxOptionalHeat(t *testing.T) {
 	if got := h.temperatures(); len(got) != 1 || got["coretemp Package"] != 45.75 {
 		t.Fatal(got)
 	}
+	pi := filepath.Join(dir, "hwmon1")
+	if err := os.Mkdir(pi, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for file, data := range map[string]string{"name": "cpu_thermal", "temp1_input": "44008"} {
+		if err := os.WriteFile(filepath.Join(pi, file), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := h.temperatures(); len(got) != 2 || got["cpu_thermal"] != 44.008 {
+		t.Fatal("a chip's only temperature was dropped", got)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if _, err := h.Sample(ctx); err == nil {

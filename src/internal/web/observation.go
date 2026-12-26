@@ -13,7 +13,7 @@ var observationRules = map[string]string{
 	"linux_cpu":     "Processor activity during a short sample. Busy cores alone do not trigger a warning.",
 	"linux_memory":  "Two samples below 10% available memory with paging trigger a warning.",
 	"linux_disk":    "Check space writable by this account and report exhausted inodes.",
-	"linux_thermal": "Record labelled temperatures at each observation. A single hot sample does not trigger a warning.",
+	"linux_thermal": "Record identified temperatures at each observation. A single hot sample does not trigger a warning.",
 }
 
 func observationValues(name string, raw []byte, emit func(string, string, float64)) {
