@@ -47,6 +47,16 @@ func TestShortGenerationReservesSpaceForBothParagraphs(t *testing.T) {
 	}
 }
 
+// A hosted model copies the "#1" it was shown. It used to cost the whole reply.
+func TestReminderNumbersComeInSeveralForms(t *testing.T) {
+	for id, want := range map[string]int64{`1`: 1, `"1"`: 1, `"#1"`: 1, `"the first"`: 0, `null`: 0} {
+		r, err := Parse(`{"note":"n","diary":"d","done":[{"id":` + id + `,"why":"over"}]}`)
+		if err != nil || len(r.Done) != 1 || r.Done[0].ID != want || r.Done[0].Why != "over" {
+			t.Fatal(id, r, err)
+		}
+	}
+}
+
 // A line break is folded. It used to cost the whole reply.
 func TestLineBreaksAreFolded(t *testing.T) {
 	r, err := Parse(`{"note":"Two\n\nparts.","diary":"day\n- one\n- two","to_self":"look\nagain"}`)

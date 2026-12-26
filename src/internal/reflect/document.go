@@ -60,6 +60,23 @@ func documentGrammar(notes []Note, tokens int) string {
 	return g
 }
 
+// UnmarshalJSON takes the number bare, quoted or as "#1", the way the prompt
+// writes it. A grammar holds a local model to the bare form. A hosted one only
+// reads the grammar, and one quoted number used to cost the whole day's page.
+// Any other id stays 0 and matches no reminder.
+func (d *Done) UnmarshalJSON(b []byte) error {
+	var v struct {
+		ID  json.RawMessage
+		Why string
+	}
+	if err := json.Unmarshal(b, &v); err != nil {
+		return err
+	}
+	d.Why = v.Why
+	d.ID, _ = strconv.ParseInt(strings.TrimPrefix(strings.Trim(string(v.ID), `" `), "#"), 10, 64)
+	return nil
+}
+
 // Parse reads the structured reply. Historical or imported conversations can
 // carry labelled prose. Only known field headings are folded on that path.
 func Parse(raw string) (Result, error) {
