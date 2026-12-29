@@ -45,6 +45,10 @@ jobs:
           mkdir "$RUNNER_TEMP/npm-bin"
           ln -s "$RUNNER_TEMP/package/bin/npm-cli.js" "$RUNNER_TEMP/npm-bin/npm"
           echo "$RUNNER_TEMP/npm-bin" >> "$GITHUB_PATH"
+      - name: Apply security policies to the built pages
+        if: inputs.browser
+        working-directory: .
+        run: python3 -X utf8 .github/pages_policy.py ui/dist/pages
       - run: npm ci --no-audit --no-fund
       - run: npm test -- --watch=false
       - name: Compile Linux observation site
