@@ -34,27 +34,21 @@ jobs:
         run: make ui-colours
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: '26.15.0'
+          node-version: '26'
           package-manager-cache: false
-      - name: Install the verified npm release used by the UI lockfile
-        run: |
-          curl -fsSL https://registry.npmjs.org/npm/-/npm-12.0.1.tgz -o "$RUNNER_TEMP/npm.tgz"
-          echo 'L5T9i/YAQWQWqTS/xZxJkei/9zcu99hCeE4qi41IyBVV7mRQad3qc2JfuOktwmH+qwGI/V2rbCL+/UYxb1+RQA==' | base64 -d > "$RUNNER_TEMP/npm.sha512"
-          openssl dgst -sha512 -binary "$RUNNER_TEMP/npm.tgz" | cmp - "$RUNNER_TEMP/npm.sha512"
-          tar xzf "$RUNNER_TEMP/npm.tgz" -C "$RUNNER_TEMP"
-          mkdir "$RUNNER_TEMP/npm-bin"
-          ln -s "$RUNNER_TEMP/package/bin/npm-cli.js" "$RUNNER_TEMP/npm-bin/npm"
-          echo "$RUNNER_TEMP/npm-bin" >> "$GITHUB_PATH"
-      - name: Apply security policies to the built pages
-        if: inputs.browser
-        working-directory: .
-        run: python3 -X utf8 .github/pages_policy.py ui/dist/pages
+      - name: Install the latest npm
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/.github/npm.sh"
       - run: npm ci --no-audit --no-fund
       - run: npm test -- --watch=false
       - name: Compile Linux observation site
         run: node scripts/build-ui.mjs linux
       - if: inputs.browser
         run: npm run build:pages
+      - name: Apply security policies to the built pages
+        if: inputs.browser
+        working-directory: .
+        run: python3 -X utf8 .github/pages_policy.py ui/dist/pages
       - if: inputs.browser
         run: node scripts/test-pages.mjs
       - if: inputs.upload

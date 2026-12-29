@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 ghost=$1
-export GHOST_STATE="$(mktemp -d)/ghost"
+GHOST_STATE="$(mktemp -d)/ghost"
+export GHOST_STATE
 export GHOST_PROFILE=go-only GHOST_REALM=canary
 "$ghost" doctor
 "$ghost" run --once --canary

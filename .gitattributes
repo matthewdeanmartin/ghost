@@ -20,3 +20,4 @@ Makefile text eol=lf
 start-model.sh text eol=lf
 deploy/linux/** text eol=lf
 compose.yaml text eol=lf
+.github/npm.sh text eol=lf
