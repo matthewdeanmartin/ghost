@@ -54,6 +54,28 @@ garden, and nothing grows or dries. A graphics card hotter than its usual peak
 dries the soil. This card is at its thermal limit nearly every day, so the limit
 itself would have been a tax and not an event.
 
+## Cases
+
+A case is a help desk ticket about this computer, and Go checks the fix. Mail was
+full of warnings nobody acted on, so its reader stopped opening it.
+
+- **One problem, one case.** Go opens it on a warning and names it after the sensor
+  and the rule. A repeat brings the same case up to date. Go marks it fixed when the
+  sensor was read and has nothing to say. A failed or explained-away reading proves
+  nothing.
+- **Any rung can add to it:** Go, the ghost, the caretaker, and an agent outside
+  the house. None can stop another from being heard. The caretaker can close what it
+  or the ghost opened. Go's cases end when Go measures it, or when the agent decides
+  to leave them.
+- **Somebody has it next:** the agent, the person, or this computer.
+- **The [hub](hub/README.md)** carries cases to the agent. A warning rests in its case without
+  mail only while the hub answers and the agent has read cases in the last three days.
+  Critical findings are always mailed.
+- **Letters are separate.** The ghost has a pen pal at the hub. Chat never becomes a
+  ticket, and nothing the ghost writes there is work.
+
+The ghost may ask about one small thing a day, each thing once, or nothing.
+
 ## Fairness, autonomy, capability
 
 The operator's order of values for every model in this house. Fairness is having

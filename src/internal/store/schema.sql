@@ -532,3 +532,34 @@ CREATE TABLE IF NOT EXISTS moment (
  kind TEXT NOT NULL, about TEXT NOT NULL, text TEXT NOT NULL, told_at TEXT
 );
 CREATE INDEX IF NOT EXISTS moment_life ON moment(life,id);
+
+-- A case is a help desk ticket about this computer. One problem has one case:
+-- while it lasts, a repeat brings the same case up to date. rev counts changes,
+-- and sent_rev is the last one the hub has.
+CREATE TABLE IF NOT EXISTS house_case (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL, title TEXT NOT NULL,
+ severity TEXT NOT NULL CHECK(severity IN ('info','warning','critical')),
+ status TEXT NOT NULL CHECK(status IN ('open','snoozed','fixed','closed')),
+ waiting_on TEXT NOT NULL CHECK(waiting_on IN ('agent','person','machine')),
+ opened_by TEXT NOT NULL, summary TEXT NOT NULL, evidence TEXT NOT NULL DEFAULT '[]',
+ next_step TEXT NOT NULL DEFAULT '', fixed_when TEXT NOT NULL DEFAULT '',
+ opened_at TEXT NOT NULL, updated_at TEXT NOT NULL, snooze_until TEXT NOT NULL DEFAULT '',
+ reason TEXT NOT NULL DEFAULT '', gone_at TEXT NOT NULL DEFAULT '',
+ rev INTEGER NOT NULL DEFAULT 1, sent_rev INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS house_case_key ON house_case(key,id);
+-- For a line by the agent, sent means the hub has been told it arrived.
+CREATE TABLE IF NOT EXISTS case_comment (
+ id TEXT PRIMARY KEY, case_id INTEGER NOT NULL REFERENCES house_case(id),
+ author TEXT NOT NULL, body TEXT NOT NULL, at TEXT NOT NULL, sent INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS case_comment_case ON case_comment(case_id,at);
+-- The ghost's pen pal mail. Never a case.
+CREATE TABLE IF NOT EXISTS pen_letter (
+ id TEXT PRIMARY KEY, author TEXT NOT NULL CHECK(author IN ('ghost','agent')),
+ body TEXT NOT NULL, at TEXT NOT NULL, sent INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS hub_state (
+ id INTEGER PRIMARY KEY CHECK(id=1), target TEXT NOT NULL,
+ at TEXT NOT NULL DEFAULT '', problem TEXT NOT NULL DEFAULT '', agent_seen TEXT NOT NULL DEFAULT ''
+);

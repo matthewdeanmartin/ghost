@@ -37,6 +37,9 @@ help:
 	@echo "run-canary     one wake-up as the CANARY (safe: production untouched)"
 	@echo "run-prod       one wake-up as PRODUCTION (real record, real mail)"
 	@echo "canary-site    serve the canary in this console (the "Ghost canary site" task serves it always)"
+	@echo "hub-deploy     publish the hub: make hub-deploy ENV=staging (or production)"
+	@echo "hub-check      type check and test the hub"
+	@echo "pi-deploy      build for a Raspberry Pi and install it: make pi-deploy HOST=name"
 	@echo "canary-reset   delete the canary's state; it reseeds on the next canary run"
 
 # Stops the SITE only, never `taskkill /IM ghost.exe`: that would also kill a
@@ -173,3 +176,16 @@ canary-site:
 canary-reset:
 	rm -rf "$(CANARY_DIR)"
 	@echo "canary state removed"
+
+.PHONY: hub-deps hub-check hub-deploy pi-deploy
+hub-deps:
+	cd hub && npm ci --no-audit --no-fund
+
+hub-check: hub-deps
+	cd hub && npm run check
+
+hub-deploy: hub-check
+	node hub/scripts/hub.mjs deploy $(ENV)
+
+pi-deploy:
+	bash deploy/linux/pi/deploy.sh $(HOST)

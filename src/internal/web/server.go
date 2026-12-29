@@ -332,6 +332,7 @@ func (s *Server) routes() {
 		"/api/v1/docker":          s.v1Docker,
 		"/api/v1/ghost/garden":    s.v1Garden,
 		"/api/v1/ghost/caretaker": s.v1Caretaker,
+		"/api/v1/cases":           s.v1Cases,
 		"/api/v1/observe/changes": s.v1Changes,
 		"/api/v1/hive":            s.v1Hive,
 		"/api/v1/harness/hosted":  s.v1Hosted,

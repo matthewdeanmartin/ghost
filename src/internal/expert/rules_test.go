@@ -231,6 +231,7 @@ func TestEveryRuleIsDocumentedAndSpeaksForARealSensor(t *testing.T) {
 	// disk_growth and the managed services exist only once configured.
 	sensor.Configure(sensor.Settings{CalibreEnabled: true, ImmichDir: t.TempDir(), CheckImmichReleases: true,
 		DiskHistory: func(context.Context, int) ([]sensor.DiskSample, error) { return nil, nil }})
+	sensor.Register(sensor.IdentityBackup{State: t.TempDir()}) // cmd/ghost does this
 	ids := map[string]bool{}
 	for _, r := range Rules {
 		if r.ID == "" || r.Knows == "" || r.Decide == nil {
@@ -323,5 +324,23 @@ func TestDesktopSaverRisk(t *testing.T) {
 	p.ResourceSaver = false
 	if _, ok := settle(reading("docker_desktop", p, "info", false))["docker_desktop"]; ok {
 		t.Error("spoke about Resource Saver after it was turned off")
+	}
+}
+
+func TestStaleBackupIsSaid(t *testing.T) {
+	ago := func(days int, connected bool) sensor.Reading {
+		r := reading("identity_backup", map[string]any{"destinations": 1, "connected": connected, "last_verified": time.Now().AddDate(0, 0, -days).UTC().Format(time.RFC3339)}, "info", false)
+		r.TakenAt = time.Now()
+		return r
+	}
+	c := must(t, settle(ago(15, false)), "identity_backup", "backup.stale", "15 days ago")
+	if c.Severity != "warning" || !strings.Contains(c.Says, "not connected") {
+		t.Errorf("%+v", c)
+	}
+	if got := settle(ago(3, false)); len(got) != 0 {
+		t.Errorf("a fresh backup was called stale: %+v", got)
+	}
+	if got := settle(reading("identity_backup", map[string]any{"destinations": 0, "last_verified": ""}, "info", false)); len(got) != 0 {
+		t.Errorf("nobody set up a backup, and it was called stale: %+v", got)
 	}
 }

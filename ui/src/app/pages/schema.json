@@ -424,6 +424,72 @@
     ]
   },
   {
+    "Name": "case_comment",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "TEXT",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "case_id",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "author",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "body",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "sent",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [
+      {
+        "From": "case_id",
+        "Target": "house_case",
+        "To": "id",
+        "Logical": false
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "case_comment_case",
+        "Unique": false,
+        "Columns": [
+          "case_id",
+          "at"
+        ]
+      },
+      {
+        "Name": "sqlite_autoindex_case_comment_1",
+        "Unique": true,
+        "Columns": [
+          "id"
+        ]
+      }
+    ]
+  },
+  {
     "Name": "chat_turn",
     "Columns": [
       {
@@ -1176,6 +1242,167 @@
     ]
   },
   {
+    "Name": "house_case",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "key",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "title",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "severity",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "status",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "waiting_on",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "opened_by",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "summary",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "evidence",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "next_step",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "fixed_when",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "opened_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "updated_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "snooze_until",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "reason",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "gone_at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "rev",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "sent_rev",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": [
+      {
+        "Name": "house_case_key",
+        "Unique": false,
+        "Columns": [
+          "key",
+          "id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "hub_state",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "INTEGER",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "target",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "problem",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "agent_seen",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": []
+  },
+  {
     "Name": "idea",
     "Columns": [
       {
@@ -1700,6 +1927,51 @@
         "Unique": true,
         "Columns": [
           "message_id"
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "pen_letter",
+    "Columns": [
+      {
+        "Name": "id",
+        "Type": "TEXT",
+        "PK": 1,
+        "Required": false
+      },
+      {
+        "Name": "author",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "body",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "at",
+        "Type": "TEXT",
+        "PK": 0,
+        "Required": true
+      },
+      {
+        "Name": "sent",
+        "Type": "INTEGER",
+        "PK": 0,
+        "Required": true
+      }
+    ],
+    "Links": [],
+    "Indexes": [
+      {
+        "Name": "sqlite_autoindex_pen_letter_1",
+        "Unique": true,
+        "Columns": [
+          "id"
         ]
       }
     ]

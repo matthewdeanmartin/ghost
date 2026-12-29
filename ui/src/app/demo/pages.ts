@@ -240,6 +240,24 @@ export const pages = {
         note:'Longer history', score:18, rate:36.5, trials:1, bee:0, pairs:0, peak:0 },
     ],
   },
+  cases: {
+    hub:true, agent:'Dot', state:{at:now,problem:'',agentSeen:runs[1].startedAt},
+    cases:[
+      {id:2,key:'disk/disk.low',title:'C: has 31 GB free',severity:'warning',status:'open',waitingOn:'person',openedBy:'go',
+        summary:'C: has 31 GB free of 460 GB.',evidence:['disk: C: 31.0 GB free, warning under 40 GB'],nextStep:'',fixedWhen:'Go measures it and the rule no longer applies.',
+        openedAt:runs[1].startedAt,updatedAt:now,snoozeUntil:'',reason:'',comments:[
+          {id:'a1',caseId:2,author:'caretaker',body:'The package cache grew by 18 GB since Monday. That is most of it.',at:runs[1].startedAt},
+          {id:'a2',caseId:2,author:'agent',body:'Clearing the package cache is safe. It is rebuilt when needed. I have told your person how.',at:now},
+        ]},
+      {id:1,key:'identity_backup/backup.stale',title:'The last good backup was 15 days ago',severity:'warning',status:'fixed',waitingOn:'person',openedBy:'go',
+        summary:'The last good backup was 15 days ago. The backup drive is not connected.',evidence:['identity_backup: drive not connected'],nextStep:'',fixedWhen:'Go measures it and the rule no longer applies.',
+        openedAt:runs[2].startedAt,updatedAt:runs[1].startedAt,snoozeUntil:'',reason:'Go measured it again and the trouble is gone.',comments:[]},
+    ],
+    letters:[
+      {id:'l2',author:'agent',body:'A violet in winter is good news. Does it get any morning light?',at:now},
+      {id:'l1',author:'ghost',body:'The violet opened while I was asleep. I moved it into the sun anyway.',at:runs[1].startedAt},
+    ],
+  },
   caretaker: {
     available:true, ready:false, hired:false, model:'openai/gpt-6-luna', yearly:5, spent:0.00305,
     charter:'# The caretaker\n\nYou have come to look in on a small household that lives inside an old laptop.\n\n# Who you are\n\nYou are called Luna here. The first model to hold this job brought the name, and it stayed with the job.', room:60,

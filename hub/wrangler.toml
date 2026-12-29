@@ -1,0 +1,24 @@
+# The checked-in file is generic. scripts/hub.mjs renders .local/<env>.toml from
+# it with the real database id, which stays on the computer that deploys.
+name = "ghost-hub"
+main = "src/index.ts"
+compatibility_date = "2026-08-15"
+workers_dev = true
+preview_urls = false
+
+# Request URLs can carry OAuth codes, so invocation logs stay off.
+[observability]
+enabled = true
+[observability.logs]
+invocation_logs = false
+
+[vars]
+ENVIRONMENT = "local"
+
+# OWNER_KEY_HASH, the SHA-256 of the owner's key, is a secret.
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ghost_hub"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

@@ -7,7 +7,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  GardenPage, GardenRequest, CaretakerPage, CaretakerRequest, CaretakerMemoryRequest, HivePage, HostedPage, ChangesPage, Picker, SwitchRequest, Status, BackupRequest, RecordedPage, ChatTurn, ChatIndex, ChatDetail, ChatRequest, ChatNotice, BooksPage, PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
+  GardenPage, GardenRequest, CasesPage, CaretakerPage, CaretakerRequest, CaretakerMemoryRequest, HivePage, HostedPage, ChangesPage, Picker, SwitchRequest, Status, BackupRequest, RecordedPage, ChatTurn, ChatIndex, ChatDetail, ChatRequest, ChatNotice, BooksPage, PinRequest, DeclineRequest, DesktopPage, DockerPage, DownloadsPage, DrivesPage, HarnessModel, SensorDetail, HarnessStorage, Suggestion, DecideRequest, DiaryPage, Finding, LabelRequest, MailPage, MemoryPage, Overview, Proposal,
   Run, RunDetail, SensorsPage, Shell, TasksPage, Text, UndecideRequest, WakingDetail, WakingsPage,
   CloudView, CloudRequest, FeatureRequest, Flag, HistorySeries, WRITE_HEADER, WriteResult, RunbookRequest, ServiceWorkflow,
 } from './types';
@@ -60,6 +60,7 @@ export const read = {
   picker: () => httpResource<Picker>(() => v1 + '/harness/picker'),
   garden: () => httpResource<GardenPage>(() => v1 + '/ghost/garden'),
   caretaker: () => httpResource<CaretakerPage>(() => v1 + '/ghost/caretaker'),
+  cases: () => httpResource<CasesPage>(() => v1 + '/cases'),
   hive: () => httpResource<HivePage>(() => v1 + '/hive'),
   hosted: () => httpResource<HostedPage>(() => v1 + '/harness/hosted'),
   changes: (days: () => number) => httpResource<ChangesPage>(() => `${v1}/observe/changes?days=${days()}`),

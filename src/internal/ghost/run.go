@@ -20,6 +20,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/finding"
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/gpureview"
+	"github.com/matthewdeanmartin/ghost/internal/hub"
 	"github.com/matthewdeanmartin/ghost/internal/inventory"
 	"github.com/matthewdeanmartin/ghost/internal/mail"
 	"github.com/matthewdeanmartin/ghost/internal/model"
@@ -53,6 +54,11 @@ type Ghost struct {
 
 	// Care stands in for the hired caretaker in tests. Nil asks the settings.
 	Care caretaker.Mind
+
+	// Hub is where cases and pen pal letters go. Nil keeps them on this computer.
+	Hub *hub.Config
+	// answered counts the agent's answers that came in this run for this end.
+	answered int
 
 	// Hand stands in for the caretaker's skilled work in tests, by job name.
 	Hand func(job string) *model.Client
@@ -253,7 +259,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	if g.AllTiers {
 		period = out.RunID
 	}
-	g.loaded = ""
+	g.loaded, g.answered = "", 0
 	if g.Cfg.HasModel() {
 		g.loaded = g.loadedModel(ctx)
 	}
@@ -271,6 +277,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 
 	// Receive new correspondence before discretionary mail reviews consult active pins.
 	ack := g.readInbox(ctx, out.RunID)
+	g.syncHub(ctx, true)
 
 	// ---- sense
 	//
@@ -370,6 +377,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	}
 	// Did what the ghost did before this run work? (S42)
 	ruled := g.checkOutcomes(ctx, out.RunID, began, perceived)
+	outcomes := len(ruled)
 	for _, t := range perceived {
 		// Inventory is a diagnostic observation, without a health verdict.
 		if _, ok := t.r.Payload.(inventory.Snapshot); ok {
@@ -392,6 +400,8 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		out.Note = "no sensor produced a usable reading"
 		return out, errors.New(out.Note)
 	}
+
+	g.casesFrom(ctx, perceived, verdicts)
 
 	// ---- judge
 	var letterParts []string
@@ -592,7 +602,9 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	// ---- the caretaker, when somebody holds the job
 	var care careOutcome
 	held := false
-	if mind != nil {
+	if mind == nil && !g.IsSimulated() {
+		g.nobodyHome(ctx)
+	} else if mind != nil {
 		care = g.callCaretaker(reviewCtx, mind, out.RunID, matters)
 		switch {
 		case care.letter != "":
@@ -614,6 +626,14 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		if care.visited {
 			facts.Letters = nil // read and, where needed, answered
 		}
+	}
+
+	// Cases go to the hub before the mail. A warning that the agent will read
+	// there needs no letter. A critical one is always mailed.
+	g.syncHub(reviewCtx, false)
+	filed := false
+	if !held && care.letter == "" && outcomes == 0 && len(letterParts) > 0 && worst != finding.SevCritical && g.resting(ctx) {
+		letterParts, held, filed = nil, true, true
 	}
 
 	var note string
@@ -702,11 +722,16 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 				if held && out.Findings > 0 {
 					out.Note = fmt.Sprintf("%d finding(s) known to the caretaker, no letter", out.Findings)
 				}
+				if filed {
+					out.Note = fmt.Sprintf("%d finding(s) filed as cases, no letter", out.Findings)
+				}
 				g.logf("%s", out.Note)
 				return nil
 			}
 			g.logf("all calm but %.0f days since the last letter: sending a heartbeat", since.Hours()/24)
-			if held && out.Findings > 0 {
+			if filed {
+				letterParts = append(letterParts, "What Go measured lately is in the cases your agent reads. This note exists\nonly so that silence is not mistaken for a broken watchdog.\n")
+			} else if held && out.Findings > 0 {
 				letterParts = append(letterParts, "The caretaker has looked every day and had nothing worth a letter. What Go\nmeasured in the meantime is on the site. This note exists only so that\nsilence is not mistaken for a broken watchdog.\n")
 			} else {
 				letterParts = append(letterParts, g.heartbeatNote(since, len(quietSensors)))
@@ -779,6 +804,9 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	if wrote && (!answering || !backedUp) {
 		g.backup(reviewCtx, g.lastAuthor())
 	}
+	g.wonder(ctx, verdicts)
+	g.writePenPal(ctx)
+	g.syncHub(ctx, false)
 	if diaryErr != nil && mailErr == nil {
 		out.Status = "partial"
 		out.Note = diaryErr.Error()

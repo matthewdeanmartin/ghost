@@ -68,6 +68,9 @@ type Case struct {
 	// Memories are the numbers of the memories in this file, the only ones a
 	// reply may put away.
 	Memories []int64
+	// Cases are the numbers of the open cases in this file, the only ones a reply
+	// may write on.
+	Cases []int64
 
 	areas []string
 	lines map[string][]string
@@ -119,6 +122,19 @@ type Memory struct {
 	Text  string `json:"text"`
 }
 
+// CloseCase is the word that ends a case.
+const CloseCase = "close"
+
+// CaseLine is something to say on a case. Case 0 opens a new one.
+type CaseLine struct {
+	Case  int64  `json:"case"`
+	Title string `json:"title"`
+	Says  string `json:"says"`
+	Next  string `json:"next"`
+}
+
+var caseNext = []string{store.ForAgent, store.ForPerson, store.ForMachine, CloseCase}
+
 // Reply is a checked answer.
 type Reply struct {
 	Write    bool          `json:"write"`
@@ -130,6 +146,7 @@ type Reply struct {
 	ForGhost string        `json:"for_ghost"`
 	Remember []Memory      `json:"remember"`
 	Forget   []int64       `json:"forget"`
+	Cases    []CaseLine    `json:"cases"`
 	// Loose are numbers in the letter that none of the cited facts contain.
 	Loose []string `json:"-"`
 	// Dropped says what Go could not use, in words for the caretaker.
@@ -162,6 +179,10 @@ func Schema(offers []string) map[string]any {
 	props["remember"] = map[string]any{"type": "array", "description": fmt.Sprintf("what to know on every later visit, usually none, up to %d characters each", store.MaxCaretakerMemoryText),
 		"items": object(map[string]any{"about": map[string]any{"type": "string", "enum": store.MemoryAbout}, "text": text})}
 	props["forget"] = map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "description": "numbers of memories that are wrong or finished with"}
+	props["cases"] = map[string]any{"type": "array", "description": fmt.Sprintf("lines to add to cases, often none, up to %d characters each", maxCaseLine),
+		"items": object(map[string]any{"case": map[string]any{"type": "integer", "description": "the case's number, or 0 to open a new one"},
+			"title": map[string]any{"type": "string", "description": "a short title for a new case, else empty"}, "says": text,
+			"next": map[string]any{"type": "string", "enum": caseNext, "description": "who has it next: agent, person, or machine for yourself. close ends it"}})}
 	if len(offers) > 0 {
 		props["offers"] = map[string]any{"type": "array", "description": fmt.Sprintf("repairs to ask approval for, usually none, with a reason of up to %d characters", maxLine),
 			"items": object(map[string]any{"action": map[string]any{"type": "string", "enum": offers}, "why": text})}
@@ -174,6 +195,7 @@ func Schema(offers []string) map[string]any {
 const (
 	maxNotebook = 3000
 	maxLine     = 300
+	maxCaseLine = 2000
 )
 
 var factID = regexp.MustCompile(`^F[1-9][0-9]*$`)
@@ -193,7 +215,7 @@ func Parse(raw string, c *Case, offers []string) (Reply, error) {
 		name string
 		into any
 	}{{"write", &r.Write}, {"letter", &r.Letter}, {"claims", &r.Claims}, {"offers", &r.Offers}, {"notebook", &r.Notebook},
-		{"watch", &r.Watch}, {"for_ghost", &r.ForGhost}, {"remember", &r.Remember}, {"forget", &r.Forget}} {
+		{"watch", &r.Watch}, {"for_ghost", &r.ForGhost}, {"remember", &r.Remember}, {"forget", &r.Forget}, {"cases", &r.Cases}} {
 		if v, ok := fields[f.name]; ok {
 			if err := json.Unmarshal(v, f.into); err != nil {
 				drop("%s could not be read.", f.name)
@@ -251,6 +273,28 @@ func Parse(raw string, c *Case, offers []string) (Reply, error) {
 		}
 		return stray
 	})
+	var lines []CaseLine
+	for _, m := range r.Cases {
+		m.Says, m.Title = fit("A line on a case", m.Says, true, maxCaseLine), clean(m.Title, false)
+		switch {
+		case m.Says == "":
+			drop("A line on case %d was empty.", m.Case)
+			continue
+		case m.Case != 0 && !slices.Contains(c.Cases, m.Case):
+			drop("Case %d is not an open case, so this was not kept: %s", m.Case, m.Says)
+			continue
+		case m.Case == 0 && m.Next == CloseCase:
+			drop("A new case was opened and closed at once, so it was not kept: %s", m.Says)
+			continue
+		case !slices.Contains(caseNext, m.Next):
+			m.Next = store.ForAgent
+		}
+		if m.Title == "" {
+			m.Title = m.Says
+		}
+		lines = append(lines, m)
+	}
+	r.Cases = lines
 	var asked []store.Offer
 	for _, o := range r.Offers {
 		if !slices.Contains(offers, o.Action) {

@@ -49,6 +49,14 @@ const topics = {
     'A notebook page is about one visit, and only recent pages are read again. A memory is read at the start of every visit until someone puts it away. You can add one, or put one away. The charter says what the job is and who holds it. If the model changes, the name, the charter and the memories stay.',
     'Critical findings are mailed by Go even if the caretaker is away or says nothing.',
   ],
+  cases: [
+    'A case is a help desk ticket about this computer. Go opens one for each warning, keeps it up to date, and marks it fixed when it measures that the trouble is gone. The ghost and the caretaker can open one too.',
+    'If this computer has joined a hub, its cases go to an agent outside the house, which can look into them and talk to you. What it answers is text. The caretaker reads it, and nothing in it is run.',
+    'While the agent keeps reading, a warning rests in its case and is not mailed. If the agent hasn’t looked for three days, or the hub can’t be reached, warnings are mailed again. Critical findings are always mailed.',
+  ],
+  'pen-pal': [
+    'The ghost has a pen pal: the agent at the hub. Once a day, when something has happened to it, it is asked whether it feels like writing. Letters are not work and never become cases.',
+  ],
   changes: [
     'This compares two moments Ghost recorded: disk space, folders, installed apps, startup items, containers, updates and restarts. No model is involved. A change is dated by the readings on either side of it, so it happened somewhere in between.',
   ],

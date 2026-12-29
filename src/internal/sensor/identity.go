@@ -15,6 +15,10 @@ func (s IdentityBackup) Read(context.Context) Reading {
 	if err != nil {
 		return ok(s.Name(), map[string]any{"problem": "Invalid backup registry"}, "warning", true)
 	}
+	newest := v.LastCheck
+	for _, d := range v.Destinations {
+		newest = max(newest, d.LastCheck)
+	}
 	for _, d := range v.Destinations {
 		if d.Result == "failed" || d.Connected && d.Problem != "" {
 			v.Problem = "A destination failed verification."
@@ -22,7 +26,7 @@ func (s IdentityBackup) Read(context.Context) Reading {
 			break
 		}
 	}
-	payload := map[string]any{"destinations": len(v.Destinations), "connected": v.Connected, "last_verified": v.LastCheck, "result": v.Result, "problem": v.Problem, "free_mib": v.FreeMiB, "snapshots": len(v.History)}
+	payload := map[string]any{"destinations": len(v.Destinations), "connected": v.Connected, "last_verified": newest, "result": v.Result, "problem": v.Problem, "free_mib": v.FreeMiB, "snapshots": len(v.History)}
 	if v.Result == "failed" || v.Connected && v.Problem != "" {
 		return ok(s.Name(), payload, "warning", true)
 	}

@@ -143,6 +143,7 @@ func (g *Ghost) makeRound(ctx context.Context, runID string, seen []taken) *matt
 	says := "On its round the ghost looked closely at " + choice.Say + ". " + body
 	if note.Tell {
 		says += " The ghost thinks the person would want to know."
+		g.ghostRaises(ctx, "ghost/"+t.r.Sensor, "The ghost saw something in "+choice.Say, body)
 	}
 	return &matter{sensor: t.r.Sensor, severity: finding.SevInfo, rule: roundsJob, says: says}
 }

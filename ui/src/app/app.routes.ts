@@ -70,6 +70,8 @@ const lazyPages: Record<string, Route['loadComponent']> = {
   'hive/zombies': () => import('./pages/hive').then(module => module.ZombiesPage),
   'hive/recent': () => import('./pages/hive').then(module => module.RecentWorkPage),
   'harness/hosted': () => import('./pages/hosted').then(module => module.HostedPage),
+  'work/cases': () => import('./pages/cases').then(module => module.CasesPage),
+  'ghost/pen-pal': () => import('./pages/cases').then(module => module.PenPalPage),
   'work/plan': () => import('./pages/plan').then(module => module.PlanPage),
   'observe/changes': () => import('./pages/changes').then(module => module.ChangesPage),
   'harness/backups': () => import('./pages/backups').then(module => module.BackupsPage),

@@ -90,6 +90,10 @@ comments cite them as "safety rule #N", so **keep the numbering**.
    turns it on, and only inside the yearly limit (`store.StartCloud`). Its reply
    is text for Go to check: it gets no tools, no shell and no way to act without
    an approval. See [docs/caretaker.md](docs/caretaker.md).
+   Cases and pen pal letters may also go to a hub the operator runs
+   (`internal/hub`), only when `hub.json` is in the state folder. Go calls out and
+   nothing calls in. Text is scrubbed of keys first, and an answer is text to read:
+   it can change a case's state and nothing else. See [the hub](hub/README.md).
 6. **Never probe the deliberately-vulnerable lab stacks** (`security-lab.yml`,
    `aws-sandbox.yml`) beyond counting whether they run. Never run
    `setup-lan.bat`: it needs admin, opens an inbound firewall hole and sends a

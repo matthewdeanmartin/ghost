@@ -38,10 +38,11 @@ type SavedCase struct {
 	Lines    map[string][]string `json:"lines"`
 	Facts    map[string]string   `json:"facts"`
 	Memories []int64             `json:"memories"`
+	Tickets  []int64             `json:"cases"`
 }
 
 func (s SavedCase) Case() *Case {
-	return &Case{Memories: s.Memories, areas: s.Areas, lines: s.Lines, facts: s.Facts}
+	return &Case{Memories: s.Memories, Cases: s.Tickets, areas: s.Areas, lines: s.Lines, facts: s.Facts}
 }
 
 func (s SavedCase) Question() Question {
@@ -63,7 +64,7 @@ func casesDir(state string) string { return filepath.Join(state, "interview", "c
 // SaveCase keeps a case file and drops the oldest past the limit.
 func SaveCase(state, run, charter string, c *Case, offers []string) error {
 	now := time.Now()
-	s := SavedCase{ID: now.Format("20060102T150405") + "-" + filepath.Base(run), At: now, Charter: charter, Offers: offers, Areas: c.areas, Lines: c.lines, Facts: c.facts, Memories: c.Memories}
+	s := SavedCase{ID: now.Format("20060102T150405") + "-" + filepath.Base(run), At: now, Charter: charter, Offers: offers, Areas: c.areas, Lines: c.lines, Facts: c.facts, Memories: c.Memories, Tickets: c.Cases}
 	raw, err := json.Marshal(s)
 	if err != nil {
 		return err

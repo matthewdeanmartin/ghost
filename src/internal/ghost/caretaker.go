@@ -96,6 +96,9 @@ func (g *Ghost) callCaretaker(ctx context.Context, mind caretaker.Mind, runID st
 		}
 	}
 	why := g.visitDue(last, matters, letters, time.Now())
+	if why == "" && g.answered > 0 {
+		why = "an answer from the agent"
+	}
 	if why == "" {
 		g.decision(ctx, "caretaker", "deferred", "visited today and nothing is new")
 		return careOutcome{seen: true}
@@ -142,6 +145,7 @@ func (g *Ghost) callCaretaker(ctx context.Context, mind caretaker.Mind, runID st
 	// Before the page is saved, so the page can say what was not kept. The same
 	// words are kept only once, so a visit that is repeated repeats nothing.
 	reply.Dropped = append(reply.Dropped, g.keepMemories(ctx, runID, answer.Model, reply)...)
+	reply.Dropped = append(reply.Dropped, g.keepCases(ctx, reply)...)
 	for _, d := range reply.Dropped {
 		g.logf("caretaker: %s", d)
 	}
@@ -271,6 +275,8 @@ func (g *Ghost) CaseFile(ctx context.Context, last []store.CaretakerVisit, matte
 	} else if len(matters) == 0 {
 		c.Add(now_, "No rule has anything to say.")
 	}
+
+	g.caseLines(ctx, c, now, missing)
 
 	since := now.AddDate(0, 0, -7)
 	if len(last) > 0 {

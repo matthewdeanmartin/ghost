@@ -402,6 +402,13 @@ gauge and the ghost guessed whether it would read more or less next time.
 right about 3 of the 7 that settled. *Verdict:* it never varied its answer, so it
 could not learn. The operator called it a stupid game. Old rows are kept.
 
+**Cases and the hub, built December 29, 2026.** *Tried:* warnings become tickets
+that Go opens and closes, and a cloud agent reads and answers them through a
+Cloudflare Worker. *First run:* a canary with an empty record made one case and one
+pen pal letter, both the ghost's. No verdict yet. What would settle it is whether
+anything gets fixed because of a case, and how many cases the agent hands to the
+person.
+
 ## Open questions
 
 - Can a small model with nothing to do and something of its own say anything

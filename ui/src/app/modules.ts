@@ -17,6 +17,7 @@ export const MODULES: ModuleDef[] = [
       { path: 'ghost/memory', label: 'memory' },
       { path: 'ghost/garden', label: 'garden' },
       { path: 'ghost/mail', label: 'mail' },
+      { path: 'ghost/pen-pal', label: 'pen pal' },
     ],
   },
   {
@@ -40,6 +41,7 @@ export const MODULES: ModuleDef[] = [
       { path: 'work/runbooks', label: 'runbooks' },
       { path: 'work/suggestions', label: 'suggestions' },
       { path: 'work/runs', label: 'runs' },
+      { path: 'work/cases', label: 'cases' },
       { path: 'work/plan', label: 'job plan' },
       { path: 'work/wakings', label: 'wakings' },
     ],

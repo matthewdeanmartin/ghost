@@ -59,6 +59,7 @@ func v1Routes(run string, waking int64) map[string]any {
 		"/api/v1/harness/hosted":          HostedPage{},
 		"/api/v1/hive":                    HivePage{},
 		"/api/v1/ghost/caretaker":         CaretakerPage{},
+		"/api/v1/cases":                   CasesPage{},
 		"/api/v1/files/desktop":           DesktopPage{},
 		"/api/v1/files/drives":            DrivesPage{},
 		"/api/v1/files/downloads":         DownloadsPage{},

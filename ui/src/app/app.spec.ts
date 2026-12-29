@@ -59,7 +59,7 @@ describe('App shell', () => {
 
   it('shows the module\'s pages under it, the current one marked', async () => {
     const el = await render(shell, '/work/runs');
-    expect(labels(el, '.current .children a')).toEqual(['approvals', 'runbooks', 'suggestions', 'runs', 'job plan', 'wakings']);
+    expect(labels(el, '.current .children a')).toEqual(['approvals', 'runbooks', 'suggestions', 'runs', 'cases', 'job plan', 'wakings']);
     expect(el.querySelector('.children a.on')?.textContent?.trim()).toBe('runs');
     expect(el.querySelector('.module-link.on')?.textContent?.trim()).toBe('workflows');
   });

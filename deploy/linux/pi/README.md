@@ -34,6 +34,11 @@ Windows build embeds that computer's hardware in the site.
 (cd src && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o ../ghost-arm64 ./cmd/ghost)
 ```
 
+`make pi-deploy HOST=<ssh name>` does both from the last commit, with the UI built
+in Docker when it runs on Windows. It installs the binary, restarts the site and
+puts the old binary back if the site does not answer. Use it for every update after
+the first install.
+
 ## Install
 
 Copy the binary to `~/.local/lib/ghost/ghost`, with `config.json` and this

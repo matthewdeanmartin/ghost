@@ -48,6 +48,8 @@ var Rules = []Rule{
 	{ID: "immich_release.latest", Speaks: "immich_release", Knows: "The release is read by the version comparison.", Decide: func(Facts) (Conclusion, bool) {
 		return Conclusion{Quiet: true, Because: []string{"immich_release: used by immich.outdated"}}, true
 	}},
+	{ID: "backup.stale", Speaks: "identity_backup", Decide: backupStale,
+		Knows: "A backup on a drive that is never plugged in stops without any error. Only the date of the last good check shows it."},
 	{ID: "disk.low", Speaks: "disk", Decide: diskLow,
 		Knows: "Low is an amount, not a share: under about 20 GB free Windows cannot take a feature update, whatever the drive's size."},
 	{ID: "disk.filling", Speaks: "disk_growth", Decide: diskFilling,
@@ -462,4 +464,34 @@ func programName(s string) string {
 		break
 	}
 	return strings.Join(f, " ")
+}
+
+// backupStaleAfter leaves room for a drive that is only plugged in at weekends.
+const backupStaleAfter = 8 * 24 * time.Hour
+
+func backupStale(f Facts) (Conclusion, bool) {
+	p, _ := get[map[string]any](f, "identity_backup")
+	if n, _ := p["destinations"].(int); n == 0 {
+		return Conclusion{}, false // no backup was ever set up
+	}
+	stamp, _ := p["last_verified"].(string)
+	at, err := time.Parse(time.RFC3339, stamp)
+	now := f.readings["identity_backup"].TakenAt
+	if err == nil && now.Sub(at) < backupStaleAfter {
+		return Conclusion{}, false
+	}
+	when, fact := "No backup of the ghost has ever been checked.", "never"
+	if err == nil {
+		when = fmt.Sprintf("The last good backup of the ghost was on %s, %d days ago.", at.Local().Format("January 2"), int(now.Sub(at).Hours()/24))
+		fact = at.Local().Format("2006-01-02")
+	}
+	c := Conclusion{Severity: "warning", Response: "describe_only", Because: []string{"identity_backup: last verified " + fact}}
+	if on, _ := p["connected"].(bool); on {
+		c.Says = when + " The backup drive is connected, so look at Harness → Backups for why."
+		c.Because = append(c.Because, "identity_backup: drive connected")
+	} else {
+		c.Says = when + " The backup drive is not connected. Plug it in, then run a backup from Harness → Backups."
+		c.Because = append(c.Because, "identity_backup: drive not connected")
+	}
+	return c, true
 }

@@ -225,6 +225,14 @@ export interface CaretakerPage {
   room: number;
 }
 
+export interface CasesPage {
+  hub: boolean;
+  agent: string;
+  state: HubState;
+  cases: HouseCase[];
+  letters: PenLetter[];
+}
+
 export interface CaretakerRequest {
   hired: string;
   yearly: string;
@@ -731,6 +739,38 @@ export interface CaretakerMemory {
   putAwayBy: string;
 }
 
+export interface HubState {
+  at: string;
+  problem: string;
+  agentSeen: string;
+}
+
+export interface HouseCase {
+  id: number;
+  key: string;
+  title: string;
+  severity: string;
+  status: string;
+  waitingOn: string;
+  openedBy: string;
+  summary: string;
+  evidence: string[];
+  nextStep: string;
+  fixedWhen: string;
+  openedAt: string;
+  updatedAt: string;
+  snoozeUntil: string;
+  reason: string;
+  comments: CaseComment[];
+}
+
+export interface PenLetter {
+  id: string;
+  author: string;
+  body: string;
+  at: string;
+}
+
 export interface Job {
   name: string;
   who: string;
@@ -1131,6 +1171,14 @@ export interface Claim {
 export interface Offer {
   action: string;
   why: string;
+}
+
+export interface CaseComment {
+  id: string;
+  caseId: number;
+  author: string;
+  body: string;
+  at: string;
 }
 
 export interface Hosted {

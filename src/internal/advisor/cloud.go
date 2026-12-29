@@ -76,6 +76,12 @@ func scrub(text string, key []byte) string {
 	return text
 }
 
+// Redact removes what looks like a password or a key from text that leaves the
+// house for somewhere other than a hosted model.
+func Redact(text string) string {
+	return scrub(text, []byte("\x00"))
+}
+
 // Translate only a complete alternation of literal labels. Complex grammars
 // still rely on task-specific parsing and validation.
 var alternatives = regexp.MustCompile(`^"[a-zA-Z0-9_-]+"(?:\s*\|\s*"[a-zA-Z0-9_-]+")+$`)

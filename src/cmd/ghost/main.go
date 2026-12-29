@@ -28,6 +28,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/fixture"
 	"github.com/matthewdeanmartin/ghost/internal/ghost"
+	"github.com/matthewdeanmartin/ghost/internal/hub"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/planner"
 	"github.com/matthewdeanmartin/ghost/internal/quiet"
@@ -72,6 +73,7 @@ func usage() {
                              --early: do not wait for the day (tidy, quiet jobs, backup push, reckoning).
                              --reckon also writes the weekly digest and letter now.
   ghost changed [--since 7d]  what is different since then, from the ghost's own record
+  ghost hub [status|sync]  cases and pen pal letters shared with an agent outside the house. Off until hub.json exists.
   ghost caretaker [status|hire [--yearly 5]|dismiss|case|charter]  the hosted caretaker.
                              "case" prints everything it would be told, and sends nothing.
   ghost caretaker interview <run|judge|score>  other models answer the same days; you pick, blind
@@ -204,6 +206,8 @@ func run() int {
 		return cmdChanged(ctx, cfg)
 	case "caretaker":
 		return cmdCaretaker(ctx, cfg)
+	case "hub":
+		return cmdHub(ctx, cfg)
 	case "identity":
 		return cmdIdentity(ctx, cfg)
 	case "photos":
@@ -543,6 +547,9 @@ func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
 		Source: sensor.Live(),
 		Log:    lg.Logf,
 		Diary:  &diary.Diary{Path: cfg.DiaryPath()},
+	}
+	if g.Hub, err = hub.Load(cfg.StateDir); err != nil {
+		lg.Logf("hub: %v", err) // a bad file must not stop a wake-up
 	}
 	if !cfg.ManagedModel() {
 		g.ObserveGPU = nil
