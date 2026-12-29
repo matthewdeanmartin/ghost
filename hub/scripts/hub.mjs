@@ -62,6 +62,7 @@ function render() {
   writeFileSync(config, text);
 }
 const sql = (text) => wrangler(['d1', 'execute', database, '--remote', '--yes', '--config', config, '--command', text]);
+const wait = (seconds) => new Promise((r) => setTimeout(r, seconds * 1000));
 const quote = (s) => `'${s.replaceAll("'", "''")}'`;
 
 if (verb !== 'key' && !signedIn()) {
@@ -94,10 +95,13 @@ if (verb === 'deploy') {
     saved.keySet = true;
     save();
   }
-  let health;
-  for (let i = 0; i < 20 && health?.status !== 'ok'; i++) {
-    if (i) await new Promise((r) => setTimeout(r, 3000)); // a new address takes a moment
+  // A new address answers from some of Cloudflare's machines before others, so one
+  // good answer proves little.
+  let health, steady = 0;
+  for (let i = 0; i < 60 && steady < 5; i++) {
+    if (i) await wait(2);
     health = await fetch(saved.url + '/health').then((r) => r.json()).catch(() => undefined);
+    steady = health?.status === 'ok' ? steady + 1 : 0;
   }
   if (health?.status !== 'ok' || health.environment !== env) die('Published, but it does not answer at ' + saved.url);
   if (env === 'staging') await rehearse();
@@ -150,7 +154,12 @@ async function rehearse() {
   ]) {
     const key = randomBytes(32).toString('base64url');
     sql(`INSERT INTO machines(id,name,key_hash,created_at) VALUES(${quote(id)},${quote(name)},'${sha(key)}','${at(0)}') ON CONFLICT(id) DO UPDATE SET key_hash=excluded.key_hash`);
-    const r = await fetch(saved.url + '/v1/sync', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: JSON.stringify({ version: 'rehearsal', about, cases, comments: [], taken: [], letters: letters.map((body, i) => ({ id: `rehearsal-${id}-${i}`, body, at: at(1) })) }) });
-    if (!r.ok) die('The rehearsal was refused: ' + (await r.text()));
+    const send = () => fetch(saved.url + '/v1/sync', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: JSON.stringify({ version: 'rehearsal', about, cases, comments: [], taken: [], letters: letters.map((body, i) => ({ id: `rehearsal-${id}-${i}`, body, at: at(1) })) }) });
+    let r = await send();
+    for (let i = 0; i < 10 && r.status === 404; i++) {
+      await wait(3);
+      r = await send();
+    }
+    if (!r.ok) die(`The rehearsal was refused: ${r.status} ${(await r.text()).slice(0, 200)}`);
   }
 }
