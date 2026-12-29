@@ -7,22 +7,28 @@ set -euo pipefail
 host=${1:?usage: deploy.sh <ssh host>}
 [[ $host =~ ^[A-Za-z0-9][A-Za-z0-9._@-]*$ ]] || { echo "odd host name" >&2; exit 2; }
 cd "$(dirname "$0")/../../.."
-export MSYS_NO_PATHCONV=1
-root=$(pwd -W 2>/dev/null || pwd)
+unset MSYS_NO_PATHCONV # make sets it, and go and scp need Git Bash paths converted
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 # A copy of the committed files, so this neither ships loose edits nor replaces
 # the UI already built here.
-git archive HEAD ui src LICENSE | tar -x -C "$work"
+git archive HEAD | tar -x -C "$work"
 commit=$(git rev-parse HEAD)
 if [[ $(uname -s) == Linux ]]; then
 	(cd "$work/ui" && npm ci --no-audit --no-fund && npm run build)
 else
-	# A Windows build would put this computer's hardware in the site.
-	mount=$(cd "$work" && { pwd -W 2>/dev/null || pwd; })
-	docker run --rm -v "$mount:/w" -w /w/ui node:26 sh -c 'npm install -g npm@12 >/dev/null 2>&1; npm ci --no-audit --no-fund && npm run build'
+	# A Windows build would put this computer's hardware in the site. Files go in
+	# and out as a stream, because a mounted Windows folder is very slow.
+	git archive HEAD | MSYS_NO_PATHCONV=1 docker run --rm -i -v ghost-pi-npm:/root/.npm node:26 sh -c '
+		set -e
+		mkdir /w && cd /w && tar -x
+		cd ui && { npm install -g npm@12 && npm ci --no-audit --no-fund && npm run build; } >&2
+		cd ../src/internal/web/webui && tar -c dist' >"$work/dist.tar"
+	rm -rf "$work/src/internal/web/webui/dist"
+	tar -x -C "$work/src/internal/web/webui" -f "$work/dist.tar"
 fi
+[[ -s "$work/src/internal/web/webui/dist/index.html" ]] || { echo "The UI was not built." >&2; exit 1; }
 (cd "$work/src" && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags "-X github.com/matthewdeanmartin/ghost/internal/ghost.Commit=$commit" -o "$work/ghost-arm64" ./cmd/ghost)
 
 scp -q "$work/ghost-arm64" "$host:.local/lib/ghost/ghost.next"

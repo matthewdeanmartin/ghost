@@ -15,7 +15,7 @@ func TestFullLinuxHandsOnOnlyItsCommands(t *testing.T) {
 	c.Model.BaseURL, c.Realm = "http://127.0.0.1:18800", config.RealmProd
 	c.ProdStateDir = t.TempDir()
 	c.StateDir = c.ProdStateDir
-	for _, args := range [][]string{{"serve", "--prod"}, {"run", "--prod", "--opportunity"}, {"caretaker", "hire"}} {
+	for _, args := range [][]string{{"serve", "--prod"}, {"run", "--prod", "--opportunity"}, {"caretaker", "hire"}, {"hub", "sync"}} {
 		if code, err := linuxCommand(context.Background(), c, args); code != handOn || err != nil {
 			t.Fatal(args, code, err)
 		}

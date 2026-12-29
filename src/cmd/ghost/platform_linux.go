@@ -42,7 +42,7 @@ func platformCommand(ctx context.Context, c *config.Config, args []string) (int,
 const handOn = -1
 
 var fullCommands = []string{"serve --prod", "run --prod --opportunity", "run --prod --once", "run --prod --once --early",
-	"caretaker", "caretaker hire", "caretaker dismiss", "caretaker case", "caretaker charter", "letters", "changed", "probe --all"}
+	"caretaker", "caretaker hire", "caretaker dismiss", "caretaker case", "caretaker charter", "letters", "changed", "hub", "hub status", "hub sync", "probe --all"}
 
 func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, error) {
 	local := c.Profile() == "local"
