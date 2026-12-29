@@ -140,6 +140,13 @@ func Settle(f Facts) map[string]Conclusion {
 		}
 		out[r.Speaks] = c
 	}
+	// A house reading brings its own conclusion, reached from that reading alone.
+	for name, r := range f.readings {
+		g, ok := r.Payload.(sensor.Graded)
+		if _, done := out[name]; ok && !done && g.Says != "" {
+			out[name] = Conclusion{Rule: name + ".own", Sensor: name, Severity: g.Severity, Response: "describe_only", Says: g.Says, Because: []string{name + ": " + g.Line}}
+		}
+	}
 	return out
 }
 

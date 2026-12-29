@@ -46,6 +46,9 @@ func discover(home, appdata string) string {
 func Admin(c *config.Config, observation bool) []Flag {
 	full := !observation
 	docker := full && c.HasDocker()
+	// A Linux installation has no providers yet for drives, hardware capture,
+	// Task Scheduler or a choice of resident model.
+	pc := full && !c.Machine.Full
 	win := full && runtime.GOOS == "windows" && c.Realm == config.RealmProd
 	return []Flag{
 		{ID: "writes", Enabled: full},
@@ -53,17 +56,17 @@ func Admin(c *config.Config, observation bool) []Flag {
 		{ID: "chat", Enabled: full && c.HasModel()},
 		{ID: "mail", Enabled: full},
 		{ID: "automation", Enabled: full},
-		{ID: "files", Enabled: full},
+		{ID: "files", Enabled: pc},
 		{ID: "desktop", Enabled: full && c.Desktop.Dir != ""},
 		{ID: "downloads", Enabled: full && c.Tidy.Dir != ""},
 		{ID: "books", Enabled: full && Library(c) != ""},
 		{ID: "calibre_web", Enabled: docker && c.Books.Enabled},
 		{ID: "garden", Enabled: full && (c.Realm == config.RealmProd || c.IsCanary()) && c.HasModel()},
 		{ID: "backups", Enabled: win},
-		{ID: "picker", Enabled: full && c.HasModel()},
+		{ID: "picker", Enabled: pc && c.HasModel()},
 		{ID: "switch_model", Enabled: win && c.SwitchProfile() != ""},
-		{ID: "tasks", Enabled: full},
-		{ID: "hardware", Enabled: full},
+		{ID: "tasks", Enabled: pc},
+		{ID: "hardware", Enabled: pc},
 		{ID: "docker", Enabled: docker},
 		{ID: "immich", Enabled: docker && c.Immich.Dir != ""},
 	}

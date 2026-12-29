@@ -36,7 +36,11 @@ const CharterFile = "caretaker.md"
 func Seed() string { return seed }
 
 // Charter reads the caretaker's charter, writing the shipped one the first time.
-func Charter(stateDir string) (string, error) {
+func Charter(stateDir string, headless bool) (string, error) {
+	seed := seed
+	if headless {
+		seed = house.Replace(seed)
+	}
 	if stateDir == "" { // never write into whatever folder this runs from
 		return seed, nil
 	}

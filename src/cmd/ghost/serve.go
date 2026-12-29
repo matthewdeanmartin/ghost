@@ -42,6 +42,7 @@ func cmdServe(ctx context.Context, cfg *config.Config) int {
 	canary := fs.Bool("canary", false, "serve the canary ghost's record instead of production's")
 	plain := fs.Bool("http", false, "plain HTTP even when a certificate is present")
 	sameUser := fs.Bool("same-user", true, "answer only processes running as the user who runs the ghost")
+	_ = fs.Bool("prod", true, "accepted for consistency: this is production unless --canary")
 	fs.Parse(os.Args[2:])
 
 	ctx = followHostedParent(ctx)
@@ -92,15 +93,24 @@ func cmdServe(ctx context.Context, cfg *config.Config) int {
 			}
 		}
 	}
+	proxy, err := siteProxy(cfg)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "home network:", err)
+		return exitConfig
+	}
+	if proxy != nil {
+		srv.Serve.URL = cfg.Site.URL
+	}
 	srv.Serve.PostOffice = startPostOffice(ctx, cfg, *sameUser)
 	go watchHarness(ctx, cfg, st, srv)
+	go watchHouse(ctx, cfg)
 
 	fmt.Printf("ghost admin site (%s): %s\n", cfg.Realm, srv.Serve.URL)
 	fmt.Println("  loopback only. ctrl-c to stop.")
 	if !useTLS && !*plain {
 		fmt.Println("  no certificate yet: see `ghost tls`")
 	}
-	err = srv.Listen(ctx, web.Options{Port: *port, CertFile: cert, KeyFile: key, SameUser: *sameUser})
+	err = srv.Listen(ctx, web.Options{Port: *port, CertFile: cert, KeyFile: key, SameUser: *sameUser, Proxy: proxy})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return exitFailed
@@ -148,10 +158,7 @@ func startPostOffice(ctx context.Context, cfg *config.Config, sameUser bool) str
 // every 5 minutes. Not stored -- the stored harness reading belongs to runs.
 func watchHarness(ctx context.Context, cfg *config.Config, st *store.Store, srv *web.Server) {
 	configureSensors(cfg, st)
-	h, ok := sensor.Get("harness")
-	if !ok {
-		return
-	}
+	h, harness := sensor.Get("harness")
 	t := time.NewTimer(3 * time.Second)
 	defer t.Stop()
 	overdue := 0
@@ -172,6 +179,9 @@ func watchHarness(ctx context.Context, cfg *config.Config, st *store.Store, srv 
 				if err != nil {
 					fmt.Println("wake-up:", err)
 				}
+				if !harness {
+					late = false // systemd catches up on a missed wake-up itself
+				}
 				var ask bool
 				if overdue, ask = askForWake(overdue, eligible && late); ask {
 					fmt.Println("wake-up overdue: asking Windows to start it")
@@ -180,7 +190,9 @@ func watchHarness(ctx context.Context, cfg *config.Config, st *store.Store, srv 
 					}
 				}
 			}
-			srv.SetHarness(h.Read(ctx))
+			if harness {
+				srv.SetHarness(h.Read(ctx))
+			}
 			t.Reset(5 * time.Minute)
 		}
 	}

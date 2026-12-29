@@ -1,0 +1,17 @@
+#!/bin/sh
+# Answers for one extra .local name, and follows the address if it changes.
+name="$1.local"
+pid=
+trap 'kill $pid 2>/dev/null; exit 0' TERM INT
+old=
+while :; do
+    now=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+    if [ -n "$now" ] && { [ "$now" != "$old" ] || ! kill -0 "$pid" 2>/dev/null; }; then
+        [ -n "$pid" ] && kill "$pid" 2>/dev/null && wait "$pid" 2>/dev/null
+        avahi-publish -a -R "$name" "$now" &
+        pid=$!
+        old=$now
+    fi
+    sleep 30 &
+    wait $!
+done

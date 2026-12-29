@@ -84,7 +84,7 @@ func (g *Ghost) writePage(ctx context.Context) (reflect.Result, Byline, error) {
 	}
 	client := *g.Model
 	client.MaxTokens = min(client.MaxTokens, 160)
-	msgs := []model.Message{{Role: "system", Content: life.System}, {Role: "user", Content: p.Prompt()}}
+	msgs := []model.Message{{Role: "system", Content: g.character()}, {Role: "user", Content: p.Prompt()}}
 	var history diaryHistory
 	if g.Diary != nil && !g.IsSimulated() {
 		entries, err := g.Diary.Read()
@@ -148,7 +148,7 @@ func (g *Ghost) pick(ctx context.Context, question string, known []string, list 
 	prompt, grammar := life.Ask(question, known, list)
 	client := *g.Model
 	client.MaxTokens, client.Temp = 24, 0
-	res, err := client.Complete(ctx, []model.Message{{Role: "system", Content: life.System}, {Role: "user", Content: prompt}}, grammar)
+	res, err := client.Complete(ctx, []model.Message{{Role: "system", Content: g.character()}, {Role: "user", Content: prompt}}, grammar)
 	if err != nil {
 		g.logf("choice: %v", err)
 		return life.Choice{}, false
@@ -181,7 +181,7 @@ func (g *Ghost) lookBack(ctx context.Context, since time.Time) (reflect.Reckonin
 	client := *g.Model
 	client.MaxTokens = min(client.MaxTokens, 160)
 	client.RejectTruncation = true
-	_, by, err := g.completeWakingWith(ctx, &client, "reckoning", []model.Message{{Role: "system", Content: life.System}, {Role: "user", Content: prompt}}, life.PageGrammar, 2, func(raw string) error {
+	_, by, err := g.completeWakingWith(ctx, &client, "reckoning", []model.Message{{Role: "system", Content: g.character()}, {Role: "user", Content: prompt}}, life.PageGrammar, 2, func(raw string) error {
 		var err error
 		res.Note, err = life.Usable(raw)
 		return err

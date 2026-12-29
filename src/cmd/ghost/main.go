@@ -10,6 +10,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -535,7 +536,7 @@ func build(cfg *config.Config) (*ghost.Ghost, func(), error) {
 	}
 	cert, key := tlsFiles(cfg)
 	g := &ghost.Ghost{
-		AdminURL:   defaultSiteURL(cfg.IsCanary(), tlsHost(cfg, fileExists(cert) && fileExists(key))),
+		AdminURL:   cmp.Or(cfg.Site.URL, defaultSiteURL(cfg.IsCanary(), tlsHost(cfg, fileExists(cert) && fileExists(key)))),
 		ObserveGPU: sensor.ObserveGPU,
 		Cfg:        cfg, Store: st, Model: mc, Book: book,
 		Mail:   newMaildir(cfg),
@@ -625,6 +626,7 @@ func configureSensors(cfg *config.Config, st *store.Store) {
 		}
 	}
 	sensor.Configure(s)
+	platformSensors(cfg)
 }
 
 // diskHistory adapts the store to what the derived disk_growth sensor needs,

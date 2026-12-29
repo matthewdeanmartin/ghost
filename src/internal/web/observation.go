@@ -16,6 +16,16 @@ var observationRules = map[string]string{
 	"linux_thermal": "Record identified temperatures at each observation. A single hot sample does not trigger a warning.",
 }
 
+// houseRules explain the readings of a full Linux installation.
+var houseRules = map[string]string{
+	"linux_services": "A failed systemd service is a warning, for the system and for the ghost's own user.",
+	"linux_log":      "Storage errors from the kernel are critical. Low voltage and running out of memory are warnings. Everything else waits for the ghost's round.",
+	"linux_logins":   "A login from outside the house is critical. Twenty refused tries in a day is a warning.",
+	"linux_home":     "A device never seen before is noted once. Full hardware addresses stay in the state folder.",
+	"linux_watch":    "The site asks each address every 20 minutes, and checks a miss again a minute later. An outage of five minutes or more is a warning, told once after it ends. So is a certificate with under 21 days left.",
+	"linux_updates":  "Waiting security fixes are noted. Nothing is installed.",
+}
+
 func observationValues(name string, raw []byte, emit func(string, string, float64)) {
 	switch name {
 	case "linux_cpu":

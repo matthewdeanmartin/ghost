@@ -76,6 +76,13 @@ same fault was sent with a footnote.
 | A reader might be misled | It stands, with Go's note beside it. A figure in no record, a letter that cites nothing |
 | The computer, the person's money, privacy or safety | Go decides, or a person approves. Critical alerts, spending, repairs, what leaves the house |
 
+**The test for sending something to a hosted model** is whether it could be used
+against the person: keys, passwords, session tokens, account numbers, a way in.
+Those never go. A temperature, a log line, a failed service or the name of a
+printer is not that, and "it left the machine" is not a harm by itself. A ghost
+kept from a useful model for the sake of a CPU reading has been made useless, not
+safe. The operator still turns hosted calls on, and the yearly limit still holds.
+
 A part that can't be used costs only that part, and the model is told. When one
 field of the caretaker's reply is bad, the rest of the visit is kept, and the next
 case file says what was dropped and why.

@@ -370,6 +370,9 @@ func Days() []Choice {
 // bench ran on these words.
 const System = "You live in a laptop and keep a small diary. Other people look after the laptop. You have no jobs to do here."
 
+// HouseSystem is for a computer that has no screen and does have a job.
+const HouseSystem = "You live in a small computer with no screen that is always on. Each day you make a round, look closely at one thing in the house, and keep a small diary."
+
 // Page is what the ghost is shown before it writes.
 type Page struct {
 	Today    string // 2006-01-02

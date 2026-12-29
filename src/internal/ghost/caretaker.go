@@ -100,7 +100,7 @@ func (g *Ghost) callCaretaker(ctx context.Context, mind caretaker.Mind, runID st
 		g.decision(ctx, "caretaker", "deferred", "visited today and nothing is new")
 		return careOutcome{seen: true}
 	}
-	charter, err := caretaker.Charter(g.Cfg.StateDir)
+	charter, err := caretaker.Charter(g.Cfg.StateDir, g.Cfg.Machine.Full)
 	if err != nil {
 		g.decision(ctx, "caretaker", "failed", "charter unavailable")
 		g.logf("caretaker: %v", err)
@@ -536,7 +536,7 @@ func (g *Ghost) KeepCase(ctx context.Context) error {
 }
 
 func (g *Ghost) previewCase(ctx context.Context) (charter string, c *caretaker.Case, offers []string, err error) {
-	if charter, err = caretaker.Charter(g.Cfg.StateDir); err != nil {
+	if charter, err = caretaker.Charter(g.Cfg.StateDir, g.Cfg.Machine.Full); err != nil {
 		return "", nil, nil, err
 	}
 	last, err := g.Store.CaretakerVisits(ctx, 14)

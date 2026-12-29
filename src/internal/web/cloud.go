@@ -52,7 +52,7 @@ func (s *Server) saveCloud(w http.ResponseWriter, r *http.Request) error {
 		key := []byte(r.FormValue("key"))
 		defer clear(key)
 		if advisor.SaveKey(key) != nil {
-			return errors.New("check the OpenRouter key and Windows Credential Manager")
+			return errors.New("check the OpenRouter key")
 		}
 	case "policy":
 		mode, p := r.FormValue("mode"), r.FormValue("provider")

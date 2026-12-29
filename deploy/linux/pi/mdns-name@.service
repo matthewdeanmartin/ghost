@@ -1,0 +1,19 @@
+[Unit]
+Description=Answer for %i.local on the home network
+After=avahi-daemon.service network-online.target
+Requires=avahi-daemon.service
+Wants=network-online.target
+
+[Service]
+# Not DynamicUser: the message bus turns away accounts it cannot look up.
+User=avahi
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ExecStart=/usr/local/lib/mdns-name %i
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

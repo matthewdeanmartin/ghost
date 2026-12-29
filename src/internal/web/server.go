@@ -18,6 +18,8 @@ package web
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -56,6 +58,7 @@ type Server struct {
 	// this server. Set by Listen from Options; nil in unit tests, which drive
 	// the handler directly and have no socket.
 	samePeer func(local, remote net.Addr) error
+	proxy    *Proxy
 }
 
 // Options are how the site is served. The bind host is not among them.
@@ -69,13 +72,37 @@ type Options struct {
 	// and does not protect against.
 	SameUser        bool
 	ObservationOnly bool
+	// Proxy admits a reverse proxy on this computer. See Proxy.
+	Proxy *Proxy
+}
+
+// Proxy is a reverse proxy running under an account of its own. It is how a
+// headless installation is reached from the home network: the proxy holds the
+// LAN socket and the certificate, and this site stays on loopback.
+//
+// The password is checked HERE, not only at the proxy, so a proxy configured
+// without one serves nobody. It is long and generated, which is why a plain
+// SHA-256 is enough to keep.
+type Proxy struct {
+	Check func(local, remote net.Addr) error // the peer is the proxy's account
+	Hash  [32]byte                           // SHA-256 of the site password
+	Host  string                             // the one name it may be asked for
+}
+
+func (p *Proxy) admits(r *http.Request) bool {
+	_, password, ok := r.BasicAuth()
+	sum := sha256.Sum256([]byte(password))
+	return ok && strings.EqualFold(r.Host, p.Host) && subtle.ConstantTimeCompare(sum[:], p.Hash[:]) == 1
 }
 
 type peerKey struct{}
 
 // peerVerdict wraps the check's result: a bare nil error on a context is
 // indistinguishable from no verdict at all.
-type peerVerdict struct{ err error }
+type peerVerdict struct {
+	err     error
+	proxied bool // the proxy, so the request must carry the password
+}
 
 func New(st *store.Store, cfg *config.Config, log func(string, ...any)) (*Server, error) {
 	s := &Server{Store: st, Cfg: cfg, Log: log}
@@ -110,6 +137,10 @@ func (s *Server) Listen(ctx context.Context, o Options) error {
 	if o.ObservationOnly && !o.SameUser {
 		return errors.New("observation requires a checked peer")
 	}
+	if o.Proxy != nil && (!o.SameUser || o.Proxy.Check == nil || o.Proxy.Host == "" || o.Proxy.Hash == [32]byte{}) {
+		return errors.New("a proxy needs a checked peer, a host name and a password")
+	}
+	s.proxy = o.Proxy
 	if o.SameUser {
 		chk, err := sameUserCheck()
 		if err != nil {
@@ -143,7 +174,11 @@ func (s *Server) Listen(ctx context.Context, o Options) error {
 			if s.samePeer == nil {
 				return c
 			}
-			return context.WithValue(c, peerKey{}, peerVerdict{s.samePeer(conn.LocalAddr(), conn.RemoteAddr())})
+			v := peerVerdict{err: s.samePeer(conn.LocalAddr(), conn.RemoteAddr())}
+			if v.err != nil && s.proxy != nil && s.proxy.Check(conn.LocalAddr(), conn.RemoteAddr()) == nil {
+				v = peerVerdict{proxied: true}
+			}
+			return context.WithValue(c, peerKey{}, v)
 		},
 	}
 	go func() {
@@ -191,6 +226,11 @@ func (s *Server) secure(next http.Handler) http.Handler {
 			if v != nil {
 				http.Error(w, "this site answers only the user who runs the ghost", http.StatusForbidden)
 				s.logf("REFUSED request from %s: %v", r.RemoteAddr, v)
+				return
+			}
+			if pv.proxied && (s.proxy == nil || !s.proxy.admits(r)) {
+				w.Header().Set("WWW-Authenticate", `Basic realm="ghost", charset="UTF-8"`)
+				http.Error(w, "password needed", http.StatusUnauthorized)
 				return
 			}
 		}

@@ -49,5 +49,21 @@ func credential() ([]byte, error) {
 	return bytes.Clone(key), nil
 }
 
-// The Linux site is read-only. The operator writes the file.
-func SaveKey([]byte) error { return unavailable }
+// SaveKey replaces the file in one step, readable by this user only.
+func SaveKey(key []byte) error {
+	path := secretPath()
+	key = bytes.TrimSpace(key)
+	if path == "" || !validKey(key) || os.MkdirAll(filepath.Dir(path), 0o700) != nil {
+		return unavailable
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), ".key-*") // 0600
+	if err != nil {
+		return unavailable
+	}
+	defer os.Remove(f.Name())
+	_, err = f.Write(key)
+	if cerr := f.Close(); err != nil || cerr != nil || os.Rename(f.Name(), path) != nil {
+		return unavailable
+	}
+	return nil
+}

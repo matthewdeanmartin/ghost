@@ -58,6 +58,9 @@ func (s *Server) v1Sensor(r *http.Request) (any, error) {
 		d.Tier = "every observation"
 		d.Rules = append(d.Rules, RuleInfo{ID: name, Knows: rule})
 	}
+	if rule := houseRules[name]; rule != "" {
+		d.Rules = append(d.Rules, RuleInfo{ID: name, Knows: rule})
+	}
 	if registered {
 		d.Tier = tierName(live.Tier())
 	}

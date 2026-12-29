@@ -165,6 +165,8 @@ func brief(f Facts, name string) string {
 		return "app running, engine " + p.Engine
 	case sensor.DefenderPayload:
 		return fmt.Sprintf("real-time protection %t, signatures %d days old", p.RealTimeEnabled, p.SignatureAgeDays)
+	case sensor.Graded:
+		return p.Line
 	case sensor.FirewallPayload:
 		return fmt.Sprintf("all profiles on %t", p.AllEnabled)
 

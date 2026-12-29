@@ -159,6 +159,16 @@ func (liveSource) Sensors() []Sensor { return All() }
 // Live returns the real registry.
 func Live() Source { return liveSource{} }
 
+// Only replaces the registry, for an installation with its own set.
+func Only(list []Sensor) {
+	mu.Lock()
+	defer mu.Unlock()
+	clear(reg)
+	for _, s := range list {
+		reg[s.Name()] = s
+	}
+}
+
 // Settings is what the ghost pushes into the registry before a run.
 //
 // Sensors deliberately do not import config: a sensor that reaches into global

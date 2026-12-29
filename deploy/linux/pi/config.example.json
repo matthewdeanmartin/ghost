@@ -4,6 +4,19 @@
     "docker": false,
     "avatar": "Raspberry Ghost",
     "short_name": "Raspberry",
-    "model": "Raspberry Pi 3 Model B Plus"
-  }
+    "model": "Raspberry Pi 3 Model B Plus",
+    "full": true
+  },
+  "recipient": "you@ghost.localhost",
+  "site": {
+    "url": "https://name.local/",
+    "proxy_user": "traefik"
+  },
+  "watch": [
+    {
+      "name": "the front door",
+      "url": "https://name.local/",
+      "dial": "127.0.0.1:443"
+    }
+  ]
 }

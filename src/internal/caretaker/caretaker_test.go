@@ -121,20 +121,20 @@ func TestParse(t *testing.T) {
 
 func TestCharterFile(t *testing.T) {
 	dir := t.TempDir()
-	if s, err := Charter(dir); err != nil || s != Seed() {
+	if s, err := Charter(dir, false); err != nil || s != Seed() {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, CharterFile)
 	if err := os.WriteFile(path, []byte("Mine now."), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if s, err := Charter(dir); err != nil || s != "Mine now." {
+	if s, err := Charter(dir, false); err != nil || s != "Mine now." {
 		t.Fatal("an edited charter was replaced", s, err)
 	}
 	if err := os.WriteFile(path, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Charter(dir); err == nil {
+	if _, err := Charter(dir, false); err == nil {
 		t.Fatal("an empty charter was used")
 	}
 }

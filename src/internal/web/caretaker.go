@@ -42,7 +42,7 @@ func (s *Server) v1Caretaker(r *http.Request) (any, error) {
 	}
 	v := CaretakerPage{Available: s.cloudAvailable() && s.samePeer != nil, Hired: p.Hired, Model: advisor.Model(p.Mind), Yearly: p.YearlyUSD, Spent: bill.Year}
 	v.Ready = v.Available && advisor.Ready()
-	if v.Charter, err = caretaker.Charter(s.Cfg.StateDir); err != nil {
+	if v.Charter, err = caretaker.Charter(s.Cfg.StateDir, s.Cfg.Machine.Full); err != nil {
 		return nil, err
 	}
 	if v.Visits, err = s.Store.CaretakerVisits(ctx, 60); err != nil {

@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -33,8 +34,15 @@ func platformCommand(ctx context.Context, c *config.Config, args []string) (int,
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 	}
-	return code, true
+	return code, code != handOn
 }
+
+// handOn gives a command to the shared dispatcher. machine.full turns on the
+// same waking and site the laptops have, for these commands and no others.
+const handOn = -1
+
+var fullCommands = []string{"serve --prod", "run --prod --opportunity", "run --prod --once", "run --prod --once --early",
+	"caretaker", "caretaker hire", "caretaker dismiss", "caretaker case", "caretaker charter", "letters", "changed", "probe --all"}
 
 func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, error) {
 	local := c.Profile() == "local"
@@ -53,8 +61,14 @@ func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, er
 	if strings.Count(cmd, " ") != len(args)-1 {
 		return exitConfig, errors.New("invalid arguments")
 	}
+	if c.Machine.Full && slices.Contains(fullCommands, cmd) {
+		if !local || c.IsCanary() || c.Realm != config.RealmProd || c.StateDir != c.ProdStateDir {
+			return exitConfig, errors.New("production requires the local profile and production state")
+		}
+		return handOn, nil
+	}
 	switch cmd {
-	case "serve --prod", "run --prod --opportunity", "cloud status --prod", "cloud on --prod", "cloud off --prod":
+	case "site password --prod", "serve --prod", "run --prod --opportunity", "cloud status --prod", "cloud on --prod", "cloud off --prod":
 		if !local || c.IsCanary() || c.Realm != config.RealmProd || c.StateDir != c.ProdStateDir {
 			return exitConfig, errors.New("production requires the local profile and production state")
 		}
@@ -66,6 +80,9 @@ func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, er
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return exitConfig, err
+	}
+	if cmd == "site password --prod" {
+		return exitOK, newSitePassword()
 	}
 	if strings.HasPrefix(cmd, "cloud ") {
 		return cloudLinux(ctx, c, args[1])

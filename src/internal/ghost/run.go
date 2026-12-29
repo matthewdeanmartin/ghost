@@ -584,6 +584,11 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		Ruled: out.Ruled, Asked: asked, Letters: g.incomingLetters(ctx),
 	}
 
+	// ---- the ghost's round, before the caretaker so its case note is on the desk
+	if m := g.makeRound(reviewCtx, out.RunID, perceived); m != nil {
+		matters = append(matters, *m)
+	}
+
 	// ---- the caretaker, when somebody holds the job
 	var care careOutcome
 	held := false
@@ -759,7 +764,8 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		return nil
 	}
 	mailErr := mailDay()
-	if g.Diary != nil && reviewCtx.Err() == nil && !g.IsSimulated() && trigger != "sim" {
+	// Only Windows keeps the event log this asks.
+	if g.Diary != nil && !g.Cfg.Machine.Full && reviewCtx.Err() == nil && !g.IsSimulated() && trigger != "sim" {
 		if err := g.backfillDiary(reviewCtx, time.Now()); err != nil {
 			g.logf("diary backfill: %v", err)
 			incomplete = true

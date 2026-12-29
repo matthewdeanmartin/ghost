@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net"
 	"os"
+	"os/user"
+	"strconv"
 
 	"golang.org/x/sys/unix"
 )
@@ -16,13 +18,28 @@ const sockDiag = 20
 
 var errPeer = errors.New("cannot verify loopback client ownership")
 
-func sameUserCheck() (func(net.Addr, net.Addr) error, error) {
+func sameUserCheck() (func(net.Addr, net.Addr) error, error) { return userCheck(uint32(os.Geteuid())) }
+
+// ProxyCheck recognizes connections from the proxy's own account. Root and the
+// ghost's account are refused: the point is to tell the proxy from both.
+func ProxyCheck(name string) (func(local, remote net.Addr) error, error) {
+	u, e := user.Lookup(name)
+	if e != nil {
+		return nil, e
+	}
+	uid, e := strconv.ParseUint(u.Uid, 10, 32)
+	if e != nil || uid == 0 || int(uid) == os.Geteuid() {
+		return nil, errors.New("the proxy needs an account of its own")
+	}
+	return userCheck(uint32(uid))
+}
+
+func userCheck(uid uint32) (func(net.Addr, net.Addr) error, error) {
 	fd, e := diagSocket()
 	if e != nil {
 		return nil, e
 	}
 	unix.Close(fd)
-	uid := uint32(os.Geteuid())
 	return func(local, remote net.Addr) error {
 		l, lok := local.(*net.TCPAddr)
 		r, rok := remote.(*net.TCPAddr)

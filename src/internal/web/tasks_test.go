@@ -80,11 +80,11 @@ func TestSameUserFailsClosed(t *testing.T) {
 	if w := get(t, s, "/api/v1/runs", context.Background()); w.Code != http.StatusForbidden {
 		t.Errorf("no verdict: status %d, want 403", w.Code)
 	}
-	bad := context.WithValue(context.Background(), peerKey{}, peerVerdict{errors.New("another user")})
+	bad := context.WithValue(context.Background(), peerKey{}, peerVerdict{err: errors.New("another user")})
 	if w := get(t, s, "/api/v1/runs", bad); w.Code != http.StatusForbidden {
 		t.Errorf("failing verdict: status %d, want 403", w.Code)
 	}
-	good := context.WithValue(context.Background(), peerKey{}, peerVerdict{nil})
+	good := context.WithValue(context.Background(), peerKey{}, peerVerdict{})
 	if w := get(t, s, "/api/v1/runs", good); w.Code != http.StatusOK {
 		t.Errorf("passing verdict: status %d, want 200", w.Code)
 	}

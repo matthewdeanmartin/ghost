@@ -33,7 +33,7 @@ import { Err } from '../shared/parts';
           <label>{{v.ready ? 'Replace key' : 'OpenRouter key'}}
             <input #token type="password" autocomplete="new-password" maxlength="512" required [disabled]="locked || busy()" />
           </label>
-          <button type="submit" [disabled]="locked || busy()">Save in Windows Credential Manager</button>
+          <button type="submit" [disabled]="locked || busy()">Save key</button>
         </form>
       </section>
 

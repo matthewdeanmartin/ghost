@@ -1,0 +1,22 @@
+# Listens on IPv4 only. The Pi also has a public IPv6 address, and nothing
+# here should ever answer on it.
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+log:
+  level: WARN
+entryPoints:
+  web:
+    address: "0.0.0.0:80"
+    http:
+      redirections:
+        entryPoint: { to: websecure, scheme: https }
+  websecure:
+    address: "0.0.0.0:443"
+    http:
+      tls: {}
+      middlewares: [home-only@file]
+providers:
+  file:
+    directory: /etc/traefik/sites
+    watch: true

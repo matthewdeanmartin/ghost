@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/matthewdeanmartin/ghost/internal/voice"
+	"github.com/matthewdeanmartin/ghost/internal/watch"
 )
 
 type HelpSettings struct {
@@ -35,7 +36,24 @@ type Config struct {
 		ShortName string `json:"short_name"`
 		Model     string `json:"model"`
 		Docker    *bool  `json:"docker"`
+		// Full gives a Linux installation the whole waking: caretaker,
+		// letters, garden, rounds and the full site. Without it Linux
+		// observes and keeps a diary.
+		Full bool `json:"full"`
 	} `json:"machine"`
+
+	// Site is how a headless installation is reached. The site itself listens
+	// on loopback whatever this says. See deploy/linux/pi/README.md.
+	Site struct {
+		// URL is the address people type, for links in letters.
+		URL string `json:"url"`
+		// ProxyUser is the local account of the reverse proxy. Everything it
+		// passes on needs the site password.
+		ProxyUser string `json:"proxy_user"`
+	} `json:"site"`
+	// Watch are addresses the site process asks every 20 minutes. The internet and
+	// the router are always among them.
+	Watch []watch.Target `json:"watch"`
 
 	Books struct {
 		Enabled bool   `json:"enabled"`
@@ -389,6 +407,17 @@ func (c *Config) validate() error {
 	}
 	if err := c.validateAvatar(); err != nil {
 		return err
+	}
+	if c.Site.URL != "" {
+		u, err := url.Parse(c.Site.URL)
+		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.Path != "/" || u.RawQuery != "" {
+			return fmt.Errorf("site.url must look like https://name.local/")
+		}
+	}
+	for _, t := range c.Watch {
+		if err := t.Valid(); err != nil {
+			return fmt.Errorf("watch: %w", err)
+		}
 	}
 	switch c.Profile() {
 	case "lenovo", "local", "go-only":

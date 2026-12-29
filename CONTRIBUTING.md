@@ -78,6 +78,11 @@ comments cite them as "safety rule #N", so **keep the numbering**.
    `--host` flag. The operator uses hotel Wi-Fi. HTTPS on 443 and the same-user
    check (`internal/winauth`) are added on top of the loopback bind, never in
    place of it. No mDNS: it would announce the laptop on every network.
+   A headless computer that never leaves the house may be read from the home
+   network. Ghost still binds loopback there. A reverse proxy under its own
+   account holds the LAN socket, private addresses only, with HTTPS, and Ghost
+   checks the password itself (`web.Proxy`), so a proxy set up without one
+   serves nobody. See [the Pi guide](deploy/linux/pi/README.md).
 4. **The operator performs all uninstalls.** The ghost recommends; it never
    removes, even when an approval says it may.
 5. **No internet access for the local model.** No telemetry. A hosted model is
