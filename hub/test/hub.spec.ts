@@ -44,7 +44,8 @@ it('sends a stranger to sign in', async () => {
 it('lets in only ChatGPT, and only with the owner key', async () => {
   for (const bad of [{ redirect_uri: 'https://chatgpt.com.evil.example/connector_platform_oauth_redirect' }, { redirect_uri: 'https://evil.example/' }, { client_id: 'https://evil.example/client.json' }, { resource: 'https://other.example/mcp' }, { code_challenge_method: 'plain' }])
     expect((await call(await link(bad))).status, JSON.stringify(bad)).toBe(400);
-  expect((await call(await link())).status).toBe(200);
+  const shown = await call(await link());
+  expect([shown.status, shown.headers.get('Referrer-Policy')]).toEqual([200, 'same-origin']); // no-referrer blanks the Origin checked below
   expect((await allow('wrong')).status).toBe(403);
   expect((await allow(OWNER, 'https://evil.example')).status).toBe(403);
   const unset = await worker.fetch(new Request(HUB + (await link()), { method: 'POST', headers: { Origin: HUB }, body: new URLSearchParams({ owner_key: '' }) }), env);
