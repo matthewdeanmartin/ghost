@@ -396,11 +396,16 @@ Go's; it costs more than the cap; or the ghost, freed of work, still recites.
 **Caretaker is a job, not a model.** When this house has a machine that can run
 something capable, a local model can apply for it.
 
+**The guessing game, removed December 29, 2026.** *Tried:* once a day Go picked a
+gauge and the ghost guessed whether it would read more or less next time.
+*Result:* it answered "more" 8 times in 8, whichever word came first, and was
+right about 3 of the 7 that settled. *Verdict:* it never varied its answer, so it
+could not learn. The operator called it a stupid game. Old rows are kept.
+
 ## Open questions
 
 - Can a small model with nothing to do and something of its own say anything
   that is not in its prompt?
-- Does the ghost's game record show it learning its own body, or only luck?
 - Would a letter with one clear subject ever get a reply?
 - Does a restored identity count as the same ghost on a different computer? The
   drill has not been run.

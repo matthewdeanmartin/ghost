@@ -2,7 +2,7 @@
 
 The caretaker is a hosted model that looks after the ghost, the computer it lives in, the bees and the zombies. It decides whether you need a letter and writes it. The job is empty until you hire someone.
 
-The local model keeps the parts of life that were never work: a garden, a guessing game about its own body, and a diary. [What was tried before this](../spec/HISTORY.md)
+The local model keeps the parts of life that were never work: a garden and a diary. [What was tried before this](../spec/HISTORY.md)
 
 ## Hiring
 
@@ -20,7 +20,7 @@ Everything the house has recorded, as numbered facts:
 
 - the newest reading of every gauge, and what changed in the last week
 - what Go's rules conclude now, and findings already on record
-- the ghost's charter, diary, garden and guesses
+- the ghost's charter, diary and garden
 - what the bees and zombies were asked, and how often their answers were refused
 - recent runs and jobs, letters sent and received, approvals and their outcomes
 - its own last pages, and its memories

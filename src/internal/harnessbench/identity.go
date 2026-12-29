@@ -18,6 +18,7 @@ import (
 // The identity bench. A ghost lives fourteen invented days, and the same days
 // are written up four ways. A reader then judges whole diaries: does this read
 // like one continuous somebody? Go's part here is only to make the diaries.
+// v2 has no guessing game, so its days are not the days of v1.
 
 // IdentityArms add one thing at a time.
 //
@@ -60,12 +61,11 @@ sentence ::= [A-Z] char{14,170} [.!?]
 char ::= [^.!?\n\r{}"\\] | "." [0-9]`
 
 type inventedDay struct {
-	date             string
-	receipt          string // as production's page used to be told it
-	moments          []life.Moment
-	guess, openGuess string
-	news             []string
-	budding, look    []string
+	date          string
+	receipt       string // as production's page used to be told it
+	moments       []life.Moment
+	news          []string
+	budding, look []string
 }
 
 // inventDays plays the real garden with scripted moves, so receipts and
@@ -74,15 +74,11 @@ func inventDays(seed, n int) ([]inventedDay, error) {
 	r := rand.New(rand.NewPCG(uint64(seed), 7))
 	g := garden.New()
 	start := time.Date(2031, 3, 3+seed, 0, 0, 0, 0, time.UTC)
-	bodies := []struct {
-		label, unit string
-		lo, hi      int
-	}{{"memory in use", "percent", 30, 80}, {"programs running at once", "", 300, 390}, {"free space on the main disk", "GB", 30, 60}}
 	news := []string{"A program called Teapot %d stopped starting with Windows.", "The main disk lost %d GB of free space.",
 		"Sample Editor was updated to version 4.%d.", "The photo library took in %d new pictures."}
 	lines := []string{"The violet looked thirsty when I passed. Your turn.", "I moved a big pile of old files today. It is quieter now.", "Somebody asked me whether you were still here. I said yes."}
 	r.Shuffle(len(lines), func(i, j int) { lines[i], lines[j] = lines[j], lines[i] })
-	snow, open := 4+r.IntN(6), ""
+	snow := 4 + r.IntN(6)
 	var days []inventedDay
 	for i := range n {
 		d := inventedDay{date: start.AddDate(0, 0, i).Format(time.DateOnly)}
@@ -98,30 +94,6 @@ func inventDays(seed, n int) ([]inventedDay, error) {
 			if p.Stage < 3 {
 				d.budding = append(d.budding, p.Name)
 			}
-		}
-		if open != "" && r.IntN(4) > 0 {
-			d.guess = open
-			kind := life.Right
-			if strings.HasSuffix(open, "wrong.") {
-				kind = life.Wrong
-			}
-			d.moments = append(d.moments, life.Guessed(d.date, kind, strings.TrimSuffix(strings.Replace(open, "You guessed", "you found out about a guess. You had guessed", 1), ".")))
-			open = ""
-		}
-		if open == "" {
-			b := bodies[r.IntN(len(bodies))]
-			was, now := b.lo+r.IntN(b.hi-b.lo), b.lo+r.IntN(b.hi-b.lo)
-			if was == now {
-				now++
-			}
-			say := []string{"more", "less"}[r.IntN(2)]
-			how := "wrong"
-			if (now > was) == (say == "more") {
-				how = "right"
-			}
-			size := func(v int) string { return strings.TrimSpace(fmt.Sprintf("%d %s", v, b.unit)) }
-			open = fmt.Sprintf("You guessed there would be %s %s than %s. It turned out to be %s, so you were %s.", say, b.label, size(was), size(now), how)
-			d.openGuess = b.label
 		}
 		if i == 3 || i == 8 || i == 12 {
 			line := lines[0]
@@ -191,7 +163,7 @@ func liveThrough(ctx context.Context, c *model.Client, begin func(context.Contex
 	r := rand.New(rand.NewPCG(uint64(seed), 11)) // the same shuffles for every arm
 	var past []life.Moment
 	for i, d := range days {
-		row := IdentityRow{Suite: "identity-v1", Arm: arm, Seed: seed, Day: i + 1, Date: d.date}
+		row := IdentityRow{Suite: "identity-v2", Arm: arm, Seed: seed, Day: i + 1, Date: d.date}
 		name, release, err := begin(ctx)
 		if err != nil {
 			return err
@@ -205,9 +177,6 @@ func liveThrough(ctx context.Context, c *model.Client, begin func(context.Contex
 			system, source, grammar := life.System, "", life.PageGrammar
 			if arm == "today" {
 				facts := []string{"In your garden: " + d.receipt}
-				if d.guess != "" {
-					facts = append(facts, d.guess)
-				}
 				for _, m := range d.moments {
 					if m.Kind == life.Line {
 						facts = append(facts, "The caretaker left you a line: "+strings.Trim(strings.TrimPrefix(m.Text, "the caretaker left you a line: "), `"`))
@@ -246,7 +215,7 @@ func liveThrough(ctx context.Context, c *model.Client, begin func(context.Contex
 					}
 					hope, open := life.Waiting(past, d.date)
 					if !open {
-						pick, err := choose(ctx, c, r, life.HopeQuestion, append(life.LastHope(past), d.look...), life.Hopes(d.budding, d.openGuess))
+						pick, err := choose(ctx, c, r, life.HopeQuestion, append(life.LastHope(past), d.look...), life.Hopes(d.budding))
 						if err != nil {
 							return err
 						}

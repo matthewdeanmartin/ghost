@@ -27,7 +27,7 @@ type Moment struct {
 
 const (
 	Water, Move, Bloom, Card, Sketch, Sow, Rest, Puzzle = "water", "move", "bloom", "card", "sketch", "sow", "rest", "puzzle"
-	Right, Wrong, Same, Line                            = "right", "wrong", "same", "line"
+	Line                                                = "line"
 
 	// Hope is something it chose to look forward to. About names the kind and
 	// subject of the moment that would answer it, as "bloom:poppy".
@@ -37,7 +37,6 @@ const (
 )
 
 const (
-	guesses   = "guesses"
 	caretaker = "the caretaker"
 	cards     = "cards"
 	// patience is how many days a hope lasts before it is let go.
@@ -104,11 +103,6 @@ func Garden(v garden.Visit) []Moment {
 	return out
 }
 
-// Guessed is a settled guess. outcome is right, wrong or same.
-func Guessed(day, outcome, text string) Moment {
-	return Moment{Day: day, Kind: outcome, About: guesses, Text: text}
-}
-
 // FromCaretaker is the line the caretaker left.
 func FromCaretaker(day, line string) Moment {
 	return Moment{Day: day, Kind: Line, About: caretaker, Text: fmt.Sprintf("the caretaker left you a line: %q", line)}
@@ -160,9 +154,6 @@ func same(m Moment, kind, about string) bool { return m.Kind == kind && m.About 
 // answers says whether m is what the hope was for.
 func answers(hope, m Moment) bool {
 	kind, about, _ := strings.Cut(hope.About, ":")
-	if kind == guesses {
-		return m.About == guesses
-	}
 	return m.Kind == kind && (about == "" || m.About == about)
 }
 
@@ -207,15 +198,6 @@ func Remember(past, fresh []Moment, today string) []string {
 			add("You have been waiting %d days to %s. It hasn't happened yet.", n, h.Text)
 		}
 	}
-	right, settled := 0, 0
-	for _, m := range append(slices.Clone(past), fresh...) {
-		if m.About == guesses {
-			settled++
-			if m.Kind == Right {
-				right++
-			}
-		}
-	}
 	for _, f := range fresh {
 		var last *Moment
 		n := 1
@@ -243,8 +225,6 @@ func Remember(past, fresh []Moment, today string) []string {
 			if watered > 1 {
 				add("You first watered the %s %s, and %s since you came.", f.About, strings.TrimSuffix(when(first, today), ","), times(watered))
 			}
-		case f.About == guesses && settled >= 3:
-			add("You have been right about %d of your %d guesses.", right, settled)
 		case f.Kind == Water && slices.ContainsFunc(fresh, func(m Moment) bool { return same(m, Bloom, f.About) }):
 			// The bloom says it better.
 		case f.Kind == Water && n >= 3 && n <= 6:
@@ -269,13 +249,10 @@ type Choice struct{ Say, About, Text string }
 
 // Hopes are things worth looking forward to that Go can recognise when they
 // come. budding are the plants not yet in bloom.
-func Hopes(budding []string, openGuess string) []Choice {
+func Hopes(budding []string) []Choice {
 	var out []Choice
 	for _, p := range budding {
 		out = append(out, Choice{"seeing the " + p + " bloom", Bloom + ":" + p, "see the " + p + " bloom"})
-	}
-	if openGuess != "" {
-		out = append(out, Choice{"finding out whether my guess was right", guesses, "find out whether your guess about " + openGuess + " was right"})
 	}
 	return append(out, Choice{"finding a new nature card", Card, "find a new nature card"},
 		Choice{"another line from the caretaker", Line, "get another line from the caretaker"})
@@ -342,10 +319,6 @@ func Lived(all []Moment) []string {
 	if n := count(Card, cards); n > 0 {
 		out = append(out, "You found a nature card "+times(n)+".")
 	}
-	right := count(Right, guesses)
-	if n := right + count(Wrong, guesses) + count(Same, guesses); n > 0 {
-		out = append(out, fmt.Sprintf("You were right about %d of %d guesses.", right, n))
-	}
 	for i := len(all) - 1; i >= 0; i-- {
 		if all[i].Kind == Like {
 			return append(out, "Last time you said "+all[i].Text+".")
@@ -360,7 +333,6 @@ func Likes() []Choice {
 		return Choice{what, about, what + " " + be + " what you like best here"}
 	}
 	return []Choice{like("the poppy", "poppy", "is"), like("the violet", "violet", "is"), like("the daisy", "daisy", "is"),
-		{"the guessing game", guesses, "the guessing game is what you like best here"},
 		{"the nature cards", cards, "the nature cards are what you like best here"}}
 }
 
@@ -440,16 +412,8 @@ func (p Page) Source() string {
 func Week(all []Moment, since string) []string {
 	n := map[string]int{}
 	var order, out []string
-	right, settled := 0, 0
 	for _, m := range all {
 		if m.Day < since || m.Kind == Hope || m.Kind == Like {
-			continue
-		}
-		if m.About == guesses {
-			settled++
-			if m.Kind == Right {
-				right++
-			}
 			continue
 		}
 		text := upper(m.Text)
@@ -468,9 +432,6 @@ func Week(all []Moment, since string) []string {
 		} else {
 			out = append(out, text+".")
 		}
-	}
-	if settled > 0 {
-		out = append(out, fmt.Sprintf("You were right about %d of %d guesses.", right, settled))
 	}
 	return out[max(0, len(out)-10):]
 }

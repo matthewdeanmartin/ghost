@@ -2,7 +2,7 @@
 
 A ghost curator and caretaker for my Lenovo, running in 4 GB of VRAM.
 
-Ghost wakes up on a 2018 ThinkPad, reads its sensors, keeps a diary, tends a windowsill garden and makes guesses about its own body. It is an experiment in what a very small model is good for. One result so far: [it wasn’t the charter, it was the diary](docs/echo.md). The judgement can be [hired out to a hosted caretaker](docs/caretaker.md) for a few dollars a year. It also does chores. Drop a photo into Windows Pictures and Ghost can copy it into Immich, caption it locally, and file it somewhere I can find it again.
+Ghost wakes up on a 2018 ThinkPad, reads its sensors, keeps a diary, and tends a windowsill garden. It is an experiment in what a very small model is good for. One result so far: [it wasn’t the charter, it was the diary](docs/echo.md). The judgement can be [hired out to a hosted caretaker](docs/caretaker.md) for a few dollars a year. It also does chores. Drop a photo into Windows Pictures and Ghost can copy it into Immich, caption it locally, and file it somewhere I can find it again.
 
 ## Demo
 

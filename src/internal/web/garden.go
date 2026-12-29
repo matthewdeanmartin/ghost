@@ -6,15 +6,12 @@ import (
 	"time"
 
 	"github.com/matthewdeanmartin/ghost/internal/garden"
-	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
 type GardenPage struct {
 	Pin     string        `json:"pin"`
 	Enabled bool          `json:"enabled"`
 	State   garden.Garden `json:"state"`
-	Guesses []store.Guess `json:"guesses"`
-	Record  string        `json:"record"`
 }
 type GardenRequest struct {
 	Action string `json:"action"`
@@ -32,8 +29,7 @@ func (s *Server) v1Garden(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	guesses, err := s.Store.Guesses(r.Context(), 200)
-	return GardenPage{state.Pin(time.Now()), enabled, state, guesses, store.GuessRecord(guesses)}, err
+	return GardenPage{state.Pin(time.Now()), enabled, state}, nil
 }
 func (s *Server) apiGarden(w http.ResponseWriter, r *http.Request) error {
 	a := r.FormValue("action")

@@ -227,7 +227,6 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		}
 		if runErr == nil {
 			g.visitGarden(ctx, out)
-			g.playGuess(ctx)
 		}
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 		defer cancel()
@@ -767,7 +766,6 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 		}
 	}
 	// Its own time comes before its page, so today's bloom is on today's page.
-	g.settleGuesses(ctx)
 	g.visitGarden(ctx, out)
 	if !answering {
 		reflectNow()

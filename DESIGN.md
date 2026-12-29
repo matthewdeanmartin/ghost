@@ -15,7 +15,7 @@ Deeper references: [docs/caretaker.md](docs/caretaker.md) (who does the work),
 | --- | --- | --- |
 | **Go** | this computer | Measuring, arithmetic, rules, anything that must happen |
 | **The caretaker** | a hosted model, when hired | Judgement: what matters, whether to write, what to say |
-| **The ghost** | the local model | Living here: its diary, garden and guessing game |
+| **The ghost** | the local model | Living here: its diary and garden |
 | **Bees and zombies** | the local model | One errand or one gauge each, then gone. The caretaker takes the errands a model under 8B gets wrong |
 
 In ten days of production the local model spent about 95% of its minutes on
@@ -48,11 +48,6 @@ that [added nothing](models/harnessbench/IDENTITY.md). The page stands as
 written. Go puts a note under a figure it never supplied, and the ghost can take
 the day off. `reflection.style: "full"` in the
 configuration restores the older charter-and-digest reflection.
-
-**The guessing game.** Once a day Go picks a gauge and asks whether it will read
-more or less next time, then settles the guess. The score is shown beside what
-always giving the luckier single answer would have scored. It is a small test of
-whether the ghost knows its own body.
 
 **Its body is the weather.** A restart since the last visit brings snow to the
 garden, and nothing grows or dries. A graphics card hotter than its usual peak
@@ -87,7 +82,7 @@ case file says what was dropped and why.
 
 **Telling a model more is not always fairer.** Shown its own old pages, the ghost
 [copies them](docs/echo.md). Give it the facts that bear on the choice: how its
-plants are, what it hoped for, how its guesses went. Then leave the choice alone.
+plants are, what it hoped for. Then leave the choice alone.
 Knowing that the daisy is dry, it may still water the poppy.
 
 **The right to say no is a separate question.** An offer to skip the page, put
@@ -485,8 +480,8 @@ surface. **One** page a day is where the ghost is itself. It keeps three kinds o
 past, never pooled:
 
 - the **ledger**: Go's record of the machine, which cannot be confabulated
-- **moments**: what happened to the ghost, in Go's words. It watered a plant, it
-  was wrong about a guess, it hoped for something. Go brings back the few that
+- **moments**: what happened to the ghost, in Go's words. It watered a plant,
+  it hoped for something. Go brings back the few that
   belong with today
 - the **diary**: the ghost's own words, kept for people and never shown to it
 

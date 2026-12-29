@@ -159,7 +159,6 @@ export const pages = {
     moments: [
       {id:5,day:'2026-04-18',kind:'bloom',about:'poppy',text:'the poppy bloomed'},
       {id:4,day:'2026-04-17',kind:'hope',about:'bloom:violet',text:'see the violet bloom'},
-      {id:3,day:'2026-04-17',kind:'wrong',about:'guesses',text:'you found out about a guess. You had guessed there would be more memory in use than 41 percent. It turned out to be 38 percent, so you were wrong'},
       {id:2,day:'2026-04-16',kind:'like',about:'poppy',text:'the poppy is what you like best here'},
       {id:1,day:'2026-04-16',kind:'water',about:'poppy',text:'you watered the poppy'},
     ],
@@ -252,7 +251,7 @@ export const pages = {
     ],
     visits:[
       {id:2,runId:latest.runId,at:now,model:'openai/gpt-6-luna',facts:148,letter:'',claims:[],offers:[],
-        notebook:'Free space held steady after the cache was cleared, as expected. The ghost guessed right twice this week. Nothing needs a letter.',watch:['free space on C:'],forGhost:'The poppy opened while you were asleep.',saw:[],dropped:[]},
+        notebook:'Free space held steady after the cache was cleared, as expected. Nothing needs a letter.',watch:['free space on C:'],forGhost:'The poppy opened while you were asleep.',saw:[],dropped:[]},
       {id:1,runId:latest.runId,at:runs[1].startedAt,model:'openai/gpt-6-luna',facts:151,
         letter:'C: lost 18.2 GB since Monday, nearly all of it in the package cache. At this rate it is full in three weeks. Clearing that one folder buys the space back.',
         claims:[{says:'C: is losing space quickly.',facts:['C: lost 18.2 GB of free space, from 92.0 GB to 73.8 GB.']}],offers:[],
@@ -264,7 +263,7 @@ export const pages = {
     jobs:[
       {name:'Reading gauges, moving files, making repairs',who:'Go',model:'',sends:'',why:'Nothing a model writes is ever run.'},
       {name:'Deciding what matters, and writing to you',who:'A zombie',model:shell.loaded,sends:'',why:'Go’s rules come first. A zombie reads what they can’t settle.'},
-      {name:'The diary, the garden and the guessing game',who:'Ghost',model:shell.loaded,sends:'',why:'This is its life. It isn’t given away.'},
+      {name:'The diary and the garden',who:'Ghost',model:shell.loaded,sends:'',why:'This is its life. It isn’t given away.'},
       {name:'Recommending books',who:'A bee',model:shell.loaded,sends:'',why:''},
       {name:'Sorting pictures',who:'A bee',model:'SmolVLM2 500M, then '+shell.loaded,sends:'',why:'One describes the picture and the other files the description. It’s often wrong. Pictures never leave this computer.'},
     ],
@@ -308,11 +307,6 @@ export const pages = {
       ],
       count:3, page:1, puzzle:false, gift:false, boot:''
     },
-    record:'4 right of 7. Always giving the luckier single answer would have scored 5.',
-    guesses:[
-      {askedAt:'2026-04-17T09:00:00Z',id:8,day:'2026-04-17',metric:'memory_used',label:'memory in use',unit:'percent',was:41,options:'less,more',choice:'more',model:shell.loaded,became:0,settledDay:'',outcome:''},
-      {askedAt:'2026-04-16T09:00:00Z',id:7,day:'2026-04-16',metric:'disk_free',label:'free space on the main disk',unit:'GB',was:75.1,options:'more,less',choice:'less',model:shell.loaded,became:73.8,settledDay:'2026-04-17',outcome:'right'},
-    ]
   },
   backups: {
     contents:{files:1,versions:1,lastFiles:now,bytes:3162112,partial:false},remembered:false,manual:{finished:'',running:false,message:'',copied:0,remaining:0,limited:false,failed:false},keyPath:'',destinations:[{lastSeen:now,lastDrill:'',id:'sample',name:'Desk',protection:'readable',priority:'all',automatic:true,lastCheck:now,connected:true,result:'unchanged',problem:''}],

@@ -3,7 +3,6 @@ package ghost
 import (
 	"context"
 	"errors"
-	"fmt"
 	"math/rand/v2"
 	"strings"
 	"time"
@@ -131,12 +130,7 @@ func (g *Ghost) newHope(ctx context.Context, all []life.Moment, today string) st
 			}
 		}
 	}
-	guess := ""
-	if list, err := g.Store.Guesses(ctx, 1); err == nil && len(list) == 1 && list[0].Outcome == "" {
-		guess = list[0].Label
-		known = append(known, fmt.Sprintf("You guessed there would be %s %s than %s. You don't know yet.", list[0].Choice, guess, amount(list[0].Was, list[0].Unit)))
-	}
-	pick, ok := g.pick(ctx, life.HopeQuestion, known, life.Hopes(budding, guess))
+	pick, ok := g.pick(ctx, life.HopeQuestion, known, life.Hopes(budding))
 	if !ok {
 		return ""
 	}

@@ -206,8 +206,6 @@ export interface GardenPage {
   pin: string;
   enabled: boolean;
   state: Garden;
-  guesses: Guess[];
-  record: string;
 }
 
 export interface GardenRequest {
@@ -704,22 +702,6 @@ export interface Garden {
   puzzle: boolean;
   gift: boolean;
   boot: string;
-}
-
-export interface Guess {
-  id: number;
-  day: string;
-  metric: string;
-  label: string;
-  unit: string;
-  was: number;
-  options: string;
-  choice: string;
-  model: string;
-  became: number;
-  settledDay: string;
-  outcome: string;
-  askedAt: string;
 }
 
 export interface CaretakerVisit {

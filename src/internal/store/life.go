@@ -56,10 +56,11 @@ func (s *Store) AddMoments(ctx context.Context, list ...life.Moment) error {
 }
 
 // Moments are the present ghost's, oldest first, split into those it has
-// written a page after and those it has not.
+// written a page after and those it has not. Moments of the retired guessing
+// game stay in the table and are not told again.
 func (s *Store) Moments(ctx context.Context) (past, fresh []life.Moment, err error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id,day,kind,about,text,told_at IS NOT NULL FROM moment
- WHERE life=(SELECT COALESCE(MAX(id),0) FROM ghost_life) ORDER BY id`)
+ WHERE life=(SELECT COALESCE(MAX(id),0) FROM ghost_life) AND about<>'guesses' ORDER BY id`)
 	if err != nil {
 		return nil, nil, err
 	}

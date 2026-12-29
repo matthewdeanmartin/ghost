@@ -66,8 +66,8 @@ func TestRememberBringsBackWhatBelongs(t *testing.T) {
 }
 
 func TestChoices(t *testing.T) {
-	list := Hopes([]string{"poppy", "daisy"}, "memory in use")
-	if len(list) != 5 { // the same hope twice running is its own business
+	list := Hopes([]string{"poppy", "daisy"})
+	if len(list) != 4 { // the same hope twice running is its own business
 		t.Error(list)
 	}
 	p, g := Ask("Q?", []string{"The daisy is dry."}, list)
@@ -89,11 +89,11 @@ func TestWhatItKnowsBeforeAChoice(t *testing.T) {
 	if got := LastHope(past); len(got) != 1 || !strings.HasSuffix(got[0], "It didn't happen.") {
 		t.Errorf("%q", got)
 	}
-	bloomed := append(slices.Clone(past), Moment{Day: "2031-03-06", Kind: Bloom, About: "daisy"}, Guessed("2031-03-06", Right, "x"))
+	bloomed := append(slices.Clone(past), Moment{Day: "2031-03-06", Kind: Bloom, About: "daisy"})
 	if got := LastHope(bloomed); len(got) != 1 || !strings.HasSuffix(got[0], "It happened.") {
 		t.Errorf("%q", got)
 	}
-	if got := Lived(bloomed); !slices.Equal(got, []string{"The daisy: you watered it once, it bloomed once.", "You were right about 1 of 1 guesses."}) {
+	if got := Lived(bloomed); !slices.Equal(got, []string{"The daisy: you watered it once, it bloomed once."}) {
 		t.Errorf("%q", got)
 	}
 }
@@ -124,8 +124,8 @@ func TestPageStands(t *testing.T) {
 
 func TestWeekCounts(t *testing.T) {
 	w := Moment{Day: "2031-03-04", Kind: Water, About: "poppy", Text: "you watered the poppy"}
-	got := Week([]Moment{{Day: "2031-03-01", Kind: Sow, Text: "you sowed three new seedlings"}, w, w, Guessed("2031-03-05", Right, "x"), Guessed("2031-03-06", Wrong, "y")}, "2031-03-03")
-	if !slices.Equal(got, []string{"You watered the poppy, twice.", "You were right about 1 of 2 guesses."}) {
+	got := Week([]Moment{{Day: "2031-03-01", Kind: Sow, Text: "you sowed three new seedlings"}, w, w}, "2031-03-03")
+	if !slices.Equal(got, []string{"You watered the poppy, twice."}) {
 		t.Errorf("%q", got)
 	}
 }

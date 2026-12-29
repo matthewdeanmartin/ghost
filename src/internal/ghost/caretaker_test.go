@@ -76,7 +76,7 @@ func TestCaretakerVisit(t *testing.T) {
 		t.Errorf("%d parts of the case file could not be read", n)
 	}
 	// Everything: the ghost's charter, the gauge, the rules and the notebook.
-	for _, want := range []string{"fictional teapot", "Go's disk rules now", "disk [warning]", "The newest reading of every gauge", "The notebook is empty", "Its garden", "Its guessing game"} {
+	for _, want := range []string{"fictional teapot", "Go's disk rules now", "disk [warning]", "The newest reading of every gauge", "The notebook is empty", "Its garden"} {
 		if !strings.Contains(cases[0].Case, want) {
 			t.Errorf("the case file lacks %q", want)
 		}

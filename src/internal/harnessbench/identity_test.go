@@ -30,7 +30,7 @@ func TestInventedDays(t *testing.T) {
 			}
 		}
 	}
-	if kinds[life.Bloom] == 0 || kinds[life.Water] == 0 || kinds[life.Right]+kinds[life.Wrong] < 5 {
+	if kinds[life.Bloom] == 0 || kinds[life.Water] == 0 {
 		t.Error("too little to remember", kinds)
 	}
 }

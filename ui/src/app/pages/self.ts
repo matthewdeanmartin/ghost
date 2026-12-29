@@ -97,7 +97,7 @@ export class DiaryPage {
       <table><tbody>@for (x of m.moments; track x.id) {
         <tr><td class="dim">{{ x.day }}</td><td>@if (x.kind === 'hope') {<span class="dim">Hoped to </span>}@else if (x.kind === 'like') {<span class="dim">Said </span>}{{ x.text }}</td></tr>
       }</tbody></table>
-    } @else {<p class="empty">Nothing yet. The garden and the guessing game come once a day.</p>}
+    } @else {<p class="empty">Nothing yet. The garden comes once a day.</p>}
   </section>
   <section class="section-panel">
     <h2>Notes to itself</h2>

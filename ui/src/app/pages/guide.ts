@@ -24,7 +24,7 @@ const topics = {
     'After time away, Ghost adds an automatic record for each missed date from its readings and the power history. Those days are never written up afterwards. When the records cannot establish what happened, the diary says so.',
   ],
   memory: [
-    'What happened to Ghost is a list of plain facts: what it did in the garden, how its guesses went, what the caretaker told it, what it is looking forward to and what it likes. Go picks the few that belong with today and shows them before Ghost writes. Ghost never sees its own old pages, because it copies them.',
+    'What happened to Ghost is a list of plain facts: what it did in the garden, what the caretaker told it, what it is looking forward to and what it likes. Go picks the few that belong with today and shows them before Ghost writes. Ghost never sees its own old pages, because it copies them.',
     'Pin a short message to give Ghost context for the next 24 hours. A memory can last longer. Follow its source link to see why Ghost kept it.',
     'Memory requests show when Ghost asked to look something up, save a note or put one away. Feedback and decisions record your responses.',
   ],

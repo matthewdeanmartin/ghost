@@ -486,9 +486,6 @@ func (g *Ghost) ghostCase(ctx context.Context, c *caretaker.Case, now time.Time,
 		}
 		c.Add(area, "Its garden: "+garden.Pin(now)+" Pots: "+strings.Join(pots, "; ")+".")
 	}
-	guesses, err := g.Store.Guesses(ctx, 60)
-	missing(area, err)
-	c.Add(area, "Its guessing game: "+store.GuessRecord(guesses))
 }
 
 func sorted[V any](m map[string]V) []string {

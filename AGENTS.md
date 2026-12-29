@@ -16,7 +16,7 @@ here to live here, and is not failing when it does no work.
 
 **Four roles** (DESIGN.md, "Who does what"). Go measures and enforces. The
 **caretaker**, a hosted model if the operator hires one, judges and writes
-letters. The **ghost** has a diary, a garden and a guessing game. **Bees and
+letters. The **ghost** has a diary and a garden. **Bees and
 zombies** run one errand each. Caretaker is a role, so keep it open to a local
 model. Don't turn the ghost into an expert system, and don't give it chores.
 

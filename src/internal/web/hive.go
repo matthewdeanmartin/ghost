@@ -152,7 +152,7 @@ func (s *Server) v1Hive(r *http.Request) (any, error) {
 // the wake-up asks.
 func (s *Server) jobs(r *http.Request, hired, helped, sorts bool, policy config.HelpSettings, home, hosted string) []Job {
 	cloud := policy.Mode == "cloud"
-	diary := Job{Name: "The diary, the garden and the guessing game", Who: "Ghost", Model: home, Why: "This is its life. It isn’t given away."}
+	diary := Job{Name: "The diary and the garden", Who: "Ghost", Model: home, Why: "This is its life. It isn’t given away."}
 	if cloud {
 		diary.Sends = "What Ghost is shown when it writes, plays or chats"
 	}

@@ -511,8 +511,8 @@ CREATE TABLE IF NOT EXISTS caretaker_visit (
 );
 CREATE INDEX IF NOT EXISTS caretaker_time ON caretaker_visit(at);
 
--- The ghost's guessing game about its own body. Go asks, the ghost picks, and
--- a later day answers. "options" is the order shown, since position biases it.
+-- Retired December 29, 2026. The guessing game is gone and nothing reads or
+-- writes this. Old installations keep their rows.
 CREATE TABLE IF NOT EXISTS guess (
  id INTEGER PRIMARY KEY, day TEXT NOT NULL UNIQUE, metric TEXT NOT NULL,
  label TEXT NOT NULL, unit TEXT NOT NULL, was REAL NOT NULL,
