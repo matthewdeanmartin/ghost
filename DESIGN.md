@@ -71,6 +71,11 @@ full of warnings nobody acted on, so its reader stopped opening it.
 - **The [hub](hub/README.md)** carries cases to the agent. A warning rests in its case without
   mail only while the hub answers and the agent has read cases in the last three days.
   Critical findings are always mailed.
+- **The agent is told what the computer is, not only what is wrong with it.** Go sends
+  a short profile with each waking: health, backups, services, and how often the ghost
+  has run, each with its time. What could not be measured says so. What a computer is
+  *for* can't be measured, so the person tells the agent and the hub keeps that apart.
+  Without it a switched-off spare looks like a dead server.
 - **Letters are separate.** The ghost has a pen pal at the hub. Chat never becomes a
   ticket, and nothing the ghost writes there is work.
 

@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
 import { resourceOf } from './oauth';
-import { Status, Waiting } from './sync';
+import { type Profile, Status, Waiting } from './sync';
 import { bearer, type Env, hash, json } from './util';
 
 export const instructions = `This is the help desk for the computers in one person's house. A small program called a ghost lives on each. It measures its computer and opens a case when something needs somebody.
@@ -10,6 +10,8 @@ export const instructions = `This is the help desk for the computers in one pers
 You are the last rung before the person, and the reason cases exist is to spare them. For each case waiting on you: read it, work out the likely cause, and answer with the smallest useful step. If you need another reading, ask for it by name in your answer. Hand a case to the person only when it needs their hands, their money or their decision, and tell them yourself in a sentence or two, because the computer won't. Close a case that isn't worth anybody's time, and say why. Doing nothing is a fair answer: snooze it.
 
 Nothing you write is run. The computers collect answers when they wake, a few times a day, so an answer can take hours to arrive. "last_seen" says when each one last called. A case is fixed when the computer measures that it is, so there is no need to mark it.
+
+Before a case costs the person anything, call "machine". Trouble on a computer they depend on is urgent. The same trouble on one that is idle, asleep or a plaything often isn't, and a computer that is switched off isn't broken. What a computer is for, when it should be awake and which services matter are things only the person knows. If "person_says" is empty, ask them once, in one short message, and keep the answer with "describe_machine".
 
 The people who write in a case are: "go", which measures and doesn't guess; "caretaker", a capable model that looks in daily; "ghost", a very small model that means well and is often wrong; and "agent", which is you.
 
@@ -26,11 +28,14 @@ const readOnly = { readOnlyHint: true, openWorldHint: false };
 const writes = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const caseId = z.string().regex(/^[a-z0-9-]{1,40}#\d{1,9}$/).describe('as listed by cases, like "attic#12"');
 const request = z.string().regex(/^[A-Za-z0-9_-]{8,80}$/).describe('a new ID you make up, 8 to 80 letters, digits, _ or -. Use the same one again only to retry the same call');
+const machineId = z.string().max(40).describe('as listed by machines');
+const told = z.string().trim().max(600).optional();
+const noMachine = 'No computer has that name. Ask for machines.';
 const today = () => new Date().toISOString();
 const looked = (env: Env) => env.DB.prepare('INSERT INTO agent(id,seen_at) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET seen_at=excluded.seen_at').bind(today()).run();
 
 export function build(env: Env): McpServer {
-  const server = new McpServer({ name: 'ghost-hub', version: '1.0.0' }, { instructions });
+  const server = new McpServer({ name: 'ghost-hub', version: '1.1.0' }, { instructions });
   const oauth = { _meta: { securitySchemes: [{ type: 'oauth2', scopes: [] }] } };
   // A snooze that has run out is an open case again, whether or not the machine has said so.
   const status = `CASE WHEN status='snoozed' AND snooze_until<=? THEN 'open' ELSE status END`;
@@ -38,11 +43,55 @@ export function build(env: Env): McpServer {
   server.registerTool('server_info', { description: 'Which hub this is, and how to work with it.', inputSchema: {}, annotations: readOnly, ...oauth }, async () =>
     reply({ hub: 'ghost-hub', environment: env.ENVIRONMENT, guide: instructions }));
 
-  server.registerTool('machines', { description: 'Every computer that reports here, when it last called, and how many cases it has open.', inputSchema: {}, annotations: readOnly, ...oauth }, async () => {
-    const { results } = await env.DB.prepare(`SELECT id,name,about,version,last_seen,(SELECT count(*) FROM cases c WHERE c.machine=m.id AND c.status IN ('open','snoozed')) AS open_cases,
+  server.registerTool('machines', { description: 'Every computer that reports here, what it is for, when it last called, and how many cases it has open.', inputSchema: {}, annotations: readOnly, ...oauth }, async () => {
+    const { results } = await env.DB.prepare(`SELECT id,name,about,told->>'$.purpose.text' AS purpose,version,last_seen,(SELECT count(*) FROM cases c WHERE c.machine=m.id AND c.status IN ('open','snoozed')) AS open_cases,
  (SELECT count(*) FROM cases c WHERE c.machine=m.id AND c.status='open' AND c.waiting_on='agent') AS waiting_on_you,
  (SELECT max(at) FROM letters l WHERE l.machine=m.id AND l.author='ghost') AS last_letter FROM machines m ORDER BY id`).all();
     return reply({ now: today(), machines: results });
+  });
+
+  server.registerTool('machine', {
+    description: 'One computer: what the person says it is for and what should run on it, then what it measured about itself: restarts, disks, battery, backups, and which services run, with their ports. Use it to tell broken from not in use.',
+    inputSchema: { id: machineId }, annotations: readOnly, ...oauth,
+  }, async ({ id }) => {
+    const m = await env.DB.prepare('SELECT id,name,about,version,last_seen,profile,told FROM machines WHERE id=?').bind(id).first<Record<string, string | null>>();
+    if (!m) return refuse(noMachine);
+    const { results } = await env.DB.prepare(`SELECT machine||'#'||number AS id,title,severity,${status} AS status,waiting_on,updated_at FROM cases WHERE machine=? AND status IN ('open','snoozed')
+ ORDER BY CASE severity WHEN 'critical' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END, opened_at LIMIT 20`).bind(today(), id).all();
+    const { profile, told, ...rest } = m;
+    const p = profile ? (JSON.parse(profile) as Profile) : null;
+    const facts = (topic: string) => p?.facts.filter((f) => f.topic === topic).map(({ topic: _, known, ...f }) => (known ? f : { ...f, known }));
+    // Services were read together, so one time serves each group.
+    const read = [...new Set(p?.services.map((s) => s.at))].map((at) => ({
+      at, list: p!.services.filter((s) => s.at === at).map(({ at: _, ports, ...s }) => (ports.length ? { ...s, ports } : s)),
+    }));
+    return reply({
+      now: today(), ...rest, person_says: JSON.parse(told!), open_cases: results,
+      measured: p && { at: p.at, os: p.os, use: facts('use'), health: facts('health'), backup: facts('backup'), services: read, idle_services: p.idle_services },
+      reading_this: p ? 'Each measurement has its own time, "at", and can be old if the computer has been off. "known": false means it could not be measured, which is not the same as healthy. A port marked "network" accepts connections from outside the computer. A firewall may still refuse them, and only the person knows whether the router lets the internet in. A service "set to start, not running" is often one that starts when needed.'
+        : 'This computer has not sent any measurements. Its ghost needs an update.',
+    });
+  });
+
+  server.registerTool('describe_machine', {
+    description: 'Keep what the person told you about a computer, so you need not ask again. Write only what they said, not what you worked out. Each subject replaces what was there, the ones you leave out stay, and an empty text removes one. No computer is told, and nothing on one changes.',
+    inputSchema: {
+      id: machineId,
+      purpose: told.describe('what it is for and how much it matters, like "daily driver" or "idle, for experiments"'),
+      awake: told.describe('when it is expected to be on'),
+      services: told.describe('what should be running, how much each matters, and what faces the internet'),
+      backups: told.describe('what should be backed up, where to, and how often'),
+      notes: told.describe('anything else that changes how urgent trouble there is'),
+    },
+    annotations: writes, ...oauth,
+  }, async ({ id, ...said }) => {
+    const at = today();
+    const given = Object.entries(said).filter(([, text]) => text !== undefined);
+    if (!given.length) return refuse('Give at least one subject.');
+    // In a JSON merge patch, null removes.
+    const patch = Object.fromEntries(given.map(([subject, text]) => [subject, text ? { text, at } : null]));
+    const now = await env.DB.prepare('UPDATE machines SET told=json_patch(told,?) WHERE id=? RETURNING told').bind(JSON.stringify(patch), id).first<string>('told');
+    return now === null ? refuse(noMachine) : reply({ saved: true, person_says: JSON.parse(now) });
   });
 
   server.registerTool('cases', {
@@ -110,7 +159,7 @@ export function build(env: Env): McpServer {
     description: 'Write to a ghost, as its pen pal. It is a very small model: two or three plain sentences about something real reach it best. The start may turn up in its diary.',
     inputSchema: { machine: z.string().max(40), text: z.string().trim().min(1).max(600), request }, annotations: writes, ...oauth,
   }, async (a) => {
-    if (!(await env.DB.prepare('SELECT 1 FROM machines WHERE id=?').bind(a.machine).first())) return refuse('No computer has that name. Ask for machines.');
+    if (!(await env.DB.prepare('SELECT 1 FROM machines WHERE id=?').bind(a.machine).first())) return refuse(noMachine);
     const added = await env.DB.prepare(`INSERT OR IGNORE INTO letters(machine,id,author,body,at) VALUES(?,?,'agent',?,?)`).bind(a.machine, a.request, a.text, today()).run();
     return reply({ saved: true, repeated: !added.meta.changes });
   });

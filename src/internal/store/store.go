@@ -396,6 +396,16 @@ func (s *Store) RunsToday(ctx context.Context) (int, error) {
 	return n, err
 }
 
+// WakingDays is on how many of the last n days this ghost ran, and how many of
+// those days it has existed for. It says whether a silent computer is unusual.
+func (s *Store) WakingDays(ctx context.Context, n int) (woke, of int, err error) {
+	err = s.db.QueryRowContext(ctx, `
+	  SELECT count(DISTINCT CASE WHEN date(started_at,'localtime') > date('now','localtime',?1) THEN date(started_at,'localtime') END),
+	    min(?2, coalesce(CAST(julianday(date('now','localtime')) - julianday(date(min(started_at),'localtime')) AS INTEGER) + 1, 0))
+	  FROM run WHERE trigger <> 'sim'`, fmt.Sprintf("-%d days", n), n).Scan(&woke, &of)
+	return woke, of, err
+}
+
 // ---------------------------------------------------------------- labels
 
 // LabelledOutcome is one finding paired with the operator's verdict.

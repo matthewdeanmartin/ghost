@@ -44,6 +44,7 @@ func graded(name string, g Graded) Reading {
 type HouseVolume struct {
 	Role           string
 	AvailableBytes float64
+	TotalBytes     float64
 }
 
 // ---- the log

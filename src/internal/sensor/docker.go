@@ -54,6 +54,8 @@ type Container struct {
 	Status   string `json:"status"`
 	Health   string `json:"health,omitempty"`
 	Restarts int    `json:"restarts,omitempty"`
+	// Ports are the ones published on this computer, as portsOf words them.
+	Ports []string `json:"ports,omitempty"`
 	// Redacted is true when the container belongs to a forbidden stack: it is
 	// counted, and nothing else about it is recorded.
 	Redacted bool   `json:"redacted,omitempty"`
@@ -98,11 +100,12 @@ func (d DockerState) Read(ctx context.Context) Reading {
 			State  string `json:"State"`
 			Status string `json:"Status"`
 			Labels string `json:"Labels"`
+			Ports  string `json:"Ports"`
 		}
 		if json.Unmarshal([]byte(line), &raw) != nil {
 			continue
 		}
-		c := Container{Name: raw.Names, State: raw.State, Status: raw.Status}
+		c := Container{Name: raw.Names, State: raw.State, Status: raw.Status, Ports: portsOf(dockerPorts(raw.Ports))}
 		c.Project = labelValue(raw.Labels, "com.docker.compose.project")
 		if why, bad := Forbidden(c.Project); bad {
 			// Counted only. Name, status and health are dropped on purpose.

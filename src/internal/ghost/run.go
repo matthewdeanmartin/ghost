@@ -277,7 +277,7 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 
 	// Receive new correspondence before discretionary mail reviews consult active pins.
 	ack := g.readInbox(ctx, out.RunID)
-	g.syncHub(ctx, true)
+	hubUp := g.syncHub(ctx, true)
 
 	// ---- sense
 	//
@@ -629,8 +629,9 @@ func (g *Ghost) Run(ctx context.Context, trigger string) (out Outcome, runErr er
 	}
 
 	// Cases go to the hub before the mail. A warning that the agent will read
-	// there needs no letter. A critical one is always mailed.
-	g.syncHub(reviewCtx, false)
+	// there needs no letter. A critical one is always mailed. The call is made even
+	// with no case to send, because what was just measured goes with it.
+	g.syncHub(reviewCtx, hubUp)
 	filed := false
 	if !held && care.letter == "" && outcomes == 0 && len(letterParts) > 0 && worst != finding.SevCritical && g.resting(ctx) {
 		letterParts, held, filed = nil, true, true

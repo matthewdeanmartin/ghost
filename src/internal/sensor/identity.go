@@ -26,7 +26,11 @@ func (s IdentityBackup) Read(context.Context) Reading {
 			break
 		}
 	}
-	payload := map[string]any{"destinations": len(v.Destinations), "connected": v.Connected, "last_verified": newest, "result": v.Result, "problem": v.Problem, "free_mib": v.FreeMiB, "snapshots": len(v.History)}
+	saved, listed := 0, 0
+	for _, g := range v.Coverage.Groups {
+		saved, listed = saved+g.Saved, listed+g.Count
+	}
+	payload := map[string]any{"destinations": len(v.Destinations), "connected": v.Connected, "last_verified": newest, "result": v.Result, "problem": v.Problem, "free_mib": v.FreeMiB, "snapshots": len(v.History), "files_saved": saved, "files_listed": listed}
 	if v.Result == "failed" || v.Connected && v.Problem != "" {
 		return ok(s.Name(), payload, "warning", true)
 	}

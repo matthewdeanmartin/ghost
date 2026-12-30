@@ -16,6 +16,11 @@ ghost wrote. That includes program names, folder names, device names and local
 addresses. Go removes what looks like a key or a password before sending. Whoever
 runs the Cloudflare account can read the rest.
 
+It also holds the latest profile of each computer, so the agent can tell what is
+broken from what nobody is using: the system, last restart, free space, drive and
+battery health, backups, how often the ghost has run, and running services with their
+open ports. `ghost hub status` prints exactly what is told. The hub keeps no older copies.
+
 Answers come back as text. A computer keeps them with the case, the caretaker
 reads them, and nothing in them is run.
 
@@ -56,8 +61,15 @@ so nothing real is read while you find out what the agent does with them.
 | Tool | |
 | --- | --- |
 | `server_info`, `machines` | How to work here, and which computers report |
+| `machine` | One computer: its purpose, health, services and backups |
+| `describe_machine` | Keeps what you tell the agent about a computer |
 | `cases`, `case`, `answer` | The help desk |
 | `letters`, `write_letter` | The ghost's pen pal mail |
+
+No computer can measure what it is for. Tell the agent, in your own words, what each
+one is, when it should be on, what should run there, what faces the internet and how
+often it should be backed up. The agent keeps that at the hub. The computers never
+see it. After an update that adds tools, refresh the app in ChatGPT so it finds them.
 
 Sign-in accepts only ChatGPT's own addresses. To let another client in, add its
 addresses to `src/oauth.ts`.

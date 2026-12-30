@@ -18,6 +18,7 @@ import (
 type LinuxVolume struct {
 	Role           string
 	AvailableBytes uint64
+	TotalBytes     uint64  `json:",omitempty"`
 	FreeInodes     *uint64 `json:",omitempty"`
 }
 type LinuxMemory struct {
@@ -115,7 +116,7 @@ func (h LinuxHost) volumes(stat func(string, *unix.Statfs_t) error) []LinuxVolum
 			continue
 		}
 		seen[s.Fsid] = true
-		v := LinuxVolume{Role: p.role, AvailableBytes: s.Bavail * uint64(s.Bsize)}
+		v := LinuxVolume{Role: p.role, AvailableBytes: s.Bavail * uint64(s.Bsize), TotalBytes: s.Blocks * uint64(s.Bsize)}
 		if s.Files > 0 {
 			free := s.Ffree
 			v.FreeInodes = &free

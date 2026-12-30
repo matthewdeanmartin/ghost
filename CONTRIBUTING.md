@@ -90,7 +90,8 @@ comments cite them as "safety rule #N", so **keep the numbering**.
    turns it on, and only inside the yearly limit (`store.StartCloud`). Its reply
    is text for Go to check: it gets no tools, no shell and no way to act without
    an approval. See [docs/caretaker.md](docs/caretaker.md).
-   Cases and pen pal letters may also go to a hub the operator runs
+   Cases, pen pal letters and a short profile of the computer (`hub.Profile`: health,
+   backups, services and open ports) may also go to a hub the operator runs
    (`internal/hub`), only when `hub.json` is in the state folder. Go calls out and
    nothing calls in. Text is scrubbed of keys first, and an answer is text to read:
    it can change a case's state and nothing else. See [the hub](hub/README.md).

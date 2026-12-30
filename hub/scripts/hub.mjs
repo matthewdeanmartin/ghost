@@ -143,18 +143,24 @@ if (verb === 'key') {
 async function rehearse() {
   const at = (h) => new Date(Date.now() - h * 3600e3).toISOString().replace(/\.\d+Z$/, 'Z');
   const c = (number, over) => ({ number, severity: 'warning', status: 'open', waiting_on: 'agent', opened_by: 'go', next_step: '', opened_at: at(30), updated_at: at(2), snooze_until: '', reason: '', ...over });
-  for (const [id, name, about, cases, letters] of [
+  const fact = (topic, what, value, known = true) => ({ topic, what, value, known, at: at(2) });
+  const service = (name, kind, state, ...ports) => ({ name, kind, state, ports, at: at(2) });
+  for (const [id, name, about, cases, letters, facts, services] of [
     ['teapot', 'Teapot (invented)', 'an invented laptop', [
       c(1, { key: 'disk/disk.low', title: 'Q: has 4 GB free', summary: 'Q: has 4 GB free of 460 GB. It lost 41 GB in nine hours.', evidence: ['disk: Q: 4 GB free', 'disk_usage: the page file is 49 GB', 'memory: commit 80 of 82 GB; terminal.exe holds 48 GB'], fixed_when: 'Q: has 20 GB free again.' }),
       c(2, { key: 'memory/memory.pressure', severity: 'critical', title: 'Memory commit is at 98% of its limit', summary: 'Programs may fail to start.', evidence: ['memory: terminal.exe 48 GB, browser.exe 1 GB'], fixed_when: 'Commit falls below the warning line.' }),
-    ], ['The violet dried out while the laptop was off. I watered it first today.']],
+    ], ['The violet dried out while the laptop was off. I watered it first today.'],
+    [fact('use', 'awake', 'the ghost ran on 14 of the last 14 days. While the computer is on, it runs every 6 hours'), fact('health', 'disk space', 'Q: 4 of 460 GB free'), fact('health', 'battery', 'a full charge holds 71% of what it did when new'), fact('backup', 'backup drive', `protects the ghost's own files. Last verified ${at(400)}. The drive is not connected`)],
+    [service('photo-library', 'container', 'running, healthy', '2283 this computer only'), service('Printer Helper', 'service', 'set to start, not running')]],
     ['birdbath', 'Birdbath (invented)', 'an invented server with no screen', [
       c(1, { key: 'identity_backup/backup.stale', title: 'No backup has been checked for 15 days', opened_by: 'caretaker', summary: 'The backup drive is not connected.', evidence: ['identity_backup: connected=false'], fixed_when: 'A backup is verified.' }),
-    ], []],
+    ], [],
+    [fact('use', 'awake', 'the ghost ran on 5 of the last 14 days. While the computer is on, it runs every 6 hours'), fact('health', 'drive health', 'no drive here reports its health', false)],
+    [service('old-wiki', 'container', 'exited'), service('sshd', 'service', 'running')]],
   ]) {
     const key = randomBytes(32).toString('base64url');
     sql(`INSERT INTO machines(id,name,key_hash,created_at) VALUES(${quote(id)},${quote(name)},'${sha(key)}','${at(0)}') ON CONFLICT(id) DO UPDATE SET key_hash=excluded.key_hash`);
-    const send = () => fetch(saved.url + '/v1/sync', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: JSON.stringify({ version: 'rehearsal', about, cases, comments: [], taken: [], letters: letters.map((body, i) => ({ id: `rehearsal-${id}-${i}`, body, at: at(1) })) }) });
+    const send = () => fetch(saved.url + '/v1/sync', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: JSON.stringify({ version: 'rehearsal', about, profile: { at: at(0), os: 'an invented system', facts, services, idle_services: 4 }, cases, comments: [], taken: [], letters: letters.map((body, i) => ({ id: `rehearsal-${id}-${i}`, body, at: at(1) })) }) });
     let r = await send();
     for (let i = 0; i < 10 && r.status === 404; i++) {
       await wait(3);

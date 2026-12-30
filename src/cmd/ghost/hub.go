@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/hub"
@@ -67,6 +68,18 @@ func cmdHub(ctx context.Context, cfg *config.Config) int {
 	fmt.Printf("open cases     %d\n", len(cases))
 	for _, c := range cases {
 		fmt.Printf("  %d [%s] %s (%s, waiting on %s)\n", c.ID, c.Severity, c.Title, c.Status, who[c.WaitingOn])
+	}
+	p := g.Profile(ctx)
+	fmt.Printf("\nWhat %s is told about this computer\n  %s\n", h.Agent, p.OS)
+	for _, f := range p.Facts {
+		value := f.Value
+		if !f.Known {
+			value = "not known, " + value
+		}
+		fmt.Printf("  %-6s %s: %s\n", f.Topic, f.What, value)
+	}
+	for _, s := range p.Services {
+		fmt.Printf("  %s %s: %s %s\n", s.Kind, s.Name, s.State, strings.Join(s.Ports, ", "))
 	}
 	return exitOK
 }

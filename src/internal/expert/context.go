@@ -122,6 +122,15 @@ func brief(f Facts, name string) string {
 			return "no battery"
 		}
 		return fmt.Sprintf("%d%% charged, on mains %t, saver %t", p.PercentLeft, p.OnAC, p.SaverEnabled)
+	case sensor.SmartPayload:
+		if _, bad := p.Classify(); !bad {
+			return "" // healthy or unread, which is no news for another reading
+		}
+		var v []string
+		for _, d := range p.Drives {
+			v = append(v, d.Model+": "+d.Assessment)
+		}
+		return "Drive health: " + strings.Join(v, ", ")
 	case sensor.UptimePayload:
 		return fmt.Sprintf("up %.0f hours, restart pending %t", p.UptimeHours, p.PendingReboot)
 	case sensor.UpdatesPayload:

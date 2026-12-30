@@ -7,7 +7,6 @@ import (
 
 func init() {
 	Register(WingetOutdated{})
-	Register(Smart{})
 }
 
 // ---------------------------------------------------------------- winget
@@ -82,62 +81,6 @@ func looksLikeVersion(s string) bool {
 func (p WingetPayload) Classify() (string, bool) {
 	if p.Count >= 15 {
 		return "info", true
-	}
-	return "info", false
-}
-
-// ---------------------------------------------------------------- smart
-
-type SmartPayload struct {
-	Available bool         `json:"available"`
-	Reason    string       `json:"reason,omitempty"`
-	Drives    []SmartDrive `json:"drives,omitempty"`
-}
-
-type SmartDrive struct {
-	Model      string `json:"model"`
-	Assessment string `json:"assessment"`
-}
-
-type Smart struct{}
-
-func (Smart) Name() string { return "smart" }
-func (Smart) Tier() Tier   { return Tier2 }
-
-// Read reports honestly that it cannot work, rather than installing anything.
-//
-// smartmontools is NOT present on this machine and the ghost does not install
-// software. A sensor that silently returns no drives would read as "disks are
-// fine"; this one says why it has nothing to say. That distinction is the whole
-// lesson of void-versus-wrong applied to sensors.
-func (s Smart) Read(ctx context.Context) Reading {
-	out, err := runLiteral(ctx, "smartctl", "--scan")
-	if err != nil {
-		return ok(s.Name(), SmartPayload{
-			Available: false,
-			Reason: "smartctl not on PATH. smartmontools is not installed and " +
-				"the ghost does not install software -- this is a gap in " +
-				"coverage, not a clean bill of health for the drives.",
-		}, "info", false)
-	}
-	p := SmartPayload{Available: true}
-	for _, line := range strings.Split(out, "\n") {
-		if dev := strings.Fields(line); len(dev) > 0 && strings.HasPrefix(dev[0], "/dev/") {
-			p.Drives = append(p.Drives, SmartDrive{Model: dev[0], Assessment: "scanned"})
-		}
-	}
-	sev, interesting := p.Classify()
-	return ok(s.Name(), p, sev, interesting)
-}
-
-func (p SmartPayload) Classify() (string, bool) {
-	if !p.Available {
-		return "info", false
-	}
-	for _, d := range p.Drives {
-		if strings.Contains(strings.ToLower(d.Assessment), "fail") {
-			return "critical", true
-		}
 	}
 	return "info", false
 }

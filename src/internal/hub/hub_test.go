@@ -45,7 +45,7 @@ func TestSendLeavesKeysAtHomeAndFollowsNoRedirect(t *testing.T) {
 	}))
 	defer s.Close()
 	c := Config{URL: s.URL, Machine: "attic", Key: "k"}
-	_, err := c.Send(context.Background(), "abc", "a test", store.Unsent{Cases: []store.HouseCase{{ID: 1, Summary: "started with password=hunter2 " + strings.Repeat("x", 9000), Evidence: []string{"token: abcdef"}}}})
+	_, err := c.Send(context.Background(), "abc", "a test", &Profile{Facts: []Fact{{Value: "password=hunter2"}}}, store.Unsent{Cases: []store.HouseCase{{ID: 1, Summary: "started with password=hunter2 " + strings.Repeat("x", 9000), Evidence: []string{"token: abcdef"}}}})
 	if err == nil || strings.Contains(err.Error(), s.URL) {
 		t.Fatal(err)
 	}

@@ -115,10 +115,54 @@ type wireComment struct {
 type request struct {
 	Version  string        `json:"version"`
 	About    string        `json:"about"`
+	Profile  *Profile      `json:"profile,omitempty"`
 	Cases    []wireCase    `json:"cases"`
 	Comments []wireComment `json:"comments"`
 	Letters  []Letter      `json:"letters"`
 	Taken    []string      `json:"taken"`
+}
+
+// Profile is what Go knows about this computer, so the agent can tell trouble
+// from a computer that nobody is using. The hub keeps only the latest.
+type Profile struct {
+	At       string    `json:"at"`
+	OS       string    `json:"os"`
+	Facts    []Fact    `json:"facts"`
+	Services []Service `json:"services"`
+	// Idle counts services that are installed and neither run nor try to.
+	Idle int `json:"idle_services"`
+}
+
+// Fact is one measurement in Go's words. Known is false when it could not be
+// measured, and Value then says why. That is never the same as healthy.
+type Fact struct {
+	Topic string `json:"topic"` // use, health or backup
+	What  string `json:"what"`
+	Value string `json:"value"`
+	Known bool   `json:"known"`
+	At    string `json:"at"`
+}
+
+type Service struct {
+	Name  string   `json:"name"`
+	Kind  string   `json:"kind"`
+	State string   `json:"state"`
+	Ports []string `json:"ports"`
+	At    string   `json:"at"`
+}
+
+// clean is a profile as it leaves the house.
+func (p Profile) clean() *Profile {
+	c := Profile{At: p.At, OS: out(p.OS, 200), Facts: []Fact{}, Services: []Service{}, Idle: p.Idle}
+	for _, f := range p.Facts[:min(40, len(p.Facts))] {
+		f.What, f.Value = out(f.What, 100), out(f.Value, 1000)
+		c.Facts = append(c.Facts, f)
+	}
+	for _, s := range p.Services[:min(100, len(p.Services))] {
+		s.Name, s.State, s.Ports = out(s.Name, 200), out(s.State, 100), append([]string{}, s.Ports[:min(20, len(s.Ports))]...)
+		c.Services = append(c.Services, s)
+	}
+	return &c
 }
 
 // out is text as it leaves the house: without anything that looks like a key,
@@ -134,7 +178,7 @@ func out(s string, n int) string {
 var version = regexp.MustCompile(`^[\w.+-]{1,80}$`)
 
 // Send makes one call.
-func (c Config) Send(ctx context.Context, release, about string, u store.Unsent) (Reply, error) {
+func (c Config) Send(ctx context.Context, release, about string, p *Profile, u store.Unsent) (Reply, error) {
 	var r Reply
 	if !version.MatchString(release) {
 		release = "unknown"
@@ -142,6 +186,9 @@ func (c Config) Send(ctx context.Context, release, about string, u store.Unsent)
 	body := request{Version: release, About: out(about, 200), Cases: []wireCase{}, Comments: []wireComment{}, Letters: []Letter{}, Taken: u.Taken}
 	if body.Taken == nil {
 		body.Taken = []string{}
+	}
+	if p != nil {
+		body.Profile = p.clean()
 	}
 	for _, k := range u.Cases {
 		w := wireCase{Number: k.ID, Key: out(k.Key, 200), Title: out(k.Title, 300), Severity: k.Severity, Status: k.Status, WaitingOn: k.WaitingOn, OpenedBy: k.OpenedBy,

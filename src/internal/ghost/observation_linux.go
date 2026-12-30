@@ -16,7 +16,7 @@ func (g *Ghost) ObservationCase(ctx context.Context, sensor, severity, note stri
 	switch {
 	case severity == "warning" || severity == "critical":
 		err = g.raise(ctx, expert.Conclusion{Sensor: sensor, Rule: "linux_resource", Severity: severity, Says: note})
-	case sensor == "linux_disk" || sensor == "linux_memory":
+	case sensor == "linux_disk" || sensor == "linux_memory" || sensor == "smart":
 		err = g.settle(ctx, sensor)
 	}
 	if err != nil {

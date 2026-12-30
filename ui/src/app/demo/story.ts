@@ -49,6 +49,8 @@ const samples: Record<string, [string, string]> = {
   cpu_load:['1','Processor utilization is 19%'],
   thermal:['1','Processor temperature is 54 °C'],
   smart:['2','No disk failure prediction reported'],
+  battery_health:['2','A full charge holds 88% of what it did when new'],
+  service_list:['1','Four services running, two reachable from the network'],
   disk_usage:['0','The system drive is 93% full'],
   disk_growth:['1','Median growth is 1 GB per day'],
   process_list:['1','The thumbnail worker is the busiest process'],

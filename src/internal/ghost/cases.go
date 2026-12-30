@@ -15,6 +15,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/life"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/runbook"
+	"github.com/matthewdeanmartin/ghost/internal/sensor"
 	"github.com/matthewdeanmartin/ghost/internal/store"
 )
 
@@ -45,6 +46,9 @@ func (g *Ghost) casesFrom(ctx context.Context, perceived []taken, verdicts map[s
 		name := t.r.Sensor
 		if name == "model_gpu" || name == "disk_usage" { // never news, and a scan is not a state
 			continue
+		}
+		if p, ok := t.r.Payload.(sensor.SmartPayload); ok && !p.Available {
+			continue // a drive that could not be asked has not recovered
 		}
 		c, settled := verdicts[name]
 		switch {
@@ -154,10 +158,11 @@ func cut(s string, n int) string {
 
 // syncHub tells the hub what changed here and keeps what the agent said. first
 // calls even with nothing to send, to ask for the post. A hub that is down costs
-// a few seconds and nothing else: what was not sent goes next time.
-func (g *Ghost) syncHub(ctx context.Context, first bool) {
+// a few seconds and nothing else: what was not sent goes next time. It reports
+// whether the hub answered.
+func (g *Ghost) syncHub(ctx context.Context, first bool) bool {
 	if g.Hub == nil || g.IsSimulated() {
-		return
+		return false
 	}
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
@@ -166,7 +171,9 @@ func (g *Ghost) syncHub(ctx context.Context, first bool) {
 		if err := g.Store.HubProblem(context.WithoutCancel(ctx), err.Error()); err != nil {
 			g.logf("hub: %v", err)
 		}
+		return false
 	}
+	return true
 }
 
 // SyncHub talks to the hub until both ends agree.
@@ -183,7 +190,12 @@ func (g *Ghost) SyncHub(ctx context.Context, first bool) error {
 			return nil
 		}
 		first = false
-		r, err := g.Hub.Send(ctx, release(), "The ghost here is "+g.Cfg.ShortName()+", on "+g.Cfg.HardwareName()+".", u)
+		var about *hub.Profile
+		if i == 0 {
+			p := g.Profile(ctx)
+			about = &p
+		}
+		r, err := g.Hub.Send(ctx, release(), "The ghost here is "+g.Cfg.ShortName()+", on "+g.Cfg.HardwareName()+".", about, u)
 		if err != nil {
 			return err
 		}

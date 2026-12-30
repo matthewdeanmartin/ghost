@@ -102,7 +102,9 @@ variable unset to keep the HTTP ports above.
 To share cases, [enroll the production state directory](../../../hub/README.md).
 With the same working directory and environment as the production service,
 run `ghost hub sync` to check in and `ghost hub status` to check the result.
-Each new observation syncs disk and memory cases and collects replies.
+Each new observation syncs disk, memory and drive health cases and collects
+replies. It also sends a [profile](../../../hub/README.md#what-it-holds) of the
+computer. Drive health comes from udisks, if it is installed.
 The canary has its own state directory and never uses the production key.
 
 ## Inspect or stop

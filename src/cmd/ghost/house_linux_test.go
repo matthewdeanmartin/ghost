@@ -38,7 +38,7 @@ func TestFullLinuxHasNoWindowsReadings(t *testing.T) {
 	if _, ok := sensor.Get("battery"); ok {
 		t.Fatal("a Windows reading stayed")
 	}
-	if len(sensor.Names()) != 11 {
+	if len(sensor.Names()) != 14 {
 		t.Fatal(sensor.Names())
 	}
 }

@@ -409,6 +409,14 @@ pen pal letter, both the ghost's. No verdict yet. What would settle it is whethe
 anything gets fixed because of a case, and how many cases the agent hands to the
 person.
 
+**A profile of each computer, built December 30, 2026.** The agent said cases alone
+didn't let it tell broken from unused. *Tried:* Go now sends health, backups and
+services, and the agent keeps what the person says a computer is for. *Learned:*
+drive health and battery wear need no administrator on Windows (`Get-PhysicalDisk`,
+WMI), nor SMART on Linux through udisks. The `smart` sensor had called itself
+unavailable since it was written. The SMART values of a real SATA or NVMe drive under
+udisks have not been seen yet: the Pi's memory card has none.
+
 ## Open questions
 
 - Can a small model with nothing to do and something of its own say anything
@@ -423,7 +431,7 @@ person.
 
 Offers made and not taken up. None is urgent.
 
-- Lenovo BIOS update; HWiNFO64 for fan readings; smartmontools for disk health.
+- Lenovo BIOS update; HWiNFO64 for fan readings.
 - Remove the stale Bluetooth pairing and old network records; require SMB signing.
 - Delete the full clone kept from before the history rewrite.
 - `config.json` says a missed problem costs 100 false alarms. That number was

@@ -58,12 +58,11 @@ func (h House) Sensors() []Sensor {
 			return graded(name, g)
 		}}
 	}
-	return []Sensor{
+	return append(h.Machine(),
 		of("linux_cpu", h.cpu), of("linux_memory", h.memory), of("linux_disk", h.disk), of("linux_thermal", h.heat),
-		houseSensor{"uptime", Tier0, func(context.Context) Reading { return h.uptime() }},
 		run("linux_services", Tier0, h.services), run("linux_log", Tier0, h.log), run("linux_logins", Tier0, h.logins),
 		run("linux_home", Tier0, h.home), run("linux_watch", Tier0, h.watch), run("linux_updates", Tier2, h.updates),
-	}
+	)
 }
 
 type houseSensor struct {
@@ -152,7 +151,7 @@ func (h House) uptime() Reading {
 	if err != nil {
 		return Fail("uptime", fmt.Errorf("no uptime"))
 	}
-	p := UptimePayload{UptimeHours: float64(int(up/360)) / 10, BootTime: time.Now().Add(-time.Duration(up) * time.Second).Format(time.RFC3339)}
+	p := UptimePayload{OS: osName(readSmall("/etc/os-release")), UptimeHours: float64(int(up/360)) / 10, BootTime: time.Now().Add(-time.Duration(up) * time.Second).Format(time.RFC3339)}
 	if found, _ := filepath.Glob("/run/reboot-required"); len(found) > 0 {
 		p.PendingReboot, p.RebootReasons = true, []string{"package update"}
 	}

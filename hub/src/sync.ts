@@ -9,8 +9,15 @@ const id = z.string().regex(/^[A-Za-z0-9_-]{8,80}$/);
 const stamp = z.iso.datetime();
 export const Status = z.enum(['open', 'snoozed', 'fixed', 'closed']);
 export const Waiting = z.enum(['agent', 'person', 'machine']);
+const Profile = z.object({
+  at: stamp, os: text(200), idle_services: z.int().min(0),
+  facts: z.array(z.object({ topic: z.enum(['use', 'health', 'backup']), what: text(100), value: text(1000), known: z.boolean(), at: text(40) })).max(40),
+  services: z.array(z.object({ name: text(200), kind: text(40), state: text(100), ports: z.array(text(40)).max(20), at: text(40) })).max(100),
+});
+export type Profile = z.infer<typeof Profile>;
 const Body = z.object({
   version: text(80), about: text(200),
+  profile: Profile.optional(), // ghosts from before December 30, 2026 do not send one
   cases: z.array(z.object({
     number: z.int().positive(), key: text(200), title: text(300), severity: z.enum(['info', 'warning', 'critical']),
     status: Status, waiting_on: Waiting, opened_by: text(40), summary: text(4000), evidence: z.array(text(4000)).max(20),
@@ -41,7 +48,7 @@ export async function sync(request: Request, env: Env): Promise<Response> {
   const keep = (column: string) => `${column}=CASE WHEN ${waiting} THEN cases.${column} ELSE excluded.${column} END`;
   const taken = JSON.stringify(body.taken);
   await env.DB.batch([
-    env.DB.prepare('UPDATE machines SET last_seen=?,version=?,about=? WHERE id=?').bind(at, body.version, body.about, machine),
+    env.DB.prepare('UPDATE machines SET last_seen=?,version=?,about=?,profile=coalesce(?,profile) WHERE id=?').bind(at, body.version, body.about, body.profile ? JSON.stringify(body.profile) : null, machine),
     env.DB.prepare(`UPDATE comments SET taken_at=? WHERE machine=? AND author='agent' AND taken_at IS NULL AND id IN (SELECT value FROM json_each(?))`).bind(at, machine, taken),
     env.DB.prepare(`UPDATE letters SET taken_at=? WHERE machine=? AND author='agent' AND taken_at IS NULL AND id IN (SELECT value FROM json_each(?))`).bind(at, machine, taken),
     env.DB.prepare(`INSERT INTO cases(machine,number,key,title,severity,status,waiting_on,opened_by,summary,evidence,next_step,fixed_when,opened_at,updated_at,snooze_until,reason)

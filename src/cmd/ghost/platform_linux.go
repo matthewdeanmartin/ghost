@@ -18,6 +18,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/advisor"
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
+	"github.com/matthewdeanmartin/ghost/internal/expert"
 	"github.com/matthewdeanmartin/ghost/internal/ghost"
 	"github.com/matthewdeanmartin/ghost/internal/hub"
 	"github.com/matthewdeanmartin/ghost/internal/model"
@@ -336,6 +337,11 @@ func observeLinux(ctx context.Context, c *config.Config, h sensor.LinuxHost, sch
 			}
 		}
 	}
+	if g.Hub != nil {
+		if e = keepMachine(ctx, st, &g, h, id); e != nil {
+			return exitFailed, e
+		}
+	}
 	summary := "Linux · Go observations"
 	if c.Profile() == "local" {
 		client := model.New(c.Model.BaseURL, c.Model.Name, c.Model.MaxTokens, c.Model.Temp, time.Duration(c.Model.TimeoutS)*time.Second)
@@ -364,6 +370,25 @@ func observeLinux(ctx context.Context, c *config.Config, h sensor.LinuxHost, sch
 	}
 	finished = true
 	return code, nil
+}
+
+// keepMachine stores what the hub's agent is told about this computer. It is kept
+// out of the diary's facts: the ghost has no use for a list of services.
+func keepMachine(ctx context.Context, st *store.Store, g *ghost.Ghost, h sensor.LinuxHost, id string) error {
+	for _, s := range (sensor.House{Host: h}).Machine() {
+		attempt, err := st.StartJob(ctx, id, "sensor/"+s.Name(), id, "running", "")
+		if err != nil {
+			return err
+		}
+		r := s.Read(ctx)
+		if _, err := st.Observe(ctx, attempt, store.Reading{RunID: id, Sensor: r.Sensor, TakenAt: r.TakenAt, OK: r.OK, Err: r.Err, Payload: r.PayloadJSON()}); err != nil {
+			return err
+		}
+		if p, ok := r.Payload.(sensor.SmartPayload); ok && p.Available {
+			g.ObservationCase(ctx, r.Sensor, r.Severity, expert.Brief(r))
+		}
+	}
+	return nil
 }
 
 func linuxVerdict(c *config.Config, value any, history []store.ReadingRow) (string, string) {

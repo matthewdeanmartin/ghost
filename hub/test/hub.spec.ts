@@ -105,6 +105,29 @@ it('snoozes to a date ahead and closes with a reason', async () => {
   expect((await tool('case', { id: 'shed#1' })).structuredContent).toMatchObject({ status: 'closed', reason: 'Not worth it.' });
 });
 
+it('tells what a computer measured apart from what the person said', async () => {
+  const before = (await tool('machine', { id: 'shed' })).structuredContent;
+  expect([before.measured, before.person_says]).toEqual([null, {}]); // an older ghost sends no profile
+  const fact = { topic: 'health', what: 'disk space', value: 'Q: 5 of 100 GB free', known: true, at };
+  const profile = { at, os: 'TestOS', idle_services: 3, services: [{ name: 'photos', kind: 'container', state: 'running', ports: ['443 network'], at }],
+    facts: [fact, { ...fact, topic: 'backup', what: 'backups', value: 'none seen', known: false }] };
+  expect((await sync(SHED, { profile })).status).toBe(200);
+  await sync(SHED); // a call without one keeps the last
+  const say = { id: 'shed', purpose: 'Idle, for experiments', awake: 'weekends' };
+  await tool('describe_machine', say);
+  await tool('describe_machine', { id: 'shed', awake: '', services: 'photos matter' });
+  const m = (await tool('machine', { id: 'shed' })).structuredContent;
+  expect(m.person_says).toMatchObject({ purpose: { text: say.purpose }, services: { text: 'photos matter' } });
+  expect(m.person_says.awake).toBeUndefined();
+  expect(m.measured).toMatchObject({ os: 'TestOS', use: [], health: [{ what: 'disk space', at }], backup: [{ known: false }], services: [{ at, list: [{ name: 'photos', kind: 'container', state: 'running', ports: ['443 network'] }] }] });
+  expect(m.measured.health[0].known).toBeUndefined();
+  expect((await tool('machines')).structuredContent.machines.map((x: any) => x.purpose)).toEqual([null, say.purpose]);
+  expect((await tool('machine', { id: 'attic' })).structuredContent.person_says).toEqual({});
+  for (const [name, args] of [['machine', { id: 'cellar' }], ['describe_machine', { id: 'cellar', purpose: 'x' }], ['describe_machine', { id: 'shed' }]] as const)
+    expect((await tool(name, args)).isError, name).toBe(true);
+  expect((await sync(SHED, { profile: { ...profile, os: 7 } })).status).toBe(400);
+});
+
 it('keeps letters out of the cases', async () => {
   await sync(ATTIC, { letters: [{ id: 'letter-0001', body: 'The poppy opened.', at }] });
   await tool('write_letter', { machine: 'attic', text: 'What colour?', request: 'letter-0002' });
