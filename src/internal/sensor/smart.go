@@ -10,8 +10,9 @@ import (
 func init() { Register(Smart{}) }
 
 // Smart is what the drives say about their own health. Reading SMART itself
-// needs an administrator, but both systems pass on the verdict to anybody:
-// Windows in Get-PhysicalDisk, Linux through udisks.
+// needs an administrator, but both systems pass on a verdict to anybody:
+// Windows in Get-PhysicalDisk, Linux through udisks. An NVMe drive on Windows
+// also hands over its whole health log (nvme.go).
 type Smart struct{}
 
 type SmartPayload struct {
@@ -23,6 +24,8 @@ type SmartPayload struct {
 type SmartDrive struct {
 	Model      string `json:"model"`
 	Assessment string `json:"assessment"`
+	// NVMe is the drive's own account, when it gives one.
+	NVMe *NVMeHealth `json:"nvme,omitempty"`
 }
 
 func (Smart) Name() string { return "smart" }
@@ -38,10 +41,10 @@ func (s Smart) Read(ctx context.Context) Reading {
 	var out string
 	var err error
 	if runtime.GOOS == "windows" {
-		const script = `Get-PhysicalDisk | Where-Object BusType -ne 'File Backed Virtual' | Select-Object FriendlyName,HealthStatus | ConvertTo-Json -Compress`
+		const script = `Get-PhysicalDisk | Where-Object BusType -ne 'File Backed Virtual' | Select-Object DeviceId,FriendlyName,HealthStatus | ConvertTo-Json -Compress`
 		out, err = runLiteral(ctx, "powershell", "-NoProfile", "-NonInteractive", "-Command", script)
 		if err == nil {
-			drives, err = windowsDrives(out)
+			drives, err = windowsDrives(out, nvmeHealth)
 		}
 	} else {
 		out, err = runLiteral(ctx, "udisksctl", "dump")
@@ -75,7 +78,8 @@ func (p SmartPayload) Classify() (string, bool) {
 	return sev, sev != "info"
 }
 
-func windowsDrives(out string) ([]SmartDrive, error) {
+// log fetches the health log of one disk number.
+func windowsDrives(out string, log func(disk string) (NVMeHealth, bool)) ([]SmartDrive, error) {
 	out = strings.TrimSpace(out)
 	if out == "" {
 		return nil, nil
@@ -83,7 +87,7 @@ func windowsDrives(out string) ([]SmartDrive, error) {
 	if strings.HasPrefix(out, "{") {
 		out = "[" + out + "]" // a single drive serialises unwrapped
 	}
-	var rows []struct{ FriendlyName, HealthStatus string }
+	var rows []struct{ DeviceID, FriendlyName, HealthStatus string }
 	if err := json.Unmarshal([]byte(out), &rows); err != nil {
 		return nil, err
 	}
@@ -92,6 +96,14 @@ func windowsDrives(out string) ([]SmartDrive, error) {
 		d := SmartDrive{Model: strings.TrimSpace(r.FriendlyName), Assessment: r.HealthStatus}
 		if d.Assessment == "" || d.Assessment == "Unknown" {
 			d.Assessment = noVerdict
+		}
+		if h, ok := log(r.DeviceID); ok {
+			d.NVMe = &h
+			if d.Assessment == noVerdict {
+				d.Assessment = h.say()
+			} else {
+				d.Assessment += ". " + h.say()
+			}
 		}
 		list = append(list, d)
 	}

@@ -414,7 +414,9 @@ didn't let it tell broken from unused. *Tried:* Go now sends health, backups and
 services, and the agent keeps what the person says a computer is for. *Learned:*
 drive health and battery wear need no administrator on Windows (`Get-PhysicalDisk`,
 WMI), nor SMART on Linux through udisks. The `smart` sensor had called itself
-unavailable since it was written. The SMART values of a real SATA or NVMe drive under
+unavailable since it was written, while the sibling project computer_mummy already
+read the full NVMe health log unelevated. That read is now `sensor/nvme.go`. Look in
+the operator's other repositories before calling a measurement impossible. The SMART values of a real SATA or NVMe drive under
 udisks have not been seen yet: the Pi's memory card has none.
 
 ## Open questions

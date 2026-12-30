@@ -95,6 +95,12 @@ func (g *Ghost) Profile(ctx context.Context) hub.Profile {
 		unknown("health", "drive health", cmp.Or(smart.Reason, why))
 	}
 
+	// Windows only. On Linux the system log says it, and trouble there is a case.
+	var faults sensor.HardwareErrorsPayload
+	if at, _ := latest("hardware_errors", &faults); at != "" {
+		add("health", "hardware errors", at, fmt.Sprintf("Windows logged %d since %s", faults.Events, faults.Since))
+	}
+
 	var wear sensor.BatteryHealthPayload
 	switch at, why := latest("battery_health", &wear); {
 	case at == "":

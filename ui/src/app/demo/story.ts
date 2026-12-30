@@ -50,6 +50,7 @@ const samples: Record<string, [string, string]> = {
   thermal:['1','Processor temperature is 54 °C'],
   smart:['2','No disk failure prediction reported'],
   battery_health:['2','A full charge holds 88% of what it did when new'],
+  hardware_errors:['2','No hardware errors in the last 30 days'],
   service_list:['1','Four services running, two reachable from the network'],
   disk_usage:['0','The system drive is 93% full'],
   disk_growth:['1','Median growth is 1 GB per day'],

@@ -141,6 +141,10 @@ func revivePayload(name string, raw []byte, s Sensor) (Reading, error) {
 		var p BatteryHealthPayload
 		err := json.Unmarshal(raw, &p)
 		return ok(name, p, "info", false), err
+	case HardwareErrors:
+		var p HardwareErrorsPayload
+		err := json.Unmarshal(raw, &p)
+		return ok(name, p, "info", false), err
 	case ServiceList:
 		var p ServiceListPayload
 		err := json.Unmarshal(raw, &p)

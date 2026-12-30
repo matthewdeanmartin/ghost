@@ -7,14 +7,15 @@ import (
 )
 
 func TestDriveHealthFromBothSystems(t *testing.T) {
-	win, err := windowsDrives(`{"FriendlyName":"Fictional NVMe","HealthStatus":"Healthy"}`)
+	none := func(string) (NVMeHealth, bool) { return NVMeHealth{}, false }
+	win, err := windowsDrives(`{"FriendlyName":"Fictional NVMe","HealthStatus":"Healthy"}`, none)
 	if err != nil || len(win) != 1 || win[0].Assessment != "Healthy" {
 		t.Fatal(win, err)
 	}
 	if sev, _ := (SmartPayload{Drives: win}).Classify(); sev != "info" {
 		t.Fatal(sev)
 	}
-	win, err = windowsDrives(`[{"FriendlyName":"A","HealthStatus":"Unhealthy"},{"FriendlyName":"B","HealthStatus":"Warning"}]`)
+	win, err = windowsDrives(`[{"FriendlyName":"A","HealthStatus":"Unhealthy"},{"FriendlyName":"B","HealthStatus":"Warning"}]`, none)
 	if sev, _ := (SmartPayload{Drives: win}).Classify(); err != nil || sev != "critical" {
 		t.Fatal(sev, err)
 	}

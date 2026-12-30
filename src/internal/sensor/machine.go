@@ -37,6 +37,20 @@ func batteryHealth(full, design float64, cycles int) BatteryHealthPayload {
 	return p
 }
 
+// ---- hardware errors
+
+type HardwareErrors struct{}
+
+func (HardwareErrors) Name() string { return "hardware_errors" }
+func (HardwareErrors) Tier() Tier   { return Tier2 }
+
+// HardwareErrorsPayload counts events from Windows' hardware error log. Since is
+// 30 days ago, or the oldest event kept if that is later.
+type HardwareErrorsPayload struct {
+	Since  string `json:"since"`
+	Events int    `json:"events"`
+}
+
 // ---- services
 
 type ServiceList struct{}
