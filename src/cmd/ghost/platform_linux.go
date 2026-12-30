@@ -19,6 +19,7 @@ import (
 	"github.com/matthewdeanmartin/ghost/internal/config"
 	"github.com/matthewdeanmartin/ghost/internal/diary"
 	"github.com/matthewdeanmartin/ghost/internal/ghost"
+	"github.com/matthewdeanmartin/ghost/internal/hub"
 	"github.com/matthewdeanmartin/ghost/internal/model"
 	"github.com/matthewdeanmartin/ghost/internal/planner"
 	"github.com/matthewdeanmartin/ghost/internal/reflect"
@@ -42,7 +43,7 @@ func platformCommand(ctx context.Context, c *config.Config, args []string) (int,
 const handOn = -1
 
 var fullCommands = []string{"serve --prod", "run --prod --opportunity", "run --prod --once", "run --prod --once --early",
-	"caretaker", "caretaker hire", "caretaker dismiss", "caretaker case", "caretaker charter", "letters", "changed", "hub", "hub status", "hub sync", "probe --all"}
+	"caretaker", "caretaker hire", "caretaker dismiss", "caretaker case", "caretaker charter", "letters", "changed", "probe --all"}
 
 func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, error) {
 	local := c.Profile() == "local"
@@ -61,7 +62,7 @@ func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, er
 	if strings.Count(cmd, " ") != len(args)-1 {
 		return exitConfig, errors.New("invalid arguments")
 	}
-	if c.Machine.Full && slices.Contains(fullCommands, cmd) {
+	if cmd == "hub" || cmd == "hub status" || cmd == "hub sync" || (c.Machine.Full && slices.Contains(fullCommands, cmd)) {
 		if !local || c.IsCanary() || c.Realm != config.RealmProd || c.StateDir != c.ProdStateDir {
 			return exitConfig, errors.New("production requires the local profile and production state")
 		}
@@ -75,7 +76,7 @@ func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, er
 	case "doctor", "probe", "pulse", "serve --canary", "run --once", "run --once --canary", "run --canary --once", "run --canary --opportunity":
 		c.UseCanary()
 	default:
-		return exitConfig, errors.New("Linux supports doctor, probe, pulse, run --once, serve --canary|--prod, run --canary|--prod --opportunity or cloud status|on|off --prod")
+		return exitConfig, errors.New("Linux supports doctor, probe, pulse, run --once, serve --canary|--prod, run --canary|--prod --opportunity, cloud status|on|off --prod or hub status|sync")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -146,16 +147,10 @@ func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, er
 		if e != nil {
 			return exitFailed, e
 		}
-		port, other := portCanaryHTTP, portProdHTTP
-		if !c.IsCanary() {
-			port, other = other, port
-		}
-		srv.Serve = web.ServeInfo{URL: siteURL("", port), SameUser: true, PostOffice: "disabled"}
-		if local {
-			srv.Serve.OtherURL = siteURL("", other)
-		}
+		info, options := observationSite(c, os.Getenv("GHOST_TLS_HOST"))
+		srv.Serve = info
 		fmt.Println("Read-only Linux", c.Realm, srv.Serve.URL)
-		if e = srv.Listen(ctx, web.Options{Port: port, SameUser: true, ObservationOnly: true}); e != nil {
+		if e = srv.Listen(ctx, options); e != nil {
 			return exitFailed, e
 		}
 		return exitOK, nil
@@ -167,6 +162,26 @@ func linuxCommand(ctx context.Context, c *config.Config, args []string) (int, er
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	return observeLinux(ctx, c, h, strings.HasSuffix(cmd, " --opportunity"))
+}
+
+// Read-only sites run without privileges. Both realms share the certificate.
+// An explicit HTTPS request must fail if the pair is missing.
+func observationSite(c *config.Config, host string) (web.ServeInfo, web.Options) {
+	port, other := portProdHTTP, portCanaryHTTP
+	options := web.Options{SameUser: true, ObservationOnly: true}
+	if host != "" {
+		port, other = 8443, 8444
+		options.CertFile, options.KeyFile = tlsFiles(c)
+	}
+	if c.IsCanary() {
+		port, other = other, port
+	}
+	options.Port = port
+	info := web.ServeInfo{URL: siteURL(host, port), TLS: host != "", SameUser: true, PostOffice: "disabled"}
+	if c.Profile() == "local" && !c.Machine.Full {
+		info.OtherURL = siteURL(host, other)
+	}
+	return info, options
 }
 
 // cloudLinux is where the operator allows hosted reflection. The Linux site is
@@ -253,6 +268,12 @@ func observeLinux(ctx context.Context, c *config.Config, h sensor.LinuxHost, sch
 		return exitFailed, e
 	}
 	outcome, code := "ok", exitOK
+	g := ghost.Ghost{Cfg: c, Store: st, Log: func(format string, a ...any) { fmt.Printf(format+"\n", a...) }}
+	if c.Profile() == "local" {
+		if g.Hub, e = hub.Load(c.StateDir); e != nil {
+			g.Log("hub: %v", e)
+		}
+	}
 	facts := reflect.Facts{RunID: id, Worst: "info"}
 	fmt.Println(c.Avatar(), "· Linux", c.Realm, trigger)
 	for _, s := range samples {
@@ -295,6 +316,12 @@ func observeLinux(ctx context.Context, c *config.Config, h sensor.LinuxHost, sch
 			facts.Lines = append(facts.Lines, linuxFacts(s.Value)...)
 		}
 		severity, note := linuxVerdict(c, s.Value, history)
+		// Missing paging history is inconclusive while memory is still low.
+		mem, isMemory := s.Value.(sensor.LinuxMemory)
+		measured := !isMemory || note != "" || mem.AvailableKiB*10 >= mem.TotalKiB
+		if row.OK && measured && g.Hub != nil {
+			g.ObservationCase(ctx, s.Name, severity, note)
+		}
 		if note != "" {
 			facts.Findings++
 			facts.Ruled++
@@ -313,8 +340,7 @@ func observeLinux(ctx context.Context, c *config.Config, h sensor.LinuxHost, sch
 	if c.Profile() == "local" {
 		client := model.New(c.Model.BaseURL, c.Model.Name, c.Model.MaxTokens, c.Model.Temp, time.Duration(c.Model.TimeoutS)*time.Second)
 		client.HTTP.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-		g := ghost.Ghost{Cfg: c, Store: st, Model: client, Diary: &diary.Diary{Path: c.DiaryPath()},
-			Log: func(format string, a ...any) { fmt.Printf(format+"\n", a...) }}
+		g.Model, g.Diary = client, &diary.Diary{Path: c.DiaryPath()}
 		// Production only, and only after "cloud on". See advisor.Policy.
 		if err := routeText(ctx, &g); err != nil {
 			return exitFailed, err

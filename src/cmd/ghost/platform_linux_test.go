@@ -146,3 +146,39 @@ func TestLinuxThermalEveryOpportunity(t *testing.T) {
 		t.Fatalf("expected one fresh reading and no duplicate, got %v, %v", rows, err)
 	}
 }
+
+func TestObservationSite(t *testing.T) {
+	for _, tc := range []struct {
+		host, prod, canary string
+		port               int
+	}{
+		{"", "http://127.0.0.1:8787/", "http://127.0.0.1:8788/", 8787},
+		{"desk.localhost", "https://desk.localhost:8443/", "https://desk.localhost:8444/", 8443},
+	} {
+		c := config.Default()
+		c.ProdStateDir = t.TempDir()
+		c.Machine.Profile = "local"
+		for i, want := range []string{tc.prod, tc.canary} {
+			other := tc.canary
+			if i == 1 {
+				c.UseCanary()
+				other = tc.prod
+			}
+			info, opt := observationSite(c, tc.host)
+			if info.URL != want || info.OtherURL != other || opt.Port != tc.port+i || !opt.ObservationOnly || !opt.SameUser || !info.SameUser {
+				t.Fatalf("%+v %+v", info, opt)
+			}
+			cert, key := "", ""
+			if tc.host != "" {
+				cert, key = tlsFiles(c)
+			}
+			if opt.CertFile != cert || opt.KeyFile != key || info.TLS != (tc.host != "") {
+				t.Fatal("wrong TLS settings")
+			}
+		}
+		c.Machine.Profile = "go-only"
+		if info, _ := observationSite(c, tc.host); info.OtherURL != "" {
+			t.Fatal("go-only has no production site")
+		}
+	}
+}

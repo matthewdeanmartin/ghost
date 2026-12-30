@@ -90,6 +90,21 @@ model requests. A recent successful scheduled observation
 suppresses duplicate work within half the configured six-hour interval.
 No availability pulse runs. Times without measurements remain unknown.
 
+## Optional HTTPS and hub
+
+For HTTPS, put a trusted certificate and its private key in the production
+state directory under `tls/ghost.pem` and `tls/ghost-key.pem`. Set
+`GHOST_TLS_HOST` in both site units to a name on that certificate that
+resolves to loopback. Restart both sites. Production uses port 8443 and
+canary uses 8444. A missing certificate or key stops startup. Leave the
+variable unset to keep the HTTP ports above.
+
+To share cases, [enroll the production state directory](../../../hub/README.md).
+With the same working directory and environment as the production service,
+run `ghost hub sync` to check in and `ghost hub status` to check the result.
+Each new observation syncs disk and memory cases and collects replies.
+The canary has its own state directory and never uses the production key.
+
 ## Inspect or stop
 
 ```sh

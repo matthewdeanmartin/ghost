@@ -20,9 +20,19 @@ import (
 )
 
 func TestLinuxLocalDiary(t *testing.T) {
-	var calls atomic.Int32
+	var calls, syncs atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case "/v1/sync":
+			if r.Header.Get("Authorization") != "Bearer fake" {
+				t.Error("wrong machine key")
+			}
+			var body struct{ Cases []struct{ Key string } }
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body.Cases) != 1 || body.Cases[0].Key != "linux_disk/linux_resource" {
+				t.Errorf("expected a disk case, got %+v, %v", body, err)
+			}
+			syncs.Add(1)
+			fmt.Fprint(w, "{}")
 		case "/props":
 			fmt.Fprint(w, `{"default_generation_settings":{"n_ctx":5120}}`)
 		case "/v1/models":
@@ -51,6 +61,7 @@ func TestLinuxLocalDiary(t *testing.T) {
 	newCfg := func() *config.Config {
 		c := config.Default()
 		c.Machine.Profile = "local"
+		c.Thresholds.DiskWarnFreeGB = 1e12
 		c.Model.BaseURL = server.URL
 		c.StateDir, c.ProdStateDir, c.Realm = prod, prod, config.RealmProd
 		return c
@@ -70,6 +81,8 @@ func TestLinuxLocalDiary(t *testing.T) {
 	run(canary, exitConfig, "run", "--prod", "--opportunity")
 	run(newCfg(), exitConfig, "run", "--prod")
 	run(newCfg(), exitConfig, "serve")
+	run(newCfg(), handOn, "hub", "sync")
+	run(canary, exitConfig, "hub", "sync")
 	// The page is about something that happened to the ghost, so give it something.
 	water := func(c *config.Config, about string) {
 		t.Helper()
@@ -92,6 +105,12 @@ func TestLinuxLocalDiary(t *testing.T) {
 		}
 		if err := os.WriteFile(c.BuddhaPath(), []byte("You are {{AVATAR}}."), 0600); err != nil {
 			t.Fatal(err)
+		}
+		if realm == "prod" {
+			data := fmt.Sprintf(`{"url":%q,"key":"fake","machine":"test"}`, server.URL)
+			if err := os.WriteFile(filepath.Join(c.StateDir, "hub.json"), []byte(data), 0600); err != nil {
+				t.Fatal(err)
+			}
 		}
 		water(c, "poppy")
 		before := calls.Load()
@@ -119,6 +138,9 @@ func TestLinuxLocalDiary(t *testing.T) {
 	run(newCfg(), exitOK, "run", "--once")
 	if calls.Load() != before {
 		t.Fatal("asked for a page about a quiet day")
+	}
+	if syncs.Load() != 1 {
+		t.Fatalf("only the enrolled production waking should sync, got %d calls", syncs.Load())
 	}
 	water(canary, "fern")
 	server.Close()
