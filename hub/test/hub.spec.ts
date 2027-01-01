@@ -32,6 +32,34 @@ beforeAll(async () => {
   access = ((await (await trade({ grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirect })).json()) as any).access_token;
 });
 
+it('discovers and calls Ghost tools without a legacy handshake', async () => {
+  const version = '2026-07-28';
+  const _meta = {
+    'io.modelcontextprotocol/protocolVersion': version,
+    'io.modelcontextprotocol/clientInfo': { name: 'probe', version: '1' },
+    'io.modelcontextprotocol/clientCapabilities': {},
+  };
+  const rpc = async (method: string, name?: string) => {
+    const headers = {
+      Accept: 'application/json, text/event-stream',
+      'Content-Type': 'application/json',
+      'MCP-Protocol-Version': version,
+      'Mcp-Method': method,
+      ...(name && { 'Mcp-Name': name }),
+      Authorization: 'Bearer ' + access,
+    };
+    const data = { jsonrpc: '2.0', id: 1, method, params: { _meta, ...(name && { name, arguments: {} }) } };
+    const res = await call('/mcp', { method: 'POST', headers, body: JSON.stringify(data) });
+    expect(res.status).toBe(200);
+    return res.json();
+  };
+  expect(await rpc('server/discover')).toMatchObject({ result: { supportedVersions: [version] } });
+  expect(await rpc('tools/list')).toMatchObject({
+    result: { tools: expect.arrayContaining([expect.objectContaining({ name: 'server_info' })]) },
+  });
+  expect(await rpc('tools/call', 'server_info')).toMatchObject({ result: { structuredContent: { hub: 'ghost-hub' } } });
+});
+
 it('sends a stranger to sign in', async () => {
   const no = await rpc('tools/list', {}, 'x'.repeat(43));
   expect(no.status).toBe(401);

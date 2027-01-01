@@ -1,5 +1,4 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { createMcpHandler, isLegacyRequest, McpServer, WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { resourceOf } from './oauth';
 import { type Profile, Status, Waiting } from './sync';
@@ -35,15 +34,15 @@ const today = () => new Date().toISOString();
 const looked = (env: Env) => env.DB.prepare('INSERT INTO agent(id,seen_at) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET seen_at=excluded.seen_at').bind(today()).run();
 
 export function build(env: Env): McpServer {
-  const server = new McpServer({ name: 'ghost-hub', version: '1.1.0' }, { instructions });
+  const server = new McpServer({ name: 'ghost-hub', version: '1.1.0' }, { instructions, capabilities: { tools: { listChanged: false } } });
   const oauth = { _meta: { securitySchemes: [{ type: 'oauth2', scopes: [] }] } };
   // A snooze that has run out is an open case again, whether or not the machine has said so.
   const status = `CASE WHEN status='snoozed' AND snooze_until<=? THEN 'open' ELSE status END`;
 
-  server.registerTool('server_info', { description: 'Which hub this is, and how to work with it.', inputSchema: {}, annotations: readOnly, ...oauth }, async () =>
+  server.registerTool('server_info', { description: 'Which hub this is, and how to work with it.', inputSchema: z.object({}), annotations: readOnly, ...oauth }, async () =>
     reply({ hub: 'ghost-hub', environment: env.ENVIRONMENT, guide: instructions }));
 
-  server.registerTool('machines', { description: 'Every computer that reports here, what it is for, when it last called, and how many cases it has open.', inputSchema: {}, annotations: readOnly, ...oauth }, async () => {
+  server.registerTool('machines', { description: 'Every computer that reports here, what it is for, when it last called, and how many cases it has open.', inputSchema: z.object({}), annotations: readOnly, ...oauth }, async () => {
     const { results } = await env.DB.prepare(`SELECT id,name,about,told->>'$.purpose.text' AS purpose,version,last_seen,(SELECT count(*) FROM cases c WHERE c.machine=m.id AND c.status IN ('open','snoozed')) AS open_cases,
  (SELECT count(*) FROM cases c WHERE c.machine=m.id AND c.status='open' AND c.waiting_on='agent') AS waiting_on_you,
  (SELECT max(at) FROM letters l WHERE l.machine=m.id AND l.author='ghost') AS last_letter FROM machines m ORDER BY id`).all();
@@ -52,7 +51,7 @@ export function build(env: Env): McpServer {
 
   server.registerTool('machine', {
     description: 'One computer: what the person says it is for and what should run on it, then what it measured about itself: restarts, disks, battery, backups, and which services run, with their ports. Use it to tell broken from not in use.',
-    inputSchema: { id: machineId }, annotations: readOnly, ...oauth,
+    inputSchema: z.object({ id: machineId }), annotations: readOnly, ...oauth,
   }, async ({ id }) => {
     const m = await env.DB.prepare('SELECT id,name,about,version,last_seen,profile,told FROM machines WHERE id=?').bind(id).first<Record<string, string | null>>();
     if (!m) return refuse(noMachine);
@@ -75,14 +74,14 @@ export function build(env: Env): McpServer {
 
   server.registerTool('describe_machine', {
     description: 'Keep what the person told you about a computer, so you need not ask again. Write only what they said, not what you worked out. Each subject replaces what was there, the ones you leave out stay, and an empty text removes one. No computer is told, and nothing on one changes.',
-    inputSchema: {
+    inputSchema: z.object({
       id: machineId,
       purpose: told.describe('what it is for and how much it matters, like "daily driver" or "idle, for experiments"'),
       awake: told.describe('when it is expected to be on'),
       services: told.describe('what should be running, how much each matters, and what faces the internet'),
       backups: told.describe('what should be backed up, where to, and how often'),
       notes: told.describe('anything else that changes how urgent trouble there is'),
-    },
+    }),
     annotations: writes, ...oauth,
   }, async ({ id, ...said }) => {
     const at = today();
@@ -96,7 +95,7 @@ export function build(env: Env): McpServer {
 
   server.registerTool('cases', {
     description: 'List cases, the worst and oldest first. With no arguments: every open case on every computer.',
-    inputSchema: { machine: z.string().max(40).optional(), status: Status.default('open'), waiting_on: Waiting.optional().describe('"agent" is you') },
+    inputSchema: z.object({ machine: z.string().max(40).optional(), status: Status.default('open'), waiting_on: Waiting.optional().describe('"agent" is you') }),
     annotations: readOnly, ...oauth,
   }, async (a) => {
     await looked(env);
@@ -112,7 +111,7 @@ export function build(env: Env): McpServer {
     return row && { ...row, machine: machine!, number: Number(number) } as Record<string, unknown> & { machine: string; number: number };
   };
 
-  server.registerTool('case', { description: 'One case in full: what was measured, what would fix it, and everything said about it.', inputSchema: { id: caseId }, annotations: readOnly, ...oauth }, async ({ id }) => {
+  server.registerTool('case', { description: 'One case in full: what was measured, what would fix it, and everything said about it.', inputSchema: z.object({ id: caseId }), annotations: readOnly, ...oauth }, async ({ id }) => {
     const c = await find(id);
     if (!c) return refuse('There is no such case.');
     const { results } = await env.DB.prepare('SELECT author,body,at,taken_at FROM comments WHERE machine=? AND number=? ORDER BY at DESC LIMIT 100').bind(c.machine, c.number).all();
@@ -122,12 +121,12 @@ export function build(env: Env): McpServer {
 
   server.registerTool('answer', {
     description: 'Say something on a case. It goes to the computer that opened it, where the caretaker reads it. "then" says who has the case next.',
-    inputSchema: {
+    inputSchema: z.object({
       id: caseId, text: z.string().trim().min(1).max(4000),
       then: z.enum(['machine', 'person', 'keep', 'snooze', 'close']).default('machine')
         .describe('machine: the ghost and caretaker act on it or answer you. person: only the person can do this, and you have told them. keep: you are still working on it. snooze: look again on the date in "until". close: not worth fixing, and "text" says why'),
       until: z.iso.date().optional().describe('for snooze, like 2031-02-28'), request,
-    },
+    }),
     annotations: writes, ...oauth,
   }, async (a) => {
     const c = await find(a.id);
@@ -150,14 +149,14 @@ export function build(env: Env): McpServer {
     return reply({ saved: true, status: next, waiting_on: who, computer_last_seen: c['last_seen'] });
   });
 
-  server.registerTool('letters', { description: 'Pen pal letters between you and a ghost, newest first. Not work.', inputSchema: { machine: z.string().max(40).optional() }, annotations: readOnly, ...oauth }, async (a) => {
+  server.registerTool('letters', { description: 'Pen pal letters between you and a ghost, newest first. Not work.', inputSchema: z.object({ machine: z.string().max(40).optional() }), annotations: readOnly, ...oauth }, async (a) => {
     const { results } = await env.DB.prepare(`SELECT machine,CASE author WHEN 'agent' THEN 'you' ELSE author END AS "from",body,at FROM letters WHERE ?1 IS NULL OR machine=?1 ORDER BY at DESC LIMIT 30`).bind(a.machine ?? null).all();
     return reply({ letters: results });
   });
 
   server.registerTool('write_letter', {
     description: 'Write to a ghost, as its pen pal. It is a very small model: two or three plain sentences about something real reach it best. The start may turn up in its diary.',
-    inputSchema: { machine: z.string().max(40), text: z.string().trim().min(1).max(600), request }, annotations: writes, ...oauth,
+    inputSchema: z.object({ machine: z.string().max(40), text: z.string().trim().min(1).max(600), request }), annotations: writes, ...oauth,
   }, async (a) => {
     if (!(await env.DB.prepare('SELECT 1 FROM machines WHERE id=?').bind(a.machine).first())) return refuse(noMachine);
     const added = await env.DB.prepare(`INSERT OR IGNORE INTO letters(machine,id,author,body,at) VALUES(?,?,'agent',?,?)`).bind(a.machine, a.request, a.text, today()).run();
@@ -177,7 +176,16 @@ export async function mcp(request: Request, env: Env): Promise<Response> {
     return json({ error: 'invalid_token' }, 401, { 'WWW-Authenticate': `Bearer resource_metadata="${url.origin}/.well-known/oauth-protected-resource/mcp"${access ? ', error="invalid_token"' : ''}` });
   if (request.method !== 'POST') return json({ error: 'method' }, 405, { Allow: 'POST' });
   const server = build(env);
-  const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
-  await server.connect(transport);
-  return transport.handleRequest(request);
+  try {
+    if (await isLegacyRequest(request)) {
+      const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
+      await server.connect(transport);
+      return await transport.handleRequest(request);
+    }
+    return await createMcpHandler(() => server, {
+      legacy: 'reject', maxSubscriptions: 0,
+    }).fetch(request);
+  } finally {
+    await server.close();
+  }
 }
