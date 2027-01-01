@@ -61,8 +61,9 @@ if (-not $displays.Count) {
 }
 
 $memoryTypes = @{ 24 = 'DDR3'; 26 = 'DDR4'; 30 = 'LPDDR4'; 34 = 'DDR5'; 35 = 'LPDDR5' }
+$allPartitions = @(Get-Partition | Sort-Object PartitionNumber)
 $disks = @(foreach ($disk in (Get-Disk | Sort-Object Number)) {
-    $partitions = @(foreach ($part in (Get-Partition -DiskNumber $disk.Number | Sort-Object PartitionNumber)) {
+    $partitions = @(foreach ($part in ($allPartitions | Where-Object DiskNumber -eq $disk.Number)) {
         $letter = if ($part.DriveLetter -match '[A-Za-z]') { "$($part.DriveLetter):" } else { '' }
         $volume = $part | Get-Volume -ErrorAction SilentlyContinue | Select-Object -First 1
         [ordered]@{
